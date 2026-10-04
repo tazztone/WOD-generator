@@ -114,15 +114,30 @@ describe('SettingsContext', () => {
     expect(mockStorage['wod_unit']).toBe('kg');
   });
 
-  it('saves config changes and updates global volume', () => {
-    const { result } = renderHook(() => useSettings(), { wrapper: SettingsProvider });
+  it('saves config changes (debounced) and updates global volume immediately', () => {
+    vi.useFakeTimers();
+    try {
+      const { result, unmount } = renderHook(() => useSettings(), {
+        wrapper: SettingsProvider,
+      });
 
-    act(() => {
-      result.current.setConfig({ theme: 'light', volume: 0.5 });
-    });
+      act(() => {
+        result.current.setConfig({ theme: 'light', volume: 0.5 });
+      });
 
-    expect(storage.saveConfig).toHaveBeenCalledWith({ theme: 'light', volume: 0.5 });
-    expect(audio.setGlobalVolume).toHaveBeenCalledWith(0.5);
+      // Volume applies synchronously; persistence is debounced.
+      expect(audio.setGlobalVolume).toHaveBeenCalledWith(0.5);
+      expect(storage.saveConfig).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(storage.saveConfig).toHaveBeenCalledWith({ theme: 'light', volume: 0.5 });
+
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('handles tooltips correctly', () => {

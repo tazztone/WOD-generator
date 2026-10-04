@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useCapacitorBackButton } from '../hooks/useCapacitorBackButton';
 import { SettingsProvider, useSettings } from './SettingsContext';
 import { WorkoutProvider, useWorkout } from './WorkoutContext';
@@ -26,8 +27,10 @@ export const useAppContext = () => {
   const settings = useSettings();
   const workout = useWorkout();
 
-  return {
-    state: {
+  // Memoized so consumers don't re-render on every provider render —
+  // only when a field they actually read changes identity.
+  const state = useMemo(
+    () => ({
       appState: workout.appState,
       lang: settings.lang,
       unit: settings.unit,
@@ -35,10 +38,26 @@ export const useAppContext = () => {
       workout: workout.workout,
       history: workout.history,
       savedWorkouts: workout.savedWorkouts,
+      saveError: workout.saveError,
       tooltip: settings.tooltip,
       modalOpen: settings.modalOpen,
-    },
-    actions: {
+    }),
+    [
+      workout.appState,
+      settings.lang,
+      settings.unit,
+      settings.config,
+      workout.workout,
+      workout.history,
+      workout.savedWorkouts,
+      workout.saveError,
+      settings.tooltip,
+      settings.modalOpen,
+    ]
+  );
+
+  const actions = useMemo(
+    () => ({
       setAppState: workout.setAppState,
       setLang: settings.setLang,
       toggleLang: settings.toggleLang,
@@ -53,8 +72,14 @@ export const useAppContext = () => {
       deleteHistoryEntry: workout.deleteHistoryEntry,
       clearHistory: workout.clearHistory,
       toggleSaveWorkout: workout.toggleSaveWorkout,
+      clearSaveError: workout.clearSaveError,
       handleTooltip: settings.handleTooltip,
       clearTooltip: settings.clearTooltip,
-    },
-  };
+    }),
+    // Setters from useState are stable; handlers are re-created per render by
+    // the providers, so actions intentionally track the provider objects.
+    [settings, workout]
+  );
+
+  return useMemo(() => ({ state, actions }), [state, actions]);
 };

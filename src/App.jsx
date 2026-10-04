@@ -10,8 +10,18 @@ import { UpdatePrompt } from './components/common/UpdatePrompt';
 
 export default function CrossFitGenerator() {
   const { state, actions } = useAppContext();
-  const { appState, lang, unit, config, workout, history, savedWorkouts, tooltip, modalOpen } =
-    state;
+  const {
+    appState,
+    lang,
+    unit,
+    config,
+    workout,
+    history,
+    savedWorkouts,
+    saveError,
+    tooltip,
+    modalOpen,
+  } = state;
 
   const {
     setAppState,
@@ -27,6 +37,7 @@ export default function CrossFitGenerator() {
     deleteHistoryEntry,
     clearHistory,
     toggleSaveWorkout,
+    clearSaveError,
     handleTooltip,
     clearTooltip,
   } = actions;
@@ -75,6 +86,8 @@ export default function CrossFitGenerator() {
             setModalOpen={setModalOpen}
             isSaved={savedWorkouts.some((sw) => sw.id === workout.id)}
             onToggleSave={() => toggleSaveWorkout(workout)}
+            saveError={saveError}
+            onClearSaveError={clearSaveError}
             onTooltip={handleTooltip}
             onReroll={generateWorkout}
           />

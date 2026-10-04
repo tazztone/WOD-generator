@@ -30,6 +30,8 @@ export const PreviewScreen = ({
   onBack,
   isSaved,
   onToggleSave,
+  saveError,
+  onClearSaveError,
   modalOpen,
   setModalOpen,
   onTooltip,
@@ -273,6 +275,22 @@ export const PreviewScreen = ({
             {isRerollConfirmed ? pt.rerollConfirm : pt.reroll}
           </button>
         </div>
+        {saveError === 'MAX_LIMIT_REACHED' && (
+          <div className="mt-2 flex items-center justify-between gap-2 bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2 animate-fade-in">
+            <span className="text-xs font-bold text-red-400">
+              {lang === 'de'
+                ? 'Maximal 50 Workouts können gespeichert werden.'
+                : 'Maximum of 50 saved workouts reached.'}
+            </span>
+            <button
+              onClick={onClearSaveError}
+              className="text-red-400 hover:text-white shrink-0"
+              aria-label="Dismiss"
+            >
+              <XCircle size={16} />
+            </button>
+          </div>
+        )}
 
         <div className="bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/50 rounded-2xl p-5 mb-5 shadow-xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-3xl -mr-10 -mt-10"></div>

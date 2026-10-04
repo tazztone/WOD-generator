@@ -90,6 +90,16 @@ describe('Scaling Engine', () => {
         SCALING_CONSTANTS.SPECIAL_REPS.Beginner_Jump
       );
     });
+
+    it('should apply scaled multiplier between Rx and Beginner', () => {
+      const normalEx = { id: 'pushup' };
+      const rx = calculateBaseReps(normalEx, 'Rx', 20);
+      const scaled = calculateBaseReps(normalEx, 'Scaled', 20);
+      const beginner = calculateBaseReps(normalEx, 'Beginner', 20);
+      expect(scaled).toBe(Math.ceil(rx * SCALING_CONSTANTS.SCALED_MULTIPLIER));
+      expect(scaled).toBeLessThan(rx);
+      expect(scaled).toBeGreaterThan(beginner);
+    });
   });
 
   describe('getReps', () => {

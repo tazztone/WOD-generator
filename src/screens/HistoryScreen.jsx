@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { ArrowLeft, Trash2, Star, History } from 'lucide-react';
 import { LOCALES } from '../data/locales';
 import { getExerciseName, formatReps } from '../engine/generator';
@@ -17,10 +17,25 @@ export const HistoryScreen = ({
   const [activeTab, setActiveTab] = useState('history'); // history, saved
   const [swipedId, setSwipedId] = useState(null);
   const [touchStart, setTouchStart] = useState(null);
+  // Two-tap confirm (same idiom as PreviewScreen reroll): first tap arms, second clears.
+  const [clearArmed, setClearArmed] = useState(false);
+  const clearTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (clearTimerRef.current) clearTimeout(clearTimerRef.current);
+    };
+  }, []);
 
   const handleClearHistory = () => {
-    if (window.confirm(t.confirmClear)) {
+    if (clearArmed) {
+      if (clearTimerRef.current) clearTimeout(clearTimerRef.current);
+      setClearArmed(false);
       clearHistory();
+    } else {
+      setClearArmed(true);
+      if (clearTimerRef.current) clearTimeout(clearTimerRef.current);
+      clearTimerRef.current = setTimeout(() => setClearArmed(false), 2500);
     }
   };
 
@@ -65,7 +80,12 @@ export const HistoryScreen = ({
           <ArrowLeft size={24} />
         </button>
         <h2 className="text-xl font-black text-white italic">{t.logbook}</h2>
-        <button onClick={handleClearHistory} className="text-red-400 hover:text-red-300">
+        <button
+          onClick={handleClearHistory}
+          aria-label={clearArmed ? t.confirmClear : t.clear}
+          title={clearArmed ? t.confirmClear : t.clear}
+          className={`p-1 rounded-lg transition-all ${clearArmed ? 'bg-red-500 text-white animate-pulse' : 'text-red-400 hover:text-red-300'}`}
+        >
           <Trash2 size={20} />
         </button>
       </div>

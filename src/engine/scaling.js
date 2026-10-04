@@ -53,6 +53,8 @@ export const calculateBaseReps = (exercise, difficulty, duration) => {
     if (exercise.id === 'du' || exercise.id === 'su') {
       baseReps = SCALING_CONSTANTS.SPECIAL_REPS.Beginner_Jump;
     }
+  } else if (difficulty === 'Scaled') {
+    baseReps = Math.ceil(baseReps * SCALING_CONSTANTS.SCALED_MULTIPLIER);
   }
 
   return baseReps;

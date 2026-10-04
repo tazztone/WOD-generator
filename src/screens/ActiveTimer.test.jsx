@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { ActiveTimer } from './ActiveTimer';
 import { SettingsProvider } from '../context/SettingsContext';
 
@@ -83,6 +83,23 @@ describe('ActiveTimer', () => {
     fireEvent.click(toggles[1]);
 
     expect(screen.getByText('Audio Settings')).toBeInTheDocument();
+  });
+
+  it('shows elapsed (count-up) time for RFT-style templates', async () => {
+    const rftWorkout = { ...mockWorkout, id: 'rft-1', template: 'RFT', rounds: 5 };
+    const { container } = render(
+      <SettingsProvider>
+        <ActiveTimer workout={rftWorkout} onExit={() => {}} onSave={() => {}} lang="en" />
+      </SettingsProvider>
+    );
+
+    // 10s pre-countdown + transition + 1s of work => 1s elapsed, 9:59 remaining
+    await act(async () => {
+      vi.advanceTimersByTime(12000);
+    });
+
+    expect(container.textContent).toContain('0:01');
+    expect(container.textContent).not.toContain('9:59');
   });
 
   it('should show confirmation dialog when clicking the cancel button', () => {

@@ -52,7 +52,7 @@ export const LOCALES = {
     tt: {
       injuries: 'Smart-Filter: Excludes aggravating movements.',
       level:
-        'Rx uses 100% standard volume. Scaled reduces reps to 60% and simplifies complex movements.',
+        'Rx uses 100% standard volume. Scaled reduces reps to 80% and simplifies complex movements.',
       focus:
         'Biases the random selection generator towards specific movement patterns (e.g., more running/burpees for Cardio).',
       strength:
@@ -184,7 +184,7 @@ export const LOCALES = {
     tt: {
       injuries: 'Smart-Filter: Entfernt belastende Übungen.',
       level:
-        'Rx nutzt 100% Volumen. Skaliert reduziert die Wiederholungen auf 60% und vereinfacht komplexe Übungen.',
+        'Rx nutzt 100% Volumen. Skaliert reduziert die Wiederholungen auf 80% und vereinfacht komplexe Übungen.',
       focus:
         'Beeinflusst den Generator, bestimmte Bewegungsmuster zu bevorzugen (z.B. mehr Laufen/Burpees bei Cardio).',
       strength:
@@ -316,7 +316,7 @@ export const LOCALES = {
     tt: {
       injuries: 'Filtro Inteligente: Excluye movimientos agravantes.',
       level:
-        'Rx usa 100% del volumen estándar. Escalado reduce repeticiones al 60% y simplifica movimientos complejos.',
+        'Rx usa 100% del volumen estándar. Escalado reduce repeticiones al 80% y simplifica movimientos complejos.',
       focus:
         'Incentiva al generador de selección a favorecer patrones de movimiento específicos (ej. más carrera/burpees para Cardio).',
       strength:
@@ -448,7 +448,7 @@ export const LOCALES = {
     tt: {
       injuries: 'Filtre intelligent : Exclut les mouvements aggravants.',
       level:
-        'Rx utilise 100% du volume standard. Adapté réduit les répétitions à 60% et simplifie les mouvements complexes.',
+        'Rx utilise 100% du volume standard. Adapté réduit les répétitions à 80% et simplifie les mouvements complexes.',
       focus:
         'Incite le générateur à privilégier certains schémas de mouvements (ex: plus de course/burpees pour le Cardio).',
       strength: 'Couplage intelligent : Sélectionne un mouvement qui complète le Metcon.',
@@ -579,7 +579,7 @@ export const LOCALES = {
     tt: {
       injuries: 'Filtro Inteligente: Exclui movimentos agravantes.',
       level:
-        'Rx usa 100% do volume padrão. Adaptado reduz as repetições para 60% e simplifica movimentos complexos.',
+        'Rx usa 100% do volume padrão. Adaptado reduz as repetições para 80% e simplifica movimentos complexos.',
       focus:
         'Incentiva o gerador a favorecer padrões de movimento específicos (ex: mais corrida/burpees para Cardio).',
       strength: 'Emparelhamento Inteligente: Seleciona um levantamento que complemente o Metcon.',

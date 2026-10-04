@@ -27,6 +27,7 @@ export const BUY_IN_CONFIG = {
 
 export const SCALING_CONSTANTS = {
   BEGINNER_MULTIPLIER: 0.6,
+  SCALED_MULTIPLIER: 0.8,
   DEFAULT_REPS: 15,
   INTENSITY_REPS: {
     High: 10,

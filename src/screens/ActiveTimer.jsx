@@ -20,6 +20,18 @@ import { LOCALES } from '../data/locales';
 import { getExerciseName, formatReps } from '../engine/generator';
 import { useSettings } from '../context/SettingsContext';
 
+// Templates scored by completion speed (count up) rather than a countdown.
+const COUNT_UP_TEMPLATES = new Set(['RFT', 'Chipper', 'Ladder', 'Death By']);
+
+const SCORE_PLACEHOLDERS = {
+  AMRAP: 'e.g. 5 Rounds + 10',
+  RFT: 'e.g. 12:45',
+  Chipper: 'e.g. 12:45',
+  EMOM: 'e.g. 20 Rounds',
+  Ladder: 'e.g. Round of 8',
+  'Death By': 'e.g. Minute 12',
+};
+
 export const ActiveTimer = ({ workout, onExit, onSave, lang }) => {
   const { config, setConfig, modalOpen, setModalOpen } = useSettings();
   const t = LOCALES[lang];
@@ -43,6 +55,14 @@ export const ActiveTimer = ({ workout, onExit, onSave, lang }) => {
     const s = seconds % 60;
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
+
+  // RFT-style templates are raced against the clock: show elapsed (count up).
+  // AMRAP/EMOM/Tabata keep their countdown display.
+  const isCountUp = COUNT_UP_TEMPLATES.has(workout.template);
+  const displayTime =
+    status === 'pre' || workout.template === 'EMOM' || workout.template === 'Tabata'
+      ? timeLeft
+      : formatTime(isCountUp ? totalTime : timeLeft);
 
   useEffect(() => {
     if (status === 'finished') {
@@ -69,7 +89,7 @@ export const ActiveTimer = ({ workout, onExit, onSave, lang }) => {
             type="text"
             value={score}
             onChange={(e) => setScore(e.target.value)}
-            placeholder={workout.template === 'AMRAP' ? 'e.g. 5 Rounds + 10' : 'e.g. 12:45'}
+            placeholder={SCORE_PLACEHOLDERS[workout.template] || 'e.g. Completed'}
             className="w-full bg-transparent border-b border-slate-600 text-white text-xl py-2 focus:outline-none focus:border-emerald-500"
           />
         </div>
@@ -196,11 +216,7 @@ export const ActiveTimer = ({ workout, onExit, onSave, lang }) => {
         <span
           className={`text-[15vw] font-black font-mono leading-none tracking-tighter ${status === 'rest' ? 'text-blue-300' : status === 'pre' ? 'text-yellow-400' : 'text-white'}`}
         >
-          {status === 'pre'
-            ? timeLeft
-            : workout.template === 'EMOM' || workout.template === 'Tabata'
-              ? timeLeft
-              : formatTime(timeLeft)}
+          {displayTime}
         </span>
         <span className="text-xl font-bold uppercase tracking-[0.2em] text-slate-400 mt-2">
           {status === 'pre' ? 'GET READY' : status === 'rest' ? st.rest : st.workMode}

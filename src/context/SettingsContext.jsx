@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useRef } from 'react';
 import {
   loadConfig,
   saveConfig,
@@ -28,13 +28,24 @@ export const SettingsProvider = ({ children }) => {
     saveUnit(unit);
   }, [unit]);
 
-  // Save Config Changes & Update Audio
+  // Audio volume applies immediately (responsive feedback).
   useEffect(() => {
-    saveConfig(config);
     if (config.volume !== undefined) {
       setGlobalVolume(config.volume);
     }
   }, [config]);
+
+  // Persist config debounced: sliders fire per-tick and would otherwise
+  // hammer localStorage. Latest config is flushed on unmount.
+  const configRef = useRef(config);
+  configRef.current = config;
+  useEffect(() => {
+    const timer = setTimeout(() => saveConfig(configRef.current), 300);
+    return () => clearTimeout(timer);
+  }, [config]);
+  useEffect(() => {
+    return () => saveConfig(configRef.current);
+  }, []);
 
   const toggleLang = () => setLang((l) => (l === 'en' ? 'de' : 'en'));
   const toggleUnit = () => setUnit((u) => (u === 'kg' ? 'lbs' : 'kg'));

@@ -1,43 +1,77 @@
 import { useEffect, useRef } from 'react';
 
+// Cached across mounts: one dynamic import, no repeated network/module work.
+let keepAwakePromise = null;
+const getKeepAwake = () => {
+  if (!keepAwakePromise) {
+    keepAwakePromise = import('@capacitor-community/keep-awake')
+      .then((m) => m.KeepAwake ?? null)
+      .catch(() => null);
+  }
+  return keepAwakePromise;
+};
+
 export const useWakeLock = () => {
-  const wakeLockRef = useRef(null);
+  // Tracks which backend currently holds the lock: 'native' | 'web' | null.
+  // A ref (not a closure-local) so unmount always releases the right backend,
+  // even if it runs before the async request below settles.
+  const heldRef = useRef(null);
+  const sentinelRef = useRef(null);
 
   useEffect(() => {
-    let isNative = false;
-
     const requestWakeLock = async () => {
       // 1. Try Capacitor Native Plugin first
-      try {
-        const { KeepAwake } = await import('@capacitor-community/keep-awake');
-        await KeepAwake.keep();
-        isNative = true;
-      } catch {
-        // Not running in Capacitor or plugin not found
+      const KeepAwake = await getKeepAwake();
+      if (KeepAwake) {
+        try {
+          await KeepAwake.keep();
+          // Only claim the lock if this mount is still current.
+          if (sentinelRef.current === requestWakeLock) heldRef.current = 'native';
+          else await KeepAwake.allowSleep().catch(() => {});
+          return;
+        } catch {
+          // Plugin present but failed — fall through to Web API
+        }
       }
 
-      // 2. Fallback to Web API if not native
-      if (!isNative && 'wakeLock' in navigator) {
+      // 2. Fallback to Web Wake Lock API
+      if ('wakeLock' in navigator) {
         try {
-          wakeLockRef.current = await navigator.wakeLock.request('screen');
+          const sentinel = await navigator.wakeLock.request('screen');
+          if (sentinelRef.current === requestWakeLock) {
+            // Release any stale web sentinel before adopting the new one.
+            if (heldRef.current && heldRef.current !== 'native') {
+              try {
+                await heldRef.current.release();
+              } catch {
+                /* ignore */
+              }
+            }
+            heldRef.current = sentinel;
+          } else {
+            await sentinel.release().catch(() => {});
+          }
         } catch {
-          // Ignored
+          // Ignored (unsupported, denied, or hidden document)
         }
       }
     };
 
     const releaseWakeLock = async () => {
-      if (isNative) {
+      // Invalidate pending requests so late resolutions release, not claim.
+      sentinelRef.current = null;
+      const held = heldRef.current;
+      heldRef.current = null;
+      if (held === 'native') {
+        const KeepAwake = await getKeepAwake();
         try {
-          const { KeepAwake } = await import('@capacitor-community/keep-awake');
-          await KeepAwake.allowSleep();
+          await KeepAwake?.allowSleep();
         } catch {
           /* ignore */
         }
-      } else if (wakeLockRef.current) {
+      } else if (held) {
         try {
-          await wakeLockRef.current.release();
-          wakeLockRef.current = null;
+          await held.release();
         } catch {
           /* ignore */
         }
@@ -47,12 +81,12 @@ export const useWakeLock = () => {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         requestWakeLock();
-      } else {
-        // Optional: Force release on hide, or rely on browser/native behavior
-        // Usually better to re-request on show to be safe
       }
+      // On hide the browser auto-releases web locks and re-request on
+      // visible re-acquires; native KeepAwake persists by design.
     };
 
+    sentinelRef.current = requestWakeLock;
     requestWakeLock();
     document.addEventListener('visibilitychange', handleVisibilityChange);
 

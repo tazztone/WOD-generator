@@ -1,4 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+
+// Non-blocking replacement for the old alert() on save-limit errors.
+// PreviewScreen renders this inline; tests assert on state, not dialogs.
 import {
   loadHistory,
   saveToHistory,
@@ -13,12 +16,13 @@ import { useSettings } from './SettingsContext';
 const WorkoutContext = createContext();
 
 export const WorkoutProvider = ({ children }) => {
-  const { config, lang } = useSettings();
+  const { config } = useSettings();
 
   const [appState, setAppState] = useState('config'); // config, preview, active, history, calculator
   const [workout, setWorkout] = useState(null);
   const [history, setHistory] = useState([]);
   const [savedWorkouts, setSavedWorkouts] = useState([]);
+  const [saveError, setSaveError] = useState(null); // 'MAX_LIMIT_REACHED' | null
 
   // Load History & Saved Workouts on Mount
   useEffect(() => {
@@ -62,13 +66,10 @@ export const WorkoutProvider = ({ children }) => {
     try {
       const updated = toggleSavedWorkout(w);
       setSavedWorkouts(updated);
+      setSaveError(null);
     } catch (e) {
       if (e.message === 'MAX_LIMIT_REACHED') {
-        alert(
-          lang === 'de'
-            ? 'Maximal 50 Workouts können gespeichert werden.'
-            : 'Maximum of 50 saved workouts reached.'
-        );
+        setSaveError('MAX_LIMIT_REACHED');
       }
     }
   };
@@ -80,6 +81,8 @@ export const WorkoutProvider = ({ children }) => {
     setWorkout,
     history,
     savedWorkouts,
+    saveError,
+    clearSaveError: () => setSaveError(null),
     generateWorkout: handleGenerateWorkout,
     clearWorkout,
     swapExercise: handleSwapWorkout,
