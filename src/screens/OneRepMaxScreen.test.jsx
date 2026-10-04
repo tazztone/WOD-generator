@@ -47,4 +47,20 @@ describe('OneRepMaxScreen', () => {
     expect(screen.getByText('2 Wdh.')).toBeInTheDocument();
     expect(screen.getByText('4 Wdh.')).toBeInTheDocument();
   });
+
+  it('renders high reps warning when reps > 10', () => {
+    render(<OneRepMaxScreen {...mockProps} />);
+    fireEvent.change(screen.getByLabelText(/weight/i), { target: { value: '100' } });
+    fireEvent.change(screen.getByLabelText(/reps/i), { target: { value: '12' } });
+
+    expect(screen.getByText(/estimates above 10 reps lose accuracy/i)).toBeInTheDocument();
+  });
+
+  it('does not render high reps warning when reps <= 10', () => {
+    render(<OneRepMaxScreen {...mockProps} />);
+    fireEvent.change(screen.getByLabelText(/weight/i), { target: { value: '100' } });
+    fireEvent.change(screen.getByLabelText(/reps/i), { target: { value: '10' } });
+
+    expect(screen.queryByText(/estimates above 10 reps lose accuracy/i)).not.toBeInTheDocument();
+  });
 });

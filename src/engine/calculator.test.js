@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { calculateOneRepMax, calculatePercentages, estimateReps } from './calculator';
+import {
+  calculateOneRepMax,
+  calculatePercentages,
+  estimateReps,
+  calculateRepsAtWeight,
+} from './calculator';
 
 describe('Calculator Engine', () => {
   describe('calculateOneRepMax', () => {
@@ -25,6 +30,11 @@ describe('Calculator Engine', () => {
       expect(calculateOneRepMax(60, 10)).toBe(80);
     });
 
+    it('should cap reps at 30 to prevent endurance distortion', () => {
+      // 100 * (1 + 30/30) = 200, should not exceed even if reps = 50
+      expect(calculateOneRepMax(100, 50)).toBe(200);
+    });
+
     it('should round to nearest integer', () => {
       // 100 * (1 + 5/30) = 100 * 1.1666 = 116.666 -> 117
       expect(calculateOneRepMax(100, 5)).toBe(117);
@@ -48,6 +58,36 @@ describe('Calculator Engine', () => {
       expect(calculateOneRepMax()).toBe(0);
       expect(calculateOneRepMax(100)).toBe(0);
       expect(calculateOneRepMax(undefined, 5)).toBe(0);
+    });
+  });
+
+  describe('calculateRepsAtWeight', () => {
+    it('should return 0 for non-positive or invalid inputs', () => {
+      expect(calculateRepsAtWeight(0, 50)).toBe(0);
+      expect(calculateRepsAtWeight(100, 0)).toBe(0);
+      expect(calculateRepsAtWeight(-100, 50)).toBe(0);
+      expect(calculateRepsAtWeight(100, -50)).toBe(0);
+      expect(calculateRepsAtWeight('abc', 50)).toBe(0);
+      expect(calculateRepsAtWeight(100, 'xyz')).toBe(0);
+    });
+
+    it('should return 0 if target weight exceeds 1RM', () => {
+      expect(calculateRepsAtWeight(100, 105)).toBe(0);
+    });
+
+    it('should return 1 rep if target weight equals 1RM', () => {
+      expect(calculateRepsAtWeight(100, 100)).toBe(1);
+    });
+
+    it('should calculate achievable reps using inverse Epley', () => {
+      // 30 * (100 / 50 - 1) = 30
+      expect(calculateRepsAtWeight(100, 50)).toBe(30);
+
+      // 30 * (100 / 75 - 1) = 10
+      expect(calculateRepsAtWeight(100, 75)).toBe(10);
+
+      // 30 * (100 / 80 - 1) = 7.5 -> 8
+      expect(calculateRepsAtWeight(100, 80)).toBe(8);
     });
   });
 

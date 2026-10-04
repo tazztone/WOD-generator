@@ -69,6 +69,7 @@ export const LOCALES = {
     calculate: 'Calculate',
     estimated1RM: 'Estimated 1 Rep Max',
     percentages: 'Percentages',
+    highRepsWarning: 'Estimates above 10 reps lose accuracy.',
     screens: {
       activeTimer: {
         greatJob: 'Great Job',
@@ -198,6 +199,7 @@ export const LOCALES = {
     calculate: 'Berechnen',
     estimated1RM: 'Geschätztes 1RM',
     percentages: 'Prozentsätze',
+    highRepsWarning: 'Schätzungen über 10 Wiederholungen verlieren an Genauigkeit.',
     screens: {
       activeTimer: {
         greatJob: 'Gut Gemacht',
@@ -328,6 +330,7 @@ export const LOCALES = {
     calculate: 'Calcular',
     estimated1RM: '1RM Estimado',
     percentages: 'Porcentajes',
+    highRepsWarning: 'Las estimaciones para más de 10 repeticiones pierden precisión.',
     screens: {
       activeTimer: {
         greatJob: 'Buen Trabajo',
@@ -456,6 +459,7 @@ export const LOCALES = {
     calculate: 'Calculer',
     estimated1RM: '1RM Estimé',
     percentages: 'Pourcentages',
+    highRepsWarning: 'Les estimations au-dessus de 10 répétitions perdent en précision.',
     screens: {
       activeTimer: {
         greatJob: 'Bon Travail',
@@ -584,6 +588,7 @@ export const LOCALES = {
     calculate: 'Calcular',
     estimated1RM: '1RM Estimado',
     percentages: 'Porcentagens',
+    highRepsWarning: 'Estimativas acima de 10 repetições perdem precisão.',
     screens: {
       activeTimer: {
         greatJob: 'Bom Trabalho',

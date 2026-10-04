@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { ArrowLeft, Calculator } from 'lucide-react';
+import { ArrowLeft, Calculator, AlertCircle } from 'lucide-react';
 import { LOCALES } from '../data/locales';
 import { calculateOneRepMax, calculatePercentages } from '../engine/calculator';
 import { Card } from '../components/ui/Card';
@@ -66,6 +66,12 @@ export const OneRepMaxScreen = ({ lang, unit, onBack }) => {
               </span>
               <span className="text-5xl font-black text-white">{oneRepMax}</span>
               <span className="text-lg font-bold text-emerald-400/70 ml-1">{unit}</span>
+              {parseFloat(reps) > 10 && (
+                <div className="mt-3 mx-4 flex items-center justify-center gap-1.5 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-md py-1.5 px-2.5">
+                  <AlertCircle size={14} className="shrink-0" />
+                  <span>{t.highRepsWarning}</span>
+                </div>
+              )}
             </Card>
 
             <div>

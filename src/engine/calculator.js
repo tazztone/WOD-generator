@@ -7,11 +7,25 @@ export const calculateOneRepMax = (weight, reps) => {
   if (isNaN(w) || isNaN(r)) return 0;
   if (r === 1) return w;
 
-  // Epley formula: 1RM = w * (1 + r/30)
-  const result = w * (1 + r / 30);
+  // Epley formula with cap at 30 reps to prevent endurance distortion: 1RM = w * (1 + r/30)
+  const cappedReps = Math.min(r, 30);
+  const result = w * (1 + cappedReps / 30);
 
   // Round to nearest integer
   return Math.round(result);
+};
+
+export const calculateRepsAtWeight = (oneRepMax, targetWeight) => {
+  const rm = Number(oneRepMax);
+  const w = Number(targetWeight);
+
+  if (isNaN(rm) || isNaN(w) || rm <= 0 || w <= 0) return 0;
+  if (w > rm) return 0;
+  if (w === rm) return 1;
+
+  // Inverse Epley: r = 30 * (1RM / w - 1)
+  const rawReps = 30 * (rm / w - 1);
+  return Math.max(1, Math.round(rawReps));
 };
 
 export const estimateReps = (percentage) => {
