@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateOneRepMax, calculatePercentages } from './calculator';
+import { calculateOneRepMax, calculatePercentages, estimateReps } from './calculator';
 
 describe('Calculator Engine', () => {
   describe('calculateOneRepMax', () => {
@@ -51,24 +51,68 @@ describe('Calculator Engine', () => {
     });
   });
 
+  describe('estimateReps', () => {
+    it('should return 0 for non-positive percentages', () => {
+      expect(estimateReps(0)).toBe(0);
+      expect(estimateReps(-10)).toBe(0);
+      expect(estimateReps(null)).toBe(0);
+      expect(estimateReps(undefined)).toBe(0);
+    });
+
+    it('should return 1 for 100% and above', () => {
+      expect(estimateReps(100)).toBe(1);
+      expect(estimateReps(105)).toBe(1);
+    });
+
+    it('should return expected reps for standard percentages', () => {
+      expect(estimateReps(100)).toBe(1);
+      expect(estimateReps(95)).toBe(2);
+      expect(estimateReps(90)).toBe(4);
+      expect(estimateReps(85)).toBe(6);
+      expect(estimateReps(80)).toBe(8);
+      expect(estimateReps(75)).toBe(10);
+      expect(estimateReps(70)).toBe(12);
+      expect(estimateReps(65)).toBe(15);
+      expect(estimateReps(60)).toBe(20);
+      expect(estimateReps(55)).toBe(24);
+      expect(estimateReps(50)).toBe(30);
+    });
+
+    it('should estimate reps for non-standard percentages using formula', () => {
+      // 30 * (100 / 88 - 1) = 30 * 0.13636 = 4.09 -> 4
+      expect(estimateReps(88)).toBe(4);
+    });
+  });
+
   describe('calculatePercentages', () => {
     it('should return empty array for invalid input', () => {
       expect(calculatePercentages(0)).toEqual([]);
       expect(calculatePercentages(-5)).toEqual([]);
     });
 
-    it('should return correct percentages', () => {
+    it('should return correct percentages and reps', () => {
       const result = calculatePercentages(100);
       expect(result).toHaveLength(11); // 100 to 50 step 5
 
       const p100 = result.find((r) => r.percentage === 100);
       expect(p100.value).toBe(100);
+      expect(p100.reps).toBe(1);
 
-      const p50 = result.find((r) => r.percentage === 50);
-      expect(p50.value).toBe(50);
+      const p95 = result.find((r) => r.percentage === 95);
+      expect(p95.value).toBe(95);
+      expect(p95.reps).toBe(2);
+
+      const p90 = result.find((r) => r.percentage === 90);
+      expect(p90.value).toBe(90);
+      expect(p90.reps).toBe(4);
 
       const p75 = result.find((r) => r.percentage === 75);
       expect(p75.value).toBe(75);
+      expect(p75.reps).toBe(10);
+
+      const p50 = result.find((r) => r.percentage === 50);
+      expect(p50.value).toBe(50);
+      expect(p50.reps).toBe(30);
     });
   });
 });

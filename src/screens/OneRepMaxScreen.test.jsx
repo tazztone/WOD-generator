@@ -31,5 +31,20 @@ describe('OneRepMaxScreen', () => {
     expect(screen.getByText('95%')).toBeInTheDocument();
     expect(screen.getByText('90%')).toBeInTheDocument();
     expect(screen.getByText('85%')).toBeInTheDocument();
+
+    expect(screen.getByText('1 Rep')).toBeInTheDocument();
+    expect(screen.getByText('2 Reps')).toBeInTheDocument();
+    expect(screen.getByText('4 Reps')).toBeInTheDocument();
+  });
+
+  it('renders localized reps for German in percentage cards', () => {
+    render(<OneRepMaxScreen {...mockProps} lang="de" />);
+    fireEvent.change(screen.getByLabelText(/gewicht/i), { target: { value: '100' } });
+    fireEvent.change(screen.getByLabelText(/wiederholungen/i), { target: { value: '1' } });
+
+    expect(screen.getByText('Prozentsätze')).toBeInTheDocument();
+    expect(screen.getByText('1 Wdh.')).toBeInTheDocument();
+    expect(screen.getByText('2 Wdh.')).toBeInTheDocument();
+    expect(screen.getByText('4 Wdh.')).toBeInTheDocument();
   });
 });

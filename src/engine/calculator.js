@@ -14,6 +14,27 @@ export const calculateOneRepMax = (weight, reps) => {
   return Math.round(result);
 };
 
+export const estimateReps = (percentage) => {
+  if (!percentage || percentage <= 0) return 0;
+  const p = Math.round(percentage);
+  const table = {
+    100: 1,
+    95: 2,
+    90: 4,
+    85: 6,
+    80: 8,
+    75: 10,
+    70: 12,
+    65: 15,
+    60: 20,
+    55: 24,
+    50: 30,
+  };
+  if (table[p] !== undefined) return table[p];
+  if (p >= 100) return 1;
+  return Math.max(1, Math.round(30 * (100 / p - 1)));
+};
+
 export const calculatePercentages = (oneRepMax) => {
   if (!oneRepMax || oneRepMax <= 0) return [];
 
@@ -21,5 +42,6 @@ export const calculatePercentages = (oneRepMax) => {
   return percentages.map((p) => ({
     percentage: p,
     value: Math.round(oneRepMax * (p / 100)),
+    reps: estimateReps(p),
   }));
 };

@@ -71,17 +71,24 @@ export const OneRepMaxScreen = ({ lang, unit, onBack }) => {
             <div>
               <h3 className="text-sm font-bold text-slate-400 uppercase mb-3">{t.percentages}</h3>
               <div className="grid grid-cols-3 gap-2">
-                {percentages.map(({ percentage, value }) => (
-                  <div
-                    key={percentage}
-                    className="bg-slate-800 p-3 rounded-lg border border-slate-700 text-center"
-                  >
-                    <div className="text-xs text-slate-500 font-bold">{percentage}%</div>
-                    <div className="text-lg font-bold text-white">
-                      {value} <span className="text-xs text-slate-500">{unit}</span>
+                {percentages.map(({ percentage, value, reps }) => {
+                  const repLabel =
+                    reps === 1 ? t.rep || 'Rep' : t.repsUnit || t.repsShort || t.reps || 'Reps';
+                  return (
+                    <div
+                      key={percentage}
+                      className="bg-slate-800 p-3 rounded-lg border border-slate-700 text-center flex flex-col justify-center items-center"
+                    >
+                      <div className="text-xs text-slate-500 font-bold">{percentage}%</div>
+                      <div className="text-lg font-bold text-white leading-tight my-0.5">
+                        {value} <span className="text-xs text-slate-500">{unit}</span>
+                      </div>
+                      <div className="text-xs font-semibold text-emerald-400">
+                        {reps} {repLabel}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
