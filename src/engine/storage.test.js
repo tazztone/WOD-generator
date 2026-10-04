@@ -331,6 +331,7 @@ describe('Storage Engine - Repository Operations', () => {
     expect(res1.length).toBe(1);
     expect(res1[0].name).toBe('Test Workout');
     expect(res1[0].id).toBeDefined();
+    expect(typeof res1[0].id).toBe('string');
     expect(res1[0].date).toBeDefined();
 
     // Check capping by populating history with 205 items

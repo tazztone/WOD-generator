@@ -86,6 +86,25 @@ describe('Generator Engine', () => {
     expect(scaledReps).toBeLessThan(rxReps);
   });
 
+  it('should report shortfall metadata and ISO generatedAt', () => {
+    const config = {
+      duration: 15,
+      difficulty: 'Rx',
+      focus: 'Balanced',
+      templateType: 'AMRAP',
+      includeStrength: false,
+      numExercises: 3,
+      avoid: [],
+      equipment: { barbell: true, dumbbell: true, pullupBar: true, machine: true },
+    };
+
+    const workout = generateWorkout(config);
+    expect(workout.requestedCount).toBe(3);
+    expect(workout.shortfall).toBe(3 - workout.exercises.length);
+    expect(workout.shortfall).toBe(0);
+    expect(typeof workout.generatedAt).toBe('string');
+  });
+
   it('should not mutate the input config object', () => {
     const config = {
       duration: 15,

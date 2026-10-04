@@ -132,6 +132,9 @@ export const generateWorkout = (config) => {
     director.addSelection(picked, reps);
   }
 
+  const requestedCount = targetCount;
+  const matchedCount = director.selectedExercises.length;
+
   return {
     id: getSecureId('wod'),
     template,
@@ -140,7 +143,10 @@ export const generateWorkout = (config) => {
     exercises: director.selectedExercises,
     buyIn,
     isPartner: config.isPartner || false,
-    generatedAt: new Date(),
+    generatedAt: new Date().toISOString(),
+    requestedCount,
+    // >0 when the filters couldn't fill every requested slot
+    shortfall: requestedCount - matchedCount,
     warmup: generateWarmupLogic(director.selectedExercises, config),
     strength: generateStrengthLogic(director.selectedExercises, config),
   };

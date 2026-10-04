@@ -336,7 +336,26 @@ export const PreviewScreen = ({
               </div>
             )}
 
+            {workout.shortfall > 0 && (
+              <div className="mt-4 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 animate-fade-in">
+                <span className="text-xs font-bold text-amber-400">
+                  {lang === 'de'
+                    ? `Nur ${workout.exercises.length} von ${workout.requestedCount} Übungen passen zu deinen Filtern. Lockere sie für mehr Auswahl.`
+                    : `Only ${workout.exercises.length} of ${workout.requestedCount} movements match your filters. Loosen them for more variety.`}
+                </span>
+              </div>
+            )}
+
             <div className="mt-6 space-y-3">
+              {workout.exercises.length === 0 && (
+                <div className="text-center text-slate-500 py-8">
+                  <p className="text-sm font-bold">
+                    {lang === 'de'
+                      ? 'Keine passende Übung gefunden.'
+                      : 'No matching movements found.'}
+                  </p>
+                </div>
+              )}
               {workout.exercises.map((item, idx) => (
                 <div
                   key={idx}
@@ -415,7 +434,14 @@ export const PreviewScreen = ({
       </div>
 
       <div className="absolute bottom-0 left-0 right-0 p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] bg-gradient-to-t from-slate-950 via-slate-950/90 to-transparent">
-        <Button onClick={onStart} size="lg" fullWidth data-testid="start-btn">
+        <Button
+          onClick={onStart}
+          size="lg"
+          fullWidth
+          data-testid="start-btn"
+          disabled={workout.exercises.length === 0}
+          className={workout.exercises.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}
+        >
           <Play size={24} fill="currentColor" /> {pt.start}
         </Button>
       </div>

@@ -61,6 +61,25 @@ describe('PreviewScreen', () => {
     expect(mockProps.onStart).toHaveBeenCalledTimes(1);
   });
 
+  it('disables start and explains shortfall when filters match little', () => {
+    const shortWorkout = {
+      ...mockWorkout,
+      exercises: [{ exercise: { id: 'pushup', name: 'Push-Up', pattern: 'Push' }, reps: 15 }],
+      requestedCount: 5,
+      shortfall: 4,
+    };
+    render(<PreviewScreen {...mockProps} workout={shortWorkout} />);
+    expect(screen.getByText(/Only 1 of 5 movements match/)).toBeInTheDocument();
+    expect(screen.getByTestId('start-btn')).toBeEnabled();
+  });
+
+  it('disables start and shows empty state when nothing matches', () => {
+    const emptyWorkout = { ...mockWorkout, exercises: [], requestedCount: 3, shortfall: 3 };
+    render(<PreviewScreen {...mockProps} workout={emptyWorkout} />);
+    expect(screen.getByText(/No matching movements found/)).toBeInTheDocument();
+    expect(screen.getByTestId('start-btn')).toBeDisabled();
+  });
+
   it('renders strength part if present', () => {
     const workoutWithStrength = {
       ...mockWorkout,

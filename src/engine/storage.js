@@ -1,4 +1,6 @@
 // Storage management for WOD Generator
+import { getSecureId } from './secureRandom.js';
+
 export const CONFIG_STORAGE_KEY = 'wod_config_v1';
 export const HISTORY_STORAGE_KEY = 'wod_history_v7';
 export const SAVED_WORKOUTS_STORAGE_KEY = 'wod_saved_v1';
@@ -206,7 +208,9 @@ export function saveToHistory(result) {
     const stamped = new Date().toISOString();
     const newEntry = {
       ...result,
-      id: Date.now(),
+      // String IDs: Date.now() collides on same-ms double saves,
+      // which would delete/update two entries at once.
+      id: getSecureId('hist'),
       date: stamped,
       timestamp: stamped,
     };
