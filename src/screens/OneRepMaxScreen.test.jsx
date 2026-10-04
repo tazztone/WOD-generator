@@ -63,4 +63,15 @@ describe('OneRepMaxScreen', () => {
 
     expect(screen.queryByText(/estimates above 10 reps lose accuracy/i)).not.toBeInTheDocument();
   });
+
+  it('triggers onTooltip when formula info button is clicked', () => {
+    const onTooltip = vi.fn();
+    render(<OneRepMaxScreen {...mockProps} onTooltip={onTooltip} />);
+
+    const infoButton = screen.getByRole('button', { name: /formula info/i });
+    fireEvent.click(infoButton);
+
+    expect(onTooltip).toHaveBeenCalledTimes(1);
+    expect(onTooltip).toHaveBeenCalledWith(expect.anything(), expect.stringContaining('Epley'));
+  });
 });

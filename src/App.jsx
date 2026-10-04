@@ -104,7 +104,12 @@ export default function CrossFitGenerator() {
           />
         )}
         {appState === 'calculator' && (
-          <OneRepMaxScreen lang={lang} unit={unit} onBack={() => setAppState('config')} />
+          <OneRepMaxScreen
+            lang={lang}
+            unit={unit}
+            onBack={() => setAppState('config')}
+            onTooltip={handleTooltip}
+          />
         )}
       </main>
     </Shell>

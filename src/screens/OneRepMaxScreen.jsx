@@ -1,10 +1,10 @@
 import { useState, useMemo } from 'react';
-import { ArrowLeft, Calculator, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Calculator, AlertCircle, HelpCircle } from 'lucide-react';
 import { LOCALES } from '../data/locales';
 import { calculateOneRepMax, calculatePercentages } from '../engine/calculator';
 import { Card } from '../components/ui/Card';
 
-export const OneRepMaxScreen = ({ lang, unit, onBack }) => {
+export const OneRepMaxScreen = ({ lang, unit, onBack, onTooltip }) => {
   const t = LOCALES[lang];
   const [weight, setWeight] = useState('');
   const [reps, setReps] = useState('');
@@ -20,14 +20,26 @@ export const OneRepMaxScreen = ({ lang, unit, onBack }) => {
 
   return (
     <div className="flex flex-col h-full bg-slate-900 px-5 pt-3 pb-5 overflow-y-auto animate-fade-in duration-500">
-      <div className="flex items-center gap-4 mb-6">
-        <button onClick={onBack} className="text-slate-400 hover:text-white">
-          <ArrowLeft size={24} />
-        </button>
-        <h2 className="text-xl font-black text-white italic flex items-center gap-2">
-          <Calculator size={24} className="text-emerald-400" />
-          {t.calculator}
-        </h2>
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-4">
+          <button onClick={onBack} className="text-slate-400 hover:text-white">
+            <ArrowLeft size={24} />
+          </button>
+          <h2 className="text-xl font-black text-white italic flex items-center gap-2">
+            <Calculator size={24} className="text-emerald-400" />
+            {t.calculator}
+          </h2>
+        </div>
+        {onTooltip && (
+          <button
+            type="button"
+            onClick={(e) => onTooltip(e, t.tt?.calculator)}
+            className="text-slate-500 hover:text-slate-300 transition-colors p-1"
+            aria-label="Formula info"
+          >
+            <HelpCircle size={20} />
+          </button>
+        )}
       </div>
 
       <div className="space-y-6">
@@ -61,8 +73,18 @@ export const OneRepMaxScreen = ({ lang, unit, onBack }) => {
         {oneRepMax > 0 && (
           <div className="space-y-6 animate-zoom-in duration-300 pb-10">
             <Card className="bg-emerald-500/10 border-emerald-500/30 text-center py-6">
-              <span className="text-sm font-bold text-emerald-400 uppercase tracking-widest block mb-1">
+              <span className="text-sm font-bold text-emerald-400 uppercase tracking-widest inline-flex items-center justify-center gap-1.5 mb-1">
                 {t.estimated1RM}
+                {onTooltip && (
+                  <button
+                    type="button"
+                    onClick={(e) => onTooltip(e, t.tt?.calculator)}
+                    className="text-emerald-400/60 hover:text-emerald-300 transition-colors"
+                    aria-label="Formula info"
+                  >
+                    <HelpCircle size={14} />
+                  </button>
+                )}
               </span>
               <span className="text-5xl font-black text-white">{oneRepMax}</span>
               <span className="text-lg font-bold text-emerald-400/70 ml-1">{unit}</span>

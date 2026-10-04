@@ -60,6 +60,8 @@ export const LOCALES = {
       buyIn:
         'A single exercise performed once at the beginning of the workout, before the main conditioning rounds.',
       warmup: 'Dynamic warmup protocol generated based on the specific movements in the workout.',
+      calculator:
+        'Epley formula: 1RM = Weight × (1 + Reps / 30). Best accuracy with sets under 10 reps.',
     },
     calculator: '1 Rep Max',
     weight: 'Weight',
@@ -190,6 +192,8 @@ export const LOCALES = {
       buyIn:
         'Eine einzelne Übung, die einmal zu Beginn des Workouts vor den Hauptrunden absolviert wird.',
       warmup: 'Dynamisches Aufwärm-Protokoll basierend auf den spezifischen Übungen im Workout.',
+      calculator:
+        'Epley-Formel: 1RM = Gewicht × (1 + Wdh. / 30). Höchste Genauigkeit bei unter 10 Wiederholungen.',
     },
     calculator: '1 Rep Max',
     weight: 'Gewicht',
@@ -321,6 +325,8 @@ export const LOCALES = {
         'Un ejercicio realizado una vez al comienzo del entrenamiento, antes de las rondas principales.',
       warmup:
         'Protocolo de calentamiento dinámico generado en función de los movimientos específicos del entrenamiento.',
+      calculator:
+        'Fórmula Epley: 1RM = Peso × (1 + Repeticiones / 30). Mayor precisión en menos de 10 repeticiones.',
     },
     calculator: '1 Rep Max',
     weight: 'Peso',
@@ -450,6 +456,8 @@ export const LOCALES = {
         "Un seul exercice effectué une fois au début de l'entraînement, avant les tours principaux.",
       warmup:
         "Protocole d'échauffement dynamique généré en fonction des mouvements spécifiques de l'entraînement.",
+      calculator:
+        "Formule d'Epley : 1RM = Poids × (1 + Répétitions / 30). Précision optimale pour moins de 10 répétitions.",
     },
     calculator: '1 Rep Max',
     weight: 'Poids',
@@ -579,6 +587,8 @@ export const LOCALES = {
         'Um único exercício realizado uma vez no início do treino, antes das rodadas principais.',
       warmup:
         'Protocolo de aquecimento dinâmico gerado com base nos movimentos específicos do treino.',
+      calculator:
+        'Fórmula de Epley: 1RM = Peso × (1 + Repetições / 30). Maior precisão para menos de 10 repetições.',
     },
     calculator: '1 Rep Max',
     weight: 'Peso',
