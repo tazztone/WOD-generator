@@ -48,10 +48,14 @@ export const HistoryScreen = ({
   };
 
   const formattedHistory = useMemo(() => {
-    return history.map((entry) => ({
-      ...entry,
-      formattedDate: new Date(entry.date).toLocaleDateString(),
-    }));
+    return history.map((entry) => {
+      const raw = entry.date || entry.timestamp;
+      const parsed = raw ? new Date(raw) : null;
+      return {
+        ...entry,
+        formattedDate: parsed && !isNaN(parsed.getTime()) ? parsed.toLocaleDateString() : '—',
+      };
+    });
   }, [history]);
 
   return (

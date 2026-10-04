@@ -31,6 +31,26 @@ export const DEFAULT_CONFIG = {
 };
 
 /**
+ * Fresh deep copy of the defaults. Never hand out DEFAULT_CONFIG itself:
+ * callers (React state, generation) must not be able to mutate the global.
+ */
+export function getDefaultConfig() {
+  return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+}
+
+function mergeConfig(saved) {
+  return {
+    ...DEFAULT_CONFIG,
+    ...(saved || {}),
+    equipment: { ...DEFAULT_CONFIG.equipment, ...((saved && saved.equipment) || {}) },
+    audioSettings: {
+      ...DEFAULT_CONFIG.audioSettings,
+      ...((saved && saved.audioSettings) || {}),
+    },
+  };
+}
+
+/**
  * Migration logic for configuration data
  */
 function migrateConfig(config) {
@@ -49,8 +69,9 @@ export function loadConfig() {
     const saved = localStorage.getItem(CONFIG_STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
-      const migrated = migrateConfig(parsed);
-      return { ...DEFAULT_CONFIG, ...migrated };
+      if (parsed && typeof parsed === 'object') {
+        return mergeConfig(migrateConfig(parsed));
+      }
     }
   } catch (e) {
     console.error({
@@ -59,7 +80,7 @@ export function loadConfig() {
       error: e instanceof Error ? e.message : String(e),
     });
   }
-  return DEFAULT_CONFIG;
+  return getDefaultConfig();
 }
 
 export function saveConfig(config) {
@@ -133,15 +154,21 @@ export function importData(data) {
       return false;
     }
 
-    // Import Config
-    if (parsed.config) {
-      saveConfig(parsed.config);
+    // Import Config (deep-merged so partial/corrupt payloads can't wipe nested defaults)
+    if (parsed.config && typeof parsed.config === 'object') {
+      saveConfig(mergeConfig(migrateConfig(parsed.config)));
     }
 
-    // Import History
+    // Import History (entries historically used `date`; older exports/tests use `timestamp`)
     if (parsed.history && Array.isArray(parsed.history)) {
       const validHistory = parsed.history
-        .filter((item) => item && typeof item === 'object' && item.id && item.timestamp)
+        .filter(
+          (item) =>
+            item &&
+            typeof item === 'object' &&
+            item.id !== undefined &&
+            (item.date || item.timestamp)
+        )
         .slice(0, 200);
       localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(validHistory));
     }
@@ -165,7 +192,9 @@ export function importData(data) {
 export function loadHistory() {
   try {
     const savedHistory = localStorage.getItem(HISTORY_STORAGE_KEY);
-    return savedHistory ? JSON.parse(savedHistory) : [];
+    if (!savedHistory) return [];
+    const parsed = JSON.parse(savedHistory);
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
@@ -174,10 +203,12 @@ export function loadHistory() {
 export function saveToHistory(result) {
   try {
     const history = loadHistory();
+    const stamped = new Date().toISOString();
     const newEntry = {
       ...result,
       id: Date.now(),
-      date: new Date().toISOString(),
+      date: stamped,
+      timestamp: stamped,
     };
     // Cap history at 200 entries to avoid localStorage quota errors
     let updated = [newEntry, ...history];
@@ -227,7 +258,9 @@ export function clearHistory() {
 export function loadSavedWorkouts() {
   try {
     const savedJson = localStorage.getItem(SAVED_WORKOUTS_STORAGE_KEY);
-    return savedJson ? JSON.parse(savedJson) : [];
+    if (!savedJson) return [];
+    const parsed = JSON.parse(savedJson);
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }

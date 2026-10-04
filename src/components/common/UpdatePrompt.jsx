@@ -21,7 +21,7 @@ export function UpdatePrompt() {
       </div>
       <button
         onClick={() => updateServiceWorker(true)}
-        className="w-full bg-neon-blue text-black font-bold py-2 rounded text-sm hover:bg-blue-400 transition-colors"
+        className="w-full bg-emerald-500 text-slate-950 font-bold py-2 rounded text-sm hover:bg-emerald-400 transition-colors"
       >
         Reload to Update
       </button>

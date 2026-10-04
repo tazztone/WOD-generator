@@ -6,7 +6,7 @@ import { generateWarmupLogic, generateStrengthLogic } from './flowRules.js';
 import { getStrategy, getRandomTemplate } from './strategies/StrategyFactory.js';
 import { BUY_IN_CONFIG } from '../config/workoutConfig.js';
 import { STATIC_PIPELINE, DYNAMIC_PIPELINE } from './pipeline.js';
-import { getSecureRandom } from './secureRandom.js';
+import { getSecureRandom, getSecureId } from './secureRandom.js';
 
 // Retrieve from ScalingEngine for back-compat with views
 const formatReps = ScalingEngine.formatReps;
@@ -20,12 +20,18 @@ const EXERCISE_MAP = new Map(EXERCISE_DB.map((e) => [e.id, e]));
 
 class WorkoutDirector {
   constructor(config) {
-    this.config = config;
+    // Copy: never mutate the caller's (React state) config object.
+    // Only the fields the engine reads are cloned.
+    this.config = {
+      ...config,
+      equipment: { ...(config.equipment || {}) },
+      avoid: [...(config.avoid || [])],
+    };
 
     // Pre-compute forbidden tags Set for isExerciseValid (O(1) lookup inside loop)
     this.config.forbiddenTagsSet = new Set();
-    if (config.avoid && config.avoid.length > 0) {
-      config.avoid.forEach((area) => {
+    if (this.config.avoid.length > 0) {
+      this.config.avoid.forEach((area) => {
         const tags = INJURY_MAP[area];
         if (tags) tags.forEach((t) => this.config.forbiddenTagsSet.add(t));
       });
@@ -127,7 +133,7 @@ export const generateWorkout = (config) => {
   }
 
   return {
-    id: `wod-${crypto.randomUUID()}`,
+    id: getSecureId('wod'),
     template,
     timeCap,
     rounds,

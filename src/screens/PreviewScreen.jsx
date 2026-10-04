@@ -115,6 +115,14 @@ export const PreviewScreen = ({
       .map((e) => `${formatReps(e.reps, e.exercise)} ${getExerciseName(e.exercise, lang)}`)
       .join('\n');
 
+    const copyToClipboard = () => {
+      if (!navigator.clipboard?.writeText) return;
+      navigator.clipboard.writeText(text).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      });
+    };
+
     if (navigator.share) {
       navigator
         .share({
@@ -122,13 +130,11 @@ export const PreviewScreen = ({
           text: text,
         })
         .catch(() => {
-          // Ignore errors or fallback to clipboard on cancel
+          // Share cancelled/dismissed — fall back to clipboard so the user keeps the text
+          copyToClipboard();
         });
     } else {
-      navigator.clipboard.writeText(text).then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      });
+      copyToClipboard();
     }
   };
 

@@ -55,12 +55,15 @@ describe('audio.js', () => {
       expect(mockGainNode.gain.setValueAtTime).toHaveBeenCalledWith(0.01, 0);
     });
 
-    it('should clamp volume to minimum 0', () => {
+    it('should stay silent when muted (volume 0)', () => {
       setGlobalVolume(-0.5);
-      playBeep(880, 'sine', 0.1, 1.0);
+      expect(() => playBeep(880, 'sine', 0.1, 1.0)).not.toThrow();
 
-      // Should be clamped to 0 -> 0.01 * 0 = 0
-      expect(mockGainNode.gain.setValueAtTime).toHaveBeenCalledWith(0, 0);
+      // Muted beeps return early: exponentialRampToValueAtTime(0) would throw,
+      // so no WebAudio nodes are created at all.
+      expect(mockCtx.createOscillator).not.toHaveBeenCalled();
+      expect(mockCtx.createGain).not.toHaveBeenCalled();
+      setGlobalVolume(0.7);
     });
   });
 

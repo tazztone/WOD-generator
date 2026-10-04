@@ -86,6 +86,27 @@ describe('Generator Engine', () => {
     expect(scaledReps).toBeLessThan(rxReps);
   });
 
+  it('should not mutate the input config object', () => {
+    const config = {
+      duration: 15,
+      difficulty: 'Rx',
+      focus: 'Balanced',
+      templateType: 'AMRAP',
+      includeStrength: false,
+      numExercises: 3,
+      avoid: ['Shoulders'],
+      equipment: { barbell: true, dumbbell: true, pullupBar: true, machine: true },
+    };
+    const snapshot = JSON.parse(JSON.stringify(config));
+
+    generateWorkout(config);
+
+    // No derived keys (e.g. forbiddenTagsSet) may leak onto caller state,
+    // and nested objects must be untouched.
+    expect(config).toEqual(snapshot);
+    expect(config).not.toHaveProperty('forbiddenTagsSet');
+  });
+
   it('should handle specialized exercise logic (SU, Wall Sit)', () => {
     const su = { id: 'su', name: 'Single Unders', intensity: 'Low', equipment: 'Bodyweight' };
     const du = { id: 'du', name: 'Double Unders', intensity: 'High', equipment: 'Bodyweight' };

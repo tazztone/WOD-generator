@@ -14,7 +14,7 @@ const SettingsContext = createContext();
 export const SettingsProvider = ({ children }) => {
   const [lang, setLang] = useState(() => loadLanguage());
   const [unit, setUnit] = useState(() => loadUnit());
-  const [config, setConfig] = useState(loadConfig());
+  const [config, setConfig] = useState(() => loadConfig());
   const [tooltip, setTooltip] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
 

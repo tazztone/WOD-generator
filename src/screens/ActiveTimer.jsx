@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
+
+const DEFAULT_AUDIO_SETTINGS = { countdowns: true, announcements: true, beeps: true };
 import {
   Trophy,
   XCircle,
@@ -24,11 +26,7 @@ export const ActiveTimer = ({ workout, onExit, onSave, lang }) => {
   const st = t.screens.activeTimer;
   const [showAudioSettings, setShowAudioSettings] = useState(false);
 
-  const audioSettings = config?.audioSettings || {
-    countdowns: true,
-    announcements: true,
-    beeps: true,
-  };
+  const audioSettings = useMemo(() => config?.audioSettings || DEFAULT_AUDIO_SETTINGS, [config]);
 
   useWakeLock();
   const { status, timeLeft, totalTime, currentRound, setCurrentRound, isPaused, setIsPaused } =
@@ -224,7 +222,11 @@ export const ActiveTimer = ({ workout, onExit, onSave, lang }) => {
               </button>
               <span className="text-4xl font-mono font-bold text-emerald-400">{currentRound}</span>
               <button
-                onClick={() => setCurrentRound(currentRound + 1)}
+                onClick={() =>
+                  setCurrentRound(
+                    workout.rounds ? Math.min(workout.rounds, currentRound + 1) : currentRound + 1
+                  )
+                }
                 className="p-3 bg-slate-800 rounded-full text-slate-400 hover:bg-slate-700"
                 aria-label="Next Round"
               >

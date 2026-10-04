@@ -3,6 +3,21 @@ import { getSubstitution } from './scaling.js';
 
 const CLASH_SET = new Set(CLASH_TAGS);
 
+// Cache clash-tag sets without mutating the shared EXERCISE_DB objects.
+const clashSetCache = new WeakMap();
+const getClashSet = (exercise) => {
+  // Honor an explicitly provided _clashSet (e.g. tests / external callers)
+  // but never create one on the shared object ourselves.
+  if (exercise._clashSet instanceof Set) return exercise._clashSet;
+  let clashSet = clashSetCache.get(exercise);
+  if (!clashSet) {
+    const clashTags = exercise.tags ? exercise.tags.filter((t) => CLASH_SET.has(t)) : [];
+    clashSet = new Set(clashTags);
+    clashSetCache.set(exercise, clashSet);
+  }
+  return clashSet;
+};
+
 const FOCUS_PATTERN_SETS = Object.keys(FOCUS_PATTERNS).reduce((acc, key) => {
   acc[key] = new Set(FOCUS_PATTERNS[key]);
   return acc;
@@ -71,11 +86,7 @@ export const overlapFilter = (pool, context) => {
 
   if (!lastEx) return pool;
 
-  if (!lastEx._clashSet) {
-    const lastExClashTags = lastEx.tags ? lastEx.tags.filter((t) => CLASH_SET.has(t)) : [];
-    lastEx._clashSet = new Set(lastExClashTags);
-  }
-  const lastExClashSet = lastEx._clashSet;
+  const lastExClashSet = getClashSet(lastEx);
 
   // If no clash tags, use a simplified filter
   if (lastExClashSet.size === 0) {

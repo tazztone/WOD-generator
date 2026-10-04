@@ -392,4 +392,36 @@ describe('Storage Engine - Repository Operations', () => {
     expect(loadUnit()).toBe('lbs');
     expect(localStorage.getItem('wod_unit')).toBe('lbs');
   });
+
+  it('should import history entries stamped with `date` (production format)', () => {
+    const importPayload = {
+      version: 1,
+      timestamp: new Date().toISOString(),
+      config: { version: 1, duration: 30 },
+      history: [{ id: 7, date: '2023-03-01T00:00:00.000Z', type: 'AMRAP' }],
+      savedWorkouts: [],
+    };
+
+    expect(importData(JSON.stringify(importPayload))).toBe(true);
+    expect(JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY))).toEqual(importPayload.history);
+  });
+
+  it('should deep-merge partial configs without wiping nested defaults', () => {
+    localStorage.setItem(
+      CONFIG_STORAGE_KEY,
+      JSON.stringify({ duration: 45, equipment: { barbell: false } })
+    );
+    const config = loadConfig();
+    expect(config.duration).toBe(45);
+    expect(config.equipment.barbell).toBe(false);
+    expect(config.equipment.dumbbell).toBe(DEFAULT_CONFIG.equipment.dumbbell);
+    expect(config.audioSettings).toEqual(DEFAULT_CONFIG.audioSettings);
+  });
+
+  it('should return [] for corrupt (non-array) history payloads', () => {
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify({ nope: true }));
+    expect(loadHistory()).toEqual([]);
+    localStorage.setItem(SAVED_WORKOUTS_STORAGE_KEY, '"just a string"');
+    expect(loadSavedWorkouts()).toEqual([]);
+  });
 });

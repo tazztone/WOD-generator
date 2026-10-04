@@ -24,6 +24,7 @@ vi.mock('../engine/audio', () => ({
     end: vi.fn(),
   },
   speak: vi.fn(),
+  cancelSpeech: vi.fn(),
 }));
 
 describe('useTimer haptic helper', () => {
@@ -97,5 +98,29 @@ describe('useTimer haptic helper', () => {
 
     // Also has length > 2, expect Haptics.vibrate again
     expect(Haptics.vibrate).toHaveBeenCalledWith({ duration: 500 });
+  });
+
+  it('does not reset the timer when audio settings change mid-workout', async () => {
+    const workout = { id: 'test-1', template: 'AMRAP', timeCap: 10, exercises: [] };
+    let audioSettings = { countdowns: true, announcements: true, beeps: true };
+
+    const { result, rerender } = renderHook(({ settings }) => useTimer(workout, 'en', settings), {
+      initialProps: { settings: audioSettings },
+    });
+
+    // Advance past the 10s pre-countdown into the work phase
+    await act(async () => {
+      vi.advanceTimersByTime(11000);
+    });
+    expect(result.current.status).toBe('work');
+    const timeLeftBefore = result.current.timeLeft;
+
+    // Toggle a sound setting (new object identity, as SettingsContext does)
+    audioSettings = { countdowns: false, announcements: true, beeps: true };
+    rerender({ settings: audioSettings });
+
+    // Timer must continue — not jump back to the pre-countdown
+    expect(result.current.status).toBe('work');
+    expect(result.current.timeLeft).toBe(timeLeftBefore);
   });
 });

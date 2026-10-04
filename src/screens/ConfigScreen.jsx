@@ -3,7 +3,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 
 import { LOCALES } from '../data/locales';
-import { DEFAULT_CONFIG } from '../engine/storage';
+import { getDefaultConfig } from '../engine/storage';
 
 const EQUIPMENT_KEY_MAP = {
   pullup: 'pullupBar',
@@ -315,7 +315,7 @@ export const ConfigScreen = ({ config, setConfig, onGenerate, lang, onTooltip })
           <Activity size={20} /> {t.generate}
         </Button>
         <Button
-          onClick={() => setConfig(DEFAULT_CONFIG)}
+          onClick={() => setConfig(getDefaultConfig())}
           size="lg"
           variant="ghost"
           aria-label="Reset Configuration"

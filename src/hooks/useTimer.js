@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
-import { SOUNDS, speak } from '../engine/audio';
+import { SOUNDS, speak, cancelSpeech } from '../engine/audio';
 import { getExerciseName } from '../engine/utils';
 import { TimerEngine } from '../engine/TimerEngine';
 
@@ -15,11 +15,27 @@ export const useTimer = (workout, lang, audioSettings) => {
   const [roundTime, setRoundTime] = useState(0);
   const [isPaused, setIsPausedState] = useState(false);
 
+  // Latest audio settings (ref so toggling sound never recreates the engine)
+  const audioSettingsRef = useRef(audioSettings);
+  audioSettingsRef.current = audioSettings;
+
   // Engine reference
   const engineRef = useRef(null);
   if (!engineRef.current) {
     engineRef.current = new TimerEngine({ workout, audioSettings });
   }
+
+  // Push audio-setting changes into the live engine without resetting the timer
+  useEffect(() => {
+    if (engineRef.current) {
+      engineRef.current.audioSettings = audioSettings;
+    }
+  }, [audioSettings]);
+
+  // Stop queued speech when the timer unmounts (exit / workout change)
+  useEffect(() => {
+    return () => cancelSpeech();
+  }, []);
 
   const getEngine = useCallback(() => {
     return engineRef.current;
@@ -148,14 +164,17 @@ export const useTimer = (workout, lang, audioSettings) => {
     [getEngine, syncState]
   );
 
-  // Initial load from local persistence and resetting engine on workout change
+  // Initial load from local persistence and resetting engine on workout change.
+  // NOTE: audioSettings are intentionally NOT a dep — toggling sound mid-workout
+  // must not reset the timer (settings are pushed via audioSettingsRef instead).
   useEffect(() => {
+    const liveAudioSettings = audioSettingsRef.current;
     try {
       const saved = localStorage.getItem('wod_timer_v1');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed.workoutId === workout.id) {
-          engineRef.current = TimerEngine.restore(parsed, workout, audioSettings);
+          engineRef.current = TimerEngine.restore(parsed, workout, liveAudioSettings);
           syncState(engineRef.current.state);
           return;
         }
@@ -163,10 +182,10 @@ export const useTimer = (workout, lang, audioSettings) => {
     } catch {
       // Fallback
     }
-    engineRef.current = new TimerEngine({ workout, audioSettings });
+    engineRef.current = new TimerEngine({ workout, audioSettings: liveAudioSettings });
     syncState(engineRef.current.state);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workout.id, audioSettings, syncState]);
+  }, [workout.id, syncState]);
 
   // Handle updates and local storage saves
   const lastSavedStateRef = useRef({ status: 'pre', currentRound: 1 });

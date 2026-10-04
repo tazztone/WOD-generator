@@ -66,6 +66,8 @@ const generateBeepUri = (freq, duration, volumeMult) => {
 };
 export const playBeep = (freq = 880, type = 'sine', duration = 0.1, volumeMult = 1.0) => {
   try {
+    // Muted: exponentialRampToValueAtTime(0) throws, so skip silently.
+    if (globalVolume * volumeMult <= 0.0001) return;
     const ctx = getAudioContext();
     if (!ctx) {
       // Fallback for older browsers
@@ -153,4 +155,14 @@ export const speak = (text, lang = 'en') => {
 
   speechQueue.push({ text, lang, volume: globalVolume });
   processQueue();
+};
+
+export const cancelSpeech = () => {
+  speechQueue = [];
+  isSpeaking = false;
+  try {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+  } catch {
+    // Unsupported — nothing to cancel
+  }
 };
