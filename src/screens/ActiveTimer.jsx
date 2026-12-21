@@ -13,6 +13,7 @@ import {
   Settings2,
 } from 'lucide-react';
 import { useTimer } from '../hooks/useTimer';
+import { TIMER_STORAGE_KEY } from '../engine/storage';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { Button } from '../components/ui/Button';
 
@@ -291,7 +292,7 @@ export const ActiveTimer = ({ workout, onExit, onSave, lang }) => {
               <Button
                 onClick={() => {
                   setModalOpen(false);
-                  localStorage.removeItem('wod_timer_v1');
+                  localStorage.removeItem(TIMER_STORAGE_KEY);
                   onExit();
                 }}
                 variant="primary"

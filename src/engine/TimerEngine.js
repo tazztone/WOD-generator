@@ -18,7 +18,7 @@ export class TimerEngine {
     this.lastTickTime = Date.now();
   }
 
-  static restore(savedState, workout, audioSettings) {
+  static restore(savedState, workout, audioSettings, now = Date.now()) {
     const engine = new TimerEngine({ workout, audioSettings });
     engine.state = {
       status: savedState.status || 'pre',
@@ -28,6 +28,18 @@ export class TimerEngine {
       roundTime: savedState.roundTime || 0,
       isPaused: typeof savedState.isPaused === 'boolean' ? savedState.isPaused : false,
     };
+    if (
+      typeof savedState.savedAt === 'number' &&
+      !engine.state.isPaused &&
+      engine.state.status !== 'finished'
+    ) {
+      engine.lastTickTime = Math.min(savedState.savedAt, now);
+      if (now > engine.lastTickTime) {
+        engine.tick(now);
+      }
+    } else {
+      engine.lastTickTime = now;
+    }
     return engine;
   }
 
@@ -51,7 +63,7 @@ export class TimerEngine {
       const secondsPassed = Math.floor(deltaMs / 1000);
       this.lastTickTime += secondsPassed * 1000;
 
-      const maxPassed = this.workout.timeCap ? this.workout.timeCap * 60 : 3600;
+      const maxPassed = (this.workout.timeCap ? this.workout.timeCap * 60 : 3600) + 15;
       let passed = Math.min(secondsPassed, maxPassed);
 
       while (passed > 0 && this.state.status !== 'finished' && !this.state.isPaused) {

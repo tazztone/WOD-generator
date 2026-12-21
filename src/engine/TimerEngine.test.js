@@ -185,4 +185,76 @@ describe('TimerEngine Unit Tests', () => {
       expect(res.events.some((e) => e.type === 'SOUND_END')).toBe(false);
     });
   });
+
+  describe('restore with savedAt catch-up', () => {
+    it('fast-forwards running pre state across savedAt delta', () => {
+      const workout = { id: 'r-1', template: 'AMRAP', timeCap: 10, exercises: [] };
+      const now = 1_000_000;
+      const saved = {
+        status: 'pre',
+        timeLeft: 10,
+        totalTime: 0,
+        currentRound: 1,
+        roundTime: 0,
+        isPaused: false,
+        savedAt: now - 15_000,
+      };
+      const engine = TimerEngine.restore(saved, workout, defaultSettings, now);
+      // 11 ticks clear 10..0 countdown into work, 4 remaining ticks run work
+      expect(engine.state.status).toBe('work');
+      expect(engine.state.timeLeft).toBe(596);
+      expect(engine.state.totalTime).toBe(4);
+    });
+
+    it('finishes a short workout when savedAt exceeds timeCap + 15s', () => {
+      const workout = { id: 'r-2', template: 'AMRAP', timeCap: 1, exercises: [] };
+      const now = 1_000_000;
+      const saved = {
+        status: 'pre',
+        timeLeft: 10,
+        totalTime: 0,
+        currentRound: 1,
+        roundTime: 0,
+        isPaused: false,
+        savedAt: now - 120_000,
+      };
+      const engine = TimerEngine.restore(saved, workout, defaultSettings, now);
+      expect(engine.state.status).toBe('finished');
+    });
+
+    it('does not advance paused state with old savedAt', () => {
+      const workout = { id: 'r-3', template: 'AMRAP', timeCap: 10, exercises: [] };
+      const now = 1_000_000;
+      const saved = {
+        status: 'work',
+        timeLeft: 300,
+        totalTime: 300,
+        currentRound: 1,
+        roundTime: 300,
+        isPaused: true,
+        savedAt: now - 60_000,
+      };
+      const engine = TimerEngine.restore(saved, workout, defaultSettings, now);
+      expect(engine.state.status).toBe('work');
+      expect(engine.state.timeLeft).toBe(300);
+      expect(engine.state.totalTime).toBe(300);
+    });
+
+    it('clamps future savedAt without advancing', () => {
+      const workout = { id: 'r-4', template: 'AMRAP', timeCap: 10, exercises: [] };
+      const now = 1_000_000;
+      const saved = {
+        status: 'work',
+        timeLeft: 300,
+        totalTime: 300,
+        currentRound: 1,
+        roundTime: 300,
+        isPaused: false,
+        savedAt: now + 60_000,
+      };
+      const engine = TimerEngine.restore(saved, workout, defaultSettings, now);
+      expect(engine.state.timeLeft).toBe(300);
+      expect(engine.lastTickTime).toBe(now);
+    });
+  });
 });

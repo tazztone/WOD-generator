@@ -3,6 +3,23 @@ import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { SOUNDS, speak, cancelSpeech } from '../engine/audio';
 import { getExerciseName } from '../engine/utils';
 import { TimerEngine } from '../engine/TimerEngine';
+import { TIMER_STORAGE_KEY } from '../engine/storage';
+
+const saveSnapshot = (engine, workoutId) => {
+  localStorage.setItem(
+    TIMER_STORAGE_KEY,
+    JSON.stringify({
+      workoutId,
+      status: engine.state.status,
+      timeLeft: engine.state.timeLeft,
+      totalTime: engine.state.totalTime,
+      currentRound: engine.state.currentRound,
+      roundTime: engine.state.roundTime,
+      isPaused: engine.state.isPaused,
+      savedAt: Date.now(),
+    })
+  );
+};
 
 export const useTimer = (workout, lang, audioSettings) => {
   const { announcements } = audioSettings || { announcements: true };
@@ -170,7 +187,7 @@ export const useTimer = (workout, lang, audioSettings) => {
   useEffect(() => {
     const liveAudioSettings = audioSettingsRef.current;
     try {
-      const saved = localStorage.getItem('wod_timer_v1');
+      const saved = localStorage.getItem(TIMER_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed.workoutId === workout.id) {
@@ -194,7 +211,7 @@ export const useTimer = (workout, lang, audioSettings) => {
     if (!engine || engine.state.status === 'pre') return;
 
     if (engine.state.status === 'finished') {
-      localStorage.removeItem('wod_timer_v1');
+      localStorage.removeItem(TIMER_STORAGE_KEY);
       return;
     }
 
@@ -204,16 +221,7 @@ export const useTimer = (workout, lang, audioSettings) => {
       engine.state.currentRound !== lastSavedStateRef.current.currentRound;
 
     if (shouldSave) {
-      const payload = {
-        workoutId: workout.id,
-        status: engine.state.status,
-        timeLeft: engine.state.timeLeft,
-        totalTime: engine.state.totalTime,
-        currentRound: engine.state.currentRound,
-        roundTime: engine.state.roundTime,
-        isPaused: engine.state.isPaused,
-      };
-      localStorage.setItem('wod_timer_v1', JSON.stringify(payload));
+      saveSnapshot(engine, workout.id);
       lastSavedStateRef.current = {
         status: engine.state.status,
         currentRound: engine.state.currentRound,
@@ -227,22 +235,35 @@ export const useTimer = (workout, lang, audioSettings) => {
 
     const interval = setInterval(() => {
       const engine = engineRef.current;
-      if (engine) {
-        const payload = {
-          workoutId: workout.id,
-          status: engine.state.status,
-          timeLeft: engine.state.timeLeft,
-          totalTime: engine.state.totalTime,
-          currentRound: engine.state.currentRound,
-          roundTime: engine.state.roundTime,
-          isPaused: engine.state.isPaused,
-        };
-        localStorage.setItem('wod_timer_v1', JSON.stringify(payload));
-      }
+      if (engine) saveSnapshot(engine, workout.id);
     }, 5000);
 
     return () => clearInterval(interval);
   }, [status, isPaused, workout.id]);
+
+  // Flush snapshot immediately on backgrounding or unload so savedAt stays accurate
+  useEffect(() => {
+    const flush = () => {
+      const engine = engineRef.current;
+      if (
+        engine &&
+        engine.state.status !== 'pre' &&
+        engine.state.status !== 'finished' &&
+        !engine.state.isPaused
+      ) {
+        saveSnapshot(engine, workout.id);
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', flush);
+    };
+  }, [workout.id]);
 
   // Core timing interval (updates every 100ms)
   useEffect(() => {
