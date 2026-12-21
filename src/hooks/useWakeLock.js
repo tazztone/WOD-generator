@@ -24,7 +24,7 @@ export const useWakeLock = () => {
       const KeepAwake = await getKeepAwake();
       if (KeepAwake) {
         try {
-          await KeepAwake.keep();
+          await KeepAwake.keepAwake();
           // Only claim the lock if this mount is still current.
           if (sentinelRef.current === requestWakeLock) heldRef.current = 'native';
           else await KeepAwake.allowSleep().catch(() => {});
