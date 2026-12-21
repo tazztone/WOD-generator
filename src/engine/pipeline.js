@@ -1,5 +1,6 @@
 import { FOCUS_PATTERNS, CLASH_TAGS } from '../config/workoutConfig.js';
 import { getSubstitution } from './scaling.js';
+import { getSecureRandom } from './secureRandom.js';
 
 const CLASH_SET = new Set(CLASH_TAGS);
 
@@ -158,7 +159,82 @@ export const focusWeight = (pool, context) => {
 };
 
 /**
- * Static rules: Applied once per generation
+ * Pure weighted scoring over unique candidates (avoids compounding array-duplication skew).
+ */
+export const scoreCandidates = (uniquePool, context = {}) => {
+  const focus = context.config?.focus || 'Balanced';
+  const focusPatterns = focus !== 'Balanced' ? FOCUS_PATTERN_SETS[focus] : null;
+  const balance = context.balance || {};
+  const push = balance.Push || 0;
+  const pull = balance.Pull || 0;
+
+  const patternCounts = {};
+  for (let i = 0; i < uniquePool.length; i++) {
+    const p = uniquePool[i].pattern || 'Other';
+    patternCounts[p] = (patternCounts[p] || 0) + 1;
+  }
+
+  return uniquePool.map((exercise) => {
+    const pattern = exercise.pattern || 'Other';
+    const poolCount = patternCounts[pattern] || 1;
+
+    // Normalize base weight so oversized pools (Core/Cardio) don't dominate
+    let weight = 10 / Math.max(1, Math.pow(poolCount, 0.65));
+
+    if (focusPatterns && focusPatterns.has(pattern)) {
+      weight *= 2.8;
+    }
+
+    if (push > pull) {
+      if (pattern === 'Pull') weight *= 4.5;
+      else if (pattern === 'Push') weight *= 0.25;
+    } else if (pull > push) {
+      if (pattern === 'Push') weight *= 4.5;
+      else if (pattern === 'Pull') weight *= 0.25;
+    } else if (pattern === 'Pull') {
+      // Mild offset because Push/Cardio moves frequently co-occur with push tags
+      weight *= 1.3;
+    }
+
+    const usedCount = balance[pattern] || 0;
+    if (usedCount > 0) {
+      weight *= Math.pow(0.45, usedCount);
+    }
+
+    return { exercise, weight: Math.max(0.05, weight) };
+  });
+};
+
+/**
+ * Pure weighted random selector over scored candidates.
+ */
+export const weightedPick = (scoredCandidates, rng = getSecureRandom) => {
+  if (!Array.isArray(scoredCandidates) || scoredCandidates.length === 0) return null;
+
+  let totalWeight = 0;
+  for (let i = 0; i < scoredCandidates.length; i++) {
+    totalWeight += scoredCandidates[i].weight;
+  }
+  if (totalWeight <= 0) return scoredCandidates[0].exercise;
+
+  let threshold = rng() * totalWeight;
+  for (let i = 0; i < scoredCandidates.length; i++) {
+    threshold -= scoredCandidates[i].weight;
+    if (threshold <= 0) {
+      return scoredCandidates[i].exercise;
+    }
+  }
+  return scoredCandidates[scoredCandidates.length - 1].exercise;
+};
+
+/**
+ * Deduplicated eligibility filter pipelines (weighting happens in scoreCandidates)
+ */
+export const STATIC_FILTER_PIPELINE = [skillFilter, focusRelevanceFilter];
+export const DYNAMIC_FILTER_PIPELINE = [alreadySelectedFilter, overlapFilter];
+
+/**
+ * Static rules: Applied once per generation (legacy API retained for tests)
  */
 export const STATIC_PIPELINE = [skillFilter, focusRelevanceFilter, focusWeight];
 

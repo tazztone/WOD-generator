@@ -6,6 +6,10 @@ import {
   overlapFilter,
   balanceWeight,
   focusWeight,
+  STATIC_FILTER_PIPELINE,
+  DYNAMIC_FILTER_PIPELINE,
+  scoreCandidates,
+  weightedPick,
   STATIC_PIPELINE,
   DYNAMIC_PIPELINE,
   DEFAULT_PIPELINE,
@@ -397,6 +401,65 @@ describe('Pipeline Filters and Weights', () => {
 
     it('DEFAULT_PIPELINE should combine STATIC and DYNAMIC pipelines', () => {
       expect(DEFAULT_PIPELINE).toEqual([...STATIC_PIPELINE, ...DYNAMIC_PIPELINE]);
+    });
+
+    it('filter pipelines omit array-duplication weight rules', () => {
+      expect(STATIC_FILTER_PIPELINE).toEqual([skillFilter, focusRelevanceFilter]);
+      expect(DYNAMIC_FILTER_PIPELINE).toEqual([alreadySelectedFilter, overlapFilter]);
+    });
+  });
+
+  describe('scoreCandidates and weightedPick', () => {
+    it('normalizes oversized pattern pools and boosts focus patterns without duplication', () => {
+      const pool = [
+        ...Array.from({ length: 20 }, (_, i) => ({ id: `c${i}`, pattern: 'Core' })),
+        { id: 'p1', pattern: 'Pull' },
+        { id: 'k1', pattern: 'Cardio' },
+      ];
+      const balanced = scoreCandidates(pool, { config: { focus: 'Balanced' }, balance: {} });
+      expect(balanced).toHaveLength(pool.length);
+      const coreEach = balanced.find((s) => s.exercise.id === 'c0').weight;
+      const pullEach = balanced.find((s) => s.exercise.id === 'p1').weight;
+      expect(pullEach).toBeGreaterThan(coreEach);
+
+      const cardioFocus = scoreCandidates(pool, { config: { focus: 'Cardio' }, balance: {} });
+      const cardioBase = balanced.find((s) => s.exercise.id === 'k1').weight;
+      const cardioBoosted = cardioFocus.find((s) => s.exercise.id === 'k1').weight;
+      expect(cardioBoosted).toBeCloseTo(cardioBase * 2.8, 5);
+    });
+
+    it('balances Push/Pull and dampens already-used patterns', () => {
+      const pool = [
+        { id: 'push1', pattern: 'Push' },
+        { id: 'pull1', pattern: 'Pull' },
+        { id: 'squat1', pattern: 'Squat' },
+      ];
+      const scored = scoreCandidates(pool, {
+        config: { focus: 'Balanced' },
+        balance: { Push: 1, Pull: 0, Squat: 1 },
+      });
+      const w = (id) => scored.find((s) => s.exercise.id === id).weight;
+      expect(w('pull1')).toBeGreaterThan(w('push1'));
+      expect(w('squat1')).toBeCloseTo(10 * 0.45, 5);
+    });
+
+    it('weightedPick picks deterministically and handles edge cases', () => {
+      const scored = [
+        { exercise: { id: 'a' }, weight: 1 },
+        { exercise: { id: 'b' }, weight: 3 },
+      ];
+      expect(weightedPick([], () => 0.5)).toBeNull();
+      expect(weightedPick(scored, () => 0.1)).toEqual({ id: 'a' });
+      expect(weightedPick(scored, () => 0.5)).toEqual({ id: 'b' });
+      expect(
+        weightedPick(
+          [
+            { exercise: { id: 'x' }, weight: 0 },
+            { exercise: { id: 'y' }, weight: 0 },
+          ],
+          () => 0.5
+        )
+      ).toEqual({ id: 'x' });
     });
   });
 });

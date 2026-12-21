@@ -135,4 +135,67 @@ describe('Generator Engine', () => {
     expect(getReps(du, 'Rx', 'AMRAP', 15)).toBe(40);
     expect(getReps(wallSit, 'Rx', 'AMRAP', 15)).toBe('45s');
   });
+
+  it('never leaks Dumbbell substitutions into Gymnastics + Beginner workouts', () => {
+    const config = {
+      duration: 20,
+      difficulty: 'Beginner',
+      focus: 'Gymnastics',
+      templateType: 'AMRAP',
+      includeStrength: false,
+      numExercises: 5,
+      avoid: [],
+      equipment: {
+        barbell: true,
+        dumbbell: true,
+        kettlebell: true,
+        pullupBar: true,
+        rings: true,
+        box: true,
+        jumpRope: true,
+        machine: true,
+      },
+    };
+    const heavy = new Set(['Barbell', 'Dumbbell', 'Kettlebell', 'Machine']);
+    for (let i = 0; i < 20; i++) {
+      const workout = generateWorkout(config);
+      for (const item of workout.exercises) {
+        expect(heavy.has(item.exercise.equipment)).toBe(false);
+        expect(item.exercise.id).not.toBe('push_press_db');
+      }
+      if (workout.buyIn) {
+        expect(heavy.has(workout.buyIn.exercise.equipment)).toBe(false);
+      }
+    }
+  });
+
+  it('never repeats exercise IDs or the buy-in inside the workout', () => {
+    const config = {
+      duration: 20,
+      difficulty: 'Beginner',
+      focus: 'Balanced',
+      templateType: 'AMRAP',
+      includeStrength: false,
+      numExercises: 5,
+      avoid: [],
+      equipment: {
+        barbell: true,
+        dumbbell: true,
+        kettlebell: true,
+        pullupBar: true,
+        rings: true,
+        box: true,
+        jumpRope: true,
+        machine: true,
+      },
+    };
+    for (let i = 0; i < 20; i++) {
+      const workout = generateWorkout(config);
+      const ids = workout.exercises.map((e) => e.exercise.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      if (workout.buyIn) {
+        expect(ids).not.toContain(workout.buyIn.exercise.id);
+      }
+    }
+  });
 });

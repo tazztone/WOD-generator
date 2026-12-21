@@ -5,7 +5,13 @@ import { getExerciseName, isExerciseValid } from './utils.js';
 import { generateWarmupLogic, generateStrengthLogic } from './flowRules.js';
 import { getStrategy, getRandomTemplate } from './strategies/StrategyFactory.js';
 import { BUY_IN_CONFIG } from '../config/workoutConfig.js';
-import { STATIC_PIPELINE, DYNAMIC_PIPELINE } from './pipeline.js';
+import {
+  STATIC_FILTER_PIPELINE,
+  DYNAMIC_FILTER_PIPELINE,
+  focusRelevanceFilter,
+  scoreCandidates,
+  weightedPick,
+} from './pipeline.js';
 import { getSecureRandom, getSecureId } from './secureRandom.js';
 
 // Retrieve from ScalingEngine for back-compat with views
@@ -37,7 +43,9 @@ class WorkoutDirector {
       });
     }
 
-    // Apply Static Pipeline ONCE to create the filtered base pool
+    // Apply static filters first so skillFilter sees raw skill tags + substitutions,
+    // then resolve, validate, deduplicate by resolved id, and re-check focus relevance
+    // (blocks e.g. hspu -> push_press_db Dumbbell leaking into Gymnastics).
     const basePool = EXERCISE_DB.filter((ex) => isExerciseValid(ex, this.config));
     const staticContext = {
       config: this.config,
@@ -46,10 +54,18 @@ class WorkoutDirector {
       balance: { Push: 0, Pull: 0, Squat: 0, Hinge: 0, Core: 0, Cardio: 0 },
       buyInForContext: null,
     };
-    this.pool = STATIC_PIPELINE.reduce(
+    const staticFiltered = STATIC_FILTER_PIPELINE.reduce(
       (currentPool, rule) => rule(currentPool, staticContext),
       basePool
     );
+    const resolvedMap = new Map();
+    for (const ex of staticFiltered) {
+      const resolved = ScalingEngine.resolveExercise(ex, this.config.difficulty);
+      if (isExerciseValid(resolved, this.config) && !resolvedMap.has(resolved.id)) {
+        resolvedMap.set(resolved.id, resolved);
+      }
+    }
+    this.uniquePool = focusRelevanceFilter(Array.from(resolvedMap.values()), staticContext);
 
     this.selectedExercises = [];
     this.selectedExerciseIds = new Set();
@@ -57,30 +73,39 @@ class WorkoutDirector {
     this.balance = { Push: 0, Pull: 0, Squat: 0, Hinge: 0, Core: 0, Cardio: 0 };
   }
 
-  // Weight the pool based on Dynamic Pipeline Rules (O(N) instead of O(N*Pipeline_Count))
-  getWeightedPool() {
+  pickNext(buyInContext = null, buyInId = null) {
     const dynamicContext = {
       config: this.config,
       selectedExercises: this.selectedExercises,
       selectedExerciseIds: this.selectedExerciseIds,
       balance: this.balance,
-      buyInForContext: this.buyInForContext,
+      buyInForContext: buyInContext,
     };
-    return DYNAMIC_PIPELINE.reduce(
-      (currentPool, rule) => rule(currentPool, dynamicContext),
-      this.pool
-    );
-  }
 
-  pickNext(buyInContext = null) {
-    this.buyInForContext = buyInContext;
-    const candidates = this.getWeightedPool();
-    this.buyInForContext = null;
+    const excludeBuyIn = (pool) => (buyInId ? pool.filter((ex) => ex.id !== buyInId) : pool);
+
+    let candidates = excludeBuyIn(
+      DYNAMIC_FILTER_PIPELINE.reduce(
+        (currentPool, rule) => rule(currentPool, dynamicContext),
+        this.uniquePool
+      )
+    );
+
+    // Relax overlap constraints if pool emptied while unused valid exercises remain
+    if (candidates.length === 0) {
+      candidates = excludeBuyIn(
+        this.uniquePool.filter((ex) => !this.selectedExerciseIds.has(ex.id))
+      );
+    }
+
     if (candidates.length === 0) return null;
 
-    let picked = candidates[Math.floor(getSecureRandom() * candidates.length)];
-
-    picked = ScalingEngine.resolveExercise(picked, this.config.difficulty);
+    const scored = scoreCandidates(candidates, {
+      config: this.config,
+      balance: this.balance,
+    });
+    const picked = weightedPick(scored, getSecureRandom);
+    if (!picked) return null;
 
     this.usedPatterns.push(picked.pattern);
 
@@ -90,7 +115,7 @@ class WorkoutDirector {
   addSelection(exercise, reps) {
     this.selectedExercises.push({ exercise, reps });
     this.selectedExerciseIds.add(exercise.id);
-    this.balance[exercise.pattern]++;
+    this.balance[exercise.pattern] = (this.balance[exercise.pattern] || 0) + 1;
   }
 }
 
@@ -108,7 +133,7 @@ export const generateWorkout = (config) => {
   if (config.duration > BUY_IN_CONFIG.MIN_DURATION && getSecureRandom() < BUY_IN_CONFIG.CHANCE) {
     let buyInPatterns = BUY_IN_CONFIG.PATTERNS[config.focus] || BUY_IN_CONFIG.PATTERNS.Default;
 
-    const buyInPool = director.pool.filter((ex) => buyInPatterns.includes(ex.pattern));
+    const buyInPool = director.uniquePool.filter((ex) => buyInPatterns.includes(ex.pattern));
 
     if (buyInPool.length > 0) {
       const picked = buyInPool[Math.floor(getSecureRandom() * buyInPool.length)];
@@ -121,9 +146,10 @@ export const generateWorkout = (config) => {
 
   // Main Selection Loop
   const targetCount = config.numExercises;
+  const buyInId = buyIn ? buyIn.exercise.id : null;
 
   for (let i = 0; i < targetCount; i++) {
-    const picked = director.pickNext(i === 0 && buyIn ? buyIn.exercise : null);
+    const picked = director.pickNext(i === 0 && buyIn ? buyIn.exercise : null, buyInId);
 
     if (!picked) break;
 
