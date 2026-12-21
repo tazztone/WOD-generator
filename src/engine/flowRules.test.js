@@ -76,7 +76,7 @@ describe('Flow Rules Engine', () => {
 
       const withoutBarbell = generateStrengthLogic(exercises, {
         includeStrength: true,
-        equipment: { barbell: false },
+        equipment: { barbell: false, dumbbell: true },
       });
       expect(withoutBarbell.nameKey).toBe('floorPress');
     });
@@ -92,7 +92,7 @@ describe('Flow Rules Engine', () => {
 
       const withoutBarbell = generateStrengthLogic(exercises, {
         includeStrength: true,
-        equipment: { barbell: false },
+        equipment: { barbell: false, dumbbell: true },
       });
       expect(withoutBarbell.nameKey).toBe('gobletSquat');
     });
@@ -108,7 +108,7 @@ describe('Flow Rules Engine', () => {
 
       const withoutBarbell = generateStrengthLogic(exercises, {
         includeStrength: true,
-        equipment: { barbell: false },
+        equipment: { barbell: false, kettlebell: true },
       });
       expect(withoutBarbell.nameKey).toBe('sumoDeadlift');
     });
@@ -165,6 +165,22 @@ describe('Flow Rules Engine', () => {
         equipment: { barbell: true },
       });
       expect(strength.nameKey).toBe('strictPress');
+    });
+
+    it('should pick equipment-safe and injury-safe fallbacks', () => {
+      const exercises = [{ exercise: { pattern: 'Push' } }, { exercise: { pattern: 'Pull' } }];
+      const bwOnly = generateStrengthLogic(exercises, {
+        includeStrength: true,
+        equipment: {},
+      });
+      expect(bwOnly.nameKey).toBe('tempoPushup');
+
+      const shoulderSafe = generateStrengthLogic(exercises, {
+        includeStrength: true,
+        equipment: { barbell: true },
+        avoid: ['Shoulders'],
+      });
+      expect(shoulderSafe.nameKey).toBe('gluteBridge');
     });
   });
 });

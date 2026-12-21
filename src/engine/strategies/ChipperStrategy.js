@@ -28,15 +28,20 @@ export const ChipperStrategy = {
       return baseReps;
     }
 
-    // Machine calories scaling for Chipper
-    if (exercise.equipment === 'Machine') {
+    // Machine calories scaling for Chipper (Cardio machines only)
+    if (exercise.equipment === 'Machine' && exercise.pattern === 'Cardio') {
       return '40/30 cal';
     }
 
     let multiplier = 4;
 
     // Scale down high skill/intensity movements
-    if (exercise.intensity === 'VeryHigh' || exercise.id.includes('muscle_up')) {
+    if (
+      exercise.intensity === 'VeryHigh' ||
+      exercise.id === 'bmu' ||
+      exercise.id === 'rmu' ||
+      exercise.id?.includes('muscle_up')
+    ) {
       multiplier = 2;
     } else if (
       exercise.intensity === 'High' ||

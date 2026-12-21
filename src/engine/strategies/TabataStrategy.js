@@ -1,22 +1,33 @@
 export const TabataStrategy = {
   calculateParams(config) {
     // Tabata is 20s work / 10s rest = 30s per round
-    // Rounds = (duration * 60) / 30 = duration * 2
+    const duration = Math.max(4, config.duration || 4);
     return {
       template: 'Tabata',
-      rounds: config.duration * 2,
-      timeCap: config.duration,
+      rounds: duration * 2,
+      timeCap: duration,
     };
   },
 
   scaleReps(baseReps, exercise, _difficulty, _duration) {
-    if (typeof baseReps !== 'number') return baseReps;
-
-    // Tabata is max effort, but we provide a target per round or just "Max"
-    // The original logic clamped reps like EMOM
-    if (baseReps > 12 && exercise.id !== 'du') {
-      return 10;
+    // Tabata intervals are 20s max-effort sprints; distance runs or high-rep blocks aren't realistic
+    if (typeof baseReps === 'string') {
+      if (baseReps.endsWith('m') || baseReps.endsWith('ft') || baseReps.endsWith('s')) {
+        return 'Max';
+      }
+      return baseReps;
     }
-    return baseReps;
+
+    if (typeof baseReps !== 'number') return 'Max';
+
+    if (exercise?.equipment === 'Machine' && exercise?.pattern === 'Cardio') {
+      return 'Max';
+    }
+
+    if (exercise?.id === 'du' || exercise?.id === 'su') {
+      return 'Max';
+    }
+
+    return Math.min(baseReps, 8);
   },
 };

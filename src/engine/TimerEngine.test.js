@@ -155,4 +155,34 @@ describe('TimerEngine Unit Tests', () => {
       expect(countdownCalls.length).toBe(0);
     });
   });
+
+  describe('Narrow guards', () => {
+    it('treats Death By as EMOM minute intervals', () => {
+      const workout = { id: 'db-1', template: 'Death By', rounds: 5, timeCap: 5, exercises: [] };
+      const engine = new TimerEngine({ workout, audioSettings: defaultSettings });
+      engine.state.timeLeft = 0;
+      const now = Date.now();
+      engine.lastTickTime = now - 1000;
+      const res = engine.tick(now);
+      expect(res.state.status).toBe('work');
+      expect(res.state.timeLeft).toBe(60);
+    });
+
+    it('suppresses SPEAK_MOVEMENTS when announcements disabled and SOUND_END when beeps disabled', () => {
+      const workout = { id: 'g-1', template: 'AMRAP', timeCap: 1, exercises: [] };
+      const quiet = { countdowns: false, announcements: false, beeps: false };
+      const engine = new TimerEngine({ workout, audioSettings: quiet });
+      engine.state.timeLeft = 0;
+      const now = Date.now();
+      engine.lastTickTime = now - 1000;
+      let res = engine.tick(now);
+      expect(res.events.some((e) => e.type === 'SPEAK_MOVEMENTS')).toBe(false);
+
+      engine.state.timeLeft = 1;
+      engine.lastTickTime = now - 1000;
+      res = engine.tick(now);
+      expect(res.state.status).toBe('finished');
+      expect(res.events.some((e) => e.type === 'SOUND_END')).toBe(false);
+    });
+  });
 });

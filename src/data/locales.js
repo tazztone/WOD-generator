@@ -743,6 +743,41 @@ export const LOCALES = {
         fr: 'Soulevé de Terre Sumo',
         pt: 'Levantamento Terra Sumô',
       },
+      gluteBridge: {
+        en: 'Glute Bridge',
+        de: 'Glute Bridge',
+        es: 'Puente de Glúteos',
+        fr: 'Pont Fessier',
+        pt: 'Ponte de Glúteos',
+      },
+      tempoPushup: {
+        en: 'Tempo Push-Up',
+        de: 'Tempo Liegestütz',
+        es: 'Flexión con Tempo',
+        fr: 'Pompe Tempo',
+        pt: 'Flexão com Tempo',
+      },
+      splitSquat: {
+        en: 'Split Squat',
+        de: 'Ausfallschritt-Kniebeuge',
+        es: 'Sentadilla Dividida',
+        fr: 'Squat Fendu',
+        pt: 'Agachamento Dividido',
+      },
+      invertedRow: {
+        en: 'Inverted Row',
+        de: 'Umgekehrtes Rudern',
+        es: 'Remo Invertido',
+        fr: 'Tirage Inversé',
+        pt: 'Remada Invertida',
+      },
+      deadBugHold: {
+        en: 'Dead Bug Hold',
+        de: 'Dead Bug Hold',
+        es: 'Hold Dead Bug',
+        fr: 'Gainage Dead Bug',
+        pt: 'Isometria Dead Bug',
+      },
     },
     notes: {
       heavyForm: {

@@ -84,10 +84,10 @@ export class TimerEngine {
         state.timeLeft =
           workout.template === 'Tabata'
             ? 20
-            : workout.template === 'EMOM'
+            : workout.template === 'EMOM' || workout.template === 'Death By'
               ? 60
-              : workout.timeCap * 60;
-        if (!isCatchup) {
+              : (workout.timeCap || 10) * 60;
+        if (announcements && !isCatchup) {
           events.push({ type: 'SPEAK_MOVEMENTS' });
         }
       } else {
@@ -98,10 +98,11 @@ export class TimerEngine {
       state.totalTime += 1;
       state.roundTime += 1;
 
-      const isEMOM = workout.template === 'EMOM';
+      const isEMOM = workout.template === 'EMOM' || workout.template === 'Death By';
       const isTabata = workout.template === 'Tabata';
 
       if (isEMOM) {
+        const totalRounds = workout.rounds || workout.timeCap || 1;
         if (state.timeLeft === 31 && beeps && !isCatchup) {
           events.push({ type: 'SOUND_HALFWAY' });
         }
@@ -117,10 +118,10 @@ export class TimerEngine {
             events.push({ type: 'SOUND_ROUND' });
             events.push({ type: 'HAPTIC_MEDIUM' });
           }
-          if (state.currentRound >= workout.rounds) {
+          if (state.currentRound >= totalRounds) {
             state.status = 'finished';
             if (!isCatchup) {
-              events.push({ type: 'SOUND_END' });
+              if (beeps) events.push({ type: 'SOUND_END' });
               events.push({ type: 'HAPTIC_END' });
             }
           } else {
@@ -132,6 +133,7 @@ export class TimerEngine {
           state.timeLeft -= 1;
         }
       } else if (isTabata) {
+        const totalRounds = workout.rounds || (workout.timeCap ? workout.timeCap * 2 : 8);
         if (state.timeLeft <= 4 && state.timeLeft > 1 && countdowns && !isCatchup) {
           events.push({ type: 'SOUND_COUNTDOWN' });
           events.push({ type: 'HAPTIC_LIGHT' });
@@ -140,20 +142,22 @@ export class TimerEngine {
           if (state.status === 'work') {
             state.status = 'rest';
             state.timeLeft = 10;
+            state.roundTime = 0;
             if (beeps && !isCatchup) {
               events.push({ type: 'SOUND_ROUND' });
               events.push({ type: 'HAPTIC_MEDIUM' });
             }
           } else {
-            if (state.currentRound >= workout.rounds) {
+            if (state.currentRound >= totalRounds) {
               state.status = 'finished';
               if (!isCatchup) {
-                events.push({ type: 'SOUND_END' });
+                if (beeps) events.push({ type: 'SOUND_END' });
                 events.push({ type: 'HAPTIC_END' });
               }
             } else {
               state.status = 'work';
               state.timeLeft = 20;
+              state.roundTime = 0;
               state.currentRound += 1;
               if (beeps && !isCatchup) {
                 events.push({ type: 'SOUND_START' });
@@ -166,7 +170,7 @@ export class TimerEngine {
         }
       } else {
         // AMRAP, RFT, Chipper, etc.
-        const totalDuration = workout.timeCap * 60;
+        const totalDuration = (workout.timeCap || 10) * 60;
         if (state.timeLeft === Math.floor(totalDuration / 2) + 1 && beeps && !isCatchup) {
           events.push({ type: 'SOUND_HALFWAY' });
         }
@@ -180,7 +184,7 @@ export class TimerEngine {
         if (state.timeLeft <= 1) {
           state.status = 'finished';
           if (!isCatchup) {
-            events.push({ type: 'SOUND_END' });
+            if (beeps) events.push({ type: 'SOUND_END' });
             events.push({ type: 'HAPTIC_END' });
           }
         } else {

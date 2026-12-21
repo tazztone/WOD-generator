@@ -126,32 +126,55 @@ export const SOUNDS = {
 let speechQueue = [];
 let isSpeaking = false;
 
+const SPEECH_LOCALE_MAP = {
+  en: 'en-US',
+  de: 'de-DE',
+  es: 'es-ES',
+  fr: 'fr-FR',
+  pt: 'pt-PT',
+};
+
 const processQueue = () => {
   if (isSpeaking || speechQueue.length === 0) return;
 
+  if (
+    typeof window === 'undefined' ||
+    !window.speechSynthesis ||
+    !window.SpeechSynthesisUtterance
+  ) {
+    speechQueue = [];
+    return;
+  }
+
   isSpeaking = true;
   const { text, lang, volume } = speechQueue.shift();
-  const utterance = new SpeechSynthesisUtterance(text);
 
-  utterance.lang = lang === 'de' ? 'de-DE' : 'en-US';
-  utterance.rate = 1.1;
-  utterance.volume = volume;
+  try {
+    const utterance = new window.SpeechSynthesisUtterance(text);
 
-  utterance.onend = () => {
+    utterance.lang = SPEECH_LOCALE_MAP[lang] || 'en-US';
+    utterance.rate = 1.1;
+    utterance.volume = volume;
+
+    utterance.onend = () => {
+      isSpeaking = false;
+      processQueue();
+    };
+
+    utterance.onerror = () => {
+      isSpeaking = false;
+      processQueue();
+    };
+
+    window.speechSynthesis.speak(utterance);
+  } catch {
     isSpeaking = false;
     processQueue();
-  };
-
-  utterance.onerror = () => {
-    isSpeaking = false;
-    processQueue();
-  };
-
-  window.speechSynthesis.speak(utterance);
+  }
 };
 
 export const speak = (text, lang = 'en') => {
-  if (!window.speechSynthesis) return;
+  if (typeof window === 'undefined' || !window.speechSynthesis || globalVolume <= 0) return;
 
   speechQueue.push({ text, lang, volume: globalVolume });
   processQueue();
@@ -160,9 +183,11 @@ export const speak = (text, lang = 'en') => {
 export const cancelSpeech = () => {
   speechQueue = [];
   isSpeaking = false;
-  try {
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
-  } catch {
-    // Unsupported — nothing to cancel
+  if (typeof window !== 'undefined' && window.speechSynthesis) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Unsupported — nothing to cancel
+    }
   }
 };

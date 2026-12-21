@@ -14,46 +14,38 @@ describe('TabataStrategy', () => {
       });
     });
 
-    it('should handle odd or very short durations', () => {
+    it('should enforce minimum 4-minute Tabata block', () => {
       const config = { duration: 1 };
       const params = TabataStrategy.calculateParams(config);
 
       expect(params).toEqual({
         template: 'Tabata',
-        rounds: 2, // 1 * 2
-        timeCap: 1,
+        rounds: 8,
+        timeCap: 4,
       });
     });
   });
 
   describe('scaleReps', () => {
-    it('should return baseReps if it is not a number', () => {
-      const result = TabataStrategy.scaleReps('Max', { id: 'pushup' }, 'intermediate', 10);
-      expect(result).toBe('Max');
+    it('should convert distance/hold strings, cardio machines, and jump rope to Max', () => {
+      expect(TabataStrategy.scaleReps('Max', { id: 'pushup' }, 'rx', 4)).toBe('Max');
+      expect(TabataStrategy.scaleReps('400m', { id: 'run' }, 'rx', 4)).toBe('Max');
+      expect(TabataStrategy.scaleReps('45s', { id: 'plank' }, 'rx', 4)).toBe('Max');
+      expect(
+        TabataStrategy.scaleReps(
+          15,
+          { id: 'row', equipment: 'Machine', pattern: 'Cardio' },
+          'rx',
+          4
+        )
+      ).toBe('Max');
+      expect(TabataStrategy.scaleReps(30, { id: 'du' }, 'rx', 4)).toBe('Max');
+      expect(TabataStrategy.scaleReps(40, { id: 'su' }, 'rx', 4)).toBe('Max');
     });
 
-    it('should return baseReps if <= 12', () => {
-      const result = TabataStrategy.scaleReps(12, { id: 'pushup' }, 'intermediate', 10);
-      expect(result).toBe(12);
-
-      const result2 = TabataStrategy.scaleReps(5, { id: 'pushup' }, 'intermediate', 10);
-      expect(result2).toBe(5);
-    });
-
-    it('should clamp reps to 10 if baseReps > 12 and exercise is not "du"', () => {
-      const result = TabataStrategy.scaleReps(15, { id: 'pushup' }, 'intermediate', 10);
-      expect(result).toBe(10);
-
-      const result2 = TabataStrategy.scaleReps(20, { id: 'squat' }, 'intermediate', 10);
-      expect(result2).toBe(10);
-    });
-
-    it('should not clamp reps if baseReps > 12 and exercise is "du"', () => {
-      const result = TabataStrategy.scaleReps(30, { id: 'du' }, 'intermediate', 10);
-      expect(result).toBe(30);
-
-      const result2 = TabataStrategy.scaleReps(15, { id: 'du' }, 'intermediate', 10);
-      expect(result2).toBe(15);
+    it('should cap standard movements to 8 reps', () => {
+      expect(TabataStrategy.scaleReps(12, { id: 'pushup' }, 'rx', 4)).toBe(8);
+      expect(TabataStrategy.scaleReps(5, { id: 'pushup' }, 'rx', 4)).toBe(5);
     });
   });
 });

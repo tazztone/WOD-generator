@@ -86,4 +86,27 @@ describe('audio.js', () => {
       expect(window.Audio).toHaveBeenCalled();
     });
   });
+
+  describe('speak locale mapping', () => {
+    it('maps all 5 app locales to speech synthesis BCP-47 tags', async () => {
+      const utterances = [];
+      window.SpeechSynthesisUtterance = vi.fn().mockImplementation((text) => {
+        const u = { text, lang: '', rate: 1, volume: 1 };
+        utterances.push(u);
+        return u;
+      });
+      window.speechSynthesis = {
+        speak: vi.fn((u) => u.onend?.()),
+        cancel: vi.fn(),
+      };
+
+      vi.resetModules();
+      const { speak: speakFn, setGlobalVolume: setVol } = await import('./audio.js');
+      setVol(0.7);
+      speakFn('Go', 'es');
+      speakFn('Allez', 'fr');
+      speakFn('Vai', 'pt');
+      expect(utterances.map((u) => u.lang)).toEqual(['es-ES', 'fr-FR', 'pt-PT']);
+    });
+  });
 });

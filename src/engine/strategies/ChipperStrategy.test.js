@@ -64,10 +64,23 @@ describe('ChipperStrategy', () => {
       expect(ChipperStrategy.scaleReps('100x', {}, 'Normal', 20)).toBe('100x');
     });
 
-    it('should handle Machine calories scaling', () => {
-      expect(ChipperStrategy.scaleReps(10, { equipment: 'Machine', id: 'row' }, 'Normal', 20)).toBe(
-        '40/30 cal'
-      );
+    it('should handle Machine calories scaling for cardio machines only', () => {
+      expect(
+        ChipperStrategy.scaleReps(
+          10,
+          { equipment: 'Machine', pattern: 'Cardio', id: 'row' },
+          'Normal',
+          20
+        )
+      ).toBe('40/30 cal');
+      expect(
+        ChipperStrategy.scaleReps(
+          10,
+          { equipment: 'Machine', pattern: 'Push', id: 'chest_press' },
+          'Normal',
+          20
+        )
+      ).toBe(40);
     });
 
     it('should apply multiplier 2 for VeryHigh intensity or muscle_up', () => {
@@ -77,6 +90,8 @@ describe('ChipperStrategy', () => {
       expect(
         ChipperStrategy.scaleReps(3, { intensity: 'High', id: 'bar_muscle_up' }, 'Normal', 20)
       ).toBe(6);
+      expect(ChipperStrategy.scaleReps(3, { intensity: 'High', id: 'bmu' }, 'Normal', 20)).toBe(6);
+      expect(ChipperStrategy.scaleReps(3, { intensity: 'High', id: 'rmu' }, 'Normal', 20)).toBe(6);
     });
 
     it('should apply multiplier 3 for High intensity or pullup/hspu', () => {

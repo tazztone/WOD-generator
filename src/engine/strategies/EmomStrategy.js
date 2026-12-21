@@ -8,26 +8,31 @@ export const EmomStrategy = {
   },
 
   scaleReps(baseReps, exercise, _difficulty, _duration) {
-    if (typeof baseReps !== 'number') return baseReps;
-
-    // EMOMs need to be sprintable within the minute (approx 40s work)
-
-    // 1. Handle Light/High Rep movements (Double Unders, Single Unders, Running)
-    // If baseReps is already high (> 15), it usually implies a light movement or distance
-    // We generally want to keep these high to fill the minute
-    if (
-      baseReps >= 15 ||
-      exercise.id === 'du' ||
-      exercise.id === 'su' ||
-      exercise.pattern === 'Cardio'
-    ) {
-      return baseReps; // Keep the high rep count (e.g. 50 DU, 200m Run)
+    if (typeof baseReps === 'string') {
+      // Ensure running/distance intervals remain achievable within ~45s of a 60s minute
+      if (exercise?.id === 'run' || exercise?.id === 'shuttle_run') {
+        const match = baseReps.match(/^(\d+)/);
+        const dist = match ? parseInt(match[1], 10) : 200;
+        if (dist > 200) return '200m';
+      }
+      return baseReps;
     }
 
-    // 2. Handle Heavy/Slow movements
-    // If it's a standard movement (e.g. Thruster, Pull-up), cap it to ensure it fits
-    if (baseReps > 12) {
-      return 10; // Cap standard movements to 10-12 reps per min
+    if (typeof baseReps !== 'number') return baseReps;
+
+    // Cardio machine calories should be sprintable within ~40s
+    if (exercise?.equipment === 'Machine' && exercise?.pattern === 'Cardio') {
+      return Math.min(baseReps, 12);
+    }
+
+    // Jump rope stays high-rep to fill the minute
+    if (exercise?.id === 'du' || exercise?.id === 'su') {
+      return Math.min(baseReps, exercise.id === 'du' ? 40 : 60);
+    }
+
+    // Standard movements capped so work finishes with rest remaining inside the minute
+    if (baseReps > 10) {
+      return 10;
     }
 
     return baseReps;
