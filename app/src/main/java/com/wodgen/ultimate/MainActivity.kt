@@ -1,0 +1,442 @@
+package com.wodgen.ultimate
+
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wodgen.ultimate.ui.Screen
+import com.wodgen.ultimate.ui.WodViewModel
+import com.wodgen.ultimate.ui.components.PreferencesDialog
+import com.wodgen.ultimate.ui.components.WodModal
+import com.wodgen.ultimate.ui.screens.ActiveTimerScreen
+import com.wodgen.ultimate.ui.screens.ConfigScreen
+import com.wodgen.ultimate.ui.screens.HistoryScreen
+import com.wodgen.ultimate.ui.screens.OneRepMaxScreen
+import com.wodgen.ultimate.ui.screens.PreviewScreen
+import com.wodgen.ultimate.ui.theme.DisplayFont
+import com.wodgen.ultimate.ui.theme.WodColors
+import com.wodgen.ultimate.ui.theme.WodGenTheme
+
+class MainActivity : ComponentActivity() {
+    private val viewModel: WodViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
+        setContent {
+            WodGenTheme {
+                WodGenApp(viewModel = viewModel)
+            }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        viewModel.persistTimerOnBackground()
+    }
+}
+
+@Composable
+private fun WodGenApp(viewModel: WodViewModel) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val isActiveTimer = state.screen == Screen.ActiveTimer
+
+    // Info tooltip modal
+    WodModal(
+        open = state.infoDialogText != null,
+        onDismiss = viewModel::clearInfo,
+        title = "Info"
+    ) {
+        Text(
+            text = state.infoDialogText.orEmpty(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = WodColors.InkMuted
+        )
+    }
+
+    // Preferences dialog
+    PreferencesDialog(
+        open = state.prefsOpen,
+        onDismiss = { viewModel.setPrefsOpen(false) },
+        lang = state.lang,
+        onSelectLang = viewModel::setLang,
+        unit = state.unit,
+        onSelectUnit = viewModel::setUnit,
+        config = state.config,
+        onToggleAudio = { key ->
+            viewModel.updateConfig { cfg -> cfg.copy(audioSettings = cfg.audioSettings.toggle(key)) }
+        },
+        onVolumeChange = { vol ->
+            viewModel.updateConfig { cfg -> cfg.copy(volume = vol) }
+        }
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(WodColors.Volt.copy(alpha = 0.055f), WodColors.Canvas),
+                    radius = 1200f
+                )
+            )
+    ) {
+        Scaffold(
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            topBar = {
+                if (!isActiveTimer) {
+                    WodTopBar(
+                        onBrandClick = viewModel::clearWorkoutToConfig,
+                        onOpenPreferences = { viewModel.setPrefsOpen(true) }
+                    )
+                }
+            },
+            bottomBar = {
+                if (!isActiveTimer) {
+                    WodBottomNav(
+                        current = state.screen,
+                        onSelectBuild = viewModel::clearWorkoutToConfig,
+                        onSelectHistory = { viewModel.navigate(Screen.History) },
+                        onSelectCalc = { viewModel.navigate(Screen.Calculator) }
+                    )
+                }
+            }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                when (state.screen) {
+                    Screen.Config -> ConfigScreen(
+                        config = state.config,
+                        lang = state.lang,
+                        validExercisesCount = state.validExercisesCount,
+                        resumeCandidate = state.resumeCandidate,
+                        onUpdateConfig = viewModel::updateConfig,
+                        onGenerate = viewModel::generateWorkout,
+                        onReset = viewModel::resetConfig,
+                        onResumeWorkout = viewModel::startWorkout,
+                        onDismissCheckpoint = viewModel::dismissResumeCheckpoint,
+                        onShowInfo = viewModel::showInfo
+                    )
+                    Screen.Preview -> {
+                        val w = state.workout
+                        if (w != null) {
+                            PreviewScreen(
+                                workout = w,
+                                config = state.config,
+                                lang = state.lang,
+                                isSaved = state.savedWorkouts.any { it.id == w.id },
+                                validExercises = viewModel.validExercisesForCurrentConfig(),
+                                resolveExercise = viewModel::resolveExercise,
+                                isExerciseValid = viewModel::isExerciseValidForConfig,
+                                formatShareText = viewModel::formatShareText,
+                                onManualSwap = viewModel::swapExercise,
+                                onStart = { viewModel.startWorkout(w) },
+                                onBack = viewModel::clearWorkoutToConfig,
+                                onToggleSave = { viewModel.toggleSaveWorkout(w) },
+                                onRenameSaved = { title -> viewModel.renameSavedWorkout(w.id, title) },
+                                onReroll = viewModel::generateWorkout,
+                                onShowInfo = viewModel::showInfo
+                            )
+                        }
+                    }
+                    Screen.ActiveTimer -> {
+                        val w = state.workout
+                        if (w != null) {
+                            ActiveTimerScreen(
+                                workout = w,
+                                timerState = state.timerState,
+                                phaseDuration = state.phaseDuration,
+                                config = state.config,
+                                lang = state.lang,
+                                onSetPaused = viewModel::setTimerPaused,
+                                onSetRound = viewModel::setTimerRound,
+                                onFinish = viewModel::finishTimerWorkout,
+                                onSaveResult = { score, notes, isPR, timeTaken ->
+                                    viewModel.saveWorkoutResult(w, score, notes, isPR, timeTaken)
+                                },
+                                onExitDiscard = { viewModel.exitTimerToPreview(discardCheckpoint = true) },
+                                onToggleAudio = { key ->
+                                    viewModel.updateConfig { cfg -> cfg.copy(audioSettings = cfg.audioSettings.toggle(key)) }
+                                },
+                                onVolumeChange = { vol ->
+                                    viewModel.updateConfig { cfg -> cfg.copy(volume = vol) }
+                                }
+                            )
+                        }
+                    }
+                    Screen.History -> HistoryScreen(
+                        history = state.history,
+                        savedWorkouts = state.savedWorkouts,
+                        lang = state.lang,
+                        exportJson = viewModel::exportBackupJson,
+                        exportCsv = viewModel::exportHistoryCsv,
+                        onImportJson = viewModel::importBackupJson,
+                        onUpdateEntry = viewModel::updateHistoryEntry,
+                        onDeleteEntry = viewModel::deleteHistoryEntry,
+                        onDeleteSaved = viewModel::toggleSaveWorkout,
+                        onRenameSaved = viewModel::renameSavedWorkout,
+                        onPreviewWorkout = viewModel::previewWorkout,
+                        onStartWorkout = viewModel::startWorkout,
+                        onClearHistory = viewModel::clearHistory,
+                        onNotify = viewModel::showNotice,
+                        onBack = { viewModel.navigate(Screen.Config) }
+                    )
+                    Screen.Calculator -> OneRepMaxScreen(
+                        lang = state.lang,
+                        unit = state.unit,
+                        liftPRs = state.liftPRs,
+                        onSavePR = viewModel::saveLiftPR,
+                        onDeletePR = viewModel::deleteLiftPR,
+                        onBack = { viewModel.navigate(Screen.Config) }
+                    )
+                }
+            }
+        }
+
+        // Transient status notice banner
+        AnimatedVisibility(
+            visible = state.notice != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(top = 64.dp, start = 16.dp, end = 16.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = WodColors.PanelHover,
+                border = BorderStroke(1.dp, WodColors.VoltBorder),
+                shadowElevation = 8.dp
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = state.notice.orEmpty(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = WodColors.Ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    IconButton(onClick = viewModel::clearNotice) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.dismiss_notice),
+                            tint = WodColors.InkMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WodTopBar(
+    onBrandClick: () -> Unit,
+    onOpenPreferences: () -> Unit
+) {
+    Surface(
+        color = WodColors.Canvas.copy(alpha = 0.92f),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .height(60.dp)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.brand_wordmark),
+                    fontFamily = DisplayFont,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 26.sp,
+                    color = WodColors.Ink,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onBrandClick() }
+                        .padding(horizontal = 6.dp, vertical = 8.dp)
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = WodColors.Panel,
+                    border = BorderStroke(1.dp, WodColors.Line),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onOpenPreferences() }
+                        .testTag("preferences_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Tune,
+                            contentDescription = null,
+                            tint = WodColors.InkMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.action_preferences),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = WodColors.InkMuted
+                        )
+                    }
+                }
+            }
+            HorizontalDivider(color = WodColors.Line)
+        }
+    }
+}
+
+@Composable
+private fun WodBottomNav(
+    current: Screen,
+    onSelectBuild: () -> Unit,
+    onSelectHistory: () -> Unit,
+    onSelectCalc: () -> Unit
+) {
+    val isBuild = current == Screen.Config || current == Screen.Preview
+    val isHistory = current == Screen.History
+    val isCalc = current == Screen.Calculator
+
+    Surface(
+        color = WodColors.Canvas.copy(alpha = 0.96f),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(color = WodColors.Line)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .height(64.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BottomNavItem(
+                    label = stringResource(R.string.nav_build),
+                    icon = Icons.Default.FitnessCenter,
+                    active = isBuild,
+                    onClick = onSelectBuild,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("nav_build")
+                )
+                BottomNavItem(
+                    label = stringResource(R.string.nav_logbook),
+                    icon = Icons.Default.History,
+                    active = isHistory,
+                    onClick = onSelectHistory,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("nav_logbook")
+                )
+                BottomNavItem(
+                    label = stringResource(R.string.nav_1rm_lab),
+                    icon = Icons.Default.Calculate,
+                    active = isCalc,
+                    onClick = onSelectCalc,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("nav_1rm")
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomNavItem(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tint = if (active) WodColors.Volt else WodColors.InkMuted
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = tint,
+            maxLines = 1
+        )
+    }
+}

@@ -1,0 +1,552 @@
+package com.wodgen.ultimate.ui.screens
+
+import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.Casino
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.wodgen.ultimate.R
+import com.wodgen.ultimate.data.Exercise
+import com.wodgen.ultimate.data.Locales
+import com.wodgen.ultimate.data.LocalesExtras
+import com.wodgen.ultimate.data.Workout
+import com.wodgen.ultimate.data.WorkoutConfig
+import com.wodgen.ultimate.engine.EngineUtils
+import com.wodgen.ultimate.engine.ScalingEngine
+import com.wodgen.ultimate.ui.components.InfoTipButton
+import com.wodgen.ultimate.ui.components.WodButton
+import com.wodgen.ultimate.ui.components.WodButtonVariant
+import com.wodgen.ultimate.ui.components.WodCard
+import com.wodgen.ultimate.ui.components.WodModal
+import com.wodgen.ultimate.ui.theme.DisplayFont
+import com.wodgen.ultimate.ui.theme.MonoFont
+import com.wodgen.ultimate.ui.theme.WodColors
+import kotlinx.coroutines.delay
+
+@Composable
+fun PreviewScreen(
+    workout: Workout,
+    config: WorkoutConfig,
+    lang: String,
+    isSaved: Boolean,
+    validExercises: List<Exercise>,
+    resolveExercise: (Exercise, String) -> Exercise,
+    isExerciseValid: (Exercise, WorkoutConfig) -> Boolean,
+    formatShareText: (Workout) -> String,
+    onManualSwap: (Int, String) -> Unit,
+    onStart: () -> Unit,
+    onBack: () -> Unit,
+    onToggleSave: () -> Unit,
+    onRenameSaved: (String) -> Unit,
+    onReroll: () -> Unit,
+    onShowInfo: (String) -> Unit
+) {
+    BackHandler { onBack() }
+
+    val context = LocalContext.current
+    val t = Locales.get(lang)
+    var swapIndex by remember { mutableIntStateOf(-1) }
+    var renameOpen by remember { mutableStateOf(false) }
+    var draftTitle by remember { mutableStateOf("") }
+    var rerollArmed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(rerollArmed) {
+        if (rerollArmed) {
+            delay(2200L)
+            rerollArmed = false
+        }
+    }
+
+    val existingIds = remember(workout.exercises, workout.buyIn) {
+        buildSet {
+            workout.exercises.forEach { add(it.exercise.id) }
+            workout.buyIn?.exercise?.id?.let { add(it) }
+        }
+    }
+
+    val swapCandidates = remember(swapIndex, workout.exercises, validExercises, config, existingIds) {
+        if (swapIndex < 0 || swapIndex >= workout.exercises.size) emptyList()
+        else {
+            val current = workout.exercises[swapIndex].exercise
+            validExercises.filter { ex ->
+                if (ex.pattern != current.pattern) return@filter false
+                val resolved = resolveExercise(ex, config.difficulty)
+                if (!isExerciseValid(resolved, config)) return@filter false
+                ex.id !in existingIds && resolved.id !in existingIds
+            }
+        }
+    }
+
+    // Swap modal
+    WodModal(
+        open = swapIndex >= 0,
+        onDismiss = { swapIndex = -1 },
+        title = t.selectSwap,
+        subtitle = t.whySwap
+    ) {
+        if (swapCandidates.isEmpty()) {
+            Text(
+                text = "No compatible replacements available for your current equipment and injury filters.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = WodColors.InkMuted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 24.dp)
+            )
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 380.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                swapCandidates.forEach { ex ->
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 58.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                onManualSwap(swapIndex, ex.id)
+                                swapIndex = -1
+                            },
+                        shape = RoundedCornerShape(12.dp),
+                        color = WodColors.Canvas,
+                        border = BorderStroke(1.dp, WodColors.Line)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = EngineUtils.getExerciseName(ex, lang),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = WodColors.Ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(ex.equipment, style = MaterialTheme.typography.bodySmall, color = WodColors.InkMuted)
+                                    if (ex.intensity == "VeryHigh") {
+                                        Text("· High intensity", style = MaterialTheme.typography.bodySmall, color = WodColors.Coral)
+                                    }
+                                }
+                            }
+                            Icon(
+                                imageVector = Icons.Default.SwapHoriz,
+                                contentDescription = null,
+                                tint = WodColors.InkDim,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Rename Saved Workout modal
+    WodModal(
+        open = renameOpen,
+        onDismiss = { renameOpen = false },
+        title = stringResource(R.string.name_workout),
+        subtitle = stringResource(R.string.name_workout_sub)
+    ) {
+        OutlinedTextField(
+            value = draftTitle,
+            onValueChange = { if (it.length <= 60) draftTitle = it },
+            placeholder = { Text("e.g. Friday Engine Builder", color = WodColors.InkDim) },
+            singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = WodColors.VoltBorder,
+                unfocusedBorderColor = WodColors.LineStrong,
+                focusedTextColor = WodColors.Ink,
+                unfocusedTextColor = WodColors.Ink,
+                cursorColor = WodColors.Volt,
+                focusedContainerColor = WodColors.Canvas,
+                unfocusedContainerColor = WodColors.Canvas
+            ),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(14.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            WodButton(onClick = { renameOpen = false }, variant = WodButtonVariant.GHOST) {
+                Text(t.cancel)
+            }
+            Spacer(Modifier.width(8.dp))
+            WodButton(onClick = {
+                onRenameSaved(draftTitle)
+                renameOpen = false
+            }) {
+                Text(stringResource(R.string.save_name))
+            }
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 760.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Back + Actions row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                WodButton(
+                    onClick = onBack,
+                    variant = WodButtonVariant.GHOST,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    modifier = Modifier.testTag("preview_back_button")
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text(t.back, style = MaterialTheme.typography.titleMedium)
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = {
+                        val sendIntent = Intent().apply {
+                            action = Intent.ACTION_SEND
+                            putExtra(Intent.EXTRA_TEXT, formatShareText(workout))
+                            type = "text/plain"
+                        }
+                        context.startActivity(Intent.createChooser(sendIntent, workout.title ?: "Workout of the Day"))
+                    }) {
+                        Icon(Icons.Default.Share, contentDescription = t.share, tint = WodColors.InkMuted, modifier = Modifier.size(20.dp))
+                    }
+                    IconButton(onClick = onToggleSave, modifier = Modifier.testTag("save_workout_button")) {
+                        Icon(
+                            imageVector = if (isSaved) Icons.Default.Star else Icons.Outlined.StarBorder,
+                            contentDescription = if (isSaved) t.saved else t.save,
+                            tint = if (isSaved) WodColors.Volt else WodColors.InkMuted,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    if (isSaved) {
+                        IconButton(onClick = {
+                            draftTitle = workout.title.orEmpty()
+                            renameOpen = true
+                        }) {
+                            Icon(Icons.Default.Edit, contentDescription = "Rename saved workout", tint = WodColors.InkMuted, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    WodButton(
+                        onClick = {
+                            if (rerollArmed) {
+                                rerollArmed = false
+                                onReroll()
+                            } else {
+                                rerollArmed = true
+                            }
+                        },
+                        variant = if (rerollArmed) WodButtonVariant.DANGER else WodButtonVariant.SECONDARY,
+                        minHeight = 40.dp,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.testTag("reroll_button")
+                    ) {
+                        Icon(Icons.Default.Casino, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Text(
+                            text = if (rerollArmed) t.rerollConfirm else t.reroll,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+            }
+
+            // Primary Conditioning Card (Part B)
+            WodCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "${t.partB} · ${t.conditioning}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = WodColors.InkMuted
+                        )
+                        IconButton(onClick = { onShowInfo(t.metconText) }) {
+                            Icon(Icons.Default.Info, contentDescription = t.metconTitle, tint = WodColors.InkDim, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    Text(
+                        text = buildString {
+                            append(config.difficulty)
+                            if (workout.isPartner) append(" · Partner")
+                        },
+                        fontFamily = MonoFont,
+                        fontSize = 11.sp,
+                        color = WodColors.InkMuted
+                    )
+                }
+
+                Text(
+                    text = workout.title?.takeIf { it.isNotBlank() } ?: workout.template,
+                    style = MaterialTheme.typography.displayLarge,
+                    color = WodColors.Ink
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (!workout.title.isNullOrBlank()) {
+                        Text(workout.template, fontFamily = MonoFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WodColors.Volt)
+                        Text("·", color = WodColors.InkDim)
+                    }
+                    Text("${workout.timeCap} ${t.min}", fontFamily = MonoFont, fontSize = 13.sp, color = WodColors.InkMuted)
+                    if (workout.rounds != null) {
+                        Text("·", color = WodColors.InkDim)
+                        Text("${workout.rounds} ${t.rounds}", fontFamily = MonoFont, fontSize = 13.sp, color = WodColors.InkMuted)
+                    }
+                    if (!workout.ladderScheme.isNullOrBlank()) {
+                        Text("·", color = WodColors.InkDim)
+                        Text(workout.ladderScheme, fontFamily = MonoFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WodColors.Volt)
+                    }
+                }
+
+                // Buy-In block
+                workout.buyIn?.let { buyIn ->
+                    Spacer(Modifier.height(16.dp))
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = WodColors.VoltSoft,
+                        border = BorderStroke(1.dp, WodColors.VoltBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Buy-In", style = MaterialTheme.typography.labelMedium, color = WodColors.Volt)
+                                InfoTipButton(
+                                    contentDescription = "Buy-In info",
+                                    onClick = { onShowInfo(t.ttBuyIn) },
+                                    tint = WodColors.Volt.copy(alpha = 0.8f)
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = EngineUtils.getExerciseName(buyIn.exercise, lang),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = WodColors.Ink,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = ScalingEngine.formatReps(buyIn.reps, buyIn.exercise),
+                                    fontFamily = MonoFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    color = WodColors.Volt
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+                HorizontalDivider(color = WodColors.Line)
+                workout.exercises.forEachIndexed { idx, item ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 64.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { swapIndex = idx }
+                            .padding(vertical = 10.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = ScalingEngine.formatReps(item.reps, item.exercise),
+                                fontFamily = MonoFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                color = WodColors.Volt,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.widthIn(min = 56.dp, max = 92.dp)
+                            )
+                            Spacer(Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = EngineUtils.getExerciseName(item.exercise, lang),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = WodColors.Ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${item.exercise.pattern} · ${item.exercise.equipment}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = WodColors.InkDim
+                                )
+                            }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(stringResource(R.string.swap), style = MaterialTheme.typography.labelSmall, color = WodColors.InkDim)
+                            Icon(Icons.Default.SwapHoriz, contentDescription = stringResource(R.string.swap), tint = WodColors.InkDim, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    HorizontalDivider(color = WodColors.Line)
+                }
+
+                Spacer(Modifier.height(18.dp))
+                WodButton(
+                    onClick = onStart,
+                    minHeight = 52.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("start_timer_button")
+                ) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(22.dp))
+                    Text(t.start, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                }
+            }
+
+            // Part A Strength card
+            workout.strength?.let { strength ->
+                WodCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "${t.partA} · ${t.strength}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = WodColors.InkMuted
+                        )
+                        IconButton(onClick = { onShowInfo(t.strengthText) }) {
+                            Icon(Icons.Default.Info, contentDescription = t.strengthTitle, tint = WodColors.InkDim, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    Text(
+                        text = LocalesExtras.strengthName(strength, lang),
+                        fontFamily = DisplayFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 30.sp,
+                        color = WodColors.Ink
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(strength.sets, fontFamily = MonoFont, fontSize = 13.sp, color = WodColors.Volt)
+                        Text("·", color = WodColors.InkDim)
+                        Text(LocalesExtras.strengthNote(strength, lang), style = MaterialTheme.typography.bodyMedium, color = WodColors.InkMuted)
+                    }
+                }
+            }
+
+            // Warmup Protocol card
+            if (workout.warmup.isNotEmpty()) {
+                WodCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(t.warmup, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
+                        IconButton(onClick = { onShowInfo(t.warmupText) }) {
+                            Icon(Icons.Default.Info, contentDescription = t.warmupTitle, tint = WodColors.InkDim, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    workout.warmup.forEachIndexed { idx, raw ->
+                        if (idx > 0) HorizontalDivider(color = WodColors.Line)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = (idx + 1).toString().padStart(2, '0'),
+                                fontFamily = MonoFont,
+                                fontSize = 12.sp,
+                                color = WodColors.InkDim
+                            )
+                            Text(
+                                text = LocalesExtras.warmupLine(raw, lang, t),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = WodColors.InkMuted
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}

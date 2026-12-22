@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">WOD Gen</string>
+    <string name="brand_wordmark">WOD GEN</string>
+    <string name="nav_build">Build</string>
+    <string name="nav_logbook">Logbook</string>
+    <string name="nav_1rm_lab">1RM Lab</string>
+    <string name="action_preferences">Preferences</string>
+    <string name="dismiss_notice">Dismiss notice</string>
+    <string name="build_title">Build your session</string>
+    <string name="build_subtitle">Balanced functional training tuned to your clock, equipment, and joints.</string>
+    <string name="session_in_progress">Session in progress</string>
+    <string name="resume">Resume</string>
+    <string name="eligible_pool">Eligible movement pool</string>
+    <string name="no_matching_movements">No movements match your current gear and injury filters. Enable more equipment or relax a filter.</string>
+    <string name="reset_config">Reset Configuration</string>
+    <string name="swap">Swap</string>
+    <string name="exit">Exit</string>
+    <string name="pause">Pause</string>
+    <string name="finish">Finish</string>
+    <string name="paused">PAUSED</string>
+    <string name="get_ready">GET READY</string>
+    <string name="audio_coach">Audio Coach</string>
+    <string name="audio_coach_sub">Adjust live timer cues and volume</string>
+    <string name="notes_optional">Notes (optional)</string>
+    <string name="personal_record">Personal Record (PR)</string>
+    <string name="name_workout">Name Workout</string>
+    <string name="name_workout_sub">Give this saved blueprint a custom label</string>
+    <string name="save_name">Save Name</string>
+    <string name="save_changes">Save Changes</string>
+    <string name="logbook_subtitle">Track results, manage saved blueprints, and back up local data.</string>
+    <string name="calc_subtitle">Estimate 1RM, load Olympic barbells, and log lift PRs locally.</string>
+    <string name="plate_loader">Plate Loader</string>
+    <string name="lift_pr_log">Lift PR Log</string>
+    <string name="log_pr">Log PR</string>
+    <string name="preferences_subtitle">Language, weight units, and timer coaching defaults</string>
+    <string name="local_data_note">All settings, workout logs, saved templates, and lift PRs stay strictly on this device.</string>
+</resources>

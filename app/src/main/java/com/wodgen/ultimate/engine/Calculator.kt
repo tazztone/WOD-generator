@@ -1,0 +1,78 @@
+package com.wodgen.ultimate.engine
+
+import com.wodgen.ultimate.data.PercentageRow
+import com.wodgen.ultimate.data.PlateBreakdown
+import com.wodgen.ultimate.data.PlateCount
+import kotlin.math.floor
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+
+object Calculator {
+    private const val KG_PER_LB = 0.45359237
+
+    fun calculateOneRepMax(weight: Double, reps: Double): Int {
+        if (!weight.isFinite() || !reps.isFinite() || weight <= 0.0 || reps < 1.0) return 0
+        if (reps == 1.0) return weight.roundToInt()
+        return (weight * (1.0 + reps / 30.0)).roundToInt()
+    }
+
+    fun calculatePercentages(oneRepMax: Int): List<PercentageRow> {
+        if (oneRepMax <= 0) return emptyList()
+        return listOf(100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50).map { p ->
+            PercentageRow(percentage = p, value = (oneRepMax * (p / 100.0)).roundToInt())
+        }
+    }
+
+    fun convertWeight(value: Double, fromUnit: String, toUnit: String): Double {
+        if (!value.isFinite() || value <= 0.0) return 0.0
+        val raw = when {
+            fromUnit == toUnit -> value
+            fromUnit == "kg" && toUnit == "lbs" -> value / KG_PER_LB
+            fromUnit == "lbs" && toUnit == "kg" -> value * KG_PER_LB
+            else -> value
+        }
+        return (raw * 10.0).roundToLong() / 10.0
+    }
+
+    fun calculateBarbellPlates(targetWeight: Double, unit: String = "kg"): PlateBreakdown {
+        val barWeight = if (unit == "lbs") 45.0 else 20.0
+        val availablePlates = if (unit == "lbs") {
+            listOf(45.0, 35.0, 25.0, 15.0, 10.0, 5.0, 2.5)
+        } else {
+            listOf(25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25)
+        }
+
+        if (!targetWeight.isFinite() || targetWeight <= barWeight) {
+            return PlateBreakdown(
+                barWeight = barWeight,
+                perSide = emptyList(),
+                remainder = 0.0,
+                totalLoaded = maxOf(0.0, barWeight)
+            )
+        }
+
+        var remainingPerSide = (targetWeight - barWeight) / 2.0
+        val perSide = mutableListOf<PlateCount>()
+
+        for (plate in availablePlates) {
+            val count = floor((remainingPerSide + 1e-6) / plate).toInt()
+            if (count > 0) {
+                perSide.add(PlateCount(weight = plate, count = count))
+                remainingPerSide = ((remainingPerSide - count * plate) * 100.0).roundToLong() / 100.0
+            }
+        }
+
+        val totalLoaded = ((targetWeight - remainingPerSide * 2.0) * 100.0).roundToLong() / 100.0
+        val remainder = ((remainingPerSide * 2.0) * 100.0).roundToLong() / 100.0
+        return PlateBreakdown(
+            barWeight = barWeight,
+            perSide = perSide,
+            remainder = remainder,
+            totalLoaded = totalLoaded
+        )
+    }
+
+    fun formatPlateWeight(value: Double): String {
+        return if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
+    }
+}

@@ -1,0 +1,106 @@
+package com.wodgen.ultimate.engine
+
+import com.wodgen.ultimate.data.Exercise
+import com.wodgen.ultimate.data.WorkoutConfig
+import com.wodgen.ultimate.data.WorkoutConfigConstants
+import com.wodgen.ultimate.data.WorkoutExercise
+import java.security.SecureRandom
+import kotlin.math.pow
+
+data class ScoredCandidate(val exercise: Exercise, val weight: Double)
+
+object Pipeline {
+    private val GYMNASTICS_EQUIPMENT_EXCLUDES = setOf("Barbell", "Dumbbell", "Kettlebell", "Machine")
+    private val random = SecureRandom()
+
+    fun skillFilter(pool: List<Exercise>, config: WorkoutConfig): List<Exercise> {
+        if (config.difficulty != "Beginner") return pool
+        return pool.filter { ex ->
+            if (!ex.tags.contains("skill")) true
+            else ScalingEngine.getSubstitution(ex.id, config.difficulty) != null
+        }
+    }
+
+    fun focusRelevanceFilter(pool: List<Exercise>, config: WorkoutConfig): List<Exercise> {
+        if (config.focus == "Gymnastics") {
+            return pool.filter { it.equipment !in GYMNASTICS_EQUIPMENT_EXCLUDES }
+        }
+        return pool
+    }
+
+    fun alreadySelectedFilter(pool: List<Exercise>, selectedIds: Set<String>): List<Exercise> =
+        pool.filter { it.id !in selectedIds }
+
+    fun overlapFilter(
+        pool: List<Exercise>,
+        selectedExercises: List<WorkoutExercise>,
+        buyInForContext: Exercise?
+    ): List<Exercise> {
+        val lastEx = selectedExercises.lastOrNull()?.exercise ?: buyInForContext ?: return pool
+        val lastClashTags = lastEx.tags.filter { it in WorkoutConfigConstants.CLASH_TAGS }.toSet()
+
+        return pool.filter { ex ->
+            if (ex.pattern == lastEx.pattern) return@filter false
+            if (ex.id == lastEx.id) return@filter false
+            if (lastClashTags.isNotEmpty() && ex.tags.any { it in lastClashTags }) return@filter false
+            true
+        }
+    }
+
+    fun scoreCandidates(
+        uniquePool: List<Exercise>,
+        config: WorkoutConfig,
+        balance: Map<String, Int>
+    ): List<ScoredCandidate> {
+        val focus = config.focus.ifEmpty { "Balanced" }
+        val focusPatterns = if (focus != "Balanced") WorkoutConfigConstants.FOCUS_PATTERNS[focus] else null
+        val push = balance["Push"] ?: 0
+        val pull = balance["Pull"] ?: 0
+
+        val patternCounts = mutableMapOf<String, Int>()
+        for (ex in uniquePool) {
+            val p = ex.pattern.ifEmpty { "Other" }
+            patternCounts[p] = (patternCounts[p] ?: 0) + 1
+        }
+
+        return uniquePool.map { exercise ->
+            val pattern = exercise.pattern.ifEmpty { "Other" }
+            val poolCount = patternCounts[pattern] ?: 1
+            var weight = 10.0 / maxOf(1.0, poolCount.toDouble().pow(0.65))
+
+            if (focusPatterns != null && pattern in focusPatterns) {
+                weight *= 2.8
+            }
+
+            if (push > pull) {
+                if (pattern == "Pull") weight *= 4.5
+                else if (pattern == "Push") weight *= 0.25
+            } else if (pull > push) {
+                if (pattern == "Push") weight *= 4.5
+                else if (pattern == "Pull") weight *= 0.25
+            } else if (pattern == "Pull") {
+                weight *= 1.3
+            }
+
+            val usedCount = balance[pattern] ?: 0
+            if (usedCount > 0) {
+                weight *= 0.45.pow(usedCount)
+            }
+
+            ScoredCandidate(exercise, maxOf(0.05, weight))
+        }
+    }
+
+    fun weightedPick(scored: List<ScoredCandidate>): Exercise? {
+        if (scored.isEmpty()) return null
+        val totalWeight = scored.sumOf { it.weight }
+        if (totalWeight <= 0.0) return scored.first().exercise
+
+        var threshold = random.nextDouble() * totalWeight
+        for (candidate in scored) {
+            threshold -= candidate.weight
+            if (threshold <= 0.0) return candidate.exercise
+        }
+        return scored.last().exercise
+    }
+}
