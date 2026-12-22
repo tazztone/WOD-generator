@@ -1,6 +1,6 @@
 # WOD Gen Ultimate Domain Model
 
-This document outlines the core domain concepts and glossary for the WOD Gen Ultimate Progressive Web App (PWA).
+Core domain concepts and glossary for the WOD Gen Ultimate native Android app (Kotlin + Jetpack Compose).
 
 ## Glossary
 
@@ -26,12 +26,12 @@ A generated functional fitness workout tailored to user equipment constraints, d
 
 ### Timer Engine
 
-The framework-free timing engine that manages phase transitions (pre-countdown, work interval, rest interval, finished) and fast-forward calculations for offline metcon execution.
+Pure-Kotlin epoch-diff timing engine (`TimerEngine.kt`) managing phase transitions (`pre`, `work`, `rest`, `finished`) and background catch-up via `savedAt` checkpoints.
 
 ### Scaling Engine
 
-The module responsible for translating base exercise rep counts and distances, applying difficulty multipliers, and resolving substitutions.
+Module (`ScalingEngine.kt`) translating base rep counts and distances, applying difficulty multipliers, and resolving skill substitutions.
 
 ### Generation Pipeline
 
-The pipeline of filter rules (static and dynamic) applied to the base exercise pool to construct a balanced and valid workout.
+Deduplicated filter and weighted-scoring pipeline (`Pipeline.kt` + `WorkoutGenerator.kt`) constructing balanced, valid workouts.
