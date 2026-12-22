@@ -1,6 +1,0 @@
-{
-  "name": "WOD Gen",
-  "description": "Smart offline workout generator, precision interval timer, 1RM calculator, plate loader, and athlete logbook.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

@@ -9,30 +9,32 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.aistudio.wodgen.krtqmx"
+        applicationId = "com.wodgen.ultimate"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
+        val buildNumber = System.getenv("BUILD_NUMBER")?.toIntOrNull() ?: 0
+        versionCode = 7000 + buildNumber
         versionName = "7.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
-        create("debugConfig") {
-            storeFile = file("${rootDir}/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        create("release") {
+            if (System.getenv("ANDROID_KEYSTORE_BASE64") != null) {
+                storeFile = file("release-key.keystore")
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
         }
     }
 
     buildTypes {
-        debug {
-            signingConfig = signingConfigs.getByName("debugConfig")
-        }
         release {
-            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
