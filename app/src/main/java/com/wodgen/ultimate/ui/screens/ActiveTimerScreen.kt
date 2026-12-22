@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -71,6 +73,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.wodgen.ultimate.R
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -121,7 +125,8 @@ fun ActiveTimerScreen(
     onSaveResult: (score: String, notes: String, isPR: Boolean, timeTaken: Int) -> Unit,
     onExitDiscard: () -> Unit,
     onToggleAudio: (String) -> Unit,
-    onVolumeChange: (Float) -> Unit
+    onVolumeChange: (Float) -> Unit,
+    onSkipPreCountdown: () -> Unit = {}
 ) {
     val t = Locales.get(lang)
     val ui = LocalesUi.get(lang)
@@ -375,7 +380,8 @@ fun ActiveTimerScreen(
         onDismiss = { showAudioDialog = false },
         title = ui.audioCoach,
         subtitle = ui.audioCoachSub,
-        closeContentDescription = ui.close
+        closeContentDescription = ui.close,
+        scrollable = true
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             t.audioSettings.forEach { (key, label) ->
@@ -385,7 +391,11 @@ fun ActiveTimerScreen(
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable { onToggleAudio(key) },
+                        .toggleable(
+                            value = checked,
+                            role = Role.Switch,
+                            onValueChange = { onToggleAudio(key) }
+                        ),
                     shape = RoundedCornerShape(12.dp),
                     color = WodColors.Canvas,
                     border = BorderStroke(1.dp, WodColors.Line)
@@ -396,7 +406,7 @@ fun ActiveTimerScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(label, style = MaterialTheme.typography.bodyMedium, color = if (checked) WodColors.Ink else WodColors.InkMuted, modifier = Modifier.weight(1f))
-                        WodSwitch(checked = checked, onCheckedChange = { onToggleAudio(key) }, label = label)
+                        WodSwitch(checked = checked, onCheckedChange = {}, label = label, interactive = false)
                     }
                 }
             }
@@ -546,197 +556,243 @@ fun ActiveTimerScreen(
                 }
             }
 
-            // Center radial stopwatch + round stepper + controls
-            Column(
+            // Center adaptive radial stopwatch + round stepper + controls
+            BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier.size(286.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val strokePx = 11.dp.toPx()
-                        val arcSize = size.minDimension - strokePx
-                        val topLeft = Offset((size.width - arcSize) / 2f, (size.height - arcSize) / 2f)
-                        // Track ring
-                        drawArc(
-                            color = Color.White.copy(alpha = 0.08f),
-                            startAngle = -90f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = Size(arcSize, arcSize),
-                            style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                        )
-                        // Active progress arc
-                        drawArc(
-                            color = phaseColor,
-                            startAngle = -90f,
-                            sweepAngle = 360f * animatedProgress,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = Size(arcSize, arcSize),
-                            style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                        )
-                    }
+                val isCompactHeight = maxHeight < 520.dp || (maxWidth > maxHeight && maxHeight < 620.dp)
+                val ringSize = if (isCompactHeight) minOf(210.dp, maxHeight - 24.dp) else minOf(286.dp, maxWidth - 24.dp)
 
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        val bigText = if (timerState.status == "pre" || isMinuteInterval) {
-                            timerState.timeLeft.toString()
-                        } else {
-                            formatClock(timerState.timeLeft)
-                        }
-                        Text(
-                            text = bigText,
-                            fontFamily = MonoFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = if (timerState.status == "pre" || isMinuteInterval) 78.sp else 58.sp,
-                            color = WodColors.Ink,
-                            lineHeight = 76.sp,
-                            modifier = Modifier.semantics {
-                                contentDescription = "$phaseLabel $bigText"
-                            }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = phaseLabel,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 3.sp
-                            ),
-                            color = phaseColor,
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                        )
-                        if (timerState.status != "pre") {
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = "${ui.elapsed} ${formatClock(timerState.totalTime)}",
-                                fontFamily = MonoFont,
-                                fontSize = 12.sp,
-                                color = WodColors.InkDim
+                val timerRingContent: @Composable () -> Unit = {
+                    Box(
+                        modifier = Modifier.size(maxOf(140.dp, ringSize)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val strokePx = if (isCompactHeight) 9.dp.toPx() else 11.dp.toPx()
+                            val arcSize = size.minDimension - strokePx
+                            val topLeft = Offset((size.width - arcSize) / 2f, (size.height - arcSize) / 2f)
+                            drawArc(
+                                color = Color.White.copy(alpha = 0.08f),
+                                startAngle = -90f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = Size(arcSize, arcSize),
+                                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                            )
+                            drawArc(
+                                color = phaseColor,
+                                startAngle = -90f,
+                                sweepAngle = 360f * animatedProgress,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = Size(arcSize, arcSize),
+                                style = Stroke(width = strokePx, cap = StrokeCap.Round)
                             )
                         }
+
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            val bigText = if (timerState.status == "pre" || isMinuteInterval) {
+                                timerState.timeLeft.toString()
+                            } else {
+                                formatClock(timerState.timeLeft)
+                            }
+                            Text(
+                                text = bigText,
+                                fontFamily = MonoFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = when {
+                                    isCompactHeight -> 48.sp
+                                    timerState.status == "pre" || isMinuteInterval -> 78.sp
+                                    else -> 58.sp
+                                },
+                                color = WodColors.Ink,
+                                lineHeight = if (isCompactHeight) 52.sp else 76.sp,
+                                modifier = Modifier.semantics {
+                                    contentDescription = "$phaseLabel $bigText"
+                                }
+                            )
+                            Spacer(Modifier.height(if (isCompactHeight) 4.dp else 8.dp))
+                            Text(
+                                text = phaseLabel,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 3.sp
+                                ),
+                                color = phaseColor,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                            )
+                            if (timerState.status != "pre") {
+                                Spacer(Modifier.height(if (isCompactHeight) 2.dp else 6.dp))
+                                Text(
+                                    text = "${ui.elapsed} ${formatClock(timerState.totalTime)}",
+                                    fontFamily = MonoFont,
+                                    fontSize = 12.sp,
+                                    color = WodColors.InkDim
+                                )
+                            }
+                        }
                     }
                 }
 
-                // Round stepper
-                if (workout.rounds != null || workout.template == "AMRAP" || workout.template == "Death By") {
-                    Spacer(Modifier.height(22.dp))
-                    val roundLabel = when {
-                        workout.template == "Death By" -> "${t.rounds} (${timerState.currentRound} ${t.reps})"
-                        workout.rounds != null -> "${t.rounds} · ${timerState.currentRound} / ${workout.rounds}"
-                        else -> t.rounds
-                    }
-                    Text(roundLabel, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
-                    Spacer(Modifier.height(10.dp))
-                    val maxRound = if (workout.template == "Death By") null else workout.rounds?.takeIf { it > 0 }
-                    val canIncrementRound = maxRound == null || timerState.currentRound < maxRound
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(20.dp)
+                val controlsContent: @Composable () -> Unit = {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = WodColors.Panel,
-                            border = BorderStroke(1.dp, WodColors.Line),
-                            modifier = Modifier.size(52.dp)
-                        ) {
-                            IconButton(
-                                onClick = { onSetRound(maxOf(1, timerState.currentRound - 1)) },
-                                enabled = timerState.currentRound > 1,
-                                modifier = Modifier.testTag("timer_round_prev_button")
+                        if (workout.rounds != null || workout.template == "AMRAP" || workout.template == "Death By") {
+                            val roundLabel = when {
+                                workout.template == "Death By" -> "${t.rounds} (${timerState.currentRound} ${t.reps})"
+                                workout.rounds != null -> "${t.rounds} · ${timerState.currentRound} / ${workout.rounds}"
+                                else -> t.rounds
+                            }
+                            Text(roundLabel, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
+                            Spacer(Modifier.height(10.dp))
+                            val maxRound = if (workout.template == "Death By") 500 else workout.rounds?.takeIf { it > 0 }
+                            val canIncrementRound = maxRound == null || timerState.currentRound < maxRound
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(20.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                    contentDescription = ui.previousRound,
-                                    tint = if (timerState.currentRound > 1) WodColors.InkMuted else WodColors.InkDim.copy(alpha = 0.4f),
-                                    modifier = Modifier.size(26.dp)
+                                Surface(
+                                    shape = CircleShape,
+                                    color = WodColors.Panel,
+                                    border = BorderStroke(1.dp, WodColors.Line),
+                                    modifier = Modifier.size(52.dp)
+                                ) {
+                                    IconButton(
+                                        onClick = { onSetRound(maxOf(1, timerState.currentRound - 1)) },
+                                        enabled = timerState.currentRound > 1,
+                                        modifier = Modifier.testTag("timer_round_prev_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                            contentDescription = ui.previousRound,
+                                            tint = if (timerState.currentRound > 1) WodColors.InkMuted else WodColors.InkDim.copy(alpha = 0.4f),
+                                            modifier = Modifier.size(26.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = "${timerState.currentRound}",
+                                    fontFamily = MonoFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 36.sp,
+                                    color = WodColors.Volt,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.widthIn(min = 52.dp)
+                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = WodColors.Panel,
+                                    border = BorderStroke(1.dp, WodColors.Line),
+                                    modifier = Modifier.size(52.dp)
+                                ) {
+                                    IconButton(
+                                        onClick = { onSetRound(timerState.currentRound + 1) },
+                                        enabled = canIncrementRound,
+                                        modifier = Modifier.testTag("timer_round_next_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = ui.nextRound,
+                                            tint = if (canIncrementRound) WodColors.InkMuted else WodColors.InkDim.copy(alpha = 0.4f),
+                                            modifier = Modifier.size(26.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(20.dp))
+                        }
+
+                        if (timerState.status == "pre") {
+                            WodButton(
+                                onClick = onSkipPreCountdown,
+                                variant = WodButtonVariant.SECONDARY,
+                                minHeight = 48.dp,
+                                modifier = Modifier.testTag("timer_skip_countdown_button")
+                            ) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text(
+                                    text = stringResource(R.string.skip_countdown),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                                 )
                             }
-                        }
-                        Text(
-                            text = "${timerState.currentRound}",
-                            fontFamily = MonoFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 36.sp,
-                            color = WodColors.Volt,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.widthIn(min = 52.dp)
-                        )
-                        Surface(
-                            shape = CircleShape,
-                            color = WodColors.Panel,
-                            border = BorderStroke(1.dp, WodColors.Line),
-                            modifier = Modifier.size(52.dp)
-                        ) {
-                            IconButton(
-                                onClick = { onSetRound(timerState.currentRound + 1) },
-                                enabled = canIncrementRound,
-                                modifier = Modifier.testTag("timer_round_next_button")
+                        } else {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = ui.nextRound,
-                                    tint = if (canIncrementRound) WodColors.InkMuted else WodColors.InkDim.copy(alpha = 0.4f),
-                                    modifier = Modifier.size(26.dp)
-                                )
+                                WodButton(
+                                    onClick = { onSetPaused(!timerState.isPaused) },
+                                    variant = if (timerState.isPaused) WodButtonVariant.PRIMARY else WodButtonVariant.SECONDARY,
+                                    minHeight = 52.dp,
+                                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                                    modifier = Modifier.testTag("timer_pause_button")
+                                ) {
+                                    Icon(
+                                        imageVector = if (timerState.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Text(
+                                        text = if (timerState.isPaused) ui.resume else ui.pause,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = WodColors.PanelHover,
+                                    border = BorderStroke(1.dp, WodColors.VoltBorder),
+                                    modifier = Modifier
+                                        .heightIn(min = 52.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { onFinish() }
+                                        .testTag("timer_finish_button")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(Icons.Default.Flag, contentDescription = null, tint = WodColors.Volt, modifier = Modifier.size(18.dp))
+                                        Text(
+                                            text = ui.finish,
+                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = WodColors.Volt
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
 
-                // Pause / Resume & Finish controls
-                if (timerState.status != "pre") {
-                    Spacer(Modifier.height(26.dp))
+                if (isCompactHeight) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        WodButton(
-                            onClick = { onSetPaused(!timerState.isPaused) },
-                            variant = if (timerState.isPaused) WodButtonVariant.PRIMARY else WodButtonVariant.SECONDARY,
-                            minHeight = 52.dp,
-                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-                            modifier = Modifier.testTag("timer_pause_button")
-                        ) {
-                            Icon(
-                                imageVector = if (timerState.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = if (timerState.isPaused) ui.resume else ui.pause,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                            )
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = WodColors.PanelHover,
-                            border = BorderStroke(1.dp, WodColors.VoltBorder),
-                            modifier = Modifier
-                                .heightIn(min = 52.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable { onFinish() }
-                                .testTag("timer_finish_button")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(Icons.Default.Flag, contentDescription = null, tint = WodColors.Volt, modifier = Modifier.size(18.dp))
-                                Text(
-                                    text = ui.finish,
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = WodColors.Volt
-                                )
-                            }
-                        }
+                        timerRingContent()
+                        controlsContent()
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        timerRingContent()
+                        Spacer(Modifier.height(22.dp))
+                        controlsContent()
                     }
                 }
             }

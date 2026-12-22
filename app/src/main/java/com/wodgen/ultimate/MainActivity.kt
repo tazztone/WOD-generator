@@ -7,9 +7,12 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,7 +59,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wodgen.ultimate.data.LocalesUi
@@ -174,8 +180,8 @@ private fun WodGenApp(viewModel: WodViewModel) {
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                when (state.screen) {
-                    Screen.Config -> ConfigScreen(
+                val renderConfig: @Composable () -> Unit = {
+                    ConfigScreen(
                         config = state.config,
                         lang = state.lang,
                         validExercisesCount = state.validExercisesCount,
@@ -183,109 +189,99 @@ private fun WodGenApp(viewModel: WodViewModel) {
                         onUpdateConfig = viewModel::updateConfig,
                         onGenerate = viewModel::generateWorkout,
                         onReset = viewModel::resetConfig,
-                        onResumeWorkout = viewModel::startWorkout,
+                        onResumeWorkout = { viewModel.startWorkout(it, Screen.Config) },
                         onDismissCheckpoint = viewModel::dismissResumeCheckpoint,
                         onShowInfo = viewModel::showInfo
                     )
-                    Screen.Preview -> {
-                        val w = state.workout
-                        if (w != null) {
-                            PreviewScreen(
-                                workout = w,
-                                config = state.config,
-                                lang = state.lang,
-                                isSaved = state.savedWorkouts.any { it.id == w.id },
-                                validExercises = viewModel.validExercisesForCurrentConfig(w.difficulty),
-                                resolveExercise = viewModel::resolveExercise,
-                                isExerciseValid = viewModel::isExerciseValidForConfig,
-                                formatShareText = viewModel::formatShareText,
-                                onManualSwap = viewModel::swapExercise,
-                                onStart = { viewModel.startWorkout(w) },
-                                onBack = viewModel::clearWorkoutToConfig,
-                                onToggleSave = { viewModel.toggleSaveWorkout(w) },
-                                onRenameSaved = { title -> viewModel.renameSavedWorkout(w.id, title) },
-                                onReroll = viewModel::generateWorkout,
-                                onShowInfo = viewModel::showInfo,
-                                onNotify = viewModel::showNotice
-                            )
-                        } else {
-                            ConfigScreen(
-                                config = state.config,
-                                lang = state.lang,
-                                validExercisesCount = state.validExercisesCount,
-                                resumeCandidate = state.resumeCandidate,
-                                onUpdateConfig = viewModel::updateConfig,
-                                onGenerate = viewModel::generateWorkout,
-                                onReset = viewModel::resetConfig,
-                                onResumeWorkout = { viewModel.startWorkout(it, Screen.Config) },
-                                onDismissCheckpoint = viewModel::dismissResumeCheckpoint,
-                                onShowInfo = viewModel::showInfo
-                            )
+                }
+                AnimatedContent(
+                    targetState = state.screen,
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(160)) togetherWith fadeOut(animationSpec = tween(120))
+                    },
+                    label = "screenTransition"
+                ) { targetScreen ->
+                    when (targetScreen) {
+                        Screen.Config -> renderConfig()
+                        Screen.Preview -> {
+                            val w = state.workout
+                            if (w != null) {
+                                PreviewScreen(
+                                    workout = w,
+                                    config = state.config,
+                                    lang = state.lang,
+                                    isSaved = state.savedWorkouts.any { it.id == w.id },
+                                    validExercises = viewModel.validExercisesForCurrentConfig(w.difficulty),
+                                    resolveExercise = viewModel::resolveExercise,
+                                    isExerciseValid = viewModel::isExerciseValidForConfig,
+                                    formatShareText = viewModel::formatShareText,
+                                    onManualSwap = viewModel::swapExercise,
+                                    onStart = { viewModel.startWorkout(w) },
+                                    onBack = viewModel::clearWorkoutToConfig,
+                                    onToggleSave = { viewModel.toggleSaveWorkout(w) },
+                                    onRenameSaved = { title -> viewModel.renameSavedWorkout(w.id, title) },
+                                    onReroll = viewModel::generateWorkout,
+                                    onShowInfo = viewModel::showInfo,
+                                    onNotify = viewModel::showNotice
+                                )
+                            } else {
+                                renderConfig()
+                            }
                         }
-                    }
-                    Screen.ActiveTimer -> {
-                        val w = state.workout
-                        if (w != null) {
-                            ActiveTimerScreen(
-                                workout = w,
-                                timerState = state.timerState,
-                                phaseDuration = state.phaseDuration,
-                                config = state.config,
-                                lang = state.lang,
-                                onSetPaused = viewModel::setTimerPaused,
-                                onSetRound = viewModel::setTimerRound,
-                                onFinish = viewModel::finishTimerWorkout,
-                                onSaveResult = { score, notes, isPR, timeTaken ->
-                                    viewModel.saveWorkoutResult(w, score, notes, isPR, timeTaken)
-                                },
-                                onExitDiscard = { viewModel.exitTimerToPreview(discardCheckpoint = true) },
-                                onToggleAudio = { key ->
-                                    viewModel.updateConfig { cfg -> cfg.copy(audioSettings = cfg.audioSettings.toggle(key)) }
-                                },
-                                onVolumeChange = { vol ->
-                                    viewModel.updateConfig { cfg -> cfg.copy(volume = vol) }
-                                }
-                            )
-                        } else {
-                            ConfigScreen(
-                                config = state.config,
-                                lang = state.lang,
-                                validExercisesCount = state.validExercisesCount,
-                                resumeCandidate = state.resumeCandidate,
-                                onUpdateConfig = viewModel::updateConfig,
-                                onGenerate = viewModel::generateWorkout,
-                                onReset = viewModel::resetConfig,
-                                onResumeWorkout = { viewModel.startWorkout(it, Screen.Config) },
-                                onDismissCheckpoint = viewModel::dismissResumeCheckpoint,
-                                onShowInfo = viewModel::showInfo
-                            )
+                        Screen.ActiveTimer -> {
+                            val w = state.workout
+                            if (w != null) {
+                                ActiveTimerScreen(
+                                    workout = w,
+                                    timerState = state.timerState,
+                                    phaseDuration = state.phaseDuration,
+                                    config = state.config,
+                                    lang = state.lang,
+                                    onSetPaused = viewModel::setTimerPaused,
+                                    onSetRound = viewModel::setTimerRound,
+                                    onFinish = viewModel::finishTimerWorkout,
+                                    onSaveResult = { score, notes, isPR, timeTaken ->
+                                        viewModel.saveWorkoutResult(w, score, notes, isPR, timeTaken)
+                                    },
+                                    onExitDiscard = { viewModel.exitTimerToPreview(discardCheckpoint = true) },
+                                    onToggleAudio = { key ->
+                                        viewModel.updateConfig { cfg -> cfg.copy(audioSettings = cfg.audioSettings.toggle(key)) }
+                                    },
+                                    onVolumeChange = { vol ->
+                                        viewModel.updateConfig { cfg -> cfg.copy(volume = vol) }
+                                    },
+                                    onSkipPreCountdown = viewModel::skipPreCountdown
+                                )
+                            } else {
+                                renderConfig()
+                            }
                         }
+                        Screen.History -> HistoryScreen(
+                            history = state.history,
+                            savedWorkouts = state.savedWorkouts,
+                            lang = state.lang,
+                            exportJson = viewModel::exportBackupJson,
+                            exportCsv = viewModel::exportHistoryCsv,
+                            onImportJson = viewModel::importBackupJson,
+                            onUpdateEntry = viewModel::updateHistoryEntry,
+                            onDeleteEntry = viewModel::deleteHistoryEntry,
+                            onDeleteSaved = viewModel::toggleSaveWorkout,
+                            onRenameSaved = viewModel::renameSavedWorkout,
+                            onPreviewWorkout = viewModel::previewWorkout,
+                            onStartWorkout = { viewModel.startWorkout(it, Screen.History) },
+                            onClearHistory = viewModel::clearHistory,
+                            onNotify = viewModel::showNotice,
+                            onBack = { viewModel.navigate(Screen.Config) }
+                        )
+                        Screen.Calculator -> OneRepMaxScreen(
+                            lang = state.lang,
+                            unit = state.unit,
+                            liftPRs = state.liftPRs,
+                            onSavePR = viewModel::saveLiftPR,
+                            onDeletePR = viewModel::deleteLiftPR,
+                            onBack = { viewModel.navigate(Screen.Config) }
+                        )
                     }
-                    Screen.History -> HistoryScreen(
-                        history = state.history,
-                        savedWorkouts = state.savedWorkouts,
-                        lang = state.lang,
-                        exportJson = viewModel::exportBackupJson,
-                        exportCsv = viewModel::exportHistoryCsv,
-                        onImportJson = viewModel::importBackupJson,
-                        onUpdateEntry = viewModel::updateHistoryEntry,
-                        onDeleteEntry = viewModel::deleteHistoryEntry,
-                        onDeleteSaved = viewModel::toggleSaveWorkout,
-                        onRenameSaved = viewModel::renameSavedWorkout,
-                        onPreviewWorkout = viewModel::previewWorkout,
-                        onStartWorkout = { viewModel.startWorkout(it, Screen.History) },
-                        onClearHistory = viewModel::clearHistory,
-                        onNotify = viewModel::showNotice,
-                        onBack = { viewModel.navigate(Screen.Config) }
-                    )
-                    Screen.Calculator -> OneRepMaxScreen(
-                        lang = state.lang,
-                        unit = state.unit,
-                        liftPRs = state.liftPRs,
-                        onSavePR = viewModel::saveLiftPR,
-                        onDeletePR = viewModel::deleteLiftPR,
-                        onBack = { viewModel.navigate(Screen.Config) }
-                    )
                 }
             }
         }
@@ -476,15 +472,29 @@ private fun BottomNavItem(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .semantics {
+                role = Role.Tab
+                selected = active
+            }
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.height(3.dp))
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (active) WodColors.VoltSoft else androidx.compose.ui.graphics.Color.Transparent)
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.height(2.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+            ),
             color = tint,
             maxLines = 1
         )

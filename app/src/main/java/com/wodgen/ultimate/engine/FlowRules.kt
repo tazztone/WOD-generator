@@ -66,12 +66,22 @@ object FlowRules {
         return true
     }
 
-    private fun toStrengthBlock(candidate: StrengthCandidate): StrengthBlock = StrengthBlock(
-        nameKey = candidate.nameKey,
-        sets = candidate.sets,
-        noteKey = candidate.noteKey,
-        equipment = candidate.equipment
-    )
+    private fun toStrengthBlock(candidate: StrengthCandidate, difficulty: String): StrengthBlock {
+        val scaledSets = if (difficulty == "Beginner") {
+            when (candidate.sets) {
+                "5 x 3", "5 x 5", "4 x 6" -> "3 x 8"
+                else -> candidate.sets
+            }
+        } else {
+            candidate.sets
+        }
+        return StrengthBlock(
+            nameKey = candidate.nameKey,
+            sets = scaledSets,
+            noteKey = candidate.noteKey,
+            equipment = candidate.equipment
+        )
+    }
 
     fun generateWarmupLogic(
         exercises: List<WorkoutExercise>,
@@ -106,7 +116,8 @@ object FlowRules {
                 moves.add(if (avoidShoulders) "thoracicMobilityWarmup" else "pushWarmup")
             }
             if (pattern == "Pull") {
-                moves.add(if (avoidShoulders) "postureWarmup" else "pullWarmup")
+                val hasPullRig = config.equipment.pullupBar || config.equipment.rings
+                moves.add(if (avoidShoulders || !hasPullRig) "postureWarmup" else "pullWarmup")
             }
             if ("calfRaises" !in moves && CALF_RAISE_REGEX.containsMatchIn(id)) {
                 moves.add("calfRaises")
@@ -147,15 +158,15 @@ object FlowRules {
         for (key in preferredKeys) {
             val c = STRENGTH_CANDIDATES[key]
             if (isCandidateValid(c, config.equipment, forbiddenTags, config.difficulty)) {
-                return toStrengthBlock(c!!)
+                return toStrengthBlock(c!!, config.difficulty)
             }
         }
         for (key in SAFE_FALLBACK_ORDER) {
             val c = STRENGTH_CANDIDATES[key]
             if (isCandidateValid(c, config.equipment, forbiddenTags, config.difficulty)) {
-                return toStrengthBlock(c!!)
+                return toStrengthBlock(c!!, config.difficulty)
             }
         }
-        return toStrengthBlock(STRENGTH_CANDIDATES.getValue("deadBugHold"))
+        return toStrengthBlock(STRENGTH_CANDIDATES.getValue("deadBugHold"), config.difficulty)
     }
 }

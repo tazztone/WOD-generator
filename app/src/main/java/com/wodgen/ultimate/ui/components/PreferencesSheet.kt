@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -192,7 +193,11 @@ fun PreferencesDialog(
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable { onToggleAudio(key) },
+                            .toggleable(
+                                value = checked,
+                                role = Role.Switch,
+                                onValueChange = { onToggleAudio(key) }
+                            ),
                         shape = RoundedCornerShape(12.dp),
                         color = WodColors.Canvas,
                         border = BorderStroke(1.dp, WodColors.Line)
@@ -211,8 +216,9 @@ fun PreferencesDialog(
                             Spacer(Modifier.width(8.dp))
                             WodSwitch(
                                 checked = checked,
-                                onCheckedChange = { onToggleAudio(key) },
-                                label = label
+                                onCheckedChange = {},
+                                label = label,
+                                interactive = false
                             )
                         }
                     }

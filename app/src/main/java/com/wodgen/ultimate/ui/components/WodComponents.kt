@@ -22,8 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.Close
@@ -176,7 +178,8 @@ fun WodSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     label: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    interactive: Boolean = true
 ) {
     val trackColor by animateColorAsState(
         targetValue = if (checked) WodColors.Volt else WodColors.PanelHover,
@@ -191,9 +194,22 @@ fun WodSwitch(
         label = "switchOffset"
     )
 
+    val interactiveModifier = if (interactive) {
+        Modifier
+            .minimumInteractiveComponentSize()
+            .semantics {
+                role = Role.Switch
+                toggleableState = if (checked) ToggleableState.On else ToggleableState.Off
+                contentDescription = label
+            }
+            .clickable { onCheckedChange(!checked) }
+    } else {
+        Modifier
+    }
+
     Box(
         modifier = modifier
-            .minimumInteractiveComponentSize()
+            .then(interactiveModifier)
             .width(48.dp)
             .height(28.dp)
             .clip(CircleShape)
@@ -202,13 +218,7 @@ fun WodSwitch(
                 width = 1.dp,
                 color = if (checked) WodColors.Volt else WodColors.LineStrong,
                 shape = CircleShape
-            )
-            .semantics {
-                role = Role.Switch
-                toggleableState = if (checked) ToggleableState.On else ToggleableState.Off
-                contentDescription = label
-            }
-            .clickable { onCheckedChange(!checked) },
+            ),
         contentAlignment = Alignment.CenterStart
     ) {
         Box(
@@ -317,6 +327,7 @@ fun WodModal(
     title: String,
     subtitle: String? = null,
     closeContentDescription: String = "Close",
+    scrollable: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     if (!open) return
@@ -366,7 +377,16 @@ fun WodModal(
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                content()
+                if (scrollable) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        content = content
+                    )
+                } else {
+                    content()
+                }
             }
         }
     }

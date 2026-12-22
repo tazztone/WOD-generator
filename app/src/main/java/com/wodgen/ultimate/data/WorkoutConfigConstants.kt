@@ -55,12 +55,23 @@ object WorkoutConfigConstants {
             "c2b" to "pullup",
             "pistol" to "goblet",
             "du" to "su",
+            "jumprope_crossover" to "su",
             "ttb" to "situp",
             "hswalk" to "bear_crawl",
             "wall_walk" to "plank_shoulder_tap",
             "strict_pullup" to "ring_row",
             "rope_climb" to "ring_row",
-            "ring_dip" to "pushup"
+            "ring_dip" to "pushup",
+            "dragon_flag" to "hollow_rock",
+            "ohs_bb" to "goblet",
+            "clean_bb" to "db_clean",
+            "snatch_bb" to "db_snatch_hang",
+            "cluster" to "db_thruster",
+            "devil_press" to "burpee",
+            "oh_lunge_db" to "lunge_weighted",
+            "jumping_lunge" to "lunge_weighted",
+            "burpee_broad_jump" to "burpee",
+            "wall_ball_target" to "wall_ball"
         ),
         "Scaled" to mapOf(
             "hspu" to "push_press_db",
@@ -68,12 +79,19 @@ object WorkoutConfigConstants {
             "rmu" to "c2b",
             "pistol" to "lunge_weighted",
             "du" to "su",
+            "jumprope_crossover" to "su",
             "ttb" to "v_up",
             "hswalk" to "bear_crawl",
             "wall_walk" to "plank_shoulder_tap",
             "strict_pullup" to "pullup",
             "rope_climb" to "pullup",
-            "ring_dip" to "dip_bar"
+            "ring_dip" to "dip_bar",
+            "dragon_flag" to "leg_raise",
+            "ohs_bb" to "fs_bb",
+            "cluster" to "thruster_bb",
+            "jumping_lunge" to "lunge_weighted",
+            "burpee_broad_jump" to "burpee",
+            "wall_ball_target" to "wall_ball"
         )
     )
 }

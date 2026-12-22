@@ -153,9 +153,9 @@ class WorkoutGeneratorTest {
         val currentConfig = WorkoutConfig(duration = 10, difficulty = "Rx", isPartner = false)
         val swapped = WorkoutGenerator.swapExercise(savedWorkout, 0, "du", currentConfig, exerciseMap, injuries)
 
-        // Beginner maps du -> su (30), AMRAP timeCap=50 (>45m) caps at 8, Partner doubles to 16.
+        // Beginner maps du -> su (30), AMRAP preserves jump rope reps on long sessions, Partner doubles to 60.
         // (Builder's Rx/solo/10m config would have yielded du with 40.)
         assertEquals("su", swapped.exercises[0].exercise.id)
-        assertEquals(com.wodgen.ultimate.data.RepValue.Count(16), swapped.exercises[0].reps)
+        assertEquals(com.wodgen.ultimate.data.RepValue.Count(60), swapped.exercises[0].reps)
     }
 }

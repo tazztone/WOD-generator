@@ -31,6 +31,16 @@ on:
         type: boolean
         default: true
         required: false
+      play_track:
+        description: 'Google Play track (internal, alpha, beta, production)'
+        type: choice
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+        default: internal
+        required: false
 
 jobs:
   build-and-release:
@@ -89,16 +99,20 @@ jobs:
 
       - name: Build Android Release Keystore & Compile
         env:
+          EVENT_NAME: ${{ github.event_name }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/release-key.keystore
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Missing Android release signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)."
+            exit 1
           fi
-          ./gradlew bundleRelease assembleRelease
+          KEYSTORE_PATH="${RUNNER_TEMP}/release-key.keystore"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+          ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH" ./gradlew bundleRelease assembleRelease
 
       - name: Stage Release Artifacts
         env:
@@ -115,7 +129,7 @@ jobs:
           tag_name: ${{ steps.vars.outputs.tag }}
           name: ${{ steps.vars.outputs.title }}
           generate_release_notes: true
-          draft: false
+          draft: ${{ github.event_name != 'push' }}
           prerelease: false
           files: |
             release-artifacts/wod-gen-${{ steps.vars.outputs.tag }}.aab
@@ -131,10 +145,10 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.wodgen.ultimate
           releaseFiles: release-artifacts/wod-gen-${{ steps.vars.outputs.tag }}.aab
-          track: github
+          track: ${{ github.event.inputs.play_track || 'internal' }}
           mappingFile: release-artifacts/mapping-${{ steps.vars.outputs.tag }}.txt
           status: completed
 
       - name: Clean Up Temporary Keystore
         if: always()
-        run: rm -f app/release-key.keystore
+        run: rm -f "${RUNNER_TEMP}/release-key.keystore" app/release-key.keystore

@@ -1,6 +1,7 @@
 package com.wodgen.ultimate.ui
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.wodgen.ultimate.audio.AudioCoach
@@ -21,6 +22,7 @@ import com.wodgen.ultimate.engine.ScalingEngine
 import com.wodgen.ultimate.engine.TimerEngine
 import com.wodgen.ultimate.engine.WorkoutGenerator
 import com.wodgen.ultimate.storage.WodStorage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -195,7 +197,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         configSaveJob?.cancel()
-        configSaveJob = viewModelScope.launch {
+        configSaveJob = viewModelScope.launch(Dispatchers.IO) {
             delay(180L)
             storage.saveConfig(next)
         }
@@ -239,18 +241,33 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
             exerciseMap = exerciseMap,
             injuryMap = injuryMap
         )
-        _uiState.update { it.copy(workout = updated) }
+        if (updated == current) return
+        val isSaved = state.savedWorkouts.any { it.id == updated.id }
+        val updatedSaved = if (isSaved) {
+            state.savedWorkouts.map { if (it.id == updated.id) updated else it }
+        } else {
+            state.savedWorkouts
+        }
+        if (isSaved) {
+            storage.saveSavedWorkouts(updatedSaved)
+        }
+        _uiState.update { it.copy(workout = updated, savedWorkouts = updatedSaved) }
     }
 
     fun startWorkout(workout: Workout, returnScreen: Screen = Screen.Preview) {
         val cfg = _uiState.value.config
         val savedCp = storage.loadTimerCheckpoint()
+        val elapsedNow = SystemClock.elapsedRealtime()
+        val epochNow = System.currentTimeMillis()
         val engine = if (savedCp != null && savedCp.workoutId == workout.id) {
-            TimerEngine.restore(savedCp, workout, cfg.audioSettings, System.currentTimeMillis())
+            TimerEngine.restore(savedCp, workout, cfg.audioSettings, epochNow).also {
+                it.resetClock(elapsedNow)
+            }
         } else {
             if (savedCp != null) storage.clearTimerCheckpoint()
-            TimerEngine(workout, cfg.audioSettings, TimerState(), System.currentTimeMillis())
+            TimerEngine(workout, cfg.audioSettings, TimerState(), elapsedNow)
         }
+        val autoFinishedWhileAway = savedCp != null && savedCp.workoutId == workout.id && engine.state.status == "finished"
         if (engine.state.status == "finished") {
             storage.clearTimerCheckpoint()
         }
@@ -260,7 +277,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         lastCheckpointRound = engine.state.currentRound
         lastCheckpointStatus = engine.state.status
         lastCheckpointPaused = engine.state.isPaused
-        lastPeriodicSaveMs = System.currentTimeMillis()
+        lastPeriodicSaveMs = elapsedNow
         _uiState.update {
             it.copy(
                 workout = workout,
@@ -270,7 +287,9 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
                 resumeCandidate = null
             )
         }
-        if (engine.state.status != "finished") {
+        if (autoFinishedWhileAway) {
+            showNotice(Locales.get(_uiState.value.lang).greatJob)
+        } else {
             startTimerLoop()
         }
     }
@@ -287,8 +306,8 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
                 delay(100L)
                 val engine = timerEngine ?: break
                 if (!engine.state.isPaused && engine.state.status != "finished") {
-                    val now = System.currentTimeMillis()
-                    val result = engine.tick(now)
+                    val elapsedNow = SystemClock.elapsedRealtime()
+                    val result = engine.tick(elapsedNow)
                     result.events.forEach { handleTimerEvent(it, engine.workout) }
                     _uiState.update {
                         it.copy(
@@ -296,7 +315,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
                             phaseDuration = engine.getPhaseDuration()
                         )
                     }
-                    maybePersistCheckpoint(engine, now)
+                    maybePersistCheckpoint(engine, elapsedNow)
                 }
             }
         }
@@ -307,7 +326,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         timerJob = null
     }
 
-    private fun maybePersistCheckpoint(engine: TimerEngine, now: Long) {
+    private fun maybePersistCheckpoint(engine: TimerEngine, elapsedNow: Long) {
         val st = engine.state
         if (st.status == "finished") {
             storage.clearTimerCheckpoint()
@@ -317,13 +336,16 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         val changed = st.status != lastCheckpointStatus ||
             st.currentRound != lastCheckpointRound ||
             st.isPaused != lastCheckpointPaused
-        val periodic = !st.isPaused && (now - lastPeriodicSaveMs >= 5000L)
+        val periodic = !st.isPaused && (elapsedNow - lastPeriodicSaveMs >= 5000L)
         if (changed || periodic) {
-            storage.saveTimerCheckpoint(engine.getSnapshot(now))
+            val snapshot = engine.getSnapshot(System.currentTimeMillis())
+            viewModelScope.launch(Dispatchers.IO) {
+                storage.saveTimerCheckpoint(snapshot)
+            }
             lastCheckpointStatus = st.status
             lastCheckpointRound = st.currentRound
             lastCheckpointPaused = st.isPaused
-            lastPeriodicSaveMs = now
+            lastPeriodicSaveMs = elapsedNow
         }
     }
 
@@ -333,18 +355,27 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         storage.saveTimerCheckpoint(engine.getSnapshot(System.currentTimeMillis()))
     }
 
+    fun skipPreCountdown() {
+        val engine = timerEngine ?: return
+        val result = engine.skipPreCountdown(SystemClock.elapsedRealtime())
+        result.events.forEach { handleTimerEvent(it, engine.workout) }
+        _uiState.update { it.copy(timerState = result.state, phaseDuration = engine.getPhaseDuration()) }
+        maybePersistCheckpoint(engine, SystemClock.elapsedRealtime())
+    }
+
     fun setTimerPaused(paused: Boolean) {
         val engine = timerEngine ?: return
-        val next = engine.setPaused(paused, System.currentTimeMillis())
+        val elapsedNow = SystemClock.elapsedRealtime()
+        val next = engine.setPaused(paused, elapsedNow)
         _uiState.update { it.copy(timerState = next, phaseDuration = engine.getPhaseDuration()) }
-        maybePersistCheckpoint(engine, System.currentTimeMillis())
+        maybePersistCheckpoint(engine, elapsedNow)
     }
 
     fun setTimerRound(round: Int) {
         val engine = timerEngine ?: return
         val next = engine.setRound(round)
         _uiState.update { it.copy(timerState = next) }
-        maybePersistCheckpoint(engine, System.currentTimeMillis())
+        maybePersistCheckpoint(engine, SystemClock.elapsedRealtime())
     }
 
     fun finishTimerWorkout() {
@@ -460,7 +491,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun renameSavedWorkout(id: String, title: String) {
-        val clean = title.trim()
+        val clean = title.trim().take(WodStorage.MAX_TITLE_LEN).ifEmpty { null }
         val updated = _uiState.value.savedWorkouts.map {
             if (it.id == id) it.copy(title = clean) else it
         }
@@ -475,12 +506,13 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         val safeWeight = if (weight.isFinite()) weight.coerceIn(0.1, 5000.0) else return
         val safeReps = reps.coerceIn(1, 100)
         val safeEst = estimated1RM.coerceIn(1, 15000)
+        val safeUnit = WodStorage.sanitizeUnit(unit)
         val record = LiftPR(
             id = "pr-${UUID.randomUUID()}",
             lift = lift.trim().take(WodStorage.MAX_LIFT_NAME_LEN).ifEmpty { "Back Squat" },
             weight = safeWeight,
             reps = safeReps,
-            unit = unit,
+            unit = safeUnit,
             estimated1RM = safeEst,
             date = WorkoutGenerator.nowIso()
         )
@@ -489,7 +521,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(liftPRs = updated) }
         val ui = LocalesUi.get(_uiState.value.lang)
         val displayLift = ui.liftNames[record.lift] ?: record.lift
-        showNotice(String.format(ui.prSavedFmt, displayLift, safeEst.toString(), unit))
+        showNotice(String.format(ui.prSavedFmt, displayLift, safeEst.toString(), safeUnit))
     }
 
     fun deleteLiftPR(id: String) {
@@ -502,16 +534,21 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
     fun exportHistoryCsv(): String = storage.exportHistoryCsv(_uiState.value.history, _uiState.value.lang)
 
     fun importBackupJson(raw: String): Boolean {
+        configSaveJob?.cancel()
+        configSaveJob = null
         val ok = storage.importBackupJson(raw)
         if (ok) {
             val cfg = storage.loadConfig()
+            val saved = storage.loadSavedWorkouts()
             audioCoach.volume = cfg.volume
+            timerEngine?.audioSettings = cfg.audioSettings
             _uiState.update {
                 it.copy(
                     config = cfg,
                     history = storage.loadHistory(),
-                    savedWorkouts = storage.loadSavedWorkouts(),
+                    savedWorkouts = saved,
                     liftPRs = storage.loadLiftPRs(),
+                    resumeCandidate = findResumeCandidate(saved),
                     validExercisesCount = countValidExercises(cfg)
                 )
             }
@@ -527,13 +564,20 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         val sb = StringBuilder()
         sb.appendLine((workout.title?.takeIf { it.isNotBlank() }?.uppercase() ?: "WOD GEN"))
         sb.appendLine()
+        if (workout.warmup.isNotEmpty()) {
+            sb.appendLine(t.warmup)
+            workout.warmup.forEach { raw ->
+                sb.appendLine("• ${LocalesExtras.warmupLine(raw, lang, t)}")
+            }
+            sb.appendLine()
+        }
         workout.strength?.let { s ->
             sb.appendLine(ui.sharePartA)
             sb.appendLine(LocalesExtras.strengthName(s, lang))
             sb.appendLine("${s.sets} — ${LocalesExtras.strengthNote(s, lang)}")
             sb.appendLine()
         }
-        sb.appendLine("${ui.sharePartB}: ${workout.template}")
+        sb.appendLine("${ui.sharePartB}: ${workout.template} (${workout.difficulty})")
         if (workout.isPartner) sb.appendLine(t.partnerMode)
         if (workout.rounds != null) {
             sb.appendLine(String.format(ui.shareRoundsCap, workout.rounds.toString(), workout.timeCap.toString()))

@@ -12,10 +12,26 @@ object Calculator {
     const val MAX_WEIGHT_INPUT = 5000.0
     const val MAX_REPS_INPUT = 100.0
 
+    /**
+     * Parses localized decimals including thousands separators ("1,234.5", "1.234,5", "1 234,5", "102,5").
+     */
     fun parseDecimal(raw: String): Double? {
-        val cleaned = raw.trim().replace(',', '.')
-        if (cleaned.isEmpty()) return null
-        return cleaned.toDoubleOrNull()?.takeIf { it.isFinite() }
+        val compact = raw.trim().replace(" ", "").replace("\u00A0", "")
+        if (compact.isEmpty()) return null
+        val lastComma = compact.lastIndexOf(',')
+        val lastDot = compact.lastIndexOf('.')
+        val normalized = when {
+            lastComma >= 0 && lastDot >= 0 -> {
+                if (lastComma > lastDot) {
+                    compact.replace(".", "").replace(',', '.')
+                } else {
+                    compact.replace(",", "")
+                }
+            }
+            lastComma >= 0 -> compact.replace(',', '.')
+            else -> compact
+        }
+        return normalized.toDoubleOrNull()?.takeIf { it.isFinite() }
     }
 
     fun calculateOneRepMax(weight: Double, reps: Double): Int {
@@ -43,8 +59,13 @@ object Calculator {
         return (raw * 10.0).roundToLong() / 10.0
     }
 
-    fun calculateBarbellPlates(targetWeight: Double, unit: String = "kg"): PlateBreakdown {
-        val barWeight = if (unit == "lbs") 45.0 else 20.0
+    fun calculateBarbellPlates(
+        targetWeight: Double,
+        unit: String = "kg",
+        customBarWeight: Double? = null
+    ): PlateBreakdown {
+        val defaultBar = if (unit == "lbs") 45.0 else 20.0
+        val barWeight = customBarWeight?.takeIf { it.isFinite() && it > 0.0 } ?: defaultBar
         val availablePlates = if (unit == "lbs") {
             listOf(45.0, 35.0, 25.0, 15.0, 10.0, 5.0, 2.5)
         } else {
@@ -67,12 +88,13 @@ object Calculator {
             val count = floor((remainingPerSide + 1e-6) / plate).toInt()
             if (count > 0) {
                 perSide.add(PlateCount(weight = plate, count = count))
-                remainingPerSide = ((remainingPerSide - count * plate) * 100.0).roundToLong() / 100.0
+                remainingPerSide = maxOf(0.0, ((remainingPerSide - count * plate) * 100.0).roundToLong() / 100.0)
             }
         }
 
-        val totalLoaded = ((targetWeight - remainingPerSide * 2.0) * 100.0).roundToLong() / 100.0
-        val remainder = ((remainingPerSide * 2.0) * 100.0).roundToLong() / 100.0
+        val loadedPlates = perSide.sumOf { it.weight * it.count }
+        val totalLoaded = ((barWeight + loadedPlates * 2.0) * 100.0).roundToLong() / 100.0
+        val remainder = maxOf(0.0, ((targetWeight - totalLoaded) * 100.0).roundToLong() / 100.0)
         return PlateBreakdown(
             barWeight = barWeight,
             perSide = perSide,
@@ -82,6 +104,13 @@ object Calculator {
     }
 
     fun formatPlateWeight(value: Double): String {
-        return if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
+        if (!value.isFinite()) return "0"
+        val rounded = (value * 100.0).roundToLong() / 100.0
+        val normalized = if (rounded == 0.0) 0.0 else rounded
+        return if (normalized % 1.0 == 0.0) {
+            normalized.toInt().toString()
+        } else {
+            normalized.toString().trimEnd('0').trimEnd('.')
+        }
     }
 }

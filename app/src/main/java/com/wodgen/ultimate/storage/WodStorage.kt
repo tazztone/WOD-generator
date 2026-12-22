@@ -57,10 +57,23 @@ class WodStorage(context: Context) {
 
         private val validationJson = Json { ignoreUnknownKeys = true }
 
+        private val ALLOWED_WARMUP_DURATIONS = listOf(3, 5, 10)
+        private val ALLOWED_CHECKPOINT_STATUS = setOf("work", "rest")
+
+        fun sanitizeUnit(unit: String): String = unit.takeIf { it in ALLOWED_UNITS } ?: "kg"
+
+        private fun snapToAllowed(value: Int, allowed: List<Int>): Int =
+            allowed.minByOrNull { kotlin.math.abs(it - value) } ?: allowed.first()
+
+        private fun snapDuration(minutes: Int): Int {
+            val clamped = minutes.coerceIn(5, 120)
+            return ((clamped + 2) / 5) * 5
+        }
+
         fun sanitizeConfig(config: WorkoutConfig): WorkoutConfig = config.copy(
-            duration = config.duration.coerceIn(5, 120),
+            duration = snapDuration(config.duration),
             numExercises = config.numExercises.coerceIn(2, 12),
-            warmupDuration = config.warmupDuration.coerceIn(3, 10),
+            warmupDuration = snapToAllowed(config.warmupDuration, ALLOWED_WARMUP_DURATIONS),
             warmupIntensity = config.warmupIntensity.takeIf { it in ALLOWED_WARMUP_INTENSITY } ?: "Easy",
             difficulty = config.difficulty.takeIf { it in ALLOWED_DIFFICULTIES } ?: "Rx",
             focus = config.focus.takeIf { it in ALLOWED_FOCUS } ?: "Balanced",
@@ -68,6 +81,20 @@ class WodStorage(context: Context) {
             avoid = config.avoid.filter { it in ALLOWED_INJURIES }.distinct(),
             volume = if (config.volume.isFinite()) config.volume.coerceIn(0f, 1f) else 0.7f
         )
+
+        fun sanitizeTimerCheckpoint(cp: TimerCheckpoint): TimerCheckpoint? {
+            if (cp.workoutId.isNullOrBlank() || cp.status !in ALLOWED_CHECKPOINT_STATUS) return null
+            val safeWorkout = cp.workout?.let(::sanitizeWorkout)
+            return cp.copy(
+                workoutId = cp.workoutId.trim().take(80),
+                timeLeft = cp.timeLeft.coerceIn(0, 86400),
+                totalTime = cp.totalTime.coerceIn(0, 86400),
+                currentRound = cp.currentRound.coerceIn(1, 500),
+                roundTime = cp.roundTime.coerceIn(0, 86400),
+                savedAt = maxOf(0L, cp.savedAt),
+                workout = safeWorkout
+            )
+        }
 
         fun sanitizeHistoryEntry(entry: HistoryEntry): HistoryEntry = entry.copy(
             id = entry.id.trim().take(80),
@@ -106,8 +133,14 @@ class WodStorage(context: Context) {
          */
         fun escapeCsvCellStatic(value: String): String {
             var str = value
-            val firstNonSpace = str.firstOrNull { it != ' ' }
-            if (str.isNotEmpty() && (str[0] in FORMULA_PREFIXES || (firstNonSpace != null && firstNonSpace in FORMULA_PREFIXES))) {
+            val firstVisible = str.firstOrNull { !it.isWhitespace() && it != '\u200B' && it != '\uFEFF' }
+            if (str.isNotEmpty() && (
+                    str[0] in FORMULA_PREFIXES ||
+                        str[0] == '\u200B' ||
+                        str[0] == '\uFEFF' ||
+                        (firstVisible != null && firstVisible in FORMULA_PREFIXES)
+                    )
+            ) {
                 str = "'$str"
             }
             if (str.any { it == '"' || it == ',' || it == '\n' || it == '\r' }) {
@@ -186,7 +219,7 @@ class WodStorage(context: Context) {
     }
 
     fun saveHistoryList(list: List<HistoryEntry>) {
-        prefs.edit().putString(KEY_HISTORY, compactJson.encodeToString(list.take(MAX_HISTORY))).apply()
+        prefs.edit().putString(KEY_HISTORY, compactJson.encodeToString(list.map(::sanitizeHistoryEntry).take(MAX_HISTORY))).apply()
     }
 
     fun addHistoryEntry(entry: HistoryEntry): List<HistoryEntry> {
@@ -246,8 +279,7 @@ class WodStorage(context: Context) {
     fun loadTimerCheckpoint(): TimerCheckpoint? {
         val raw = prefs.getString(KEY_TIMER, null) ?: return null
         val cp = runCatching { compactJson.decodeFromString<TimerCheckpoint>(raw) }.getOrNull() ?: return null
-        if (cp.workoutId.isNullOrEmpty() || cp.status == "finished" || cp.status == "pre") return null
-        return cp
+        return sanitizeTimerCheckpoint(cp)
     }
 
     fun saveTimerCheckpoint(cp: TimerCheckpoint) {
@@ -270,12 +302,22 @@ class WodStorage(context: Context) {
         return json.encodeToString(payload)
     }
 
-    fun importBackupJson(raw: String): Boolean {
+    fun importBackupJson(raw: String, replaceExisting: Boolean = false): Boolean {
         val payload = parseAndValidateBackup(raw) ?: return false
-        if (payload.config != null) saveConfig(payload.config)
-        if (payload.history.isNotEmpty()) saveHistoryList(payload.history)
-        if (payload.savedWorkouts.isNotEmpty()) saveSavedWorkouts(payload.savedWorkouts)
-        if (payload.liftPRs.isNotEmpty()) saveLiftPRs(payload.liftPRs)
+        val editor = prefs.edit()
+        if (payload.config != null) {
+            editor.putString(KEY_CONFIG, compactJson.encodeToString(sanitizeConfig(payload.config)))
+        }
+        if (replaceExisting || payload.history.isNotEmpty()) {
+            editor.putString(KEY_HISTORY, compactJson.encodeToString(payload.history.map(::sanitizeHistoryEntry).take(MAX_HISTORY)))
+        }
+        if (replaceExisting || payload.savedWorkouts.isNotEmpty()) {
+            editor.putString(KEY_SAVED, compactJson.encodeToString(payload.savedWorkouts.map(::sanitizeWorkout).take(MAX_SAVED_WORKOUTS)))
+        }
+        if (replaceExisting || payload.liftPRs.isNotEmpty()) {
+            editor.putString(KEY_PRS, compactJson.encodeToString(payload.liftPRs.map(::sanitizeLiftPR).take(MAX_PRS)))
+        }
+        editor.apply()
         return true
     }
 

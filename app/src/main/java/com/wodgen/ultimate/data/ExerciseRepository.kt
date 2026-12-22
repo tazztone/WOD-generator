@@ -6,32 +6,35 @@ import kotlinx.serialization.json.Json
 object ExerciseRepository {
     private val json = Json { ignoreUnknownKeys = true }
 
-    @Volatile
-    private var cachedExercises: List<Exercise>? = null
+    private data class AssetBundle(
+        val exercises: List<Exercise>,
+        val exerciseMap: Map<String, Exercise>
+    )
 
     @Volatile
-    private var cachedExerciseMap: Map<String, Exercise>? = null
+    private var cachedBundle: AssetBundle? = null
 
     @Volatile
     private var cachedInjuryMap: Map<String, List<String>>? = null
 
-    fun loadExercises(context: Context): List<Exercise> {
-        cachedExercises?.let { return it }
+    private fun loadBundle(context: Context): AssetBundle {
+        cachedBundle?.let { return it }
         synchronized(this) {
-            cachedExercises?.let { return it }
+            cachedBundle?.let { return it }
             val raw = context.assets.open("exercises.json").bufferedReader().use { it.readText() }
             val parsed = json.decodeFromString<List<Exercise>>(raw)
-            cachedExercises = parsed
-            cachedExerciseMap = parsed.associateBy { it.id }
-            return parsed
+            val bundle = AssetBundle(
+                exercises = parsed,
+                exerciseMap = parsed.associateBy { it.id }
+            )
+            cachedBundle = bundle
+            return bundle
         }
     }
 
-    fun getExerciseMap(context: Context): Map<String, Exercise> {
-        cachedExerciseMap?.let { return it }
-        loadExercises(context)
-        return cachedExerciseMap.orEmpty()
-    }
+    fun loadExercises(context: Context): List<Exercise> = loadBundle(context).exercises
+
+    fun getExerciseMap(context: Context): Map<String, Exercise> = loadBundle(context).exerciseMap
 
     fun loadInjuryMap(context: Context): Map<String, List<String>> {
         cachedInjuryMap?.let { return it }

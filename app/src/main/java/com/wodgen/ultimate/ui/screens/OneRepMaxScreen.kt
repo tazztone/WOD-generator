@@ -102,6 +102,7 @@ fun OneRepMaxScreen(
     var liftName by rememberSaveable { mutableStateOf("Back Squat") }
     var plateTargetText by rememberSaveable { mutableStateOf("") }
     var lastUnit by rememberSaveable { mutableStateOf(unit) }
+    var useWomensBar by rememberSaveable { mutableStateOf(false) }
     var pendingDeletePr by remember { mutableStateOf<LiftPR?>(null) }
 
     LaunchedEffect(unit) {
@@ -118,7 +119,12 @@ fun OneRepMaxScreen(
 
     val oneRepMax = remember(weightText, repsText) {
         val w = Calculator.parseDecimal(weightText) ?: 0.0
-        val r = Calculator.parseDecimal(repsText) ?: 0.0
+        val r = Calculator.parseDecimal(repsText)
+            ?.takeIf { it >= 1.0 }
+            ?.roundToInt()
+            ?.coerceIn(1, Calculator.MAX_REPS_INPUT.toInt())
+            ?.toDouble()
+            ?: 0.0
         Calculator.calculateOneRepMax(w, r)
     }
 
@@ -128,9 +134,15 @@ fun OneRepMaxScreen(
         if (oneRepMax > 0) Calculator.convertWeight(oneRepMax.toDouble(), unit, otherUnit) else 0.0
     }
 
+    val selectedBarWeight = when {
+        unit == "lbs" && useWomensBar -> 35.0
+        unit == "lbs" -> 45.0
+        useWomensBar -> 15.0
+        else -> 20.0
+    }
     val effectiveTarget = Calculator.parseDecimal(plateTargetText) ?: oneRepMax.toDouble()
-    val plateBreakdown = remember(effectiveTarget, unit) {
-        Calculator.calculateBarbellPlates(effectiveTarget, unit)
+    val plateBreakdown = remember(effectiveTarget, unit, selectedBarWeight) {
+        Calculator.calculateBarbellPlates(effectiveTarget, unit, customBarWeight = selectedBarWeight)
     }
 
     pendingDeletePr?.let { pr ->
@@ -385,6 +397,38 @@ fun OneRepMaxScreen(
                             .width(112.dp)
                             .testTag("plate_target_input")
                     )
+                }
+
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val mensBar = if (unit == "lbs") "45 $unit" else "20 $unit"
+                    val womensBar = if (unit == "lbs") "35 $unit" else "15 $unit"
+                    listOf(false to mensBar, true to womensBar).forEach { (isWomens, label) ->
+                        val active = useWomensBar == isWomens
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (active) WodColors.VoltSoft else WodColors.Canvas,
+                            border = BorderStroke(1.dp, if (active) WodColors.VoltBorder else WodColors.Line),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { useWomensBar = isWomens }
+                                .testTag(if (isWomens) "bar_weight_womens" else "bar_weight_mens")
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontFamily = MonoFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = if (active) WodColors.Volt else WodColors.InkMuted
+                                )
+                            }
+                        }
+                    }
                 }
 
                 Spacer(Modifier.height(14.dp))

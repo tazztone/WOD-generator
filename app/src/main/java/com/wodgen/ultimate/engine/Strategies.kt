@@ -34,6 +34,9 @@ object AmrapStrategy : WorkoutStrategy {
         duration: Int
     ): RepValue {
         if (baseReps !is RepValue.Count) return baseReps
+        if (exercise?.id in com.wodgen.ultimate.data.WorkoutConfigConstants.JUMP_ROPE_IDS) {
+            return baseReps
+        }
         val isLong = duration > 25
         val isExtraLong = duration > 45
         val isExtreme = duration > 80

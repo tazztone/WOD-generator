@@ -22,7 +22,9 @@ android {
     signingConfigs {
         create("release") {
             if (System.getenv("ANDROID_KEYSTORE_BASE64") != null) {
-                storeFile = file("release-key.keystore")
+                val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+                    ?: "release-key.keystore"
+                storeFile = file(keystorePath)
                 storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("ANDROID_KEY_ALIAS")
                 keyPassword = System.getenv("ANDROID_KEY_PASSWORD")

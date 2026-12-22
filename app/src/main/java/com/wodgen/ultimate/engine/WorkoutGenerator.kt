@@ -158,7 +158,9 @@ object WorkoutGenerator {
             duration = if (workout.timeCap > 0) workout.timeCap else config.duration
         )
         val newEx = ScalingEngine.resolveExercise(rawEx, effectiveConfig.difficulty, exerciseMap)
-        if (workout.exercises.withIndex().any { (i, we) -> i != index && we.exercise.id == newEx.id }) {
+        if (workout.buyIn?.exercise?.id == newEx.id ||
+            workout.exercises.withIndex().any { (i, we) -> i != index && we.exercise.id == newEx.id }
+        ) {
             return workout
         }
         val existingReps = workout.exercises[index].reps

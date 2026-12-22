@@ -72,6 +72,13 @@ class TimerEngine(
         workout = workout
     )
 
+    /**
+     * Re-anchors the live tick reference clock (e.g. from epoch ms after restore to monotonic elapsed ms).
+     */
+    fun resetClock(now: Long) {
+        lastTickTime = now
+    }
+
     fun setPaused(paused: Boolean, now: Long = System.currentTimeMillis()): TimerState {
         state = state.copy(isPaused = paused)
         if (!paused) lastTickTime = now
@@ -79,10 +86,35 @@ class TimerEngine(
     }
 
     fun setRound(round: Int): TimerState {
-        val maxRound = if (workout.template == "Death By") null else workout.rounds?.takeIf { it > 0 }
+        val maxRound = if (workout.template == "Death By") 500 else workout.rounds?.takeIf { it > 0 }
         val bounded = if (maxRound != null) round.coerceIn(1, maxRound) else maxOf(1, round)
-        state = state.copy(currentRound = bounded)
+        state = if (workout.template == "Tabata" && bounded != state.currentRound && state.status != "pre" && state.status != "finished") {
+            val resetTimeLeft = if (state.status == "rest") 10 else 20
+            state.copy(currentRound = bounded, timeLeft = resetTimeLeft, roundTime = 0)
+        } else {
+            state.copy(currentRound = bounded)
+        }
         return state
+    }
+
+    fun skipPreCountdown(now: Long = System.currentTimeMillis()): TickResult {
+        val events = mutableListOf<TimerEvent>()
+        if (state.status != "pre") return TickResult(state, events)
+        if (audioSettings.beeps) {
+            events.add(TimerEvent.SOUND_START)
+            events.add(TimerEvent.HAPTIC_START)
+        }
+        val nextDuration = when {
+            workout.template == "Tabata" -> 20
+            workout.template == "EMOM" || workout.template == "Death By" -> 60
+            else -> (if (workout.timeCap > 0) workout.timeCap else 10) * 60
+        }
+        state = state.copy(status = "work", timeLeft = nextDuration, roundTime = 0, isPaused = false)
+        lastTickTime = now
+        if (audioSettings.announcements) {
+            events.add(TimerEvent.SPEAK_MOVEMENTS)
+        }
+        return TickResult(state, events)
     }
 
     fun finish(): TimerState {
@@ -101,7 +133,11 @@ class TimerEngine(
         if (deltaMs >= 1000L) {
             val secondsPassed = (deltaMs / 1000L).toInt()
             lastTickTime += secondsPassed * 1000L
-            val maxPassed = (if (workout.timeCap > 0) workout.timeCap * 60 else 3600) + 15
+            val effectiveMinutes = maxOf(
+                if (workout.timeCap > 0) workout.timeCap else 60,
+                if (workout.template == "EMOM" || workout.template == "Death By") (workout.rounds ?: 0) else 0
+            )
+            val maxPassed = effectiveMinutes * 60 + 15
             var passed = minOf(secondsPassed, maxPassed)
             while (passed > 0 && state.status != "finished" && !state.isPaused) {
                 val isCatchup = passed > 1
@@ -177,12 +213,20 @@ class TimerEngine(
                     }
                     if (s.timeLeft <= 1) {
                         if (s.status == "work") {
-                            s = s.copy(status = "rest", timeLeft = 10, roundTime = 0)
-                            if (beeps && !isCatchup) {
-                                events.add(TimerEvent.SOUND_ROUND)
-                                events.add(TimerEvent.HAPTIC_MEDIUM)
+                            if (s.currentRound >= totalRounds) {
+                                s = s.copy(status = "finished", timeLeft = 0)
+                                if (!isCatchup) {
+                                    if (beeps) events.add(TimerEvent.SOUND_END)
+                                    events.add(TimerEvent.HAPTIC_END)
+                                }
+                            } else {
+                                s = s.copy(status = "rest", timeLeft = 10, roundTime = 0)
+                                if (beeps && !isCatchup) {
+                                    events.add(TimerEvent.SOUND_ROUND)
+                                    events.add(TimerEvent.HAPTIC_MEDIUM)
+                                }
+                                if (announcements && !isCatchup) events.add(TimerEvent.SPEAK_REST)
                             }
-                            if (announcements && !isCatchup) events.add(TimerEvent.SPEAK_REST)
                         } else {
                             if (s.currentRound >= totalRounds) {
                                 s = s.copy(status = "finished", timeLeft = 0)
