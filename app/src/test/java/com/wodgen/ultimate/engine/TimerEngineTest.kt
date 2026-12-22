@@ -1,12 +1,18 @@
 package com.wodgen.ultimate.engine
 
 import com.wodgen.ultimate.data.AudioSettings
+import com.wodgen.ultimate.data.Exercise
+import com.wodgen.ultimate.data.RepValue
 import com.wodgen.ultimate.data.TimerCheckpoint
 import com.wodgen.ultimate.data.TimerEvent
 import com.wodgen.ultimate.data.TimerState
 import com.wodgen.ultimate.data.Workout
+import com.wodgen.ultimate.data.WorkoutExercise
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -143,5 +149,38 @@ class TimerEngineTest {
         )
         assertEquals(300, future.state.timeLeft)
         assertFalse(future.state.isPaused)
+    }
+
+    @Test
+    fun snapshotEmbedsWorkoutAndSurvivesJsonRoundTrip() {
+        val runEx = Exercise(id = "run", name = "Run", pattern = "Cardio", equipment = "None", intensity = "Medium")
+        val squatEx = Exercise(id = "air_squat", name = "Air Squat", pattern = "Squat", equipment = "None", intensity = "Low")
+        val workout = Workout(
+            id = "unsaved-1",
+            template = "AMRAP",
+            timeCap = 12,
+            exercises = listOf(
+                WorkoutExercise(runEx, RepValue.Label("400m")),
+                WorkoutExercise(squatEx, RepValue.Count(20))
+            )
+        )
+        val t0 = 5_000_000L
+        val engine = TimerEngine(
+            workout = workout,
+            audioSettings = allAudio,
+            initialState = TimerState(status = "work", timeLeft = 600, totalTime = 120, currentRound = 2),
+            now = t0
+        )
+
+        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        val encoded = json.encodeToString(engine.getSnapshot(t0))
+        val decoded = json.decodeFromString<TimerCheckpoint>(encoded)
+
+        assertNotNull(decoded.workout)
+        assertEquals("unsaved-1", decoded.workout?.id)
+        assertEquals(RepValue.Label("400m"), decoded.workout?.exercises?.get(0)?.reps)
+        assertEquals(RepValue.Count(20), decoded.workout?.exercises?.get(1)?.reps)
+        assertEquals(600, decoded.timeLeft)
+        assertEquals(t0, decoded.savedAt)
     }
 }
