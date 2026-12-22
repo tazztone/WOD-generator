@@ -107,7 +107,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun findResumeCandidate(saved: List<Workout>): ResumeCandidate? {
         val cp = storage.loadTimerCheckpoint() ?: return null
-        val match = saved.find { it.id == cp.workoutId } ?: return null
+        val match = cp.workout ?: saved.find { it.id == cp.workoutId } ?: return null
         return ResumeCandidate(cp, match)
     }
 
@@ -248,7 +248,8 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
                 workout = workout,
                 screen = Screen.ActiveTimer,
                 timerState = engine.state,
-                phaseDuration = engine.getPhaseDuration()
+                phaseDuration = engine.getPhaseDuration(),
+                resumeCandidate = null
             )
         }
         startTimerLoop()

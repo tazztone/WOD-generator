@@ -34,9 +34,9 @@ class AudioCoach(context: Context) {
 
     private fun localeFor(lang: String): Locale = when (lang) {
         "de" -> Locale.GERMAN
-        "es" -> Locale("es", "ES")
+        "es" -> Locale.forLanguageTag("es-ES")
         "fr" -> Locale.FRENCH
-        "pt" -> Locale("pt", "PT")
+        "pt" -> Locale.forLanguageTag("pt-PT")
         else -> Locale.US
     }
 
@@ -57,8 +57,9 @@ class AudioCoach(context: Context) {
 
     private fun playTone(freqHz: Double, durationMs: Int, volumeMult: Float = 1.0f, square: Boolean = false) {
         val gain = (volume * volumeMult).coerceIn(0f, 1f)
-        if (gain <= 0f) return
-        executor.execute {
+        if (gain <= 0f || executor.isShutdown) return
+        runCatching {
+            executor.execute {
             runCatching {
                 val sampleRate = 22050
                 val numSamples = (sampleRate * durationMs) / 1000
@@ -97,6 +98,7 @@ class AudioCoach(context: Context) {
                 track.stop()
                 track.release()
             }
+        }
         }
     }
 
@@ -151,6 +153,7 @@ class AudioCoach(context: Context) {
     }
 
     fun release() {
+        mainHandler.removeCallbacksAndMessages(null)
         clearSpeechQueue()
         tts?.shutdown()
         tts = null

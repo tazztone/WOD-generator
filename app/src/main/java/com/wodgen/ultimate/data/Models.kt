@@ -259,7 +259,8 @@ data class TimerCheckpoint(
     val currentRound: Int = 1,
     val roundTime: Int = 0,
     val isPaused: Boolean = false,
-    val savedAt: Long = 0L
+    val savedAt: Long = 0L,
+    val workout: Workout? = null
 )
 
 enum class TimerEvent {

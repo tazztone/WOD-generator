@@ -68,7 +68,8 @@ class TimerEngine(
         currentRound = state.currentRound,
         roundTime = state.roundTime,
         isPaused = state.isPaused,
-        savedAt = now
+        savedAt = now,
+        workout = workout
     )
 
     fun setPaused(paused: Boolean, now: Long = System.currentTimeMillis()): TimerState {
