@@ -1,26 +1,54 @@
 # WOD Gen
 
-Native Android (Kotlin + Jetpack Compose) rewrite of WOD Gen Ultimate — an offline functional fitness workout generator, precision interval timer, 1RM calculator, Olympic barbell plate loader, and athlete logbook.
+Offline native Android (Kotlin + Jetpack Compose) functional fitness workout generator, interval timer, 1RM calculator, barbell plate loader, and athlete logbook.
 
 ## Features
 
-- **Workout Builder**: Configure duration (5–120 min), movement count (2–12), level (`Rx`, `Scaled`, `Beginner`), format (`Random`, `AMRAP`, `RFT`, `EMOM`, `Chipper`, `Tabata`, `Ladder`, `Death By`), focus (`Balanced`, `Cardio`, `Strength`, `Gymnastics`, `Core`), Partner Edition, dynamic warmup protocol, smart Part A strength pairing, injury filters (Shoulders, Knees, Back), and 8 equipment toggles with live eligible movement count.
-- **Workout Preview**: Displays Part A Strength, Part B Conditioning, optional Buy-In, and targeted Warmup protocol. Supports movement swapping (matching pattern & equipment), saving/renaming blueprints (up to 50), double-tap reroll, and native Android sharing.
-- **Active Interval Timer**: Full-screen radial Canvas stopwatch with ambient phase lighting (Get Ready amber, Work volt, Rest blue), screen wake lock, epoch-diff background catch-up with checkpoint restore, round stepper, synthesized AudioTrack transition tones, TextToSpeech coaching cues, haptic feedback, Pause/Resume/Finish controls, and post-workout PR/score/notes logging.
-- **Athlete Logbook**: KPI strip (Sessions, Minutes, PRs, Day Streak), History search/template/PR filters, entry editing/deletion, Saved blueprint management, and Android Storage Access Framework (SAF) JSON backup export/restore plus CSV history export.
-- **1RM Lab**: Epley 1RM estimation, kg/lbs conversion, interactive percentage grid (50%–100%), Olympic barbell plate loader (20 kg / 45 lb standard bars, per-side breakdown), and persistent Lift PR Log.
-- **Preferences & Localization**: Complete translations for English (`en`), Deutsch (`de`), Español (`es`), Français (`fr`), and Português (`pt`), kg/lbs unit selection, and configurable Audio Coach toggles and volume.
+- **Workout Builder**: Duration (5–120 min), movement count (2–12), level (`Rx`, `Scaled`, `Beginner`), format (`Random`, `AMRAP`, `RFT`, `EMOM`, `Chipper`, `Tabata`, `Ladder`, `Death By`), focus (`Balanced`, `Cardio`, `Strength`, `Gymnastics`, `Core`), Partner Edition, dynamic warmup protocol, smart Part A strength pairing, 3 injury filters (`Shoulders`, `Knees`, `Back`), and 8 equipment toggles with live eligible movement count.
+- **Workout Preview**: Part A Strength, Part B Conditioning, optional Buy-In, and Warmup protocol. Supports movement swapping (matching movement pattern against enabled gear, injury, and difficulty filters), saving/renaming blueprints (up to 50), two-tap confirm reroll, and native Android sharing.
+- **Active Interval Timer**: Radial Canvas stopwatch with phase lighting (Get Ready amber, Work volt, Rest blue), screen wake lock, epoch-diff background catch-up with checkpoint restore, round stepper, synthesized `AudioTrack` tones, `TextToSpeech` coaching cues, haptics, Pause/Resume/Finish controls, and post-workout PR/score/notes logging.
+- **Athlete Logbook**: KPI strip (Sessions, Minutes, PRs, Day Streak), search/template/PR filters, entry edit/delete, saved blueprint management, SAF JSON backup export/restore, and CSV history export.
+- **1RM Lab**: Epley 1RM estimator, kg/lbs conversion, interactive 50%–100% percentage grid, Olympic barbell plate loader (20 kg / 45 lb standard bars, per-side breakdown), and local Lift PR Log.
+- **Preferences & Localization**: Language (`en`, `de`, `es`, `fr`, `pt`), kg/lbs units, and Audio Coach toggles/volume. `Locales.kt` and `LocalesExtras.kt` cover all 5 languages; `strings.xml` and some screen labels remain English-only, and bundled exercise names localize only for `de` (`name_de`).
 
-## Tech Stack
+## Build, Test & Release
 
-- Kotlin + Jetpack Compose + Material 3
-- Bundled local fonts: Barlow Condensed, Plus Jakarta Sans, JetBrains Mono
-- `kotlinx.serialization` JSON persistence (`SharedPreferences` + SAF export/import)
-- Synthesized `AudioTrack` tones + Android `TextToSpeech` + `Vibrator` haptics
-- Offline bundled `exercises.json` and `injuries.json` assets
+### Prerequisites
 
-## Build
+- **JDK 21** (CI uses Zulu 21; project compiles with JVM target 17)
+- **Android SDK** (`minSdk 24`, `compileSdk 36`, `targetSdk 36`)
+- Dependency versions: [gradle/libs.versions.toml](gradle/libs.versions.toml)
+
+### Commands
 
 ```bash
+# Debug APK
 ./gradlew assembleDebug
+
+# Unit tests (pure-Kotlin engine suite)
+./gradlew testDebugUnitTest
+
+# Clean reinstall & launch on connected device
+./scripts/adb-reinstall.sh
+
+# Release bundle & APK (unsigned unless signing env vars are set)
+./gradlew bundleRelease assembleRelease
 ```
+
+### CI & Release Signing
+
+[.github/workflows/android-release.yml](.github/workflows/android-release.yml) runs on tags matching `v*` or manual `workflow_dispatch`. It runs unit tests, builds `bundleRelease` + `assembleRelease`, publishes `.aab`, `.apk`, and R8 `mapping-<tag>.txt` to GitHub Releases, and uploads to Google Play track `github` (unless `publish_to_play_store` is `false`).
+
+Required environment variables / GitHub Secrets for signed releases:
+
+- `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
+- `BUILD_NUMBER` (optional locally; sets `versionCode = 7000 + BUILD_NUMBER`; CI passes `github.run_number`)
+- `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` (Play Store upload only)
+
+## Documentation
+
+| File | Purpose |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Layer map, generation/scoring engine, scaling, timer lifecycle, storage/backup schemas, extension recipes |
+| [GLOSSARY.md](GLOSSARY.md) | Canonical domain vocabulary |
+| [AGENTS.md](AGENTS.md) | Concise architecture invariants and verify commands for AI agents |
