@@ -71,19 +71,27 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.wodgen.ultimate.R
 import com.wodgen.ultimate.data.Locales
+import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.TimerState
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.data.WorkoutConfig
 import com.wodgen.ultimate.engine.EngineUtils
 import com.wodgen.ultimate.engine.ScalingEngine
+import com.wodgen.ultimate.storage.WodStorage
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodButtonVariant
 import com.wodgen.ultimate.ui.components.WodCard
@@ -116,6 +124,7 @@ fun ActiveTimerScreen(
     onVolumeChange: (Float) -> Unit
 ) {
     val t = Locales.get(lang)
+    val ui = LocalesUi.get(lang)
     val context = LocalContext.current
     var showAudioDialog by remember { mutableStateOf(false) }
     var showExitConfirm by remember { mutableStateOf(false) }
@@ -209,10 +218,10 @@ fun ActiveTimerScreen(
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = score,
-                        onValueChange = { score = it },
+                        onValueChange = { if (it.length <= WodStorage.MAX_SCORE_LEN) score = it },
                         placeholder = {
                             Text(
-                                text = if (workout.template == "AMRAP") "e.g. 5 Rounds + 10" else "e.g. 12:45",
+                                text = if (workout.template == "AMRAP") ui.scoreHintAmrap else ui.scoreHintTime,
                                 color = WodColors.InkDim
                             )
                         },
@@ -236,12 +245,12 @@ fun ActiveTimerScreen(
                     )
 
                     Spacer(Modifier.height(14.dp))
-                    Text(stringResource(R.string.notes_optional), style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
+                    Text(ui.notesOptional, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = notes,
-                        onValueChange = { notes = it },
-                        placeholder = { Text("Weights used, pacing notes, or scaling adjustments", color = WodColors.InkDim) },
+                        onValueChange = { if (it.length <= WodStorage.MAX_NOTES_LEN) notes = it },
+                        placeholder = { Text(ui.notesHint, color = WodColors.InkDim) },
                         minLines = 2,
                         maxLines = 4,
                         colors = OutlinedTextFieldDefaults.colors(
@@ -263,7 +272,12 @@ fun ActiveTimerScreen(
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable { isPR = !isPR },
+                            .semantics {
+                                role = Role.Checkbox
+                                toggleableState = if (isPR) ToggleableState.On else ToggleableState.Off
+                            }
+                            .clickable { isPR = !isPR }
+                            .testTag("pr_toggle"),
                         shape = RoundedCornerShape(12.dp),
                         color = if (isPR) WodColors.VoltSoft else WodColors.Canvas,
                         border = BorderStroke(1.dp, if (isPR) WodColors.VoltBorder else WodColors.Line)
@@ -274,7 +288,7 @@ fun ActiveTimerScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = stringResource(R.string.personal_record),
+                                text = ui.personalRecord,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = if (isPR) WodColors.Volt else WodColors.InkMuted
                             )
@@ -337,18 +351,18 @@ fun ActiveTimerScreen(
         label = "timerBg"
     )
     val phaseLabel = when (timerState.status) {
-        "pre" -> stringResource(R.string.get_ready)
+        "pre" -> ui.getReady
         "rest" -> t.rest
         else -> t.workMode
     }
 
-    val exerciseCue = remember(workout, lang) {
+    val exerciseCue = remember(workout, lang, ui.buyIn) {
         val main = workout.exercises.joinToString(" · ") {
             "${ScalingEngine.formatReps(it.reps, it.exercise)} ${EngineUtils.getExerciseName(it.exercise, lang)}"
         }
         val buyIn = workout.buyIn
         if (buyIn != null) {
-            val buyInText = "Buy-In: ${ScalingEngine.formatReps(buyIn.reps, buyIn.exercise)} ${EngineUtils.getExerciseName(buyIn.exercise, lang)}"
+            val buyInText = "${ui.buyIn}: ${ScalingEngine.formatReps(buyIn.reps, buyIn.exercise)} ${EngineUtils.getExerciseName(buyIn.exercise, lang)}"
             if (main.isNotEmpty()) "$buyInText → $main" else buyInText
         } else {
             main
@@ -359,8 +373,9 @@ fun ActiveTimerScreen(
     WodModal(
         open = showAudioDialog,
         onDismiss = { showAudioDialog = false },
-        title = stringResource(R.string.audio_coach),
-        subtitle = stringResource(R.string.audio_coach_sub)
+        title = ui.audioCoach,
+        subtitle = ui.audioCoachSub,
+        closeContentDescription = ui.close
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             t.audioSettings.forEach { (key, label) ->
@@ -401,7 +416,11 @@ fun ActiveTimerScreen(
                         activeTrackColor = WodColors.Volt,
                         inactiveTrackColor = WodColors.PanelHover
                     ),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics {
+                            contentDescription = "${ui.audioCoach} ${(config.volume * 100).roundToInt()}%"
+                        }
                 )
                 Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = WodColors.Volt, modifier = Modifier.size(18.dp))
             }
@@ -413,7 +432,8 @@ fun ActiveTimerScreen(
         open = showExitConfirm,
         onDismiss = closeExitConfirm,
         title = t.confirmExit,
-        subtitle = "Your timer progress for this session will be discarded."
+        subtitle = ui.discardProgressWarning,
+        closeContentDescription = ui.close
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             WodButton(
@@ -477,7 +497,7 @@ fun ActiveTimerScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(Icons.Default.Close, contentDescription = t.cancel, tint = WodColors.InkMuted, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.exit), style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
+                        Text(ui.exit, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
                     }
                 }
 
@@ -496,7 +516,7 @@ fun ActiveTimerScreen(
                     )
                     if (timerState.isPaused) {
                         Text(
-                            text = stringResource(R.string.paused),
+                            text = ui.paused,
                             fontFamily = MonoFont,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -513,11 +533,12 @@ fun ActiveTimerScreen(
                         .size(48.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .clickable { showAudioDialog = true }
+                        .testTag("timer_audio_button")
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Tune,
-                            contentDescription = stringResource(R.string.audio_coach),
+                            contentDescription = ui.audioCoach,
                             tint = if (showAudioDialog) WodColors.Canvas else WodColors.InkMuted,
                             modifier = Modifier.size(20.dp)
                         )
@@ -576,7 +597,10 @@ fun ActiveTimerScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = if (timerState.status == "pre" || isMinuteInterval) 78.sp else 58.sp,
                             color = WodColors.Ink,
-                            lineHeight = 76.sp
+                            lineHeight = 76.sp,
+                            modifier = Modifier.semantics {
+                                contentDescription = "$phaseLabel $bigText"
+                            }
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
@@ -585,12 +609,13 @@ fun ActiveTimerScreen(
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 3.sp
                             ),
-                            color = phaseColor
+                            color = phaseColor,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                         )
                         if (timerState.status != "pre") {
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "Elapsed ${formatClock(timerState.totalTime)}",
+                                text = "${ui.elapsed} ${formatClock(timerState.totalTime)}",
                                 fontFamily = MonoFont,
                                 fontSize = 12.sp,
                                 color = WodColors.InkDim
@@ -609,6 +634,8 @@ fun ActiveTimerScreen(
                     }
                     Text(roundLabel, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
                     Spacer(Modifier.height(10.dp))
+                    val maxRound = if (workout.template == "Death By") null else workout.rounds?.takeIf { it > 0 }
+                    val canIncrementRound = maxRound == null || timerState.currentRound < maxRound
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(20.dp)
@@ -619,11 +646,15 @@ fun ActiveTimerScreen(
                             border = BorderStroke(1.dp, WodColors.Line),
                             modifier = Modifier.size(52.dp)
                         ) {
-                            IconButton(onClick = { onSetRound(maxOf(1, timerState.currentRound - 1)) }) {
+                            IconButton(
+                                onClick = { onSetRound(maxOf(1, timerState.currentRound - 1)) },
+                                enabled = timerState.currentRound > 1,
+                                modifier = Modifier.testTag("timer_round_prev_button")
+                            ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                    contentDescription = "Previous Round",
-                                    tint = WodColors.InkMuted,
+                                    contentDescription = ui.previousRound,
+                                    tint = if (timerState.currentRound > 1) WodColors.InkMuted else WodColors.InkDim.copy(alpha = 0.4f),
                                     modifier = Modifier.size(26.dp)
                                 )
                             }
@@ -643,11 +674,15 @@ fun ActiveTimerScreen(
                             border = BorderStroke(1.dp, WodColors.Line),
                             modifier = Modifier.size(52.dp)
                         ) {
-                            IconButton(onClick = { onSetRound(timerState.currentRound + 1) }) {
+                            IconButton(
+                                onClick = { onSetRound(timerState.currentRound + 1) },
+                                enabled = canIncrementRound,
+                                modifier = Modifier.testTag("timer_round_next_button")
+                            ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = "Next Round",
-                                    tint = WodColors.InkMuted,
+                                    contentDescription = ui.nextRound,
+                                    tint = if (canIncrementRound) WodColors.InkMuted else WodColors.InkDim.copy(alpha = 0.4f),
                                     modifier = Modifier.size(26.dp)
                                 )
                             }
@@ -675,7 +710,7 @@ fun ActiveTimerScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                text = if (timerState.isPaused) stringResource(R.string.resume) else stringResource(R.string.pause),
+                                text = if (timerState.isPaused) ui.resume else ui.pause,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                         }
@@ -696,7 +731,7 @@ fun ActiveTimerScreen(
                             ) {
                                 Icon(Icons.Default.Flag, contentDescription = null, tint = WodColors.Volt, modifier = Modifier.size(18.dp))
                                 Text(
-                                    text = stringResource(R.string.finish),
+                                    text = ui.finish,
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = WodColors.Volt
                                 )

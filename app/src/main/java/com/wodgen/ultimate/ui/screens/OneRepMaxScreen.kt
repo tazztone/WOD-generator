@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -34,31 +35,35 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.wodgen.ultimate.R
 import com.wodgen.ultimate.data.LiftPR
 import com.wodgen.ultimate.data.Locales
+import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.engine.Calculator
 import com.wodgen.ultimate.ui.components.WodButton
+import com.wodgen.ultimate.ui.components.WodButtonVariant
 import com.wodgen.ultimate.ui.components.WodCard
 import com.wodgen.ultimate.ui.components.WodDropdown
+import com.wodgen.ultimate.ui.components.WodModal
 import com.wodgen.ultimate.ui.theme.DisplayFont
 import com.wodgen.ultimate.ui.theme.MonoFont
 import com.wodgen.ultimate.ui.theme.WodColors
+import kotlin.math.roundToInt
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -91,14 +96,29 @@ fun OneRepMaxScreen(
     BackHandler { onBack() }
 
     val t = Locales.get(lang)
-    var weightText by remember { mutableStateOf("") }
-    var repsText by remember { mutableStateOf("") }
-    var liftName by remember { mutableStateOf("Back Squat") }
-    var plateTargetText by remember { mutableStateOf("") }
+    val ui = LocalesUi.get(lang)
+    var weightText by rememberSaveable { mutableStateOf("") }
+    var repsText by rememberSaveable { mutableStateOf("") }
+    var liftName by rememberSaveable { mutableStateOf("Back Squat") }
+    var plateTargetText by rememberSaveable { mutableStateOf("") }
+    var lastUnit by rememberSaveable { mutableStateOf(unit) }
+    var pendingDeletePr by remember { mutableStateOf<LiftPR?>(null) }
+
+    LaunchedEffect(unit) {
+        if (unit != lastUnit) {
+            Calculator.parseDecimal(weightText)?.takeIf { it > 0.0 }?.let { w ->
+                weightText = Calculator.formatPlateWeight(Calculator.convertWeight(w, lastUnit, unit))
+            }
+            Calculator.parseDecimal(plateTargetText)?.takeIf { it > 0.0 }?.let { target ->
+                plateTargetText = Calculator.formatPlateWeight(Calculator.convertWeight(target, lastUnit, unit))
+            }
+            lastUnit = unit
+        }
+    }
 
     val oneRepMax = remember(weightText, repsText) {
-        val w = weightText.toDoubleOrNull() ?: 0.0
-        val r = repsText.toDoubleOrNull() ?: 0.0
+        val w = Calculator.parseDecimal(weightText) ?: 0.0
+        val r = Calculator.parseDecimal(repsText) ?: 0.0
         Calculator.calculateOneRepMax(w, r)
     }
 
@@ -108,9 +128,40 @@ fun OneRepMaxScreen(
         if (oneRepMax > 0) Calculator.convertWeight(oneRepMax.toDouble(), unit, otherUnit) else 0.0
     }
 
-    val effectiveTarget = plateTargetText.toDoubleOrNull() ?: oneRepMax.toDouble()
+    val effectiveTarget = Calculator.parseDecimal(plateTargetText) ?: oneRepMax.toDouble()
     val plateBreakdown = remember(effectiveTarget, unit) {
         Calculator.calculateBarbellPlates(effectiveTarget, unit)
+    }
+
+    pendingDeletePr?.let { pr ->
+        WodModal(
+            open = true,
+            onDismiss = { pendingDeletePr = null },
+            title = ui.deleteConfirmTitle,
+            subtitle = "${ui.liftNames[pr.lift] ?: pr.lift} · ${pr.estimated1RM} ${pr.unit}",
+            closeContentDescription = ui.close
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                WodButton(
+                    onClick = {
+                        onDeletePR(pr.id)
+                        pendingDeletePr = null
+                    },
+                    variant = WodButtonVariant.DANGER,
+                    minHeight = 48.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(ui.delete)
+                }
+                WodButton(
+                    onClick = { pendingDeletePr = null },
+                    variant = WodButtonVariant.GHOST,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(t.cancel)
+                }
+            }
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -124,7 +175,7 @@ fun OneRepMaxScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(t.calculator, style = MaterialTheme.typography.displayMedium, color = WodColors.Ink)
-                Text(stringResource(R.string.calc_subtitle), style = MaterialTheme.typography.bodySmall, color = WodColors.InkMuted)
+                Text(ui.calcSub, style = MaterialTheme.typography.bodySmall, color = WodColors.InkMuted)
             }
 
             // Weight & Reps Inputs
@@ -245,20 +296,24 @@ fun OneRepMaxScreen(
                     ) {
                         WodDropdown(
                             selected = liftName,
-                            options = LIFT_OPTIONS.map { it to it },
+                            options = LIFT_OPTIONS.map { it to (ui.liftNames[it] ?: it) },
                             onSelect = { liftName = it },
                             modifier = Modifier.weight(1f)
                         )
                         WodButton(
                             onClick = {
-                                val w = weightText.toDoubleOrNull() ?: return@WodButton
-                                val r = repsText.toIntOrNull() ?: return@WodButton
-                                onSavePR(liftName, w, r, unit, oneRepMax)
+                                val w = Calculator.parseDecimal(weightText) ?: return@WodButton
+                                val r = Calculator.parseDecimal(repsText)
+                                    ?.takeIf { it > 0.0 }
+                                    ?.roundToInt()
+                                    ?.coerceIn(1, Calculator.MAX_REPS_INPUT.toInt())
+                                    ?: return@WodButton
+                                onSavePR(liftName, w.coerceIn(0.0, Calculator.MAX_WEIGHT_INPUT), r, unit, oneRepMax)
                             },
                             modifier = Modifier.testTag("log_pr_button")
                         ) {
                             Icon(Icons.Default.EmojiEvents, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text(stringResource(R.string.log_pr))
+                            Text(ui.logPr)
                         }
                     }
                 }
@@ -273,25 +328,38 @@ fun OneRepMaxScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.plate_loader),
+                            text = ui.plateLoader,
                             fontFamily = DisplayFont,
                             fontWeight = FontWeight.Bold,
                             fontSize = 24.sp,
                             color = WodColors.Ink
                         )
                         Text(
-                            text = "Standard ${Calculator.formatPlateWeight(plateBreakdown.barWeight)} $unit bar · per side",
+                            text = String.format(ui.standardBarSide, Calculator.formatPlateWeight(plateBreakdown.barWeight), unit),
                             style = MaterialTheme.typography.bodySmall,
                             color = WodColors.InkMuted
                         )
                     }
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(8.dp))
+                    if (plateTargetText.isNotBlank()) {
+                        IconButton(
+                            onClick = { plateTargetText = "" },
+                            modifier = Modifier.testTag("reset_plate_target_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = ui.resetTarget,
+                                tint = WodColors.InkMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
                     OutlinedTextField(
                         value = plateTargetText,
                         onValueChange = { plateTargetText = it },
                         placeholder = {
                             Text(
-                                text = if (oneRepMax > 0) oneRepMax.toString() else "Target",
+                                text = if (oneRepMax > 0) oneRepMax.toString() else ui.targetPlaceholder,
                                 fontFamily = MonoFont,
                                 fontSize = 14.sp,
                                 color = WodColors.InkDim
@@ -313,7 +381,9 @@ fun OneRepMaxScreen(
                             cursorColor = WodColors.Volt
                         ),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.width(116.dp)
+                        modifier = Modifier
+                            .width(112.dp)
+                            .testTag("plate_target_input")
                     )
                 }
 
@@ -343,9 +413,9 @@ fun OneRepMaxScreen(
                     Spacer(Modifier.height(10.dp))
                     Text(
                         text = buildString {
-                            append("Loaded total: ${Calculator.formatPlateWeight(plateBreakdown.totalLoaded)} $unit")
+                            append("${ui.loadedTotal}: ${Calculator.formatPlateWeight(plateBreakdown.totalLoaded)} $unit")
                             if (plateBreakdown.remainder > 0.0) {
-                                append(" · ${Calculator.formatPlateWeight(plateBreakdown.remainder)} $unit remainder")
+                                append(" · ${Calculator.formatPlateWeight(plateBreakdown.remainder)} $unit ${ui.remainderLabel}")
                             }
                         },
                         fontFamily = MonoFont,
@@ -354,7 +424,7 @@ fun OneRepMaxScreen(
                     )
                 } else {
                     Text(
-                        text = "Enter a target weight above ${Calculator.formatPlateWeight(plateBreakdown.barWeight)} $unit (or tap a percentage) to see per-side plates.",
+                        text = String.format(ui.enterTargetHint, Calculator.formatPlateWeight(plateBreakdown.barWeight), unit),
                         style = MaterialTheme.typography.bodySmall,
                         color = WodColors.InkDim
                     )
@@ -370,7 +440,7 @@ fun OneRepMaxScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(t.percentages, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = WodColors.Ink)
-                        Text("Tap to load plates", style = MaterialTheme.typography.bodySmall, color = WodColors.InkDim)
+                        Text(ui.tapToLoadPlates, style = MaterialTheme.typography.bodySmall, color = WodColors.InkDim)
                     }
                     Spacer(Modifier.height(12.dp))
                     percentages.chunked(4).forEachIndexed { rowIdx, items ->
@@ -414,18 +484,18 @@ fun OneRepMaxScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(R.string.lift_pr_log),
+                        text = ui.liftPrLog,
                         fontFamily = DisplayFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp,
                         color = WodColors.Ink
                     )
-                    Text("${liftPRs.size} saved", fontFamily = MonoFont, fontSize = 12.sp, color = WodColors.InkDim)
+                    Text("${liftPRs.size} ${ui.savedCount}", fontFamily = MonoFont, fontSize = 12.sp, color = WodColors.InkDim)
                 }
 
                 if (liftPRs.isEmpty()) {
                     Text(
-                        text = "Calculate a 1RM and press Log PR to track your strength benchmarks.",
+                        text = ui.noPrsHint,
                         style = MaterialTheme.typography.bodyMedium,
                         color = WodColors.InkMuted,
                         textAlign = TextAlign.Center,
@@ -437,6 +507,7 @@ fun OneRepMaxScreen(
                     Spacer(Modifier.height(6.dp))
                     liftPRs.forEachIndexed { idx, pr ->
                         if (idx > 0) HorizontalDivider(color = WodColors.Line)
+                        val localizedLift = ui.liftNames[pr.lift] ?: pr.lift
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -446,7 +517,7 @@ fun OneRepMaxScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = pr.lift,
+                                    text = localizedLift,
                                     style = MaterialTheme.typography.titleMedium,
                                     color = WodColors.Ink,
                                     maxLines = 1,
@@ -467,8 +538,13 @@ fun OneRepMaxScreen(
                                     fontSize = 17.sp,
                                     color = WodColors.Volt
                                 )
-                                IconButton(onClick = { onDeletePR(pr.id) }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete ${pr.lift} PR", tint = WodColors.InkDim, modifier = Modifier.size(18.dp))
+                                IconButton(onClick = { pendingDeletePr = pr }) {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = String.format(ui.deletePrLabel, localizedLift),
+                                        tint = WodColors.InkDim,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
                             }
                         }

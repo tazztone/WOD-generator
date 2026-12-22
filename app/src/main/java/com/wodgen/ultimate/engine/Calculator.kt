@@ -9,11 +9,20 @@ import kotlin.math.roundToLong
 
 object Calculator {
     private const val KG_PER_LB = 0.45359237
+    const val MAX_WEIGHT_INPUT = 5000.0
+    const val MAX_REPS_INPUT = 100.0
+
+    fun parseDecimal(raw: String): Double? {
+        val cleaned = raw.trim().replace(',', '.')
+        if (cleaned.isEmpty()) return null
+        return cleaned.toDoubleOrNull()?.takeIf { it.isFinite() }
+    }
 
     fun calculateOneRepMax(weight: Double, reps: Double): Int {
         if (!weight.isFinite() || !reps.isFinite() || weight <= 0.0 || reps < 1.0) return 0
-        if (reps == 1.0) return weight.roundToInt()
-        return (weight * (1.0 + reps / 30.0)).roundToInt()
+        if (weight > MAX_WEIGHT_INPUT || reps > MAX_REPS_INPUT) return 0
+        val estimate = if (reps == 1.0) weight else weight * (1.0 + reps / 30.0)
+        return estimate.roundToInt()
     }
 
     fun calculatePercentages(oneRepMax: Int): List<PercentageRow> {

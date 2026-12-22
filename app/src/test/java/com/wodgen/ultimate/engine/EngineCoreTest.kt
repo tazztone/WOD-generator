@@ -57,9 +57,10 @@ class EngineCoreTest {
         assertEquals(RepValue.Count(12), EmomStrategy.scaleReps(RepValue.Count(20), row, "Rx", 15))
         assertEquals(RepValue.Count(10), EmomStrategy.scaleReps(RepValue.Count(15), squat, "Rx", 15))
 
-        // Chipper caps VeryHigh at 8 and machine cardio to 40/30 cal
+        // Chipper caps VeryHigh at 8 and machine cardio to numeric 30 cal (40 for >30m)
         assertEquals(RepValue.Count(8), ChipperStrategy.scaleReps(RepValue.Count(6), bmu, "Rx", 20))
-        assertEquals(RepValue.Label("40/30 cal"), ChipperStrategy.scaleReps(RepValue.Count(15), row, "Rx", 20))
+        assertEquals(RepValue.Count(30), ChipperStrategy.scaleReps(RepValue.Count(15), row, "Rx", 20))
+        assertEquals(RepValue.Count(40), ChipperStrategy.scaleReps(RepValue.Count(15), row, "Rx", 40))
 
         // Tabata, Death By, Ladder params
         val tabata = TabataStrategy.calculateParams(WorkoutConfig(duration = 2))

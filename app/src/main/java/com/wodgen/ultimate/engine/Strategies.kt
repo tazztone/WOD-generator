@@ -96,11 +96,13 @@ object EmomStrategy : WorkoutStrategy {
             return baseReps
         }
         val reps = (baseReps as RepValue.Count).amount
-        if (exercise?.equipment == "Machine" && exercise.pattern == "Cardio") {
+        if (exercise?.equipment == "Machine" && exercise.pattern == "Cardio" &&
+            exercise.id !in com.wodgen.ultimate.data.WorkoutConfigConstants.NON_CALORIE_MACHINE_IDS
+        ) {
             return RepValue.Count(minOf(reps, 12))
         }
-        if (exercise?.id == "du" || exercise?.id == "su") {
-            return RepValue.Count(minOf(reps, if (exercise.id == "du") 40 else 60))
+        if (exercise?.id in com.wodgen.ultimate.data.WorkoutConfigConstants.JUMP_ROPE_IDS) {
+            return RepValue.Count(minOf(reps, if (exercise?.id == "su") 60 else 40))
         }
         if (reps > 10) return RepValue.Count(10)
         return baseReps
@@ -136,8 +138,15 @@ object ChipperStrategy : WorkoutStrategy {
         }
         val count = (baseReps as RepValue.Count).amount
         if (exercise == null) return baseReps
-        if (exercise.equipment == "Machine" && exercise.pattern == "Cardio") {
-            return RepValue.Label("40/30 cal")
+        if (exercise.equipment == "Machine" && exercise.pattern == "Cardio" &&
+            exercise.id !in com.wodgen.ultimate.data.WorkoutConfigConstants.NON_CALORIE_MACHINE_IDS
+        ) {
+            val cal = when {
+                difficulty == "Beginner" -> minOf(count * 2, 24)
+                duration > 30 -> 40
+                else -> 30
+            }
+            return RepValue.Count(cal)
         }
         val multiplier = when {
             exercise.intensity == "VeryHigh" ||
@@ -152,11 +161,15 @@ object ChipperStrategy : WorkoutStrategy {
         var reps = count * multiplier
         if (exercise.intensity == "VeryHigh" && reps > 8) {
             reps = 8
-        } else if (reps > 60 && exercise.id != "du" && exercise.id != "su") {
+        } else if (reps > 60 && exercise.id !in com.wodgen.ultimate.data.WorkoutConfigConstants.JUMP_ROPE_IDS) {
             reps = 60
         }
-        if (exercise.id == "du") reps = 100
-        if (exercise.id == "su") reps = 150
+        if (exercise.id == "du" || exercise.id == "jumprope_crossover") {
+            reps = if (difficulty == "Beginner") com.wodgen.ultimate.data.WorkoutConfigConstants.SPECIAL_BEGINNER_JUMP_REPS * 2 else 100
+        }
+        if (exercise.id == "su") {
+            reps = if (difficulty == "Beginner") com.wodgen.ultimate.data.WorkoutConfigConstants.SPECIAL_BEGINNER_JUMP_REPS * 3 else 150
+        }
         return RepValue.Count(reps)
     }
 }
@@ -182,8 +195,10 @@ object TabataStrategy : WorkoutStrategy {
                 baseReps
             }
         }
-        if (exercise?.equipment == "Machine" && exercise.pattern == "Cardio") return RepValue.Label("Max")
-        if (exercise?.id == "du" || exercise?.id == "su") return RepValue.Label("Max")
+        if (exercise?.equipment == "Machine" && exercise.pattern == "Cardio" &&
+            exercise.id !in com.wodgen.ultimate.data.WorkoutConfigConstants.NON_CALORIE_MACHINE_IDS
+        ) return RepValue.Label("Max")
+        if (exercise?.id in com.wodgen.ultimate.data.WorkoutConfigConstants.JUMP_ROPE_IDS) return RepValue.Label("Max")
         return RepValue.Count(minOf((baseReps as RepValue.Count).amount, 8))
     }
 }
@@ -240,7 +255,17 @@ object LadderStrategy : WorkoutStrategy {
         exercise: Exercise?,
         difficulty: String,
         duration: Int
-    ): RepValue = RepValue.Label(pickScheme(if (duration > 0) duration else 15).scheme)
+    ): RepValue {
+        if (baseReps is RepValue.Label && baseReps.text.isNotBlank()) return baseReps
+        val d = if (duration > 0) duration else 15
+        val bucket = when {
+            d <= 10 -> shortSchemes
+            d <= 18 -> mediumSchemes
+            d > 30 -> longSchemes
+            else -> standardSchemes
+        }
+        return RepValue.Label(bucket.first().scheme)
+    }
 }
 
 object DeathByStrategy : WorkoutStrategy {

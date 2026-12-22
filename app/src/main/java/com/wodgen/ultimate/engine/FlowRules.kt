@@ -51,12 +51,16 @@ object FlowRules {
             else -> true
         }
 
+    private val BEGINNER_EXCLUDED_STRENGTH = setOf("overheadSquat", "powerClean")
+
     private fun isCandidateValid(
         candidate: StrengthCandidate?,
         eq: EquipmentConfig,
-        forbiddenTags: Set<String>
+        forbiddenTags: Set<String>,
+        difficulty: String
     ): Boolean {
         if (candidate == null) return false
+        if (difficulty == "Beginner" && candidate.nameKey in BEGINNER_EXCLUDED_STRENGTH) return false
         if (!hasEquipmentForStrength(candidate, eq)) return false
         if (forbiddenTags.isNotEmpty() && candidate.tags.any { it in forbiddenTags }) return false
         return true
@@ -142,13 +146,13 @@ object FlowRules {
 
         for (key in preferredKeys) {
             val c = STRENGTH_CANDIDATES[key]
-            if (isCandidateValid(c, config.equipment, forbiddenTags)) {
+            if (isCandidateValid(c, config.equipment, forbiddenTags, config.difficulty)) {
                 return toStrengthBlock(c!!)
             }
         }
         for (key in SAFE_FALLBACK_ORDER) {
             val c = STRENGTH_CANDIDATES[key]
-            if (isCandidateValid(c, config.equipment, forbiddenTags)) {
+            if (isCandidateValid(c, config.equipment, forbiddenTags, config.difficulty)) {
                 return toStrengthBlock(c!!)
             }
         }

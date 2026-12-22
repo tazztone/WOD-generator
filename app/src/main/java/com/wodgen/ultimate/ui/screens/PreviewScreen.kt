@@ -45,26 +45,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.wodgen.ultimate.R
 import com.wodgen.ultimate.data.Exercise
 import com.wodgen.ultimate.data.Locales
 import com.wodgen.ultimate.data.LocalesExtras
+import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.data.WorkoutConfig
 import com.wodgen.ultimate.engine.EngineUtils
 import com.wodgen.ultimate.engine.ScalingEngine
+import com.wodgen.ultimate.storage.WodStorage
 import com.wodgen.ultimate.ui.components.InfoTipButton
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodButtonVariant
@@ -98,9 +99,10 @@ fun PreviewScreen(
 
     val context = LocalContext.current
     val t = Locales.get(lang)
+    val ui = LocalesUi.get(lang)
     var swapIndex by remember { mutableIntStateOf(-1) }
-    var renameOpen by remember { mutableStateOf(false) }
-    var draftTitle by remember { mutableStateOf("") }
+    var renameOpen by rememberSaveable { mutableStateOf(false) }
+    var draftTitle by rememberSaveable { mutableStateOf("") }
     var rerollArmed by remember { mutableStateOf(false) }
 
     LaunchedEffect(rerollArmed) {
@@ -136,11 +138,12 @@ fun PreviewScreen(
         open = swapIndex >= 0,
         onDismiss = { swapIndex = -1 },
         title = t.selectSwap,
-        subtitle = t.whySwap
+        subtitle = t.whySwap,
+        closeContentDescription = ui.close
     ) {
         if (swapCandidates.isEmpty()) {
             Text(
-                text = "No compatible replacements available for your current equipment and injury filters.",
+                text = ui.noCompatibleReplacements,
                 style = MaterialTheme.typography.bodyMedium,
                 color = WodColors.InkMuted,
                 textAlign = TextAlign.Center,
@@ -184,9 +187,9 @@ fun PreviewScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(ex.equipment, style = MaterialTheme.typography.bodySmall, color = WodColors.InkMuted)
+                                    Text(ui.equipmentNames[ex.equipment] ?: ex.equipment, style = MaterialTheme.typography.bodySmall, color = WodColors.InkMuted)
                                     if (ex.intensity == "VeryHigh") {
-                                        Text("· High intensity", style = MaterialTheme.typography.bodySmall, color = WodColors.Coral)
+                                        Text("· ${ui.highIntensity}", style = MaterialTheme.typography.bodySmall, color = WodColors.Coral)
                                     }
                                 }
                             }
@@ -207,13 +210,14 @@ fun PreviewScreen(
     WodModal(
         open = renameOpen,
         onDismiss = { renameOpen = false },
-        title = stringResource(R.string.name_workout),
-        subtitle = stringResource(R.string.name_workout_sub)
+        title = ui.nameWorkout,
+        subtitle = ui.nameWorkoutSub,
+        closeContentDescription = ui.close
     ) {
         OutlinedTextField(
             value = draftTitle,
-            onValueChange = { if (it.length <= 60) draftTitle = it },
-            placeholder = { Text("e.g. Friday Engine Builder", color = WodColors.InkDim) },
+            onValueChange = { if (it.length <= WodStorage.MAX_TITLE_LEN) draftTitle = it },
+            placeholder = { Text(ui.nameWorkoutHint, color = WodColors.InkDim) },
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = WodColors.VoltBorder,
@@ -237,7 +241,7 @@ fun PreviewScreen(
                 onRenameSaved(draftTitle)
                 renameOpen = false
             }) {
-                Text(stringResource(R.string.save_name))
+                Text(ui.saveName)
             }
         }
     }
@@ -268,18 +272,21 @@ fun PreviewScreen(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = {
-                        val sendIntent = Intent().apply {
-                            action = Intent.ACTION_SEND
-                            putExtra(Intent.EXTRA_TEXT, formatShareText(workout))
-                            type = "text/plain"
-                        }
-                        runCatching {
-                            context.startActivity(Intent.createChooser(sendIntent, workout.title ?: "Workout of the Day"))
-                        }.onFailure {
-                            onNotify("No app available to share this workout.")
-                        }
-                    }) {
+                    IconButton(
+                        onClick = {
+                            val sendIntent = Intent().apply {
+                                action = Intent.ACTION_SEND
+                                putExtra(Intent.EXTRA_TEXT, formatShareText(workout))
+                                type = "text/plain"
+                            }
+                            runCatching {
+                                context.startActivity(Intent.createChooser(sendIntent, workout.title ?: "Workout of the Day"))
+                            }.onFailure {
+                                onNotify(ui.noShareApp)
+                            }
+                        },
+                        modifier = Modifier.testTag("share_workout_button")
+                    ) {
                         Icon(Icons.Default.Share, contentDescription = t.share, tint = WodColors.InkMuted, modifier = Modifier.size(20.dp))
                     }
                     IconButton(onClick = onToggleSave, modifier = Modifier.testTag("save_workout_button")) {
@@ -291,11 +298,14 @@ fun PreviewScreen(
                         )
                     }
                     if (isSaved) {
-                        IconButton(onClick = {
-                            draftTitle = workout.title.orEmpty()
-                            renameOpen = true
-                        }) {
-                            Icon(Icons.Default.Edit, contentDescription = "Rename saved workout", tint = WodColors.InkMuted, modifier = Modifier.size(20.dp))
+                        IconButton(
+                            onClick = {
+                                draftTitle = workout.title.orEmpty()
+                                renameOpen = true
+                            },
+                            modifier = Modifier.testTag("rename_workout_button")
+                        ) {
+                            Icon(Icons.Default.Edit, contentDescription = ui.renameSavedWorkout, tint = WodColors.InkMuted, modifier = Modifier.size(20.dp))
                         }
                     }
                     WodButton(
@@ -308,7 +318,7 @@ fun PreviewScreen(
                             }
                         },
                         variant = if (rerollArmed) WodButtonVariant.DANGER else WodButtonVariant.SECONDARY,
-                        minHeight = 40.dp,
+                        minHeight = 48.dp,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         modifier = Modifier.testTag("reroll_button")
                     ) {
@@ -341,7 +351,7 @@ fun PreviewScreen(
                     Text(
                         text = buildString {
                             append(workout.difficulty)
-                            if (workout.isPartner) append(" · Partner")
+                            if (workout.isPartner) append(" · ${ui.partnerLabel}")
                         },
                         fontFamily = MonoFont,
                         fontSize = 11.sp,
@@ -385,9 +395,9 @@ fun PreviewScreen(
                     ) {
                         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Buy-In", style = MaterialTheme.typography.labelMedium, color = WodColors.Volt)
+                                Text(ui.buyIn, style = MaterialTheme.typography.labelMedium, color = WodColors.Volt)
                                 InfoTipButton(
-                                    contentDescription = "Buy-In info",
+                                    contentDescription = "${ui.buyIn} ${ui.infoTitle}",
                                     onClick = { onShowInfo(t.ttBuyIn) },
                                     tint = WodColors.Volt.copy(alpha = 0.8f)
                                 )
@@ -451,7 +461,7 @@ fun PreviewScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "${item.exercise.pattern} · ${item.exercise.equipment}",
+                                    text = "${ui.patternNames[item.exercise.pattern] ?: item.exercise.pattern} · ${ui.equipmentNames[item.exercise.equipment] ?: item.exercise.equipment}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = WodColors.InkDim
                                 )
@@ -461,8 +471,8 @@ fun PreviewScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text(stringResource(R.string.swap), style = MaterialTheme.typography.labelSmall, color = WodColors.InkDim)
-                            Icon(Icons.Default.SwapHoriz, contentDescription = stringResource(R.string.swap), tint = WodColors.InkDim, modifier = Modifier.size(16.dp))
+                            Text(ui.swap, style = MaterialTheme.typography.labelSmall, color = WodColors.InkDim)
+                            Icon(Icons.Default.SwapHoriz, contentDescription = ui.swap, tint = WodColors.InkDim, modifier = Modifier.size(16.dp))
                         }
                     }
                     HorizontalDivider(color = WodColors.Line)

@@ -41,13 +41,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.wodgen.ultimate.R
 import com.wodgen.ultimate.data.Locales
+import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.data.WorkoutConfig
 import com.wodgen.ultimate.ui.ResumeCandidate
@@ -75,6 +81,7 @@ fun ConfigScreen(
     onShowInfo: (String) -> Unit
 ) {
     val t = Locales.get(lang)
+    val ui = LocalesUi.get(lang)
     val canGenerate = validExercisesCount > 0
     val scrollState = rememberScrollState()
 
@@ -90,12 +97,12 @@ fun ConfigScreen(
             // Intro header
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = stringResource(R.string.build_title),
+                    text = ui.buildTitle,
                     style = MaterialTheme.typography.displayMedium,
                     color = WodColors.Ink
                 )
                 Text(
-                    text = stringResource(R.string.build_subtitle),
+                    text = ui.buildSubtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = WodColors.InkMuted
                 )
@@ -116,12 +123,12 @@ fun ConfigScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(R.string.session_in_progress),
+                                text = ui.sessionInProgress,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = WodColors.Volt
                             )
                             Text(
-                                text = "${resumeCandidate.workout.title ?: resumeCandidate.workout.template} · Round ${resumeCandidate.checkpoint.currentRound}",
+                                text = "${resumeCandidate.workout.title ?: resumeCandidate.workout.template} · ${ui.roundWord} ${resumeCandidate.checkpoint.currentRound}",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = WodColors.Ink,
                                 maxLines = 1,
@@ -131,17 +138,17 @@ fun ConfigScreen(
                         Spacer(Modifier.width(8.dp))
                         WodButton(
                             onClick = { onResumeWorkout(resumeCandidate.workout) },
-                            minHeight = 40.dp,
+                            minHeight = 48.dp,
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                             modifier = Modifier.testTag("resume_session_button")
                         ) {
                             Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text(stringResource(R.string.resume), style = MaterialTheme.typography.labelMedium)
+                            Text(ui.resume, style = MaterialTheme.typography.labelMedium)
                         }
                         IconButton(onClick = onDismissCheckpoint) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "Dismiss unfinished workout",
+                                contentDescription = ui.dismissUnfinished,
                                 tint = WodColors.InkMuted,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -171,7 +178,7 @@ fun ConfigScreen(
                                 color = WodColors.Volt
                             )
                             Text(
-                                text = " min",
+                                text = " ${ui.minShort}",
                                 fontFamily = MonoFont,
                                 fontSize = 11.sp,
                                 color = WodColors.InkMuted,
@@ -191,7 +198,9 @@ fun ConfigScreen(
                             activeTrackColor = WodColors.Volt,
                             inactiveTrackColor = WodColors.PanelHover
                         ),
-                        modifier = Modifier.testTag("duration_slider")
+                        modifier = Modifier
+                            .testTag("duration_slider")
+                            .semantics { contentDescription = "${t.duration}: ${config.duration} ${ui.minShort}" }
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -230,7 +239,9 @@ fun ConfigScreen(
                             activeTrackColor = WodColors.Volt,
                             inactiveTrackColor = WodColors.PanelHover
                         ),
-                        modifier = Modifier.testTag("movements_slider")
+                        modifier = Modifier
+                            .testTag("movements_slider")
+                            .semantics { contentDescription = "${t.movements}: ${config.numExercises}" }
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -250,7 +261,7 @@ fun ConfigScreen(
                     horizontalArrangement = Arrangement.Start
                 ) {
                     Text(t.level, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
-                    InfoTipButton(contentDescription = "${t.level} info", onClick = { onShowInfo(t.ttLevel) })
+                    InfoTipButton(contentDescription = "${t.level} ${ui.infoTitle}", onClick = { onShowInfo(t.ttLevel) })
                 }
                 Row(
                     modifier = Modifier
@@ -268,6 +279,10 @@ fun ConfigScreen(
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(9.dp))
+                                .semantics {
+                                    role = Role.RadioButton
+                                    selected = active
+                                }
                                 .clickable { onUpdateConfig { it.copy(difficulty = value) } },
                             shape = RoundedCornerShape(9.dp),
                             color = if (active) WodColors.PanelHover else WodColors.Canvas,
@@ -315,7 +330,7 @@ fun ConfigScreen(
                             modifier = Modifier.height(22.dp)
                         ) {
                             Text(t.focus, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
-                            InfoTipButton(contentDescription = "${t.focus} info", onClick = { onShowInfo(t.ttFocus) })
+                            InfoTipButton(contentDescription = "${t.focus} ${ui.infoTitle}", onClick = { onShowInfo(t.ttFocus) })
                         }
                         Spacer(Modifier.height(2.dp))
                         val focusKey = config.focus.lowercase().ifEmpty { "balanced" }
@@ -372,7 +387,7 @@ fun ConfigScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(t.includeWarmup, style = MaterialTheme.typography.titleMedium, color = WodColors.Ink)
                                 InfoTipButton(
-                                    contentDescription = "${t.includeWarmup} info",
+                                    contentDescription = "${t.includeWarmup} ${ui.infoTitle}",
                                     onClick = { onShowInfo(t.ttWarmup) }
                                 )
                             }
@@ -428,7 +443,7 @@ fun ConfigScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(t.includeStrength, style = MaterialTheme.typography.titleMedium, color = WodColors.Ink)
                             InfoTipButton(
-                                contentDescription = "${t.includeStrength} info",
+                                contentDescription = "${t.includeStrength} ${ui.infoTitle}",
                                 onClick = { onShowInfo(t.ttStrength) }
                             )
                         }
@@ -453,7 +468,7 @@ fun ConfigScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(t.injuries, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
                         InfoTipButton(
-                            contentDescription = "${t.injuries} info",
+                            contentDescription = "${t.injuries} ${ui.infoTitle}",
                             onClick = { onShowInfo(t.ttInjuries) }
                         )
                     }
@@ -464,7 +479,7 @@ fun ConfigScreen(
                         ) {
                             Icon(Icons.Default.Shield, contentDescription = null, tint = WodColors.Coral, modifier = Modifier.size(14.dp))
                             Text(
-                                text = "${config.avoid.size} protected",
+                                text = "${config.avoid.size} ${ui.protectedLabel}",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = WodColors.Coral
                             )
@@ -483,12 +498,17 @@ fun ConfigScreen(
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(12.dp))
+                                .semantics {
+                                    role = Role.Checkbox
+                                    toggleableState = if (active) ToggleableState.On else ToggleableState.Off
+                                }
                                 .clickable {
                                     onUpdateConfig { cfg ->
                                         val updated = if (part in cfg.avoid) cfg.avoid - part else cfg.avoid + part
                                         cfg.copy(avoid = updated)
                                     }
-                                },
+                                }
+                                .testTag("injury_chip_${part.lowercase()}"),
                             shape = RoundedCornerShape(12.dp),
                             color = if (active) WodColors.CoralSoft else WodColors.Canvas,
                             border = BorderStroke(
@@ -519,7 +539,7 @@ fun ConfigScreen(
                 ) {
                     Text(t.gear, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
                     Text(
-                        text = "${config.equipment.enabledCount()} / ${t.equip.size} enabled",
+                        text = "${config.equipment.enabledCount()} / ${t.equip.size} ${ui.enabledLabel}",
                         fontFamily = MonoFont,
                         fontSize = 11.sp,
                         color = WodColors.InkDim
@@ -540,11 +560,16 @@ fun ConfigScreen(
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(12.dp))
+                                    .semantics {
+                                        role = Role.Checkbox
+                                        toggleableState = if (enabled) ToggleableState.On else ToggleableState.Off
+                                    }
                                     .clickable {
                                         onUpdateConfig { cfg ->
                                             cfg.copy(equipment = cfg.equipment.toggleByKey(key))
                                         }
-                                    },
+                                    }
+                                    .testTag("equipment_chip_${key.lowercase()}"),
                                 shape = RoundedCornerShape(12.dp),
                                 color = if (enabled) WodColors.VoltSoft else WodColors.Canvas,
                                 border = BorderStroke(
@@ -589,12 +614,12 @@ fun ConfigScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(R.string.eligible_pool),
+                        text = ui.eligiblePool,
                         style = MaterialTheme.typography.bodySmall,
                         color = WodColors.InkMuted
                     )
                     Text(
-                        text = "$validExercisesCount movements",
+                        text = "$validExercisesCount ${ui.movementsCount}",
                         fontFamily = MonoFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
@@ -604,7 +629,7 @@ fun ConfigScreen(
                 if (!canGenerate) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = stringResource(R.string.no_matching_movements),
+                        text = ui.noMatchingMovements,
                         style = MaterialTheme.typography.bodySmall,
                         color = WodColors.Coral
                     )
@@ -634,7 +659,7 @@ fun ConfigScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.reset_config),
+                            contentDescription = ui.resetConfig,
                             modifier = Modifier.size(20.dp)
                         )
                     }

@@ -79,7 +79,9 @@ class TimerEngine(
     }
 
     fun setRound(round: Int): TimerState {
-        state = state.copy(currentRound = maxOf(1, round))
+        val maxRound = if (workout.template == "Death By") null else workout.rounds?.takeIf { it > 0 }
+        val bounded = if (maxRound != null) round.coerceIn(1, maxRound) else maxOf(1, round)
+        state = state.copy(currentRound = bounded)
         return state
     }
 

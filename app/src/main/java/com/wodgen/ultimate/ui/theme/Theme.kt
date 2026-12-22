@@ -21,7 +21,7 @@ object WodColors {
     val LineStrong = Color(0x29FFFFFF)
     val Ink = Color(0xFFF5F7FA)
     val InkMuted = Color(0xFF94A3B8)
-    val InkDim = Color(0xFF64748B)
+    val InkDim = Color(0xFF8294AC)
     val Volt = Color(0xFFD2FF3A)
     val VoltHover = Color(0xFFDEFF6B)
     val VoltSoft = Color(0x1FD2FF3A)

@@ -34,10 +34,10 @@ object RepValueSerializer : KSerializer<RepValue> {
                     val str = element.content
                     RepValue.Label(str)
                 } else {
-                    element.intOrNull?.let { RepValue.Count(it) } ?: RepValue.Label(element.content)
+                    element.intOrNull?.let { RepValue.Count(maxOf(0, it)) } ?: RepValue.Label(element.content.take(40))
                 }
             } else {
-                RepValue.Label(element.toString())
+                RepValue.Count(0)
             }
         } else {
             val str = decoder.decodeString()

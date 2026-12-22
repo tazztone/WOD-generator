@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -253,6 +254,7 @@ fun <T> WodDropdown(
                 .fillMaxWidth()
                 .heightIn(min = minHeight)
                 .clip(RoundedCornerShape(12.dp))
+                .semantics { role = Role.DropdownList }
                 .clickable { expanded = true },
             shape = RoundedCornerShape(12.dp),
             color = WodColors.Canvas,
@@ -314,6 +316,7 @@ fun WodModal(
     onDismiss: () -> Unit,
     title: String,
     subtitle: String? = null,
+    closeContentDescription: String = "Close",
     content: @Composable ColumnScope.() -> Unit
 ) {
     if (!open) return
@@ -323,6 +326,7 @@ fun WodModal(
     ) {
         Surface(
             modifier = Modifier
+                .widthIn(max = 520.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 32.dp),
             shape = RoundedCornerShape(22.dp),
@@ -355,7 +359,7 @@ fun WodModal(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Close",
+                            contentDescription = closeContentDescription,
                             tint = WodColors.InkMuted,
                             modifier = Modifier.size(20.dp)
                         )

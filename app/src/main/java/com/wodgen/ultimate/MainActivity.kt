@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -54,7 +55,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.ui.Screen
 import com.wodgen.ultimate.ui.WodViewModel
 import com.wodgen.ultimate.ui.components.PreferencesDialog
@@ -95,11 +100,14 @@ private fun WodGenApp(viewModel: WodViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val isActiveTimer = state.screen == Screen.ActiveTimer
 
+    val ui = LocalesUi.get(state.lang)
+
     // Info tooltip modal
     WodModal(
         open = state.infoDialogText != null,
         onDismiss = viewModel::clearInfo,
-        title = "Info"
+        title = ui.infoTitle,
+        closeContentDescription = ui.close
     ) {
         Text(
             text = state.infoDialogText.orEmpty(),
@@ -141,6 +149,7 @@ private fun WodGenApp(viewModel: WodViewModel) {
             topBar = {
                 if (!isActiveTimer) {
                     WodTopBar(
+                        preferencesLabel = ui.preferences,
                         onBrandClick = viewModel::clearWorkoutToConfig,
                         onOpenPreferences = { viewModel.setPrefsOpen(true) }
                     )
@@ -149,6 +158,9 @@ private fun WodGenApp(viewModel: WodViewModel) {
             bottomBar = {
                 if (!isActiveTimer) {
                     WodBottomNav(
+                        buildLabel = ui.navBuild,
+                        logbookLabel = ui.navLogbook,
+                        calcLabel = ui.navCalc,
                         current = state.screen,
                         onSelectBuild = viewModel::clearWorkoutToConfig,
                         onSelectHistory = { viewModel.navigate(Screen.History) },
@@ -196,6 +208,19 @@ private fun WodGenApp(viewModel: WodViewModel) {
                                 onShowInfo = viewModel::showInfo,
                                 onNotify = viewModel::showNotice
                             )
+                        } else {
+                            ConfigScreen(
+                                config = state.config,
+                                lang = state.lang,
+                                validExercisesCount = state.validExercisesCount,
+                                resumeCandidate = state.resumeCandidate,
+                                onUpdateConfig = viewModel::updateConfig,
+                                onGenerate = viewModel::generateWorkout,
+                                onReset = viewModel::resetConfig,
+                                onResumeWorkout = { viewModel.startWorkout(it, Screen.Config) },
+                                onDismissCheckpoint = viewModel::dismissResumeCheckpoint,
+                                onShowInfo = viewModel::showInfo
+                            )
                         }
                     }
                     Screen.ActiveTimer -> {
@@ -221,6 +246,19 @@ private fun WodGenApp(viewModel: WodViewModel) {
                                     viewModel.updateConfig { cfg -> cfg.copy(volume = vol) }
                                 }
                             )
+                        } else {
+                            ConfigScreen(
+                                config = state.config,
+                                lang = state.lang,
+                                validExercisesCount = state.validExercisesCount,
+                                resumeCandidate = state.resumeCandidate,
+                                onUpdateConfig = viewModel::updateConfig,
+                                onGenerate = viewModel::generateWorkout,
+                                onReset = viewModel::resetConfig,
+                                onResumeWorkout = { viewModel.startWorkout(it, Screen.Config) },
+                                onDismissCheckpoint = viewModel::dismissResumeCheckpoint,
+                                onShowInfo = viewModel::showInfo
+                            )
                         }
                     }
                     Screen.History -> HistoryScreen(
@@ -235,7 +273,7 @@ private fun WodGenApp(viewModel: WodViewModel) {
                         onDeleteSaved = viewModel::toggleSaveWorkout,
                         onRenameSaved = viewModel::renameSavedWorkout,
                         onPreviewWorkout = viewModel::previewWorkout,
-                        onStartWorkout = viewModel::startWorkout,
+                        onStartWorkout = { viewModel.startWorkout(it, Screen.History) },
                         onClearHistory = viewModel::clearHistory,
                         onNotify = viewModel::showNotice,
                         onBack = { viewModel.navigate(Screen.Config) }
@@ -266,7 +304,8 @@ private fun WodGenApp(viewModel: WodViewModel) {
                 shape = RoundedCornerShape(14.dp),
                 color = WodColors.PanelHover,
                 border = BorderStroke(1.dp, WodColors.VoltBorder),
-                shadowElevation = 8.dp
+                shadowElevation = 8.dp,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             ) {
                 Row(
                     modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
@@ -277,14 +316,14 @@ private fun WodGenApp(viewModel: WodViewModel) {
                         text = state.notice.orEmpty(),
                         style = MaterialTheme.typography.labelMedium,
                         color = WodColors.Ink,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     IconButton(onClick = viewModel::clearNotice) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.dismiss_notice),
+                            contentDescription = ui.dismissNotice,
                             tint = WodColors.InkMuted,
                             modifier = Modifier.size(16.dp)
                         )
@@ -297,6 +336,7 @@ private fun WodGenApp(viewModel: WodViewModel) {
 
 @Composable
 private fun WodTopBar(
+    preferencesLabel: String,
     onBrandClick: () -> Unit,
     onOpenPreferences: () -> Unit
 ) {
@@ -309,34 +349,40 @@ private fun WodTopBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .height(60.dp)
-                    .padding(horizontal = 16.dp),
+                    .heightIn(min = 60.dp)
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = stringResource(R.string.brand_wordmark),
-                    fontFamily = DisplayFont,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 26.sp,
-                    color = WodColors.Ink,
+                Box(
+                    contentAlignment = Alignment.CenterStart,
                     modifier = Modifier
+                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .clickable { onBrandClick() }
-                        .padding(horizontal = 6.dp, vertical = 8.dp)
-                )
+                        .padding(horizontal = 6.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.brand_wordmark),
+                        fontFamily = DisplayFont,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 26.sp,
+                        color = WodColors.Ink
+                    )
+                }
 
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = WodColors.Panel,
                     border = BorderStroke(1.dp, WodColors.Line),
                     modifier = Modifier
+                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .clickable { onOpenPreferences() }
                         .testTag("preferences_button")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -347,7 +393,7 @@ private fun WodTopBar(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = stringResource(R.string.action_preferences),
+                            text = preferencesLabel,
                             style = MaterialTheme.typography.labelMedium,
                             color = WodColors.InkMuted
                         )
@@ -361,6 +407,9 @@ private fun WodTopBar(
 
 @Composable
 private fun WodBottomNav(
+    buildLabel: String,
+    logbookLabel: String,
+    calcLabel: String,
     current: Screen,
     onSelectBuild: () -> Unit,
     onSelectHistory: () -> Unit,
@@ -384,7 +433,7 @@ private fun WodBottomNav(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BottomNavItem(
-                    label = stringResource(R.string.nav_build),
+                    label = buildLabel,
                     icon = Icons.Default.FitnessCenter,
                     active = isBuild,
                     onClick = onSelectBuild,
@@ -393,7 +442,7 @@ private fun WodBottomNav(
                         .testTag("nav_build")
                 )
                 BottomNavItem(
-                    label = stringResource(R.string.nav_logbook),
+                    label = logbookLabel,
                     icon = Icons.Default.History,
                     active = isHistory,
                     onClick = onSelectHistory,
@@ -402,7 +451,7 @@ private fun WodBottomNav(
                         .testTag("nav_logbook")
                 )
                 BottomNavItem(
-                    label = stringResource(R.string.nav_1rm_lab),
+                    label = calcLabel,
                     icon = Icons.Default.Calculate,
                     active = isCalc,
                     onClick = onSelectCalc,

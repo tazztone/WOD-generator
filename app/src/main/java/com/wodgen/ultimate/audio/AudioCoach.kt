@@ -44,7 +44,15 @@ class AudioCoach(context: Context) {
     fun speak(text: String, lang: String) {
         if (volume <= 0f || !ttsReady || text.isBlank()) return
         val engine = tts ?: return
-        engine.language = localeFor(lang)
+        val target = localeFor(lang)
+        val availability = engine.setLanguage(target)
+        if (availability == TextToSpeech.LANG_MISSING_DATA || availability == TextToSpeech.LANG_NOT_SUPPORTED) {
+            if (target != Locale.US) {
+                engine.setLanguage(Locale.US)
+            } else {
+                return
+            }
+        }
         engine.setSpeechRate(1.08f)
         val params = android.os.Bundle().apply {
             putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume.coerceIn(0f, 1f))
@@ -93,11 +101,14 @@ class AudioCoach(context: Context) {
                     .setBufferSizeInBytes(samples.size * 2)
                     .setTransferMode(AudioTrack.MODE_STATIC)
                     .build()
-                track.write(samples, 0, samples.size)
-                track.play()
-                Thread.sleep(durationMs.toLong() + 60L)
-                track.stop()
-                track.release()
+                try {
+                    track.write(samples, 0, samples.size)
+                    track.play()
+                    Thread.sleep(durationMs.toLong() + 60L)
+                    track.stop()
+                } finally {
+                    track.release()
+                }
             }
         }
         }

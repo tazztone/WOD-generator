@@ -11,3 +11,4 @@
     <fields>;
     static ** Companion;
 }
+-keep class com.wodgen.ultimate.data.RepValueSerializer { *; }

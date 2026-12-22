@@ -16,6 +16,8 @@ import java.util.UUID
 
 class WodStorage(context: Context) {
     private val prefs = context.getSharedPreferences("wod_gen_storage", Context.MODE_PRIVATE)
+    var lastLoadError: Boolean = false
+        private set
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -39,18 +41,84 @@ class WodStorage(context: Context) {
         const val MAX_PRS = 200
         const val MAX_BACKUP_BYTES = 5 * 1024 * 1024
 
+        const val MAX_SCORE_LEN = 120
+        const val MAX_NOTES_LEN = 1000
+        const val MAX_TITLE_LEN = 60
+        const val MAX_LIFT_NAME_LEN = 60
+
+        private val ALLOWED_DIFFICULTIES = setOf("Rx", "Scaled", "Beginner")
+        private val ALLOWED_FOCUS = setOf("Balanced", "Cardio", "Strength", "Gymnastics", "Core")
+        private val ALLOWED_TEMPLATES = setOf("Random", "AMRAP", "RFT", "EMOM", "Chipper", "Tabata", "Ladder", "Death By")
+        private val ALLOWED_WARMUP_INTENSITY = setOf("Easy", "Moderate", "Hard")
+        private val ALLOWED_INJURIES = setOf("Shoulders", "Knees", "Back")
+        private val ALLOWED_LANGS = setOf("en", "de", "es", "fr", "pt")
+        private val ALLOWED_UNITS = setOf("kg", "lbs")
+        private val FORMULA_PREFIXES = setOf('=', '+', '-', '@', '\t', '\r', '\n')
+
         private val validationJson = Json { ignoreUnknownKeys = true }
 
         fun sanitizeConfig(config: WorkoutConfig): WorkoutConfig = config.copy(
             duration = config.duration.coerceIn(5, 120),
             numExercises = config.numExercises.coerceIn(2, 12),
             warmupDuration = config.warmupDuration.coerceIn(3, 10),
+            warmupIntensity = config.warmupIntensity.takeIf { it in ALLOWED_WARMUP_INTENSITY } ?: "Easy",
+            difficulty = config.difficulty.takeIf { it in ALLOWED_DIFFICULTIES } ?: "Rx",
+            focus = config.focus.takeIf { it in ALLOWED_FOCUS } ?: "Balanced",
+            templateType = config.templateType.takeIf { it in ALLOWED_TEMPLATES } ?: "Random",
+            avoid = config.avoid.filter { it in ALLOWED_INJURIES }.distinct(),
             volume = if (config.volume.isFinite()) config.volume.coerceIn(0f, 1f) else 0.7f
         )
 
+        fun sanitizeHistoryEntry(entry: HistoryEntry): HistoryEntry = entry.copy(
+            id = entry.id.trim().take(80),
+            title = entry.title?.trim()?.take(MAX_TITLE_LEN)?.ifEmpty { null },
+            template = entry.template.takeIf { it in ALLOWED_TEMPLATES && it != "Random" } ?: "AMRAP",
+            timeCap = entry.timeCap.coerceIn(1, 240),
+            rounds = entry.rounds?.coerceIn(1, 500),
+            difficulty = entry.difficulty.takeIf { it in ALLOWED_DIFFICULTIES } ?: "Rx",
+            focus = entry.focus.takeIf { it in ALLOWED_FOCUS } ?: "Balanced",
+            score = entry.score.trim().take(MAX_SCORE_LEN).ifEmpty { "Completed" },
+            notes = entry.notes.trim().take(MAX_NOTES_LEN),
+            timeTaken = entry.timeTaken.coerceIn(0, 86400)
+        )
+
+        fun sanitizeWorkout(workout: Workout): Workout = workout.copy(
+            id = workout.id.trim().take(80),
+            title = workout.title?.trim()?.take(MAX_TITLE_LEN)?.ifEmpty { null },
+            template = workout.template.takeIf { it in ALLOWED_TEMPLATES && it != "Random" } ?: "AMRAP",
+            timeCap = workout.timeCap.coerceIn(1, 240),
+            rounds = workout.rounds?.coerceIn(1, 500),
+            difficulty = workout.difficulty.takeIf { it in ALLOWED_DIFFICULTIES } ?: "Rx",
+            focus = workout.focus.takeIf { it in ALLOWED_FOCUS } ?: "Balanced"
+        )
+
+        fun sanitizeLiftPR(pr: LiftPR): LiftPR = pr.copy(
+            id = pr.id.trim().take(80),
+            lift = pr.lift.trim().take(MAX_LIFT_NAME_LEN).ifEmpty { "Back Squat" },
+            weight = if (pr.weight.isFinite()) pr.weight.coerceIn(0.0, 5000.0) else 0.0,
+            reps = pr.reps.coerceIn(1, 100),
+            unit = pr.unit.takeIf { it in ALLOWED_UNITS } ?: "kg",
+            estimated1RM = pr.estimated1RM.coerceIn(1, 15000)
+        )
+
+        /**
+         * Pure CSV cell escaping with formula-injection protection including leading whitespace/newlines.
+         */
+        fun escapeCsvCellStatic(value: String): String {
+            var str = value
+            val firstNonSpace = str.firstOrNull { it != ' ' }
+            if (str.isNotEmpty() && (str[0] in FORMULA_PREFIXES || (firstNonSpace != null && firstNonSpace in FORMULA_PREFIXES))) {
+                str = "'$str"
+            }
+            if (str.any { it == '"' || it == ',' || it == '\n' || it == '\r' }) {
+                str = "\"${str.replace("\"", "\"\"")}\""
+            }
+            return str
+        }
+
         /**
          * Strictly validates a backup JSON string: enforces byte cap, version 1..2,
-         * and at least one recognized non-empty data section (rejects empty `{}`).
+         * field-level sanitization, ID deduplication, and at least one recognized non-empty section.
          */
         fun parseAndValidateBackup(raw: String): BackupPayload? {
             if (raw.isBlank() || raw.length > MAX_BACKUP_BYTES) return null
@@ -58,9 +126,21 @@ class WodStorage(context: Context) {
             val payload = runCatching { validationJson.decodeFromString<BackupPayload>(raw) }.getOrNull()
                 ?: return null
             if (payload.version !in 1..2) return null
-            val validHistory = payload.history.filter { it.id.isNotEmpty() }.take(MAX_HISTORY)
-            val validSaved = payload.savedWorkouts.filter { it.id.isNotEmpty() }.take(MAX_SAVED_WORKOUTS)
-            val validPrs = payload.liftPRs.filter { it.id.isNotEmpty() && it.estimated1RM > 0 }.take(MAX_PRS)
+            val validHistory = payload.history
+                .map(::sanitizeHistoryEntry)
+                .filter { it.id.isNotEmpty() }
+                .distinctBy { it.id }
+                .take(MAX_HISTORY)
+            val validSaved = payload.savedWorkouts
+                .map(::sanitizeWorkout)
+                .filter { it.id.isNotEmpty() && it.exercises.isNotEmpty() }
+                .distinctBy { it.id }
+                .take(MAX_SAVED_WORKOUTS)
+            val validPrs = payload.liftPRs
+                .filter { it.id.isNotBlank() && it.weight.isFinite() && it.weight > 0.0 && it.reps in 1..100 && it.estimated1RM > 0 }
+                .map(::sanitizeLiftPR)
+                .distinctBy { it.id }
+                .take(MAX_PRS)
             val hasData = payload.config != null ||
                 validHistory.isNotEmpty() ||
                 validSaved.isNotEmpty() ||
@@ -77,27 +157,31 @@ class WodStorage(context: Context) {
 
     fun loadConfig(): WorkoutConfig {
         val raw = prefs.getString(KEY_CONFIG, null) ?: return WorkoutConfig()
-        return runCatching { compactJson.decodeFromString<WorkoutConfig>(raw) }
+        return runCatching { sanitizeConfig(compactJson.decodeFromString<WorkoutConfig>(raw)) }
+            .onFailure { lastLoadError = true }
             .getOrDefault(WorkoutConfig())
     }
 
     fun saveConfig(config: WorkoutConfig) {
-        prefs.edit().putString(KEY_CONFIG, compactJson.encodeToString(config)).apply()
+        prefs.edit().putString(KEY_CONFIG, compactJson.encodeToString(sanitizeConfig(config))).apply()
     }
 
-    fun loadLanguage(): String = prefs.getString(KEY_LANG, "en") ?: "en"
+    fun loadLanguage(): String = prefs.getString(KEY_LANG, "en")?.takeIf { it in ALLOWED_LANGS } ?: "en"
     fun saveLanguage(lang: String) {
-        prefs.edit().putString(KEY_LANG, lang).apply()
+        val safe = lang.takeIf { it in ALLOWED_LANGS } ?: "en"
+        prefs.edit().putString(KEY_LANG, safe).apply()
     }
 
-    fun loadUnit(): String = prefs.getString(KEY_UNIT, "kg") ?: "kg"
+    fun loadUnit(): String = prefs.getString(KEY_UNIT, "kg")?.takeIf { it in ALLOWED_UNITS } ?: "kg"
     fun saveUnit(unit: String) {
-        prefs.edit().putString(KEY_UNIT, unit).apply()
+        val safe = unit.takeIf { it in ALLOWED_UNITS } ?: "kg"
+        prefs.edit().putString(KEY_UNIT, safe).apply()
     }
 
     fun loadHistory(): List<HistoryEntry> {
         val raw = prefs.getString(KEY_HISTORY, null) ?: return emptyList()
-        return runCatching { compactJson.decodeFromString<List<HistoryEntry>>(raw) }
+        return runCatching { compactJson.decodeFromString<List<HistoryEntry>>(raw).map(::sanitizeHistoryEntry) }
+            .onFailure { lastLoadError = true }
             .getOrDefault(emptyList())
     }
 
@@ -118,8 +202,10 @@ class WodStorage(context: Context) {
     }
 
     fun updateHistoryEntry(id: String, score: String, notes: String, isPR: Boolean): List<HistoryEntry> {
+        val safeScore = score.trim().take(MAX_SCORE_LEN).ifEmpty { "Completed" }
+        val safeNotes = notes.trim().take(MAX_NOTES_LEN)
         val updated = loadHistory().map {
-            if (it.id == id) it.copy(score = score, notes = notes, isPR = isPR) else it
+            if (it.id == id) it.copy(score = safeScore, notes = safeNotes, isPR = isPR) else it
         }
         saveHistoryList(updated)
         return updated
@@ -137,22 +223,24 @@ class WodStorage(context: Context) {
 
     fun loadSavedWorkouts(): List<Workout> {
         val raw = prefs.getString(KEY_SAVED, null) ?: return emptyList()
-        return runCatching { compactJson.decodeFromString<List<Workout>>(raw) }
+        return runCatching { compactJson.decodeFromString<List<Workout>>(raw).map(::sanitizeWorkout) }
+            .onFailure { lastLoadError = true }
             .getOrDefault(emptyList())
     }
 
     fun saveSavedWorkouts(list: List<Workout>) {
-        prefs.edit().putString(KEY_SAVED, compactJson.encodeToString(list.take(MAX_SAVED_WORKOUTS))).apply()
+        prefs.edit().putString(KEY_SAVED, compactJson.encodeToString(list.map(::sanitizeWorkout).take(MAX_SAVED_WORKOUTS))).apply()
     }
 
     fun loadLiftPRs(): List<LiftPR> {
         val raw = prefs.getString(KEY_PRS, null) ?: return emptyList()
-        return runCatching { compactJson.decodeFromString<List<LiftPR>>(raw) }
+        return runCatching { compactJson.decodeFromString<List<LiftPR>>(raw).map(::sanitizeLiftPR) }
+            .onFailure { lastLoadError = true }
             .getOrDefault(emptyList())
     }
 
     fun saveLiftPRs(list: List<LiftPR>) {
-        prefs.edit().putString(KEY_PRS, compactJson.encodeToString(list.take(MAX_PRS))).apply()
+        prefs.edit().putString(KEY_PRS, compactJson.encodeToString(list.map(::sanitizeLiftPR).take(MAX_PRS))).apply()
     }
 
     fun loadTimerCheckpoint(): TimerCheckpoint? {
@@ -191,16 +279,7 @@ class WodStorage(context: Context) {
         return true
     }
 
-    fun escapeCsvCell(value: String): String {
-        var str = value
-        if (str.isNotEmpty() && str[0] in listOf('=', '+', '-', '@', '\t', '\r')) {
-            str = "'$str"
-        }
-        if (str.any { it == '"' || it == ',' || it == '\n' || it == '\r' }) {
-            str = "\"${str.replace("\"", "\"\"")}\""
-        }
-        return str
-    }
+    fun escapeCsvCell(value: String): String = escapeCsvCellStatic(value)
 
     fun exportHistoryCsv(history: List<HistoryEntry>, lang: String): String {
         val header = "Date,Template,Score,PR,TimeTakenSec,TimeCapMin,Rounds,Partner,Exercises,Notes"

@@ -31,13 +31,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.wodgen.ultimate.R
 import com.wodgen.ultimate.data.Locales
+import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.WorkoutConfig
 import com.wodgen.ultimate.ui.theme.MonoFont
 import com.wodgen.ultimate.ui.theme.WodColors
@@ -56,11 +60,13 @@ fun PreferencesDialog(
     onVolumeChange: (Float) -> Unit
 ) {
     val t = Locales.get(lang)
+    val ui = LocalesUi.get(lang)
     WodModal(
         open = open,
         onDismiss = onDismiss,
-        title = stringResource(R.string.action_preferences),
-        subtitle = stringResource(R.string.preferences_subtitle)
+        title = ui.preferences,
+        subtitle = ui.preferencesSub,
+        closeContentDescription = ui.close
     ) {
         Column(
             modifier = Modifier
@@ -71,7 +77,7 @@ fun PreferencesDialog(
             // Language grid (all 5 complete locales)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Language",
+                    text = ui.languageLabel,
                     style = MaterialTheme.typography.labelMedium,
                     color = WodColors.InkMuted
                 )
@@ -87,6 +93,10 @@ fun PreferencesDialog(
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(12.dp))
+                                    .semantics {
+                                        role = Role.RadioButton
+                                        selected = active
+                                    }
                                     .clickable { onSelectLang(code) },
                                 shape = RoundedCornerShape(12.dp),
                                 color = if (active) WodColors.VoltSoft else WodColors.Canvas,
@@ -122,7 +132,7 @@ fun PreferencesDialog(
             // Weight Unit
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Weight Unit",
+                    text = ui.weightUnitLabel,
                     style = MaterialTheme.typography.labelMedium,
                     color = WodColors.InkMuted
                 )
@@ -135,13 +145,17 @@ fun PreferencesDialog(
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    listOf("kg" to "Kilograms (kg)", "lbs" to "Pounds (lbs)").forEach { (code, label) ->
+                    listOf("kg" to ui.kgLabel, "lbs" to ui.lbsLabel).forEach { (code, label) ->
                         val active = unit == code
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(9.dp))
+                                .semantics {
+                                    role = Role.RadioButton
+                                    selected = active
+                                }
                                 .clickable { onSelectUnit(code) },
                             shape = RoundedCornerShape(9.dp),
                             color = if (active) WodColors.PanelHover else WodColors.Canvas,
@@ -167,7 +181,7 @@ fun PreferencesDialog(
             // Audio Coach
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = stringResource(R.string.audio_coach),
+                    text = ui.audioCoach,
                     style = MaterialTheme.typography.labelMedium,
                     color = WodColors.InkMuted
                 )
@@ -224,7 +238,11 @@ fun PreferencesDialog(
                             activeTrackColor = WodColors.Volt,
                             inactiveTrackColor = WodColors.PanelHover
                         ),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics {
+                                contentDescription = "${ui.audioCoach} ${(config.volume * 100).roundToInt()}%"
+                            }
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.VolumeUp,
@@ -245,7 +263,7 @@ fun PreferencesDialog(
 
             HorizontalDivider(color = WodColors.Line)
             Text(
-                text = stringResource(R.string.local_data_note),
+                text = ui.localDataNote,
                 style = MaterialTheme.typography.bodySmall,
                 color = WodColors.InkDim
             )

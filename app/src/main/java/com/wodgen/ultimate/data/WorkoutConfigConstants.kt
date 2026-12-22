@@ -43,6 +43,10 @@ object WorkoutConfigConstants {
     const val RUN_SHORT = "200m"
     const val RUN_DEFAULT = "400m"
 
+    val NON_CALORIE_MACHINE_IDS: Set<String> = setOf("sled_drag")
+    val JUMP_ROPE_IDS: Set<String> = setOf("du", "su", "jumprope_crossover")
+    val CALORIE_BUY_IN_IDS: Set<String> = setOf("run", "shuttle_run", "row", "row_sprint", "bike", "bike_sprint", "ski", "ski_sprint")
+
     val SUBSTITUTIONS: Map<String, Map<String, String>> = mapOf(
         "Beginner" to mapOf(
             "hspu" to "push_press_db",

@@ -21,9 +21,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
@@ -49,29 +49,32 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.io.InputStream
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.wodgen.ultimate.R
 import com.wodgen.ultimate.data.HistoryEntry
 import com.wodgen.ultimate.data.Locales
+import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.engine.EngineUtils
 import com.wodgen.ultimate.engine.ScalingEngine
+import com.wodgen.ultimate.storage.WodStorage
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodButtonVariant
 import com.wodgen.ultimate.ui.components.WodCard
@@ -80,6 +83,11 @@ import com.wodgen.ultimate.ui.components.WodModal
 import com.wodgen.ultimate.ui.theme.DisplayFont
 import com.wodgen.ultimate.ui.theme.MonoFont
 import com.wodgen.ultimate.ui.theme.WodColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -120,23 +128,40 @@ private fun readBoundedUtf8(stream: InputStream, maxBytes: Int): String? {
     return out.toString(Charsets.UTF_8.name())
 }
 
-private fun computeStreakDays(history: List<HistoryEntry>): Int {
+internal fun computeStreakDays(
+    history: List<HistoryEntry>,
+    nowMillis: Long = System.currentTimeMillis(),
+    timeZone: TimeZone = TimeZone.getDefault()
+): Int {
     if (history.isEmpty()) return 0
+    val utcParser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply {
+        this.timeZone = TimeZone.getTimeZone("UTC")
+    }
+    val localDayFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+        this.timeZone = timeZone
+    }
     val dayKeys = history.mapNotNull { entry ->
-        val raw = entry.date.ifEmpty { entry.timestamp }
-        if (raw.length >= 10) raw.take(10) else null
+        val raw = entry.date.ifEmpty { entry.timestamp }.trim()
+        if (raw.length >= 19 && raw[10] == 'T') {
+            runCatching {
+                utcParser.parse(raw.take(19))?.let { localDayFmt.format(it) }
+            }.getOrNull()
+        } else if (raw.length >= 10) {
+            raw.take(10)
+        } else {
+            null
+        }
     }.toSet()
     if (dayKeys.isEmpty()) return 0
 
-    val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
-        timeZone = TimeZone.getTimeZone("UTC")
+    val cal = Calendar.getInstance(timeZone).apply {
+        timeInMillis = nowMillis
     }
-    val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
-    if (fmt.format(cal.time) !in dayKeys) {
+    if (localDayFmt.format(cal.time) !in dayKeys) {
         cal.add(Calendar.DAY_OF_YEAR, -1)
     }
     var streak = 0
-    while (fmt.format(cal.time) in dayKeys) {
+    while (localDayFmt.format(cal.time) in dayKeys) {
         streak++
         cal.add(Calendar.DAY_OF_YEAR, -1)
     }
@@ -166,13 +191,16 @@ fun HistoryScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val t = Locales.get(lang)
-    var activeTab by remember { mutableStateOf("history") }
-    var searchQuery by remember { mutableStateOf("") }
-    var templateFilter by remember { mutableStateOf("All") }
-    var prOnly by remember { mutableStateOf(false) }
+    val ui = LocalesUi.get(lang)
+    var activeTab by rememberSaveable { mutableStateOf("history") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var templateFilter by rememberSaveable { mutableStateOf("All") }
+    var prOnly by rememberSaveable { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<HistoryEntry?>(null) }
     var renamingWorkout by remember { mutableStateOf<Workout?>(null) }
+    var pendingDeleteEntry by remember { mutableStateOf<HistoryEntry?>(null) }
+    var pendingDeleteSaved by remember { mutableStateOf<Workout?>(null) }
     var importError by remember { mutableStateOf<String?>(null) }
 
     val exportJsonLauncher = rememberLauncherForActivityResult(
@@ -188,7 +216,7 @@ fun HistoryScreen(
                         } ?: error("Missing output stream")
                     }.isSuccess
                 }
-                onNotify(if (ok) "JSON backup saved." else "Could not export backup.")
+                onNotify(if (ok) ui.backupSaved else ui.backupExportFailed)
             }
         }
     }
@@ -206,7 +234,7 @@ fun HistoryScreen(
                         } ?: error("Missing output stream")
                     }.isSuccess
                 }
-                onNotify(if (ok) "CSV history exported." else "Could not export CSV.")
+                onNotify(if (ok) ui.csvExported else ui.csvExportFailed)
             }
         }
     }
@@ -220,17 +248,17 @@ fun HistoryScreen(
                 val content = withContext(Dispatchers.IO) {
                     runCatching {
                         context.contentResolver.openInputStream(uri)?.use { stream ->
-                            readBoundedUtf8(stream, com.wodgen.ultimate.storage.WodStorage.MAX_BACKUP_BYTES)
+                            readBoundedUtf8(stream, WodStorage.MAX_BACKUP_BYTES)
                         }
                     }.getOrNull()
                 }
                 if (content == null) {
-                    importError = "Unable to read file or file exceeds 5 MB limit."
+                    importError = ui.backupReadError
                     return@launch
                 }
                 val ok = onImportJson(content)
                 if (!ok) {
-                    importError = "Invalid or empty backup file. Please select a JSON export created by WOD Gen."
+                    importError = ui.backupInvalidError
                 }
             }
         }
@@ -264,13 +292,14 @@ fun HistoryScreen(
         WodModal(
             open = true,
             onDismiss = { editingEntry = null },
-            title = "Edit Logged Entry"
+            title = ui.editEntry,
+            closeContentDescription = ui.close
         ) {
-            Text("Score", style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
+            Text(ui.scoreLabel, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = scoreDraft,
-                onValueChange = { scoreDraft = it },
+                onValueChange = { if (it.length <= WodStorage.MAX_SCORE_LEN) scoreDraft = it },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = MonoFont, color = WodColors.Ink),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -284,11 +313,11 @@ fun HistoryScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(12.dp))
-            Text("Notes", style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
+            Text(ui.notesLabel, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = notesDraft,
-                onValueChange = { notesDraft = it },
+                onValueChange = { if (it.length <= WodStorage.MAX_NOTES_LEN) notesDraft = it },
                 minLines = 2,
                 maxLines = 4,
                 colors = OutlinedTextFieldDefaults.colors(
@@ -309,6 +338,10 @@ fun HistoryScreen(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(12.dp))
+                    .semantics {
+                        role = Role.Checkbox
+                        toggleableState = if (prDraft) ToggleableState.On else ToggleableState.Off
+                    }
                     .clickable { prDraft = !prDraft },
                 shape = RoundedCornerShape(12.dp),
                 color = if (prDraft) WodColors.VoltSoft else WodColors.Canvas,
@@ -319,8 +352,17 @@ fun HistoryScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(stringResource(R.string.personal_record), style = MaterialTheme.typography.labelLarge, color = if (prDraft) WodColors.Volt else WodColors.InkMuted)
-                    Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = if (prDraft) WodColors.Volt else WodColors.InkMuted, modifier = Modifier.size(16.dp))
+                    Text(
+                        ui.personalRecord,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (prDraft) WodColors.Volt else WodColors.InkMuted
+                    )
+                    Icon(
+                        Icons.Default.EmojiEvents,
+                        contentDescription = null,
+                        tint = if (prDraft) WodColors.Volt else WodColors.InkMuted,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -333,7 +375,7 @@ fun HistoryScreen(
                     onUpdateEntry(entry.id, scoreDraft, notesDraft, prDraft)
                     editingEntry = null
                 }) {
-                    Text(stringResource(R.string.save_changes))
+                    Text(ui.saveChanges)
                 }
             }
         }
@@ -345,12 +387,13 @@ fun HistoryScreen(
         WodModal(
             open = true,
             onDismiss = { renamingWorkout = null },
-            title = "Rename Saved Workout"
+            title = ui.renameSavedWorkout,
+            closeContentDescription = ui.close
         ) {
             OutlinedTextField(
                 value = titleDraft,
-                onValueChange = { if (it.length <= 60) titleDraft = it },
-                placeholder = { Text("e.g. Hero Chipper", color = WodColors.InkDim) },
+                onValueChange = { if (it.length <= WodStorage.MAX_TITLE_LEN) titleDraft = it },
+                placeholder = { Text(ui.nameWorkoutHint, color = WodColors.InkDim) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = WodColors.VoltBorder,
@@ -374,7 +417,71 @@ fun HistoryScreen(
                     onRenameSaved(w.id, titleDraft)
                     renamingWorkout = null
                 }) {
-                    Text(stringResource(R.string.save_name))
+                    Text(ui.saveName)
+                }
+            }
+        }
+    }
+
+    // Delete single history entry confirm
+    pendingDeleteEntry?.let { entry ->
+        WodModal(
+            open = true,
+            onDismiss = { pendingDeleteEntry = null },
+            title = ui.deleteConfirmTitle,
+            subtitle = ui.deleteConfirmSub,
+            closeContentDescription = ui.close
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                WodButton(
+                    onClick = {
+                        onDeleteEntry(entry.id)
+                        pendingDeleteEntry = null
+                    },
+                    variant = WodButtonVariant.DANGER,
+                    minHeight = 48.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(ui.delete)
+                }
+                WodButton(
+                    onClick = { pendingDeleteEntry = null },
+                    variant = WodButtonVariant.GHOST,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(t.cancel)
+                }
+            }
+        }
+    }
+
+    // Delete single saved workout confirm
+    pendingDeleteSaved?.let { w ->
+        WodModal(
+            open = true,
+            onDismiss = { pendingDeleteSaved = null },
+            title = ui.deleteConfirmTitle,
+            subtitle = ui.deleteConfirmSub,
+            closeContentDescription = ui.close
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                WodButton(
+                    onClick = {
+                        onDeleteSaved(w)
+                        pendingDeleteSaved = null
+                    },
+                    variant = WodButtonVariant.DANGER,
+                    minHeight = 48.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(ui.delete)
+                }
+                WodButton(
+                    onClick = { pendingDeleteSaved = null },
+                    variant = WodButtonVariant.GHOST,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(t.cancel)
                 }
             }
         }
@@ -384,8 +491,9 @@ fun HistoryScreen(
     WodModal(
         open = showClearConfirm,
         onDismiss = { showClearConfirm = false },
-        title = "Clear Workout History",
-        subtitle = t.confirmClear
+        title = ui.clearHistoryTitle,
+        subtitle = t.confirmClear,
+        closeContentDescription = ui.close
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             WodButton(
@@ -410,77 +518,90 @@ fun HistoryScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .widthIn(max = 760.dp)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 20.dp),
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(t.logbook, style = MaterialTheme.typography.displayMedium, color = WodColors.Ink)
-                    Text(stringResource(R.string.logbook_subtitle), style = MaterialTheme.typography.bodySmall, color = WodColors.InkMuted)
-                }
-                if (activeTab == "history" && history.isNotEmpty()) {
-                    IconButton(onClick = { showClearConfirm = true }) {
-                        Icon(Icons.Default.Delete, contentDescription = t.clear, tint = WodColors.Coral, modifier = Modifier.size(20.dp))
+            item(key = "header") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(t.logbook, style = MaterialTheme.typography.displayMedium, color = WodColors.Ink)
+                        Text(ui.logbookSub, style = MaterialTheme.typography.bodySmall, color = WodColors.InkMuted)
+                    }
+                    if (activeTab == "history" && history.isNotEmpty()) {
+                        IconButton(
+                            onClick = { showClearConfirm = true },
+                            modifier = Modifier.testTag("clear_history_button")
+                        ) {
+                            Icon(Icons.Default.Delete, contentDescription = t.clear, tint = WodColors.Coral, modifier = Modifier.size(20.dp))
+                        }
                     }
                 }
             }
 
             // KPI Strip
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    KpiTile("Sessions", history.size.toString(), Modifier.weight(1f))
-                    KpiTile("Minutes", totalMinutes.toString(), Modifier.weight(1f))
-                }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    KpiTile("Personal Records", prCount.toString(), Modifier.weight(1f))
-                    KpiTile("Day Streak", streakDays.toString(), Modifier.weight(1f))
+            item(key = "kpi") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        KpiTile(ui.sessions, history.size.toString(), Modifier.weight(1f))
+                        KpiTile(ui.minutes, totalMinutes.toString(), Modifier.weight(1f))
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        KpiTile(ui.personalRecords, prCount.toString(), Modifier.weight(1f))
+                        KpiTile(ui.dayStreak, streakDays.toString(), Modifier.weight(1f))
+                    }
                 }
             }
 
             // Segmented tabs
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(WodColors.Panel)
-                    .border(1.dp, WodColors.Line, RoundedCornerShape(12.dp))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                listOf(
-                    "history" to t.history,
-                    "saved" to "${t.saved} (${savedWorkouts.size})",
-                    "backup" to "Backup"
-                ).forEach { (id, label) ->
-                    val active = activeTab == id
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .clickable { activeTab = id },
-                        shape = RoundedCornerShape(9.dp),
-                        color = if (active) WodColors.PanelHover else WodColors.Panel,
-                        border = if (active) BorderStroke(1.dp, WodColors.VoltBorder) else null
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (active) WodColors.Volt else WodColors.InkMuted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+            item(key = "tabs") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(WodColors.Panel)
+                        .border(1.dp, WodColors.Line, RoundedCornerShape(12.dp))
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf(
+                        "history" to t.history,
+                        "saved" to "${t.saved} (${savedWorkouts.size})",
+                        "backup" to ui.backupTab
+                    ).forEach { (id, label) ->
+                        val active = activeTab == id
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .semantics {
+                                    role = Role.RadioButton
+                                    selected = active
+                                }
+                                .clickable { activeTab = id }
+                                .testTag("history_tab_$id"),
+                            shape = RoundedCornerShape(9.dp),
+                            color = if (active) WodColors.PanelHover else WodColors.Panel,
+                            border = if (active) BorderStroke(1.dp, WodColors.VoltBorder) else null
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (active) WodColors.Volt else WodColors.InkMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }
@@ -489,51 +610,73 @@ fun HistoryScreen(
             // HISTORY TAB
             if (activeTab == "history") {
                 if (history.isNotEmpty()) {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        placeholder = { Text("Search movement, score, or notes...", color = WodColors.InkDim) },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = WodColors.InkDim, modifier = Modifier.size(18.dp)) },
-                        singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = WodColors.VoltBorder,
-                            unfocusedBorderColor = WodColors.Line,
-                            focusedContainerColor = WodColors.Panel,
-                            unfocusedContainerColor = WodColors.Panel,
-                            focusedTextColor = WodColors.Ink,
-                            unfocusedTextColor = WodColors.Ink,
-                            cursorColor = WodColors.Volt
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        WodDropdown(
-                            selected = templateFilter,
-                            options = TEMPLATE_FILTERS.map { it to (if (it == "All") "All Templates" else it) },
-                            onSelect = { templateFilter = it },
-                            modifier = Modifier.weight(1f)
-                        )
-                        Surface(
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable { prOnly = !prOnly },
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (prOnly) WodColors.VoltSoft else WodColors.Panel,
-                            border = BorderStroke(1.dp, if (prOnly) WodColors.VoltBorder else WodColors.Line)
-                        ) {
+                    item(key = "history_filters") {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                placeholder = { Text(ui.searchHint, color = WodColors.InkDim) },
+                                leadingIcon = {
+                                    Icon(Icons.Default.Search, contentDescription = null, tint = WodColors.InkDim, modifier = Modifier.size(18.dp))
+                                },
+                                singleLine = true,
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = WodColors.VoltBorder,
+                                    unfocusedBorderColor = WodColors.Line,
+                                    focusedContainerColor = WodColors.Panel,
+                                    unfocusedContainerColor = WodColors.Panel,
+                                    focusedTextColor = WodColors.Ink,
+                                    unfocusedTextColor = WodColors.Ink,
+                                    cursorColor = WodColors.Volt
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("history_search_input")
+                            )
                             Row(
-                                modifier = Modifier.padding(horizontal = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = if (prOnly) WodColors.Volt else WodColors.InkMuted, modifier = Modifier.size(16.dp))
-                                Text("PRs Only", style = MaterialTheme.typography.labelMedium, color = if (prOnly) WodColors.Volt else WodColors.InkMuted)
+                                WodDropdown(
+                                    selected = templateFilter,
+                                    options = TEMPLATE_FILTERS.map { it to (if (it == "All") ui.allTemplates else it) },
+                                    onSelect = { templateFilter = it },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Surface(
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .semantics {
+                                            role = Role.Checkbox
+                                            toggleableState = if (prOnly) ToggleableState.On else ToggleableState.Off
+                                        }
+                                        .clickable { prOnly = !prOnly }
+                                        .testTag("history_pr_filter"),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (prOnly) WodColors.VoltSoft else WodColors.Panel,
+                                    border = BorderStroke(1.dp, if (prOnly) WodColors.VoltBorder else WodColors.Line)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Default.EmojiEvents,
+                                            contentDescription = null,
+                                            tint = if (prOnly) WodColors.Volt else WodColors.InkMuted,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            ui.prsOnly,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (prOnly) WodColors.Volt else WodColors.InkMuted
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -541,34 +684,38 @@ fun HistoryScreen(
 
                 when {
                     history.isEmpty() -> {
-                        WodCard(contentPadding = PaddingValues(vertical = 40.dp, horizontal = 20.dp)) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(Icons.Default.History, contentDescription = null, tint = WodColors.InkDim, modifier = Modifier.size(38.dp))
-                                Text(t.noLogs, style = MaterialTheme.typography.bodyMedium, color = WodColors.InkMuted, textAlign = TextAlign.Center)
-                                Spacer(Modifier.height(4.dp))
-                                WodButton(onClick = onBack, variant = WodButtonVariant.SECONDARY) {
-                                    Text("Generate your first WOD")
+                        item(key = "history_empty") {
+                            WodCard(contentPadding = PaddingValues(vertical = 40.dp, horizontal = 20.dp)) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(Icons.Default.History, contentDescription = null, tint = WodColors.InkDim, modifier = Modifier.size(38.dp))
+                                    Text(t.noLogs, style = MaterialTheme.typography.bodyMedium, color = WodColors.InkMuted, textAlign = TextAlign.Center)
+                                    Spacer(Modifier.height(4.dp))
+                                    WodButton(onClick = onBack, variant = WodButtonVariant.SECONDARY) {
+                                        Text(ui.generateFirstWod)
+                                    }
                                 }
                             }
                         }
                     }
                     filteredHistory.isEmpty() -> {
-                        WodCard(contentPadding = PaddingValues(vertical = 30.dp, horizontal = 20.dp)) {
-                            Text(
-                                text = "No logged workouts match your filter.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = WodColors.InkMuted,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                        item(key = "history_no_match") {
+                            WodCard(contentPadding = PaddingValues(vertical = 30.dp, horizontal = 20.dp)) {
+                                Text(
+                                    text = ui.noFilterMatch,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = WodColors.InkMuted,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
                         }
                     }
                     else -> {
-                        filteredHistory.forEach { entry ->
+                        items(items = filteredHistory, key = { it.id }) { entry ->
                             WodCard {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -610,10 +757,10 @@ fun HistoryScreen(
                                             color = WodColors.InkDim
                                         )
                                         IconButton(onClick = { editingEntry = entry }) {
-                                            Icon(Icons.Default.Edit, contentDescription = "Edit entry", tint = WodColors.InkDim, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.Edit, contentDescription = ui.editEntry, tint = WodColors.InkDim, modifier = Modifier.size(18.dp))
                                         }
-                                        IconButton(onClick = { onDeleteEntry(entry.id) }) {
-                                            Icon(Icons.Default.Delete, contentDescription = "Delete entry", tint = WodColors.InkDim, modifier = Modifier.size(18.dp))
+                                        IconButton(onClick = { pendingDeleteEntry = entry }) {
+                                            Icon(Icons.Default.Delete, contentDescription = ui.deleteEntry, tint = WodColors.InkDim, modifier = Modifier.size(18.dp))
                                         }
                                     }
                                 }
@@ -647,20 +794,20 @@ fun HistoryScreen(
                                     WodButton(
                                         onClick = { onPreviewWorkout(entry.toWorkout()) },
                                         variant = WodButtonVariant.GHOST,
-                                        minHeight = 40.dp,
+                                        minHeight = 48.dp,
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                                     ) {
                                         Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Text("View", style = MaterialTheme.typography.labelMedium)
+                                        Text(ui.view, style = MaterialTheme.typography.labelMedium)
                                     }
                                     WodButton(
                                         onClick = { onStartWorkout(entry.toWorkout()) },
                                         variant = WodButtonVariant.SECONDARY,
-                                        minHeight = 40.dp,
+                                        minHeight = 48.dp,
                                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                                     ) {
                                         Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Text("Run Again", style = MaterialTheme.typography.labelMedium)
+                                        Text(ui.runAgain, style = MaterialTheme.typography.labelMedium)
                                     }
                                 }
                             }
@@ -672,18 +819,20 @@ fun HistoryScreen(
             // SAVED TAB
             if (activeTab == "saved") {
                 if (savedWorkouts.isEmpty()) {
-                    WodCard(contentPadding = PaddingValues(vertical = 40.dp, horizontal = 20.dp)) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(Icons.Default.Star, contentDescription = null, tint = WodColors.InkDim, modifier = Modifier.size(38.dp))
-                            Text(t.noSaved, style = MaterialTheme.typography.bodyMedium, color = WodColors.InkMuted, textAlign = TextAlign.Center)
+                    item(key = "saved_empty") {
+                        WodCard(contentPadding = PaddingValues(vertical = 40.dp, horizontal = 20.dp)) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(Icons.Default.Star, contentDescription = null, tint = WodColors.InkDim, modifier = Modifier.size(38.dp))
+                                Text(t.noSaved, style = MaterialTheme.typography.bodyMedium, color = WodColors.InkMuted, textAlign = TextAlign.Center)
+                            }
                         }
                     }
                 } else {
-                    savedWorkouts.forEach { w ->
+                    items(items = savedWorkouts, key = { it.id }) { w ->
                         WodCard {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -702,8 +851,8 @@ fun HistoryScreen(
                                     )
                                     Text(
                                         text = buildString {
-                                            append("${w.template} · ${w.timeCap} min")
-                                            if (w.rounds != null) append(" · ${w.rounds} rds")
+                                            append("${w.template} · ${w.timeCap} ${ui.minShort}")
+                                            if (w.rounds != null) append(" · ${w.rounds} ${t.rounds}")
                                         },
                                         fontFamily = MonoFont,
                                         fontSize = 12.sp,
@@ -712,10 +861,10 @@ fun HistoryScreen(
                                 }
                                 Row {
                                     IconButton(onClick = { renamingWorkout = w }) {
-                                        Icon(Icons.Default.Edit, contentDescription = "Rename saved workout", tint = WodColors.InkDim, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Default.Edit, contentDescription = ui.renameSavedWorkout, tint = WodColors.InkDim, modifier = Modifier.size(18.dp))
                                     }
-                                    IconButton(onClick = { onDeleteSaved(w) }) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Delete saved workout", tint = WodColors.InkDim, modifier = Modifier.size(18.dp))
+                                    IconButton(onClick = { pendingDeleteSaved = w }) {
+                                        Icon(Icons.Default.Delete, contentDescription = ui.deleteSaved, tint = WodColors.InkDim, modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }
@@ -735,7 +884,7 @@ fun HistoryScreen(
                                 WodButton(
                                     onClick = { onStartWorkout(w) },
                                     variant = WodButtonVariant.SECONDARY,
-                                    minHeight = 44.dp,
+                                    minHeight = 48.dp,
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -744,10 +893,10 @@ fun HistoryScreen(
                                 WodButton(
                                     onClick = { onPreviewWorkout(w) },
                                     variant = WodButtonVariant.GHOST,
-                                    minHeight = 44.dp,
+                                    minHeight = 48.dp,
                                     contentPadding = PaddingValues(horizontal = 14.dp)
                                 ) {
-                                    Icon(Icons.Default.Visibility, contentDescription = "View workout", modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.Visibility, contentDescription = ui.view, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -757,60 +906,72 @@ fun HistoryScreen(
 
             // BACKUP TAB
             if (activeTab == "backup") {
-                val stamp = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
-                WodCard {
-                    Text("Export Local Data", fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = WodColors.Ink)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Save a complete JSON snapshot of your config, history, saved workouts, and lift PRs, or export your logbook as a spreadsheet-ready CSV.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = WodColors.InkMuted
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    WodButton(
-                        onClick = { exportJsonLauncher.launch("wod-gen-backup-$stamp.json") },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text("Download JSON Backup")
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    WodButton(
-                        onClick = { exportCsvLauncher.launch("wod-gen-history-$stamp.csv") },
-                        variant = WodButtonVariant.SECONDARY,
-                        enabled = history.isNotEmpty(),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.TableChart, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text("Export History CSV")
+                item(key = "backup_export") {
+                    val stamp = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
+                    WodCard {
+                        Text(ui.exportDataTitle, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = WodColors.Ink)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = ui.exportDataSub,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = WodColors.InkMuted
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        WodButton(
+                            onClick = { exportJsonLauncher.launch("wod-gen-backup-$stamp.json") },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("export_json_button")
+                        ) {
+                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(ui.downloadJson)
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        WodButton(
+                            onClick = { exportCsvLauncher.launch("wod-gen-history-$stamp.csv") },
+                            variant = WodButtonVariant.SECONDARY,
+                            enabled = history.isNotEmpty(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("export_csv_button")
+                        ) {
+                            Icon(Icons.Default.TableChart, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(ui.exportCsv)
+                        }
                     }
                 }
 
-                WodCard {
-                    Text("Restore JSON Backup", fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = WodColors.Ink)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Import a previously exported WOD Gen JSON file to restore settings, saved blueprints, history logs, and PR records on this device.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = WodColors.InkMuted
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    WodButton(
-                        onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
-                        variant = WodButtonVariant.SECONDARY,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text("Choose Backup File")
-                    }
-                    importError?.let { err ->
-                        Spacer(Modifier.height(8.dp))
-                        Text(err, style = MaterialTheme.typography.bodySmall, color = WodColors.Coral)
+                item(key = "backup_import") {
+                    WodCard {
+                        Text(ui.restoreBackupTitle, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = WodColors.Ink)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = ui.restoreBackupSub,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = WodColors.InkMuted
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        WodButton(
+                            onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
+                            variant = WodButtonVariant.SECONDARY,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("import_json_button")
+                        ) {
+                            Icon(Icons.Default.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(ui.chooseBackupFile)
+                        }
+                        importError?.let { err ->
+                            Spacer(Modifier.height(8.dp))
+                            Text(err, style = MaterialTheme.typography.bodySmall, color = WodColors.Coral)
+                        }
                     }
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            item(key = "bottom_spacer") {
+                Spacer(Modifier.height(16.dp))
+            }
         }
     }
 }

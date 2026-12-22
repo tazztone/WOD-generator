@@ -65,10 +65,14 @@ object WorkoutGenerator {
 
             if (buyInPool.isNotEmpty()) {
                 val picked = buyInPool[random.nextInt(buyInPool.size)]
-                val baseReps = if (picked.pattern == "Cardio") {
-                    RepValue.Label(WorkoutConfigConstants.BUY_IN_CARDIO_REPS)
-                } else {
-                    RepValue.Count(WorkoutConfigConstants.BUY_IN_DEFAULT_REPS)
+                val baseReps = when {
+                    picked.id in WorkoutConfigConstants.CALORIE_BUY_IN_IDS ->
+                        RepValue.Label(WorkoutConfigConstants.BUY_IN_CARDIO_REPS)
+                    picked.id in WorkoutConfigConstants.NON_CALORIE_MACHINE_IDS ->
+                        RepValue.Label("40m")
+                    picked.id in WorkoutConfigConstants.JUMP_ROPE_IDS ->
+                        RepValue.Count(if (config.difficulty == "Beginner") 50 else 100)
+                    else -> RepValue.Count(WorkoutConfigConstants.BUY_IN_DEFAULT_REPS)
                 }
                 val finalReps = if (config.isPartner) baseReps.doubledIfNumeric() else baseReps
                 buyIn = WorkoutExercise(exercise = picked, reps = finalReps)
@@ -154,6 +158,9 @@ object WorkoutGenerator {
             duration = if (workout.timeCap > 0) workout.timeCap else config.duration
         )
         val newEx = ScalingEngine.resolveExercise(rawEx, effectiveConfig.difficulty, exerciseMap)
+        if (workout.exercises.withIndex().any { (i, we) -> i != index && we.exercise.id == newEx.id }) {
+            return workout
+        }
         val existingReps = workout.exercises[index].reps
         val reps = if (workout.template == "Ladder" && existingReps is RepValue.Label) {
             existingReps

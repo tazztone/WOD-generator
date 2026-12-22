@@ -31,7 +31,17 @@ object ScalingEngine {
             return RepValue.Label("45s")
         }
 
-        if (exercise.equipment == "Machine") {
+        if (exercise.id in WorkoutConfigConstants.NON_CALORIE_MACHINE_IDS) {
+            val label = when {
+                isExtreme -> "100m"
+                isExtraLong -> "60m"
+                isShort -> "20m"
+                else -> "40m"
+            }
+            return RepValue.Label(label)
+        }
+
+        if (exercise.equipment == "Machine" && exercise.pattern == "Cardio") {
             val reps = when {
                 isExtreme -> WorkoutConfigConstants.MACHINE_REPS_EXTREME
                 isExtraLong -> WorkoutConfigConstants.MACHINE_REPS_EXTRA_LONG
@@ -49,12 +59,12 @@ object ScalingEngine {
         if (exercise.id == "hswalk") return RepValue.Label("50ft")
         if (exercise.id == "l_sit") return RepValue.Label("30s")
 
-        if (exercise.id == "du") baseReps = WorkoutConfigConstants.SPECIAL_DU_REPS
+        if (exercise.id == "du" || exercise.id == "jumprope_crossover") baseReps = WorkoutConfigConstants.SPECIAL_DU_REPS
         if (exercise.id == "su") baseReps = WorkoutConfigConstants.SPECIAL_SU_REPS
 
         if (difficulty == "Beginner") {
             baseReps = ceil(baseReps * WorkoutConfigConstants.BEGINNER_MULTIPLIER).toInt()
-            if (exercise.id == "du" || exercise.id == "su") {
+            if (exercise.id in WorkoutConfigConstants.JUMP_ROPE_IDS) {
                 baseReps = WorkoutConfigConstants.SPECIAL_BEGINNER_JUMP_REPS
             }
         }
@@ -93,7 +103,11 @@ object ScalingEngine {
     fun formatReps(reps: RepValue, exercise: Exercise?): String {
         if (reps is RepValue.Label) return reps.text
         val amount = (reps as RepValue.Count).amount
-        if (exercise != null && exercise.equipment == "Machine" && exercise.pattern == "Cardio") {
+        if (exercise != null &&
+            exercise.equipment == "Machine" &&
+            exercise.pattern == "Cardio" &&
+            exercise.id !in WorkoutConfigConstants.NON_CALORIE_MACHINE_IDS
+        ) {
             return "$amount Cal"
         }
         return amount.toString()
