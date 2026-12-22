@@ -183,7 +183,7 @@ private fun WodGenApp(viewModel: WodViewModel) {
                                 config = state.config,
                                 lang = state.lang,
                                 isSaved = state.savedWorkouts.any { it.id == w.id },
-                                validExercises = viewModel.validExercisesForCurrentConfig(),
+                                validExercises = viewModel.validExercisesForCurrentConfig(w.difficulty),
                                 resolveExercise = viewModel::resolveExercise,
                                 isExerciseValid = viewModel::isExerciseValidForConfig,
                                 formatShareText = viewModel::formatShareText,
@@ -193,7 +193,8 @@ private fun WodGenApp(viewModel: WodViewModel) {
                                 onToggleSave = { viewModel.toggleSaveWorkout(w) },
                                 onRenameSaved = { title -> viewModel.renameSavedWorkout(w.id, title) },
                                 onReroll = viewModel::generateWorkout,
-                                onShowInfo = viewModel::showInfo
+                                onShowInfo = viewModel::showInfo,
+                                onNotify = viewModel::showNotice
                             )
                         }
                     }

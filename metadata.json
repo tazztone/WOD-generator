@@ -1,0 +1,5 @@
+{
+  "name": "WOD Gen",
+  "description": "Offline native Android functional fitness workout generator, interval timer, 1RM calculator, barbell plate loader, and athlete logbook.",
+  "requestFramePermissions": []
+}

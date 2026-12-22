@@ -37,6 +37,42 @@ class WodStorage(context: Context) {
         const val MAX_SAVED_WORKOUTS = 50
         const val MAX_HISTORY = 200
         const val MAX_PRS = 200
+        const val MAX_BACKUP_BYTES = 5 * 1024 * 1024
+
+        private val validationJson = Json { ignoreUnknownKeys = true }
+
+        fun sanitizeConfig(config: WorkoutConfig): WorkoutConfig = config.copy(
+            duration = config.duration.coerceIn(5, 120),
+            numExercises = config.numExercises.coerceIn(2, 12),
+            warmupDuration = config.warmupDuration.coerceIn(3, 10),
+            volume = if (config.volume.isFinite()) config.volume.coerceIn(0f, 1f) else 0.7f
+        )
+
+        /**
+         * Strictly validates a backup JSON string: enforces byte cap, version 1..2,
+         * and at least one recognized non-empty data section (rejects empty `{}`).
+         */
+        fun parseAndValidateBackup(raw: String): BackupPayload? {
+            if (raw.isBlank() || raw.length > MAX_BACKUP_BYTES) return null
+            if (raw.toByteArray(Charsets.UTF_8).size > MAX_BACKUP_BYTES) return null
+            val payload = runCatching { validationJson.decodeFromString<BackupPayload>(raw) }.getOrNull()
+                ?: return null
+            if (payload.version !in 1..2) return null
+            val validHistory = payload.history.filter { it.id.isNotEmpty() }.take(MAX_HISTORY)
+            val validSaved = payload.savedWorkouts.filter { it.id.isNotEmpty() }.take(MAX_SAVED_WORKOUTS)
+            val validPrs = payload.liftPRs.filter { it.id.isNotEmpty() && it.estimated1RM > 0 }.take(MAX_PRS)
+            val hasData = payload.config != null ||
+                validHistory.isNotEmpty() ||
+                validSaved.isNotEmpty() ||
+                validPrs.isNotEmpty()
+            if (!hasData) return null
+            return payload.copy(
+                config = payload.config?.let(::sanitizeConfig),
+                history = validHistory,
+                savedWorkouts = validSaved,
+                liftPRs = validPrs
+            )
+        }
     }
 
     fun loadConfig(): WorkoutConfig {
@@ -147,21 +183,12 @@ class WodStorage(context: Context) {
     }
 
     fun importBackupJson(raw: String): Boolean {
-        if (raw.length > 5 * 1024 * 1024) return false
-        return runCatching {
-            val payload = compactJson.decodeFromString<BackupPayload>(raw)
-            if (payload.config != null) saveConfig(payload.config)
-            if (payload.history.isNotEmpty()) {
-                saveHistoryList(payload.history.filter { it.id.isNotEmpty() }.take(MAX_HISTORY))
-            }
-            if (payload.savedWorkouts.isNotEmpty()) {
-                saveSavedWorkouts(payload.savedWorkouts.filter { it.id.isNotEmpty() }.take(MAX_SAVED_WORKOUTS))
-            }
-            if (payload.liftPRs.isNotEmpty()) {
-                saveLiftPRs(payload.liftPRs.filter { it.id.isNotEmpty() && it.estimated1RM > 0 }.take(MAX_PRS))
-            }
-            true
-        }.getOrDefault(false)
+        val payload = parseAndValidateBackup(raw) ?: return false
+        if (payload.config != null) saveConfig(payload.config)
+        if (payload.history.isNotEmpty()) saveHistoryList(payload.history)
+        if (payload.savedWorkouts.isNotEmpty()) saveSavedWorkouts(payload.savedWorkouts)
+        if (payload.liftPRs.isNotEmpty()) saveLiftPRs(payload.liftPRs)
+        return true
     }
 
     fun escapeCsvCell(value: String): String {

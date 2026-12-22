@@ -91,7 +91,8 @@ fun PreviewScreen(
     onToggleSave: () -> Unit,
     onRenameSaved: (String) -> Unit,
     onReroll: () -> Unit,
-    onShowInfo: (String) -> Unit
+    onShowInfo: (String) -> Unit,
+    onNotify: (String) -> Unit = {}
 ) {
     BackHandler { onBack() }
 
@@ -116,14 +117,15 @@ fun PreviewScreen(
         }
     }
 
-    val swapCandidates = remember(swapIndex, workout.exercises, validExercises, config, existingIds) {
+    val swapCandidates = remember(swapIndex, workout.exercises, workout.difficulty, validExercises, config, existingIds) {
         if (swapIndex < 0 || swapIndex >= workout.exercises.size) emptyList()
         else {
+            val effectiveCfg = config.copy(difficulty = workout.difficulty)
             val current = workout.exercises[swapIndex].exercise
             validExercises.filter { ex ->
                 if (ex.pattern != current.pattern) return@filter false
-                val resolved = resolveExercise(ex, config.difficulty)
-                if (!isExerciseValid(resolved, config)) return@filter false
+                val resolved = resolveExercise(ex, workout.difficulty)
+                if (!isExerciseValid(resolved, effectiveCfg)) return@filter false
                 ex.id !in existingIds && resolved.id !in existingIds
             }
         }
@@ -272,7 +274,11 @@ fun PreviewScreen(
                             putExtra(Intent.EXTRA_TEXT, formatShareText(workout))
                             type = "text/plain"
                         }
-                        context.startActivity(Intent.createChooser(sendIntent, workout.title ?: "Workout of the Day"))
+                        runCatching {
+                            context.startActivity(Intent.createChooser(sendIntent, workout.title ?: "Workout of the Day"))
+                        }.onFailure {
+                            onNotify("No app available to share this workout.")
+                        }
                     }) {
                         Icon(Icons.Default.Share, contentDescription = t.share, tint = WodColors.InkMuted, modifier = Modifier.size(20.dp))
                     }
@@ -334,7 +340,7 @@ fun PreviewScreen(
                     }
                     Text(
                         text = buildString {
-                            append(config.difficulty)
+                            append(workout.difficulty)
                             if (workout.isPartner) append(" · Partner")
                         },
                         fontFamily = MonoFont,

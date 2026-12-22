@@ -37,7 +37,11 @@ object LocalesExtras {
         "hingeWarmup" to mapOf("en" to "10 Glute Bridges + 10 Good Mornings", "de" to "10 Glute Bridges + 10 Good Mornings", "es" to "10 Puentes de glúteo + 10 Buenos días", "fr" to "10 Ponts fessiers + 10 Good Mornings", "pt" to "10 Pontes de glúteo + 10 Bom dia"),
         "pushWarmup" to mapOf("en" to "10 Scap Push-ups + 5 Inchworms", "de" to "10 Scap Push-ups + 5 Inchworms", "es" to "10 Flexiones escapulares + 5 Orugas", "fr" to "10 Pompes scapulaires + 5 Inchworms", "pt" to "10 Flexões escapulares + 5 Minhocas"),
         "pullWarmup" to mapOf("en" to "10 Ring Rows / Scap Pulls", "de" to "10 Ring Rows / Scap Pulls", "es" to "10 Remos en anillas / Dominadas escapulares", "fr" to "10 Tirages anneaux / Scap Pulls", "pt" to "10 Remadas nas argolas / Barras escapulares"),
-        "calfRaises" to mapOf("en" to "20 Calf Raises", "de" to "20 Wadenheben", "es" to "20 Elevaciones de pantorrilla", "fr" to "20 Extensions mollets", "pt" to "20 Elevações de panturrilha")
+        "calfRaises" to mapOf("en" to "20 Calf Raises", "de" to "20 Wadenheben", "es" to "20 Elevaciones de pantorrilla", "fr" to "20 Extensions mollets", "pt" to "20 Elevações de panturrilha"),
+        "gluteBridgesWarmup" to mapOf("en" to "10 Glute Bridges + 10 Clamshells / side", "de" to "10 Glute Bridges + 10 Clamshells / Seite", "es" to "10 Puentes de glúteo + 10 Almejas / lado", "fr" to "10 Ponts fessiers + 10 Coquillages / côté", "pt" to "10 Pontes de glúteo + 10 Ostras / lado"),
+        "hipActivationWarmup" to mapOf("en" to "10 Bird-Dogs + 10 Glute Bridges", "de" to "10 Bird-Dogs + 10 Glute Bridges", "es" to "10 Bird-Dogs + 10 Puentes de glúteo", "fr" to "10 Bird-Dogs + 10 Ponts fessiers", "pt" to "10 Bird-Dogs + 10 Pontes de glúteo"),
+        "thoracicMobilityWarmup" to mapOf("en" to "10 Cat-Cow + 10 Thoracic Rotations", "de" to "10 Cat-Cow + 10 Brustwirbel-Rotationen", "es" to "10 Gato-Vaca + 10 Rotaciones torácicas", "fr" to "10 Chat-Vache + 10 Rotations thoraciques", "pt" to "10 Gato-Vaca + 10 Rotações torácicas"),
+        "postureWarmup" to mapOf("en" to "10 Dead Bugs + 10 Scapular Squeezes", "de" to "10 Dead Bugs + 10 Schulterblatt-Züge", "es" to "10 Dead Bugs + 10 Contracciones escapulares", "fr" to "10 Dead Bugs + 10 Resserrements scapulaires", "pt" to "10 Dead Bugs + 10 Contrações escapulares")
     )
 
     fun strengthName(block: StrengthBlock, lang: String): String {

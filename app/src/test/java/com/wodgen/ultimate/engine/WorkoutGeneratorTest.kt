@@ -106,4 +106,56 @@ class WorkoutGeneratorTest {
         assertNotEquals(original.exercises[0].exercise.id, swapped.exercises[0].exercise.id)
         assertEquals(replacement.id, swapped.exercises[0].exercise.id)
     }
+
+    @Test
+    fun warmupSwapsConflictingCuesForInjuryFilters() {
+        val (db, injuries) = loadAssets()
+        val slots = listOf("Squat", "Hinge", "Push", "Pull").map { pattern ->
+            val ex = db.first { it.pattern == pattern }
+            com.wodgen.ultimate.data.WorkoutExercise(ex, com.wodgen.ultimate.data.RepValue.Count(10))
+        }
+        val cfg = WorkoutConfig(includeWarmup = true)
+
+        val defaultWarmup = FlowRules.generateWarmupLogic(slots, cfg, emptySet())
+        assertTrue("airSquats" in defaultWarmup)
+        assertTrue("hingeWarmup" in defaultWarmup)
+        assertTrue("pushWarmup" in defaultWarmup)
+        assertTrue("pullWarmup" in defaultWarmup)
+
+        val allForbidden = EngineUtils.buildForbiddenTags(listOf("Knees", "Back", "Shoulders"), injuries)
+        val safeWarmup = FlowRules.generateWarmupLogic(slots, cfg, allForbidden)
+        assertFalse("airSquats" in safeWarmup)
+        assertFalse("hingeWarmup" in safeWarmup)
+        assertFalse("pushWarmup" in safeWarmup)
+        assertFalse("pullWarmup" in safeWarmup)
+        assertTrue("gluteBridgesWarmup" in safeWarmup)
+        assertTrue("hipActivationWarmup" in safeWarmup)
+        assertTrue("thoracicMobilityWarmup" in safeWarmup)
+        assertTrue("postureWarmup" in safeWarmup)
+    }
+
+    @Test
+    fun swapExercisePreservesWorkoutDifficultyPartnerAndTimeCap() {
+        val (db, injuries) = loadAssets()
+        val exerciseMap = db.associateBy { it.id }
+        val squat = exerciseMap.getValue("air_squat")
+        val savedWorkout = com.wodgen.ultimate.data.Workout(
+            id = "saved-beginner-partner",
+            template = "AMRAP",
+            timeCap = 50,
+            difficulty = "Beginner",
+            isPartner = true,
+            exercises = listOf(
+                com.wodgen.ultimate.data.WorkoutExercise(squat, com.wodgen.ultimate.data.RepValue.Count(16))
+            )
+        )
+        // Builder config differs completely: Rx, solo, 10 min
+        val currentConfig = WorkoutConfig(duration = 10, difficulty = "Rx", isPartner = false)
+        val swapped = WorkoutGenerator.swapExercise(savedWorkout, 0, "du", currentConfig, exerciseMap, injuries)
+
+        // Beginner maps du -> su (30), AMRAP timeCap=50 (>45m) caps at 8, Partner doubles to 16.
+        // (Builder's Rx/solo/10m config would have yielded du with 40.)
+        assertEquals("su", swapped.exercises[0].exercise.id)
+        assertEquals(com.wodgen.ultimate.data.RepValue.Count(16), swapped.exercises[0].reps)
+    }
 }

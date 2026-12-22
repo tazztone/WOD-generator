@@ -140,7 +140,7 @@ fun PreferencesDialog(
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 44.dp)
+                                .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(9.dp))
                                 .clickable { onSelectUnit(code) },
                             shape = RoundedCornerShape(9.dp),

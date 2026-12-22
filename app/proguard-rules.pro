@@ -1,5 +1,13 @@
-# Add project specific ProGuard rules here.
--keepattributes *Annotation*
--keepclassmembers class * {
-    @kotlinx.serialization.Serializable <fields>;
+# Keep annotation metadata and kotlinx.serialization entry points under R8.
+-keepattributes *Annotation*, InnerClasses, EnclosingMethod
+-keepclassmembers class kotlinx.serialization.json.** {
+    *** Companion;
+}
+-keepclasseswithmembers class * {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep,includedescriptorclasses class com.wodgen.ultimate.data.**$$serializer { *; }
+-keepclassmembers @kotlinx.serialization.Serializable class com.wodgen.ultimate.data.** {
+    <fields>;
+    static ** Companion;
 }

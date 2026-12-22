@@ -129,7 +129,7 @@ object WorkoutGenerator {
             difficulty = config.difficulty,
             focus = config.focus.ifEmpty { "Balanced" },
             generatedAt = nowIso(),
-            warmup = FlowRules.generateWarmupLogic(selected, config),
+            warmup = FlowRules.generateWarmupLogic(selected, config, forbiddenTags),
             strength = FlowRules.generateStrengthLogic(selected, config, forbiddenTags)
         )
     }
@@ -147,21 +147,27 @@ object WorkoutGenerator {
     ): Workout {
         if (index < 0 || index >= workout.exercises.size) return workout
         val rawEx = exerciseMap[newExerciseId] ?: return workout
-        val newEx = ScalingEngine.resolveExercise(rawEx, config.difficulty, exerciseMap)
+        // Preserve the workout's own scaling traits even if builder config has changed.
+        val effectiveConfig = config.copy(
+            difficulty = workout.difficulty,
+            isPartner = workout.isPartner,
+            duration = if (workout.timeCap > 0) workout.timeCap else config.duration
+        )
+        val newEx = ScalingEngine.resolveExercise(rawEx, effectiveConfig.difficulty, exerciseMap)
         val existingReps = workout.exercises[index].reps
         val reps = if (workout.template == "Ladder" && existingReps is RepValue.Label) {
             existingReps
         } else {
-            ScalingEngine.scale(newEx, config, workout.template)
+            ScalingEngine.scale(newEx, effectiveConfig, workout.template)
         }
         val newExercises = workout.exercises.toMutableList().apply {
             this[index] = WorkoutExercise(exercise = newEx, reps = reps)
         }.toList()
-        val forbiddenTags = EngineUtils.buildForbiddenTags(config.avoid, injuryMap)
+        val forbiddenTags = EngineUtils.buildForbiddenTags(effectiveConfig.avoid, injuryMap)
         return workout.copy(
             exercises = newExercises,
-            warmup = FlowRules.generateWarmupLogic(newExercises, config),
-            strength = FlowRules.generateStrengthLogic(newExercises, config, forbiddenTags)
+            warmup = FlowRules.generateWarmupLogic(newExercises, effectiveConfig, forbiddenTags),
+            strength = FlowRules.generateStrengthLogic(newExercises, effectiveConfig, forbiddenTags)
         )
     }
 }

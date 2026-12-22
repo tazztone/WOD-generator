@@ -69,7 +69,11 @@ object FlowRules {
         equipment = candidate.equipment
     )
 
-    fun generateWarmupLogic(exercises: List<WorkoutExercise>, config: WorkoutConfig): List<String> {
+    fun generateWarmupLogic(
+        exercises: List<WorkoutExercise>,
+        config: WorkoutConfig,
+        forbiddenTags: Set<String> = emptySet()
+    ): List<String> {
         if (!config.includeWarmup) return emptyList()
         val moves = linkedSetOf<String>()
         val duration = if (config.warmupDuration > 0) config.warmupDuration else 3
@@ -81,13 +85,25 @@ object FlowRules {
             moves.add("dynamicCardio|$duration|$intensity")
         }
 
+        val avoidKnees = "knees" in forbiddenTags || "impact" in forbiddenTags
+        val avoidBack = "back" in forbiddenTags || "heavy" in forbiddenTags
+        val avoidShoulders = "shoulders" in forbiddenTags || "overhead" in forbiddenTags
+
         for (slot in exercises) {
             val pattern = slot.exercise.pattern
             val id = slot.exercise.id
-            if (pattern == "Squat") moves.add("airSquats")
-            if (pattern == "Hinge") moves.add("hingeWarmup")
-            if (pattern == "Push") moves.add("pushWarmup")
-            if (pattern == "Pull") moves.add("pullWarmup")
+            if (pattern == "Squat") {
+                moves.add(if (avoidKnees) "gluteBridgesWarmup" else "airSquats")
+            }
+            if (pattern == "Hinge") {
+                moves.add(if (avoidBack) "hipActivationWarmup" else "hingeWarmup")
+            }
+            if (pattern == "Push") {
+                moves.add(if (avoidShoulders) "thoracicMobilityWarmup" else "pushWarmup")
+            }
+            if (pattern == "Pull") {
+                moves.add(if (avoidShoulders) "postureWarmup" else "pullWarmup")
+            }
             if ("calfRaises" !in moves && CALF_RAISE_REGEX.containsMatchIn(id)) {
                 moves.add("calfRaises")
             }

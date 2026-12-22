@@ -58,6 +58,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -152,9 +153,9 @@ fun ActiveTimerScreen(
 
     // FINISHED CELEBRATION & LOGGING VIEW
     if (timerState.status == "finished") {
-        var score by remember { mutableStateOf("") }
-        var notes by remember { mutableStateOf("") }
-        var isPR by remember { mutableStateOf(false) }
+        var score by rememberSaveable(workout.id) { mutableStateOf("") }
+        var notes by rememberSaveable(workout.id) { mutableStateOf("") }
+        var isPR by rememberSaveable(workout.id) { mutableStateOf(false) }
 
         Box(
             modifier = Modifier

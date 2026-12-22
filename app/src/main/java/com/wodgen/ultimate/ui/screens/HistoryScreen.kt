@@ -48,7 +48,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -100,6 +106,20 @@ private fun formatSec(seconds: Int): String {
     return "$m:${s.toString().padStart(2, '0')}"
 }
 
+private fun readBoundedUtf8(stream: InputStream, maxBytes: Int): String? {
+    val buffer = ByteArray(8192)
+    val out = ByteArrayOutputStream()
+    var total = 0
+    while (true) {
+        val read = stream.read(buffer)
+        if (read == -1) break
+        total += read
+        if (total > maxBytes) return null
+        out.write(buffer, 0, read)
+    }
+    return out.toString(Charsets.UTF_8.name())
+}
+
 private fun computeStreakDays(history: List<HistoryEntry>): Int {
     if (history.isEmpty()) return 0
     val dayKeys = history.mapNotNull { entry ->
@@ -144,6 +164,7 @@ fun HistoryScreen(
     BackHandler { onBack() }
 
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val t = Locales.get(lang)
     var activeTab by remember { mutableStateOf("history") }
     var searchQuery by remember { mutableStateOf("") }
@@ -158,13 +179,16 @@ fun HistoryScreen(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri != null) {
-            runCatching {
-                context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use {
-                    it.write(exportJson())
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val payload = exportJson()
+                        context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use {
+                            it.write(payload)
+                        } ?: error("Missing output stream")
+                    }.isSuccess
                 }
-                onNotify("JSON backup saved.")
-            }.onFailure {
-                onNotify("Could not export backup.")
+                onNotify(if (ok) "JSON backup saved." else "Could not export backup.")
             }
         }
     }
@@ -173,13 +197,16 @@ fun HistoryScreen(
         ActivityResultContracts.CreateDocument("text/csv")
     ) { uri ->
         if (uri != null) {
-            runCatching {
-                context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use {
-                    it.write(exportCsv())
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val payload = exportCsv()
+                        context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use {
+                            it.write(payload)
+                        } ?: error("Missing output stream")
+                    }.isSuccess
                 }
-                onNotify("CSV history exported.")
-            }.onFailure {
-                onNotify("Could not export CSV.")
+                onNotify(if (ok) "CSV history exported." else "Could not export CSV.")
             }
         }
     }
@@ -189,15 +216,22 @@ fun HistoryScreen(
     ) { uri ->
         if (uri != null) {
             importError = null
-            runCatching {
-                val content = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    ?: throw IllegalStateException("Empty file")
+            scope.launch {
+                val content = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.use { stream ->
+                            readBoundedUtf8(stream, com.wodgen.ultimate.storage.WodStorage.MAX_BACKUP_BYTES)
+                        }
+                    }.getOrNull()
+                }
+                if (content == null) {
+                    importError = "Unable to read file or file exceeds 5 MB limit."
+                    return@launch
+                }
                 val ok = onImportJson(content)
                 if (!ok) {
-                    importError = "Invalid backup file. Please select a JSON export created by WOD Gen."
+                    importError = "Invalid or empty backup file. Please select a JSON export created by WOD Gen."
                 }
-            }.onFailure {
-                importError = "Unable to read the selected file."
             }
         }
     }
@@ -432,7 +466,7 @@ fun HistoryScreen(
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(9.dp))
                             .clickable { activeTab = id },
                         shape = RoundedCornerShape(9.dp),

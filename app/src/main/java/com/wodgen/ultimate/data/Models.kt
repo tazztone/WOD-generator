@@ -311,9 +311,3 @@ data class BackupPayload(
     val savedWorkouts: List<Workout> = emptyList(),
     val liftPRs: List<LiftPR> = emptyList()
 )
-
-enum class AppTab {
-    BUILD,
-    LOGBOOK,
-    CALC
-}

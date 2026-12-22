@@ -113,8 +113,8 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
 
     fun allExercises(): List<Exercise> = exercises
 
-    fun validExercisesForCurrentConfig(): List<Exercise> {
-        val cfg = _uiState.value.config
+    fun validExercisesForCurrentConfig(difficulty: String = _uiState.value.config.difficulty): List<Exercise> {
+        val cfg = _uiState.value.config.copy(difficulty = difficulty)
         val forbidden = EngineUtils.buildForbiddenTags(cfg.avoid, injuryMap)
         return exercises.filter { EngineUtils.isExerciseValid(it, cfg, forbidden) }
     }
@@ -490,7 +490,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
     fun formatShareText(workout: Workout): String {
         val lang = _uiState.value.lang
         val sb = StringBuilder()
-        sb.appendLine((workout.title?.takeIf { it.isNotBlank() }?.uppercase() ?: "WOD GEN ULTIMATE"))
+        sb.appendLine((workout.title?.takeIf { it.isNotBlank() }?.uppercase() ?: "WOD GEN"))
         sb.appendLine()
         workout.strength?.let { s ->
             sb.appendLine("PART A: STRENGTH")

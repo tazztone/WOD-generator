@@ -136,4 +136,23 @@ class EngineCoreTest {
         assertEquals(154, decoded.liftPRs.first().estimated1RM)
         assertTrue(decoded.history.first().isPR)
     }
+
+    @Test
+    fun backupValidationRejectsInvalidAndEmptyPayloadsAndClampsConfig() {
+        val parse = com.wodgen.ultimate.storage.WodStorage.Companion::parseAndValidateBackup
+        org.junit.Assert.assertNull(parse(""))
+        org.junit.Assert.assertNull(parse("{}"))
+        org.junit.Assert.assertNull(parse("""{"foo":"bar"}"""))
+        org.junit.Assert.assertNull(parse("""{"version":99,"config":{"duration":20}}"""))
+        org.junit.Assert.assertNull(parse("""{"version":2,"history":[],"savedWorkouts":[],"liftPRs":[]}"""))
+        org.junit.Assert.assertNull(parse("x".repeat(com.wodgen.ultimate.storage.WodStorage.MAX_BACKUP_BYTES + 1)))
+
+        val rawValid = """{"version":2,"config":{"duration":999,"numExercises":1,"warmupDuration":99,"volume":5.0}}"""
+        val validated = parse(rawValid)
+        assertNotNull(validated)
+        assertEquals(120, validated?.config?.duration)
+        assertEquals(2, validated?.config?.numExercises)
+        assertEquals(10, validated?.config?.warmupDuration)
+        assertEquals(1.0f, validated?.config?.volume)
+    }
 }

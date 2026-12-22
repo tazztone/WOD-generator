@@ -21,6 +21,7 @@ class AudioCoach(context: Context) {
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = null
+    @Volatile
     private var ttsReady = false
 
     @Volatile
@@ -154,6 +155,7 @@ class AudioCoach(context: Context) {
 
     fun release() {
         mainHandler.removeCallbacksAndMessages(null)
+        ttsReady = false
         clearSpeechQueue()
         tts?.shutdown()
         tts = null
