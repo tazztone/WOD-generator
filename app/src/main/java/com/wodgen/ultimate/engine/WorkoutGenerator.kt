@@ -31,8 +31,17 @@ object WorkoutGenerator {
         val forbiddenTags = EngineUtils.buildForbiddenTags(config.avoid, injuryMap)
 
         val basePool = exerciseDb.filter { EngineUtils.isExerciseValid(it, config, forbiddenTags) }
-        val uniquePool = Pipeline.focusRelevanceFilter(
+        val staticFiltered = Pipeline.focusRelevanceFilter(
             Pipeline.skillFilter(basePool, config),
+            config
+        )
+        // Resolve substitutions, validate, deduplicate, and re-check focus relevance before scoring
+        // (prevents 3-4x Beginner substitution stacking and Dumbbell leaking into Gymnastics).
+        val uniquePool = Pipeline.focusRelevanceFilter(
+            staticFiltered
+                .map { ScalingEngine.resolveExercise(it, config.difficulty, exerciseMap) }
+                .filter { EngineUtils.isExerciseValid(it, config, forbiddenTags) }
+                .distinctBy { it.id },
             config
         )
 
@@ -52,11 +61,7 @@ object WorkoutGenerator {
             val buyInPatterns = WorkoutConfigConstants.BUY_IN_PATTERNS[config.focus]
                 ?: WorkoutConfigConstants.BUY_IN_PATTERNS.getValue("Default")
 
-            val buyInPool = uniquePool
-                .filter { it.pattern in buyInPatterns }
-                .map { ScalingEngine.resolveExercise(it, config.difficulty, exerciseMap) }
-                .filter { EngineUtils.isExerciseValid(it, config, forbiddenTags) }
-                .distinctBy { it.id }
+            val buyInPool = uniquePool.filter { it.pattern in buyInPatterns }
 
             if (buyInPool.isNotEmpty()) {
                 val picked = buyInPool[random.nextInt(buyInPool.size)]
@@ -86,35 +91,30 @@ object WorkoutGenerator {
             "Push" to 0, "Pull" to 0, "Squat" to 0, "Hinge" to 0, "Core" to 0, "Cardio" to 0
         )
 
-        fun filterResolvable(candidates: List<Exercise>): List<Exercise> = candidates.filter { ex ->
-            val resolved = ScalingEngine.resolveExercise(ex, config.difficulty, exerciseMap)
-            if (!EngineUtils.isExerciseValid(resolved, config, forbiddenTags)) return@filter false
-            if (resolved.id in selectedIds) return@filter false
-            if (buyInId != null && resolved.id == buyInId) return@filter false
-            true
-        }
+        fun excludeBuyIn(pool: List<Exercise>): List<Exercise> =
+            if (buyInId != null) pool.filter { it.id != buyInId } else pool
 
         for (i in 0 until targetCount) {
             val buyInCtx = if (i == 0) buyIn?.exercise else null
-            val dynamicFiltered = Pipeline.overlapFilter(
-                Pipeline.alreadySelectedFilter(uniquePool, selectedIds),
-                selected,
-                buyInCtx
+            var candidates = excludeBuyIn(
+                Pipeline.overlapFilter(
+                    Pipeline.alreadySelectedFilter(uniquePool, selectedIds),
+                    selected,
+                    buyInCtx
+                )
             )
-            var candidates = filterResolvable(dynamicFiltered)
             if (candidates.isEmpty()) {
-                candidates = filterResolvable(uniquePool.filter { it.id !in selectedIds })
+                candidates = excludeBuyIn(uniquePool.filter { it.id !in selectedIds })
             }
             if (candidates.isEmpty()) break
 
             val scored = Pipeline.scoreCandidates(candidates, config, balance)
-            val rawPick = Pipeline.weightedPick(scored) ?: break
-            val resolved = ScalingEngine.resolveExercise(rawPick, config.difficulty, exerciseMap)
+            val picked = Pipeline.weightedPick(scored) ?: break
 
-            val reps = ladderReps ?: ScalingEngine.scale(resolved, config, template)
-            selected.add(WorkoutExercise(exercise = resolved, reps = reps))
-            selectedIds.add(resolved.id)
-            balance[resolved.pattern] = (balance[resolved.pattern] ?: 0) + 1
+            val reps = ladderReps ?: ScalingEngine.scale(picked, config, template)
+            selected.add(WorkoutExercise(exercise = picked, reps = reps))
+            selectedIds.add(picked.id)
+            balance[picked.pattern] = (balance[picked.pattern] ?: 0) + 1
         }
 
         return Workout(
