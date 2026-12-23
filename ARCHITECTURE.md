@@ -96,6 +96,7 @@ Implemented in [Strategies.kt](app/src/main/java/com/wodgen/ultimate/engine/Stra
 ## Timer Engine, Audio & Lifecycle
 
 - **State machine ([TimerEngine.kt](app/src/main/java/com/wodgen/ultimate/engine/TimerEngine.kt))**: `pre` (10 s) → `work` (and `rest` for Tabata) → `finished`. `WodViewModel` drives ticks every `100 ms`.
+- **Interval cueing**: `TimerEngine.currentExerciseIndex()` maps `EMOM`/`Tabata` `currentRound` to `(currentRound - 1) % exercises.size` and emits `SPEAK_CURRENT_MOVEMENT` on work rollover (suppressed during catch-up or when announcements are off). `Death By` keeps all movements per minute and displays `"<round> reps"`.
 - **Catch-up**: `tick(now)` consumes `now - lastTickTime` in 1-second steps, capped at `(timeCap > 0 ? timeCap * 60 : 3600) + 15` s. `isCatchup = passed > 1` suppresses backlog audio/haptics while fast-forwarding.
 - **Checkpoints**: `TimerCheckpoint` embeds the active `workout` and persists to `wod_timer_v1` on status/round/pause change, every `5 s` while running, and on `MainActivity.onStop()`.
 - **Wake lock**: `ActiveTimerScreen` sets `WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON` for screen lifetime.

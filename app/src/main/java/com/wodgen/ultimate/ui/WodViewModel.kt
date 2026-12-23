@@ -429,6 +429,14 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
                     audioCoach.speak("${t.next} $list", lang)
                 }
             }
+            TimerEvent.SPEAK_CURRENT_MOVEMENT -> {
+                val idx = timerEngine?.let { TimerEngine.currentExerciseIndex(workout, it.state) }
+                val we = idx?.let { workout.exercises.getOrNull(it) }
+                if (we != null) {
+                    val cue = "${ScalingEngine.formatReps(we.reps, we.exercise)} ${EngineUtils.getExerciseName(we.exercise, lang)}"
+                    audioCoach.speak(cue, lang)
+                }
+            }
         }
     }
 

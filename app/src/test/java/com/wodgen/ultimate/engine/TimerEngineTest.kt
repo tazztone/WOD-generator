@@ -13,6 +13,7 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -182,5 +183,75 @@ class TimerEngineTest {
         assertEquals(RepValue.Count(20), decoded.workout?.exercises?.get(1)?.reps)
         assertEquals(600, decoded.timeLeft)
         assertEquals(t0, decoded.savedAt)
+    }
+
+    private fun sampleExercises(count: Int): List<WorkoutExercise> = (1..count).map { i ->
+        WorkoutExercise(
+            Exercise(id = "ex_$i", name = "Ex $i", pattern = "Push", equipment = "None", intensity = "Low"),
+            RepValue.Count(10)
+        )
+    }
+
+    @Test
+    fun currentExerciseIndexRotatesForEmomAndTabataAndIsNullOtherwise() {
+        val ex3 = sampleExercises(3)
+        val emom = Workout(id = "e1", template = "EMOM", timeCap = 6, rounds = 6, exercises = ex3)
+        assertNull(TimerEngine.currentExerciseIndex(emom, TimerState(status = "pre", currentRound = 1)))
+        assertNull(TimerEngine.currentExerciseIndex(emom, TimerState(status = "finished", currentRound = 6)))
+        assertEquals(0, TimerEngine.currentExerciseIndex(emom, TimerState(status = "work", currentRound = 1)))
+        assertEquals(1, TimerEngine.currentExerciseIndex(emom, TimerState(status = "work", currentRound = 2)))
+        assertEquals(2, TimerEngine.currentExerciseIndex(emom, TimerState(status = "work", currentRound = 3)))
+        assertEquals(0, TimerEngine.currentExerciseIndex(emom, TimerState(status = "work", currentRound = 4)))
+
+        val tabata = Workout(id = "t2", template = "Tabata", timeCap = 4, rounds = 8, exercises = ex3)
+        assertEquals(1, TimerEngine.currentExerciseIndex(tabata, TimerState(status = "work", currentRound = 2)))
+        assertEquals(2, TimerEngine.currentExerciseIndex(tabata, TimerState(status = "rest", currentRound = 3)))
+
+        val amrap = Workout(id = "a1", template = "AMRAP", timeCap = 10, exercises = ex3)
+        val deathBy = Workout(id = "d1", template = "Death By", timeCap = 10, rounds = 10, exercises = sampleExercises(2))
+        assertNull(TimerEngine.currentExerciseIndex(amrap, TimerState(status = "work", currentRound = 2)))
+        assertNull(TimerEngine.currentExerciseIndex(deathBy, TimerState(status = "work", currentRound = 2)))
+        assertNull(TimerEngine.currentExerciseIndex(emom.copy(exercises = emptyList()), TimerState(status = "work", currentRound = 1)))
+    }
+
+    @Test
+    fun emomAndTabataEmitSpeakCurrentMovementOnRolloverAndRespectGuards() {
+        val ex3 = sampleExercises(3)
+        val t0 = 1_000_000L
+
+        val emom = Workout(id = "e2", template = "EMOM", timeCap = 6, rounds = 6, exercises = ex3)
+        val emomPre = TimerEngine(emom, allAudio, TimerState(status = "pre", timeLeft = 1), t0)
+        val emomStart = emomPre.tick(t0 + 1000L)
+        assertTrue(TimerEvent.SPEAK_CURRENT_MOVEMENT in emomStart.events)
+        assertFalse(TimerEvent.SPEAK_MOVEMENTS in emomStart.events)
+
+        val emomRoll = TimerEngine(emom, allAudio, TimerState(status = "work", timeLeft = 1, currentRound = 1), t0)
+        val emomNext = emomRoll.tick(t0 + 1000L)
+        assertEquals(2, emomNext.state.currentRound)
+        assertTrue(TimerEvent.SPEAK_CURRENT_MOVEMENT in emomNext.events)
+
+        // Catch-up suppresses speech
+        val emomCatchup = TimerEngine(emom, allAudio, TimerState(status = "work", timeLeft = 5, currentRound = 1), t0)
+        assertFalse(TimerEvent.SPEAK_CURRENT_MOVEMENT in emomCatchup.tick(t0 + 10_000L).events)
+
+        // Announcements off suppresses speech
+        val muted = allAudio.copy(announcements = false)
+        val emomMuted = TimerEngine(emom, muted, TimerState(status = "work", timeLeft = 1, currentRound = 1), t0)
+        assertFalse(TimerEvent.SPEAK_CURRENT_MOVEMENT in emomMuted.tick(t0 + 1000L).events)
+
+        // Tabata rest -> work speaks current movement instead of generic SPEAK_WORK
+        val tabata = Workout(id = "t3", template = "Tabata", timeCap = 4, rounds = 8, exercises = ex3)
+        val tabataRest = TimerEngine(tabata, allAudio, TimerState(status = "rest", timeLeft = 1, currentRound = 1), t0)
+        val tabataWork = tabataRest.tick(t0 + 1000L)
+        assertEquals("work", tabataWork.state.status)
+        assertEquals(2, tabataWork.state.currentRound)
+        assertTrue(TimerEvent.SPEAK_CURRENT_MOVEMENT in tabataWork.events)
+        assertFalse(TimerEvent.SPEAK_WORK in tabataWork.events)
+
+        // skipPreCountdown also speaks current movement for EMOM
+        val emomSkip = TimerEngine(emom, allAudio, TimerState(status = "pre", timeLeft = 8), t0)
+        val skipped = emomSkip.skipPreCountdown(t0 + 100L)
+        assertTrue(TimerEvent.SPEAK_CURRENT_MOVEMENT in skipped.events)
+        assertFalse(TimerEvent.SPEAK_MOVEMENTS in skipped.events)
     }
 }

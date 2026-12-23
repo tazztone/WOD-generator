@@ -47,6 +47,16 @@ class TimerEngine(
             }
             return engine
         }
+
+        /** Index of the movement for the current interval, or null for non-rotating formats. */
+        fun currentExerciseIndex(workout: Workout, state: TimerState): Int? {
+            val n = workout.exercises.size
+            if (n == 0 || state.status == "pre" || state.status == "finished") return null
+            return when (workout.template) {
+                "EMOM", "Tabata" -> (state.currentRound - 1).mod(n)
+                else -> null
+            }
+        }
     }
 
     fun getPhaseDuration(): Int {
@@ -112,7 +122,13 @@ class TimerEngine(
         state = state.copy(status = "work", timeLeft = nextDuration, roundTime = 0, isPaused = false)
         lastTickTime = now
         if (audioSettings.announcements) {
-            events.add(TimerEvent.SPEAK_MOVEMENTS)
+            events.add(
+                if (currentExerciseIndex(workout, state) != null) {
+                    TimerEvent.SPEAK_CURRENT_MOVEMENT
+                } else {
+                    TimerEvent.SPEAK_MOVEMENTS
+                }
+            )
         }
         return TickResult(state, events)
     }
@@ -171,7 +187,13 @@ class TimerEngine(
                 }
                 s = s.copy(status = "work", timeLeft = nextDuration)
                 if (announcements && !isCatchup) {
-                    events.add(TimerEvent.SPEAK_MOVEMENTS)
+                    events.add(
+                        if (currentExerciseIndex(workout, s) != null) {
+                            TimerEvent.SPEAK_CURRENT_MOVEMENT
+                        } else {
+                            TimerEvent.SPEAK_MOVEMENTS
+                        }
+                    )
                 }
             } else {
                 s = s.copy(timeLeft = s.timeLeft - 1)
@@ -200,6 +222,9 @@ class TimerEngine(
                                 events.add(TimerEvent.HAPTIC_MEDIUM)
                             }
                             s = s.copy(currentRound = s.currentRound + 1, timeLeft = 60, roundTime = 0)
+                            if (announcements && !isCatchup && currentExerciseIndex(workout, s) != null) {
+                                events.add(TimerEvent.SPEAK_CURRENT_MOVEMENT)
+                            }
                         }
                     } else {
                         s = s.copy(timeLeft = s.timeLeft - 1)
@@ -245,7 +270,15 @@ class TimerEngine(
                                     events.add(TimerEvent.SOUND_START)
                                     events.add(TimerEvent.HAPTIC_START)
                                 }
-                                if (announcements && !isCatchup) events.add(TimerEvent.SPEAK_WORK)
+                                if (announcements && !isCatchup) {
+                                    events.add(
+                                        if (currentExerciseIndex(workout, s) != null) {
+                                            TimerEvent.SPEAK_CURRENT_MOVEMENT
+                                        } else {
+                                            TimerEvent.SPEAK_WORK
+                                        }
+                                    )
+                                }
                             }
                         }
                     } else {

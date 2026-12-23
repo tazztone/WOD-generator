@@ -95,6 +95,7 @@ import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.data.WorkoutConfig
 import com.wodgen.ultimate.engine.EngineUtils
 import com.wodgen.ultimate.engine.ScalingEngine
+import com.wodgen.ultimate.engine.TimerEngine
 import com.wodgen.ultimate.storage.WodStorage
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodButtonVariant
@@ -798,6 +799,7 @@ fun ActiveTimerScreen(
             }
 
             // Bottom movement cue bar
+            val currentIdx = TimerEngine.currentExerciseIndex(workout, timerState)
             Surface(
                 color = WodColors.CanvasElevated,
                 modifier = Modifier.fillMaxWidth()
@@ -810,15 +812,52 @@ fun ActiveTimerScreen(
                             .windowInsetsPadding(WindowInsets.navigationBars)
                             .padding(horizontal = 18.dp, vertical = 14.dp)
                     ) {
-                        Text(t.next, style = MaterialTheme.typography.labelMedium, color = WodColors.Volt)
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = exerciseCue,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                            color = WodColors.Ink,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        if (currentIdx != null) {
+                            val isRest = timerState.status == "rest"
+                            val displayIdx = if (isRest) (currentIdx + 1).mod(workout.exercises.size) else currentIdx
+                            val displayWe = workout.exercises[displayIdx]
+                            val displayText = "${ScalingEngine.formatReps(displayWe.reps, displayWe.exercise)} ${EngineUtils.getExerciseName(displayWe.exercise, lang)}"
+                            Text(
+                                text = if (isRest) t.next else ui.nowLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isRest) WodColors.Rest else WodColors.Volt
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = displayText,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = WodColors.Ink,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (!isRest && workout.exercises.size > 1) {
+                                val nextWe = workout.exercises[(currentIdx + 1).mod(workout.exercises.size)]
+                                val nextText = "${ScalingEngine.formatReps(nextWe.reps, nextWe.exercise)} ${EngineUtils.getExerciseName(nextWe.exercise, lang)}"
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = "${t.next} · $nextText",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = WodColors.InkMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        } else {
+                            val headerLabel = if (workout.template == "Death By" && timerState.status != "pre") {
+                                "${timerState.currentRound} ${t.reps}"
+                            } else {
+                                t.next
+                            }
+                            Text(headerLabel, style = MaterialTheme.typography.labelMedium, color = WodColors.Volt)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = exerciseCue,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                color = WodColors.Ink,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }

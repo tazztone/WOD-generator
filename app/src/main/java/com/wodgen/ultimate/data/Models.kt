@@ -277,7 +277,8 @@ enum class TimerEvent {
     HAPTIC_MEDIUM,
     SOUND_END,
     HAPTIC_END,
-    SPEAK_ONE_MINUTE
+    SPEAK_ONE_MINUTE,
+    SPEAK_CURRENT_MOVEMENT
 }
 
 data class TickResult(
