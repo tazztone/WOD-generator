@@ -13,7 +13,7 @@ android {
         minSdk = 24
         targetSdk = 36
         val buildNumber = System.getenv("BUILD_NUMBER")?.toIntOrNull() ?: 0
-        val versionCodeBase = 7000 // Play floor: strictly > 7043
+        val versionCodeBase = 7000 // Monotonic upgrade floor: strictly > 7043
         versionCode = versionCodeBase + buildNumber
         versionName = "8.0.0"
 
