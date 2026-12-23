@@ -3,6 +3,7 @@ package com.wodgen.ultimate.engine
 import com.wodgen.ultimate.data.EquipmentConfig
 import com.wodgen.ultimate.data.Exercise
 import com.wodgen.ultimate.data.RepValue
+import com.wodgen.ultimate.data.TimerState
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.data.WorkoutConfig
 import com.wodgen.ultimate.data.WorkoutExercise
@@ -51,6 +52,35 @@ class WorkoutSanityEvalTest {
     private val buyInExcludedIds = setOf("inchworm", "bear_crawl", "broad_jump", "box_jump", "tuck_jump", "pogo_jump", "high_knees")
     private val distanceIds = setOf("run", "shuttle_run", "sled_drag", "hswalk", "farmers_walk")
     private val jumpRopeIds = setOf("du", "su", "jumprope_crossover")
+    // Independent oracle of FlowRules strength candidate equipment & tags.
+    private val strengthOracle: Map<String, Pair<String, List<String>>> = mapOf(
+        "benchPress" to ("Barbell" to listOf("shoulders", "push")),
+        "floorPress" to ("Dumbbell" to listOf("shoulders", "push")),
+        "overheadSquat" to ("Barbell" to listOf("shoulders", "overhead", "knees", "back", "heavy")),
+        "gobletSquat" to ("DumbbellOrKB" to listOf("knees", "legs")),
+        "powerClean" to ("Barbell" to listOf("shoulders", "back", "heavy", "impact", "knees")),
+        "sumoDeadlift" to ("DumbbellOrKB" to listOf("back", "heavy", "hinge")),
+        "deadlift" to ("Barbell" to listOf("back", "heavy", "hinge")),
+        "backSquat" to ("Barbell" to listOf("knees", "back", "heavy", "legs")),
+        "frontSquat" to ("Barbell" to listOf("knees", "shoulders", "heavy", "legs")),
+        "pushPress" to ("Barbell" to listOf("shoulders", "overhead", "heavy")),
+        "romanianDeadlift" to ("Barbell" to listOf("back", "heavy", "hinge")),
+        "strictPress" to ("Barbell" to listOf("shoulders", "overhead")),
+        "gluteBridge" to ("None" to listOf("glutes", "core")),
+        "tempoPushup" to ("None" to listOf("shoulders", "push")),
+        "splitSquat" to ("None" to listOf("knees", "legs")),
+        "invertedRow" to ("PullupOrRings" to listOf("pull", "core")),
+        "deadBugHold" to ("None" to listOf("core"))
+    )
+
+    private fun hasStrengthEquipment(req: String, eq: EquipmentConfig): Boolean = when (req) {
+        "None" -> true
+        "Barbell" -> eq.barbell
+        "Dumbbell" -> eq.dumbbell
+        "DumbbellOrKB" -> eq.dumbbell || eq.kettlebell
+        "PullupOrRings" -> eq.pullupBar || eq.rings
+        else -> true
+    }
 
     private fun hasEquipment(ex: Exercise, eq: EquipmentConfig): Boolean = when (ex.equipment) {
         "Barbell" -> eq.barbell
@@ -182,6 +212,34 @@ class WorkoutSanityEvalTest {
                         we.reps is RepValue.Count && we.reps.amount > cap
                 }?.let { "${format(it)} > $cap" }
             }
+        },
+        "R16 strength block validity" to { c ->
+            val s = c.w.strength
+            if (s == null) null
+            else {
+                val entry = strengthOracle[s.nameKey]
+                when {
+                    entry == null -> "unknown strength ${s.nameKey}"
+                    !hasStrengthEquipment(entry.first, c.cfg.equipment) -> "${s.nameKey} needs ${entry.first}"
+                    // deadBugHold is FlowRules' unconditional safe fallback if every candidate is filtered out.
+                    s.nameKey != "deadBugHold" && entry.second.any { it in c.forbidden } -> "${s.nameKey} conflicts with ${c.forbidden}"
+                    else -> null
+                }
+            }
+        },
+        "R17 warmup safety" to { c ->
+            val w = c.w.warmup
+            val avoidKnees = "knees" in c.forbidden || "impact" in c.forbidden
+            val avoidBack = "back" in c.forbidden || "heavy" in c.forbidden
+            val avoidShoulders = "shoulders" in c.forbidden || "overhead" in c.forbidden
+            val hasPullRig = c.cfg.equipment.pullupBar || c.cfg.equipment.rings
+            when {
+                avoidKnees && "airSquats" in w -> "airSquats with knee avoid"
+                avoidBack && "hingeWarmup" in w -> "hingeWarmup with back avoid"
+                avoidShoulders && "pushWarmup" in w -> "pushWarmup with shoulder avoid"
+                (avoidShoulders || !hasPullRig) && "pullWarmup" in w -> "pullWarmup invalid"
+                else -> null
+            }
         }
     )
 
@@ -226,6 +284,54 @@ class WorkoutSanityEvalTest {
             }
         }
         assertTrue("R9 calories shrink with duration:\n" + bad.take(10).joinToString("\n"), bad.isEmpty())
+    }
+
+    @Test
+    fun fuzzSwapAndTimerOnGeneratedWorkouts() {
+        val rnd = Random(99)
+        val exerciseMap = db.associateBy { it.id }
+        val violations = mutableListOf<String>()
+
+        repeat(500) {
+            val cfg = randomConfig(rnd)
+            val w = WorkoutGenerator.generateWorkout(cfg, db, injuries)
+            val forbidden = EngineUtils.buildForbiddenTags(cfg.avoid, injuries)
+
+            if (w.template in setOf("EMOM", "Tabata") && w.exercises.isNotEmpty()) {
+                val rounds = w.rounds ?: 1
+                for (r in 1..rounds) {
+                    val idx = TimerEngine.currentExerciseIndex(w, TimerState(status = "work", currentRound = r))
+                    if (idx == null || idx !in w.exercises.indices) {
+                        violations.add("timer idx=$idx for ${w.template} r=$r/${rounds} size=${w.exercises.size}")
+                    }
+                }
+            }
+
+            if (w.exercises.isNotEmpty()) {
+                val slot = rnd.nextInt(w.exercises.size)
+                val existingIds = (w.exercises + listOfNotNull(w.buyIn)).map { it.exercise.id }.toSet()
+                val candidates = db.filter { ex ->
+                    ex.pattern == w.exercises[slot].exercise.pattern &&
+                        ex.id !in existingIds &&
+                        EngineUtils.isExerciseValid(ScalingEngine.resolveExercise(ex, w.difficulty, exerciseMap), cfg.copy(difficulty = w.difficulty), forbidden)
+                }
+                if (candidates.isNotEmpty()) {
+                    val target = candidates[rnd.nextInt(candidates.size)]
+                    val originalIds = w.exercises.map { it.exercise.id }
+                    val swapped = WorkoutGenerator.swapExercise(w, slot, target.id, cfg, exerciseMap, injuries)
+                    if (w.exercises.map { it.exercise.id } != originalIds) {
+                        violations.add("swap mutated original workout")
+                    }
+                    val ctx = Ctx(cfg, swapped, forbidden)
+                    for (ruleName in listOf("R2", "R3", "R5", "R7", "R8", "R14", "R16", "R17")) {
+                        val rule = rules.first { it.first.startsWith("$ruleName ") }
+                        rule.second(ctx)?.let { violations.add("swap $ruleName: $it ${describe(cfg, swapped)}") }
+                    }
+                }
+            }
+        }
+
+        assertTrue(violations.take(10).joinToString("\n"), violations.isEmpty())
     }
 
     @Test
