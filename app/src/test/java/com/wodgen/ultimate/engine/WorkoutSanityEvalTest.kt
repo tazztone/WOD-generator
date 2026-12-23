@@ -160,6 +160,21 @@ class WorkoutSanityEvalTest {
     }
 
     @Test
+    fun machineCaloriesNeverShrinkAsDurationGrows() {
+        val machines = db.filter { it.equipment == "Machine" && it.pattern == "Cardio" && it.id != "sled_drag" }
+        val bad = mutableListOf<String>()
+        for (t in templates.dropLast(1)) for (d in difficulties) for (ex in machines) {
+            var prev = 0
+            for (dur in durations) {
+                val r = ScalingEngine.getReps(ex, d, t, dur) as? RepValue.Count ?: continue
+                if (r.amount < prev) bad.add("$t $d ${ex.id} ${dur}min=${r.amount} < $prev")
+                prev = r.amount
+            }
+        }
+        assertTrue("R9 calories shrink with duration:\n" + bad.take(10).joinToString("\n"), bad.isEmpty())
+    }
+
+    @Test
     fun generatedWorkoutsAreSensibleAcrossConfigSpace() {
         val rnd = Random(42)
         val violations = linkedMapOf<String, MutableList<String>>()

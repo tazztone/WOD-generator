@@ -37,6 +37,8 @@ object AmrapStrategy : WorkoutStrategy {
         if (exercise?.id in com.wodgen.ultimate.data.WorkoutConfigConstants.JUMP_ROPE_IDS) {
             return baseReps
         }
+        // Machine calories already scale up with duration in calculateBaseReps; capping would invert that.
+        if (exercise?.equipment == "Machine" && exercise.pattern == "Cardio") return baseReps
         val isLong = duration > 25
         val isExtraLong = duration > 45
         val isExtreme = duration > 80

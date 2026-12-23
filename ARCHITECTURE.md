@@ -71,7 +71,7 @@ Implemented in [Strategies.kt](app/src/main/java/com/wodgen/ultimate/engine/Stra
 
 | Format | Rounds / Time Cap | Rep Scaling |
 |---|---|---|
-| `AMRAP` | `rounds = null`, `timeCap = duration` | Caps numeric reps at `10` (>25 min), `8` (>45 min), `6` (>80 min) |
+| `AMRAP` | `rounds = null`, `timeCap = duration` | Caps numeric reps at `10` (>25 min), `8` (>45 min), `6` (>80 min); jump rope and machine calories exempt |
 | `RFT` | `round(duration / max(2.0, numExercises * 0.9))`, tiered upper caps, min `2` | Base reps |
 | `EMOM` | `rounds = timeCap = duration` | Runs capped at `200m`, machine cardio at `12`, `du`/`su` at `40`/`60`, other at `10` |
 | `Chipper` | `1` (<30 min), `2` (30–44 min), `3` (≥45 min) | Doubles distances; machine cardio `"40/30 cal"`; multiplier `2×` (VeryHigh/muscle-up), `3×` (High/pullup/hspu), `4×` (other); caps VeryHigh at `8`, other at `60`, `du = 100`, `su = 150` |
