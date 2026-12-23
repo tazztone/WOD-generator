@@ -170,4 +170,16 @@ class EngineCoreTest {
         assertEquals("log-1", validated?.history?.first()?.id)
         assertEquals("log-2000", validated?.history?.last()?.id)
     }
+
+    @Test
+    fun exceedsUtf8ByteLimitMatchesJdkUtf8Encoding() {
+        val check = com.wodgen.ultimate.storage.WodStorage.Companion::exceedsUtf8ByteLimit
+        for (sample in listOf("", "abc", "äöü", "€€", "😀", "aä€😀\uD800z")) {
+            val exact = sample.toByteArray(Charsets.UTF_8).size
+            org.junit.Assert.assertFalse("Failed at exact for '$sample'", check(sample, exact))
+            if (exact > 0) {
+                assertTrue("Failed at exact-1 for '$sample'", check(sample, exact - 1))
+            }
+        }
+    }
 }

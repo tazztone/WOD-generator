@@ -12,17 +12,11 @@ import com.wodgen.ultimate.engine.ScalingEngine
 import com.wodgen.ultimate.engine.WorkoutGenerator
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.util.UUID
 
 class WodStorage(context: Context) {
     private val prefs = context.getSharedPreferences("wod_gen_storage", Context.MODE_PRIVATE)
     var lastLoadError: Boolean = false
         private set
-    private val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-        prettyPrint = true
-    }
     private val compactJson = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -151,13 +145,35 @@ class WodStorage(context: Context) {
             return str
         }
 
+        /** Zero-allocation UTF-8 byte cap check; lone surrogates count as 1 byte to match JDK Charsets.UTF_8. */
+        internal fun exceedsUtf8ByteLimit(s: String, maxBytes: Int): Boolean {
+            var bytes = 0
+            var i = 0
+            while (i < s.length) {
+                val c = s[i]
+                bytes += when {
+                    c.code < 0x80 -> 1
+                    c.code < 0x800 -> 2
+                    Character.isHighSurrogate(c) && i + 1 < s.length && Character.isLowSurrogate(s[i + 1]) -> {
+                        i++
+                        4
+                    }
+                    Character.isSurrogate(c) -> 1
+                    else -> 3
+                }
+                if (bytes > maxBytes) return true
+                i++
+            }
+            return false
+        }
+
         /**
          * Strictly validates a backup JSON string: enforces byte cap, version 1..2,
          * field-level sanitization, ID deduplication, and at least one recognized non-empty section.
          */
         fun parseAndValidateBackup(raw: String): BackupPayload? {
             if (raw.isBlank() || raw.length > MAX_BACKUP_BYTES) return null
-            if (raw.toByteArray(Charsets.UTF_8).size > MAX_BACKUP_BYTES) return null
+            if (exceedsUtf8ByteLimit(raw, MAX_BACKUP_BYTES)) return null
             val payload = runCatching { validationJson.decodeFromString<BackupPayload>(raw) }.getOrNull()
                 ?: return null
             if (payload.version !in 1..2) return null
@@ -229,34 +245,6 @@ class WodStorage(context: Context) {
         prefs.edit().putString(KEY_HISTORY, compactJson.encodeToString(list.map(::sanitizeHistoryEntry).take(MAX_HISTORY))).apply()
     }
 
-    fun addHistoryEntry(entry: HistoryEntry): List<HistoryEntry> {
-        val now = WorkoutGenerator.nowIso()
-        val stamped = entry.copy(
-            id = "log-${UUID.randomUUID()}",
-            date = now,
-            timestamp = now
-        )
-        val updated = (listOf(stamped) + loadHistory()).take(MAX_HISTORY)
-        saveHistoryList(updated)
-        return updated
-    }
-
-    fun updateHistoryEntry(id: String, score: String, notes: String, isPR: Boolean): List<HistoryEntry> {
-        val safeScore = score.trim().take(MAX_SCORE_LEN).ifEmpty { "Completed" }
-        val safeNotes = notes.trim().take(MAX_NOTES_LEN)
-        val updated = loadHistory().map {
-            if (it.id == id) it.copy(score = safeScore, notes = safeNotes, isPR = isPR) else it
-        }
-        saveHistoryList(updated)
-        return updated
-    }
-
-    fun deleteHistoryEntry(id: String): List<HistoryEntry> {
-        val updated = loadHistory().filterNot { it.id == id }
-        saveHistoryList(updated)
-        return updated
-    }
-
     fun clearHistory() {
         prefs.edit().remove(KEY_HISTORY).apply()
     }
@@ -297,16 +285,21 @@ class WodStorage(context: Context) {
         prefs.edit().remove(KEY_TIMER).apply()
     }
 
-    fun exportBackupJson(): String {
+    fun exportBackupJson(
+        config: WorkoutConfig = loadConfig(),
+        history: List<HistoryEntry> = loadHistory(),
+        savedWorkouts: List<Workout> = loadSavedWorkouts(),
+        liftPRs: List<LiftPR> = loadLiftPRs()
+    ): String {
         val payload = BackupPayload(
             version = 2,
             timestamp = WorkoutGenerator.nowIso(),
-            config = loadConfig(),
-            history = loadHistory(),
-            savedWorkouts = loadSavedWorkouts(),
-            liftPRs = loadLiftPRs()
+            config = config,
+            history = history,
+            savedWorkouts = savedWorkouts,
+            liftPRs = liftPRs
         )
-        return json.encodeToString(payload)
+        return compactJson.encodeToString(payload)
     }
 
     fun importBackupJson(raw: String, replaceExisting: Boolean = false): Boolean {

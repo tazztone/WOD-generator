@@ -79,6 +79,11 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
     private var timerJob: Job? = null
     private var noticeJob: Job? = null
     private var configSaveJob: Job? = null
+    private var historySaveJob: Job? = null
+    private val historyLock = Any()
+    private var historyGeneration: Long = 0L
+    @Volatile
+    private var historyDirty: Boolean = false
     private var lastCheckpointRound: Int = 1
     private var lastCheckpointStatus: String = "pre"
     private var lastCheckpointPaused: Boolean = false
@@ -563,27 +568,64 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
             isPR = isPR,
             timeTaken = maxOf(0, timeTaken)
         )
-        val updated = storage.addHistoryEntry(entry)
-        _uiState.update { it.copy(history = updated) }
+        val now = WorkoutGenerator.nowIso()
+        val stamped = entry.copy(
+            id = "log-${UUID.randomUUID()}",
+            date = now,
+            timestamp = now
+        )
+        val updated = (listOf(stamped) + _uiState.value.history).take(WodStorage.MAX_HISTORY)
+        persistHistory(updated)
         exitTimerToPreview(discardCheckpoint = true)
         if (updated.size >= WodStorage.HISTORY_WARN_AT) {
             showNotice(String.format(ui.logbookNearlyFullFmt, updated.size, WodStorage.MAX_HISTORY))
         }
     }
 
-    fun updateHistoryEntry(id: String, score: String, notes: String, isPR: Boolean) {
-        val updated = storage.updateHistoryEntry(id, score, notes, isPR)
+    private fun persistHistory(updated: List<HistoryEntry>) {
+        val gen = synchronized(historyLock) {
+            historyDirty = true
+            ++historyGeneration
+        }
         _uiState.update { it.copy(history = updated) }
+        historySaveJob?.cancel()
+        historySaveJob = viewModelScope.launch(Dispatchers.IO) {
+            synchronized(historyLock) {
+                if (gen != historyGeneration) return@synchronized
+                storage.saveHistoryList(updated)
+                historyDirty = false
+            }
+        }
+    }
+
+    fun updateHistoryEntry(id: String, score: String, notes: String, isPR: Boolean) {
+        val safeScore = score.trim().take(WodStorage.MAX_SCORE_LEN).ifEmpty { "Completed" }
+        val safeNotes = notes.trim().take(WodStorage.MAX_NOTES_LEN)
+        val updated = _uiState.value.history.map {
+            if (it.id == id) it.copy(score = safeScore, notes = safeNotes, isPR = isPR) else it
+        }
+        persistHistory(updated)
     }
 
     fun deleteHistoryEntry(id: String) {
-        val updated = storage.deleteHistoryEntry(id)
-        _uiState.update { it.copy(history = updated) }
+        val updated = _uiState.value.history.filterNot { it.id == id }
+        persistHistory(updated)
     }
 
     fun clearHistory() {
-        storage.clearHistory()
+        val gen = synchronized(historyLock) {
+            historyDirty = true
+            ++historyGeneration
+        }
         _uiState.update { it.copy(history = emptyList()) }
+        historySaveJob?.cancel()
+        historySaveJob = viewModelScope.launch(Dispatchers.IO) {
+            synchronized(historyLock) {
+                if (gen != historyGeneration) return@synchronized
+                storage.clearHistory()
+                historyDirty = false
+            }
+        }
     }
 
     fun toggleSaveWorkout(workout: Workout) {
@@ -642,13 +684,28 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(liftPRs = updated) }
     }
 
-    fun exportBackupJson(): String = storage.exportBackupJson()
+    fun exportBackupJson(): String {
+        val s = _uiState.value
+        return storage.exportBackupJson(
+            config = s.config,
+            history = s.history,
+            savedWorkouts = s.savedWorkouts,
+            liftPRs = s.liftPRs
+        )
+    }
     fun exportHistoryCsv(): String = storage.exportHistoryCsv(_uiState.value.history, _uiState.value.lang)
 
     fun importBackupJson(raw: String): Boolean {
         configSaveJob?.cancel()
         configSaveJob = null
-        val ok = storage.importBackupJson(raw)
+        historySaveJob?.cancel()
+        historySaveJob = null
+        val ok = synchronized(historyLock) {
+            ++historyGeneration
+            val imported = storage.importBackupJson(raw)
+            if (imported) historyDirty = false
+            imported
+        }
         if (ok) {
             val cfg = storage.loadConfig()
             val saved = storage.loadSavedWorkouts()
@@ -711,6 +768,13 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         super.onCleared()
         configSaveJob?.cancel()
         storage.saveConfig(_uiState.value.config)
+        historySaveJob?.cancel()
+        synchronized(historyLock) {
+            if (historyDirty) {
+                storage.saveHistoryList(_uiState.value.history)
+                historyDirty = false
+            }
+        }
         stopTimerLoop()
         stopTimerService()
         audioCoach.release()
