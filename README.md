@@ -37,6 +37,8 @@ Offline native Android (Kotlin + Jetpack Compose) functional fitness workout gen
 
 ### CI & Release Signing
 
+[.github/workflows/ci.yml](.github/workflows/ci.yml) runs `./gradlew testDebugUnitTest` on pushes to `main` and pull requests.
+
 [.github/workflows/android-release.yml](.github/workflows/android-release.yml) runs on tags matching `v*` or manual `workflow_dispatch`. It fails fast on missing secrets, runs unit tests, builds `bundleRelease` + `assembleRelease`, and uploads `app-release.aab` + R8 `mapping.txt` to Google Play with `releaseName = "<versionName> (<versionCode>)"` (unless `publish_to_play_store` is `false`).
 
 - **Tag pushes (`v*`)**: must match `versionName` in [app/build.gradle.kts](app/build.gradle.kts) (or `v<versionName>-*` for prereleases), and always publish a GitHub Release with `.aab`, `.apk`, and `mapping-<tag>.txt`.
