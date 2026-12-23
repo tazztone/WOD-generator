@@ -562,6 +562,9 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         val updated = storage.addHistoryEntry(entry)
         _uiState.update { it.copy(history = updated) }
         exitTimerToPreview(discardCheckpoint = true)
+        if (updated.size >= WodStorage.HISTORY_WARN_AT) {
+            showNotice(String.format(ui.logbookNearlyFullFmt, updated.size, WodStorage.MAX_HISTORY))
+        }
     }
 
     fun updateHistoryEntry(id: String, score: String, notes: String, isPR: Boolean) {

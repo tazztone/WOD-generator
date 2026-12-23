@@ -110,14 +110,14 @@ Implemented in [Strategies.kt](app/src/main/java/com/wodgen/ultimate/engine/Stra
 | Key | Type | Limit |
 |---|---|---|
 | `wod_config_v1` | `WorkoutConfig` | 1 |
-| `wod_history_v7` | `List<HistoryEntry>` | `MAX_HISTORY = 200` |
+| `wod_history_v7` | `List<HistoryEntry>` | `MAX_HISTORY = 2000` (warns at `1900`) |
 | `wod_saved_v1` | `List<Workout>` | `MAX_SAVED_WORKOUTS = 50` |
 | `wod_lift_prs_v1` | `List<LiftPR>` | `MAX_PRS = 200` |
 | `wod_timer_v1` | `TimerCheckpoint` | 1 |
 | `wod_lang` / `wod_unit` | `String` | `"en"` / `"kg"` defaults |
 
 - **`RepValueSerializer`** ([Models.kt](app/src/main/java/com/wodgen/ultimate/data/Models.kt)): serializes `Count` as JSON number and `Label` as JSON string for parity with legacy web backups.
-- **SAF JSON backup**: `BackupPayload` (`version = 2`), `5 MB` import cap. Empty arrays in an imported backup do not overwrite existing local lists; non-empty sections replace their key after filtering invalid IDs.
+- **SAF JSON backup**: `BackupPayload` (`version = 2`), `20 MB` import cap. Empty arrays in an imported backup do not overwrite existing local lists; non-empty sections replace their key after filtering invalid IDs.
 - **CSV export**: escapes quotes/commas/newlines and prefixes cells starting with `=`, `+`, `-`, `@`, `\t`, or `\r` with `'` to prevent spreadsheet formula injection.
 
 ## Common Extension Recipes

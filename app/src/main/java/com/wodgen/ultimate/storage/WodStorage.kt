@@ -38,9 +38,10 @@ class WodStorage(context: Context) {
         private const val KEY_UNIT = "wod_unit"
         private const val KEY_NOTIF_ASKED = "wod_notif_asked"
         const val MAX_SAVED_WORKOUTS = 50
-        const val MAX_HISTORY = 200
+        const val MAX_HISTORY = 2000
+        const val HISTORY_WARN_AT = 1900
         const val MAX_PRS = 200
-        const val MAX_BACKUP_BYTES = 5 * 1024 * 1024
+        const val MAX_BACKUP_BYTES = 20 * 1024 * 1024
 
         const val MAX_SCORE_LEN = 120
         const val MAX_NOTES_LEN = 1000

@@ -156,4 +156,18 @@ class EngineCoreTest {
         assertEquals(10, validated?.config?.warmupDuration)
         assertEquals(1.0f, validated?.config?.volume)
     }
+
+    @Test
+    fun backupValidationKeeps2000HistoryEntriesAndTruncates2001() {
+        val entries = (1..2001).map { i ->
+            HistoryEntry(id = "log-$i", template = "AMRAP", score = "$i")
+        }
+        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        val raw = json.encodeToString(BackupPayload(version = 2, history = entries))
+        val validated = com.wodgen.ultimate.storage.WodStorage.parseAndValidateBackup(raw)
+        assertNotNull(validated)
+        assertEquals(2000, validated?.history?.size)
+        assertEquals("log-1", validated?.history?.first()?.id)
+        assertEquals("log-2000", validated?.history?.last()?.id)
+    }
 }
