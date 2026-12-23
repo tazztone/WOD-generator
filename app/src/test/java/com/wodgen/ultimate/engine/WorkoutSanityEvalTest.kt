@@ -48,6 +48,7 @@ class WorkoutSanityEvalTest {
         "rope_climb", "wall_walk", "tgu"
     )
     private val buyInMonostructuralIds = setOf("run", "shuttle_run", "sled_drag", "row", "bike", "ski", "row_sprint", "bike_sprint", "ski_sprint")
+    private val buyInExcludedIds = setOf("inchworm", "bear_crawl", "broad_jump", "box_jump", "tuck_jump", "pogo_jump", "high_knees")
     private val distanceIds = setOf("run", "shuttle_run", "sled_drag", "hswalk", "farmers_walk")
     private val jumpRopeIds = setOf("du", "su", "jumprope_crossover")
 
@@ -126,6 +127,7 @@ class WorkoutSanityEvalTest {
             when {
                 b == null -> null
                 b.exercise.id in fixedPrescriptionIds && b.exercise.id !in buyInMonostructuralIds -> "fixed-prescription ${format(b)}"
+                b.exercise.id in buyInExcludedIds -> "excluded buy-in ${format(b)}"
                 "skill" in b.exercise.tags || b.exercise.intensity == "VeryHigh" -> "skill/VeryHigh ${format(b)}"
                 b.exercise.id in setOf("run", "shuttle_run") && (r !is RepValue.Label || !r.text.endsWith("m")) -> "run ${format(b)}"
                 b.exercise.id !in jumpRopeIds && r is RepValue.Count && r.amount > cap -> "count ${format(b)} > $cap"

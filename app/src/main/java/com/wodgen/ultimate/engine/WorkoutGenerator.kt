@@ -61,6 +61,7 @@ object WorkoutGenerator {
 
         val strategy = StrategyFactory.getStrategy(template)
         val params = strategy.calculateParams(config)
+        val recentPenalty = Pipeline.recentPenalties(recentExerciseIds)
 
         var buyIn: WorkoutExercise? = null
         if (config.duration > WorkoutConfigConstants.BUY_IN_MIN_DURATION &&
@@ -71,16 +72,23 @@ object WorkoutGenerator {
 
             val buyInPool = uniquePool.filter {
                 it.pattern in buyInPatterns && "skill" !in it.tags && it.intensity != "VeryHigh" &&
+                    it.id !in WorkoutConfigConstants.BUY_IN_EXCLUDED_IDS &&
                     (!ScalingEngine.usesFixedPrescription(it) || it.id in WorkoutConfigConstants.BUY_IN_MONOSTRUCTURAL_IDS)
             }
 
             if (buyInPool.isNotEmpty()) {
-                val picked = buyInPool[random.nextInt(buyInPool.size)]
+                val buyInCandidates = buyInPool.filter { it.id !in recentPenalty }.ifEmpty { buyInPool }
+                val picked = buyInCandidates[random.nextInt(buyInCandidates.size)]
                 val beginner = config.difficulty == "Beginner"
                 fun scaled(n: Int) = if (beginner) ceil(n * WorkoutConfigConstants.BEGINNER_MULTIPLIER).toInt() else n
+                val isShort = params.timeCap < 20
                 val baseReps = when {
                     picked.id == "run" || picked.id == "shuttle_run" -> RepValue.Label(
-                        if (beginner) WorkoutConfigConstants.RUN_DEFAULT else WorkoutConfigConstants.RUN_EXTRA_LONG
+                        when {
+                            isShort && beginner -> WorkoutConfigConstants.RUN_SHORT
+                            isShort || beginner -> WorkoutConfigConstants.RUN_DEFAULT
+                            else -> WorkoutConfigConstants.RUN_EXTRA_LONG
+                        }
                     )
                     picked.id in WorkoutConfigConstants.NON_CALORIE_MACHINE_IDS ->
                         RepValue.Label("40m")
@@ -109,7 +117,6 @@ object WorkoutGenerator {
             else -> config.numExercises
         }
         val buyInId = buyIn?.exercise?.id
-        val recentPenalty = Pipeline.recentPenalties(recentExerciseIds)
 
         val selected = mutableListOf<WorkoutExercise>()
         val selectedIds = mutableSetOf<String>()

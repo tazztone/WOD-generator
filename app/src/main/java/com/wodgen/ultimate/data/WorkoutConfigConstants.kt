@@ -18,7 +18,12 @@ object WorkoutConfigConstants {
     val BUY_IN_PATTERNS: Map<String, List<String>> = mapOf(
         "Default" to listOf("Cardio", "Core"),
         "Cardio" to listOf("Core"),
+        "Core" to listOf("Cardio"),
         "Strength" to listOf("Cardio")
+    )
+    // Excluded from buy-in counts: awkward/high-impact plyo, ambiguous unit (bear_crawl), or warmup-like (inchworm).
+    val BUY_IN_EXCLUDED_IDS: Set<String> = setOf(
+        "inchworm", "bear_crawl", "broad_jump", "box_jump", "tuck_jump", "pogo_jump", "high_knees"
     )
 
     const val BEGINNER_MULTIPLIER = 0.6
