@@ -6,7 +6,7 @@ Offline native Android (Kotlin + Jetpack Compose) functional fitness workout gen
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%7B%22id%22%3A%22com.wodgen.ultimate%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ftazztone%2FWOD-generator%22%2C%22author%22%3A%22tazztone%22%2C%22name%22%3A%22WOD%20Gen%22%2C%22additionalSettings%22%3A%22%7B%7D%22%7D"><img src="assets/badge_obtainium.png" alt="Get it on Obtainium" height="48"></a>
 
-1. **Obtainium (auto-updates):** Tap the badge above on Android, confirm the import prompt, and tap **Install**. *(Manual fallback: add `https://github.com/tazztone/WOD-generator` in Obtainium.)*
+1. **Obtainium (auto-updates):** New to Obtainium? [Install Obtainium first](https://obtainium.imranr.dev/) (free, open-source). Then tap the badge above on Android, confirm the import prompt, and tap **Install**. *(Manual fallback: add `https://github.com/tazztone/WOD-generator` in Obtainium.)*
 2. **Direct APK:** Download the latest APK from [Releases](https://github.com/tazztone/WOD-generator/releases/latest) and open it to install.
 
 *If switching from an install signed with a different key (e.g. a Play Store build), uninstall first.*
