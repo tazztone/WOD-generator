@@ -1,11 +1,10 @@
-# GitHub Action: Build & Publish Native Android Release to GitHub and Google Play Store
+# GitHub Action: Build & Publish Native Android Release to GitHub Releases
 #
 # Required Secrets:
 # - ANDROID_KEYSTORE_BASE64: Base64-encoded keystore file
 # - ANDROID_KEYSTORE_PASSWORD: Keystore password
 # - ANDROID_KEY_ALIAS: Key alias
 # - ANDROID_KEY_PASSWORD: Key password
-# - GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: Google Play Service Account JSON (when publishing to Play)
 #
 # Trigger: Push tags starting with 'v' (must match app/build.gradle.kts versionName) or manual workflow_dispatch
 
@@ -25,31 +24,15 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release tag override (leave empty to skip GH Release unless checkbox is set)'
+        description: 'Tag override (leave empty for v<versionName>-rc.<run>)'
         required: false
       release_name:
-        description: 'GH Release title (leave empty for default)'
+        description: 'Release title (leave empty for default)'
         required: false
-      create_github_release:
-        description: 'Create draft GitHub Release (always created on tag push)'
-        type: boolean
-        default: false
-        required: false
-      publish_to_play_store:
-        description: 'Publish to Play Store'
+      draft:
+        description: 'Create as draft release (ignored on tag push)'
         type: boolean
         default: true
-        required: false
-      play_track:
-        description: 'Google Play track'
-        type: choice
-        options:
-          - internal
-          - github
-          - alpha
-          - beta
-          - production
-        default: internal
         required: false
 
 jobs:
@@ -65,19 +48,13 @@ jobs:
 
       - name: Validate Required Secrets
         env:
-          PUBLISH_TO_PLAY: ${{ github.event.inputs.publish_to_play_store }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
             echo "::error::Missing Android release signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)."
-            exit 1
-          fi
-          if [ "$PUBLISH_TO_PLAY" != "false" ] && [ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]; then
-            echo "::error::Missing GOOGLE_PLAY_SERVICE_ACCOUNT_JSON secret while Play Store publishing is enabled."
             exit 1
           fi
 
@@ -87,27 +64,15 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_TAG_NAME: ${{ github.event.inputs.tag_name }}
           INPUT_RELEASE_NAME: ${{ github.event.inputs.release_name }}
-          INPUT_CREATE_RELEASE: ${{ github.event.inputs.create_github_release }}
-          INPUT_PLAY_TRACK: ${{ github.event.inputs.play_track }}
+          INPUT_DRAFT: ${{ github.event.inputs.draft }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           APP_VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
-          VERSION_CODE_BASE=$(grep -oP 'versionCodeBase\s*=\s*\K\d+' app/build.gradle.kts)
-          if [ -z "$APP_VERSION" ] || [ -z "$VERSION_CODE_BASE" ]; then
-            echo "::error::Failed to parse versionName or versionCodeBase from app/build.gradle.kts."
+          if [ -z "$APP_VERSION" ]; then
+            echo "::error::Failed to parse versionName from app/build.gradle.kts."
             exit 1
           fi
 
-          VERSION_CODE=$((VERSION_CODE_BASE + RUN_NUMBER))
-          PLAY_TRACK="${INPUT_PLAY_TRACK:-internal}"
-          if [ "$PLAY_TRACK" == "production" ]; then
-            PLAY_STATUS="draft"
-          else
-            PLAY_STATUS="completed"
-          fi
-
-          CREATE_RELEASE="false"
-          TAG_NAME=""
           if [ "$EVENT_NAME" == "push" ]; then
             TAG_NAME="${GITHUB_REF#refs/tags/}"
             TAG_VERSION="${TAG_NAME#v}"
@@ -115,10 +80,14 @@ jobs:
               echo "::error::Tag ${TAG_NAME} does not match app/build.gradle.kts versionName (${APP_VERSION})."
               exit 1
             fi
-            CREATE_RELEASE="true"
-          elif [ "$INPUT_CREATE_RELEASE" == "true" ] || [ -n "$INPUT_TAG_NAME" ]; then
+            IS_DRAFT="false"
+          else
             TAG_NAME="${INPUT_TAG_NAME:-v${APP_VERSION}-rc.${RUN_NUMBER}}"
-            CREATE_RELEASE="true"
+            if [ "$INPUT_DRAFT" == "false" ]; then
+              IS_DRAFT="false"
+            else
+              IS_DRAFT="true"
+            fi
           fi
 
           RELEASE_TITLE="${INPUT_RELEASE_NAME:-Release ${TAG_NAME}}"
@@ -128,14 +97,9 @@ jobs:
           fi
 
           {
-            echo "version_name=${APP_VERSION}"
-            echo "version_code=${VERSION_CODE}"
-            echo "release_name=${APP_VERSION} (${VERSION_CODE})"
-            echo "play_track=${PLAY_TRACK}"
-            echo "play_status=${PLAY_STATUS}"
-            echo "create_release=${CREATE_RELEASE}"
             echo "tag=${TAG_NAME}"
             echo "title=${RELEASE_TITLE}"
+            echo "draft=${IS_DRAFT}"
             echo "prerelease=${PRERELEASE}"
           } >> "$GITHUB_OUTPUT"
 
@@ -164,7 +128,6 @@ jobs:
           ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH" ./gradlew bundleRelease assembleRelease
 
       - name: Stage Release Artifacts
-        if: ${{ steps.vars.outputs.create_release == 'true' }}
         env:
           VAR_TAG: ${{ steps.vars.outputs.tag }}
         run: |
@@ -174,13 +137,12 @@ jobs:
           cp app/build/outputs/mapping/release/mapping.txt "release-artifacts/mapping-${VAR_TAG}.txt"
 
       - name: Create GitHub Release & Upload Artifacts
-        if: ${{ steps.vars.outputs.create_release == 'true' }}
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.vars.outputs.tag }}
           name: ${{ steps.vars.outputs.title }}
           generate_release_notes: true
-          draft: ${{ github.event_name != 'push' }}
+          draft: ${{ steps.vars.outputs.draft == 'true' }}
           prerelease: ${{ steps.vars.outputs.prerelease == 'true' }}
           files: |
             release-artifacts/wod-gen-${{ steps.vars.outputs.tag }}.aab
@@ -188,18 +150,6 @@ jobs:
             release-artifacts/mapping-${{ steps.vars.outputs.tag }}.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Publish to Google Play Store
-        if: ${{ github.event.inputs.publish_to_play_store != 'false' }}
-        uses: r0adkll/upload-google-play@v1
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: com.wodgen.ultimate
-          releaseFiles: app/build/outputs/bundle/release/app-release.aab
-          releaseName: ${{ steps.vars.outputs.release_name }}
-          track: ${{ steps.vars.outputs.play_track }}
-          mappingFile: app/build/outputs/mapping/release/mapping.txt
-          status: ${{ steps.vars.outputs.play_status }}
 
       - name: Clean Up Temporary Keystore
         if: always()

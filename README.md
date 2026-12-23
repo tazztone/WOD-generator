@@ -39,17 +39,15 @@ Offline native Android (Kotlin + Jetpack Compose) functional fitness workout gen
 
 [.github/workflows/ci.yml](.github/workflows/ci.yml) runs `./gradlew testDebugUnitTest` on pushes to `main` and pull requests.
 
-[.github/workflows/android-release.yml](.github/workflows/android-release.yml) runs on tags matching `v*` or manual `workflow_dispatch`. It fails fast on missing secrets, runs unit tests, builds `bundleRelease` + `assembleRelease`, and uploads `app-release.aab` + R8 `mapping.txt` to Google Play with `releaseName = "<versionName> (<versionCode>)"` (unless `publish_to_play_store` is `false`).
+[.github/workflows/android-release.yml](.github/workflows/android-release.yml) publishes signed releases directly to **GitHub Releases** on tags matching `v*` or manual `workflow_dispatch`. It fails fast on missing signing secrets, runs unit tests, builds `bundleRelease` + `assembleRelease`, and attaches `wod-gen-<tag>.apk`, `wod-gen-<tag>.aab`, and R8 `mapping-<tag>.txt`.
 
-- **Tag pushes (`v*`)**: must match `versionName` in [app/build.gradle.kts](app/build.gradle.kts) (or `v<versionName>-*` for prereleases), and always publish a GitHub Release with `.aab`, `.apk`, and `mapping-<tag>.txt`.
-- **Manual dispatch**: skips creating a GitHub Release unless `create_github_release` or `tag_name` is provided (default draft tag `v<versionName>-rc.<run>`).
-- **Play tracks**: `internal` (default), `github`, `alpha`, `beta`, `production`. `production` uploads with `status: draft` for manual rollout review; other tracks upload as `completed`.
+- **Tag pushes (`v*`)**: must match `versionName` in [app/build.gradle.kts](app/build.gradle.kts) (or `v<versionName>-*` for prereleases) and always publish live (`draft: false`).
+- **Manual dispatch**: defaults to `v<versionName>-rc.<run>` as a draft release (`draft: true` by default; `prerelease: true` for any tag containing `-`).
 
 Required environment variables / GitHub Secrets for signed releases:
 
 - `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
 - `BUILD_NUMBER` (optional locally; sets `versionCode = 7000 + BUILD_NUMBER`; CI passes `github.run_number`)
-- `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` (required whenever `publish_to_play_store` is not `false`)
 
 ## Documentation
 
