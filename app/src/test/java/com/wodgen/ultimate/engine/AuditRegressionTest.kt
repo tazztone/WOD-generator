@@ -45,6 +45,8 @@ class AuditRegressionTest {
         assertEquals("Kettlebell", byId["sdlhp_kb"]?.equipment)
         assertEquals("Box Step-Over", byId["box_step_over"]?.name)
         assertTrue(byId["wall_walk"]?.tags?.contains("skill") == true)
+        assertTrue(byId["tgu"]?.tags?.contains("skill") == true)
+        assertTrue(byId["l_sit"]?.tags?.containsAll(listOf("shoulders", "grip")) == true)
         assertEquals("Hinge", byId["russian_kettlebell_swing"]?.pattern)
         assertEquals("Hinge", byId["back_extension"]?.pattern)
         assertEquals("Hinge", byId["good_morning_bb"]?.pattern)

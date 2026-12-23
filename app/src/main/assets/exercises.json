@@ -61,10 +61,10 @@
     { "id": "ghd_situp", "name": "GHD Sit-Up", "name_de": "GHD Sit-Up", "pattern": "Core", "equipment": "Machine", "intensity": "High", "tags": ["core", "back"] },
     { "id": "situp", "name": "AbMat Sit-Up", "name_de": "Sit-Up", "pattern": "Core", "equipment": "Bodyweight", "intensity": "Low", "tags": ["core", "back"] },
     { "id": "v_up", "name": "V-Up", "name_de": "Klappmesser", "pattern": "Core", "equipment": "Bodyweight", "intensity": "High", "tags": ["core", "back"] },
-    { "id": "tgu", "name": "Turkish Get-Up", "name_de": "Turkish Get-Up", "pattern": "Core", "equipment": "Dumbbell", "intensity": "Medium", "tags": ["shoulders", "core", "coordination"] },
+    { "id": "tgu", "name": "Turkish Get-Up", "name_de": "Turkish Get-Up", "pattern": "Core", "equipment": "Dumbbell", "intensity": "Medium", "tags": ["shoulders", "core", "coordination", "skill"] },
     { "id": "farmers_walk", "name": "Farmer's Walk", "name_de": "Farmer's Walk", "pattern": "Core", "equipment": "Dumbbell", "intensity": "Medium", "tags": ["grip", "back"] },
     { "id": "hollow_rock", "name": "Hollow Rock", "name_de": "Hollow Rock", "pattern": "Core", "equipment": "Bodyweight", "intensity": "Medium", "tags": ["core"] },
-    { "id": "l_sit", "name": "L-Sit", "name_de": "L-Sit", "pattern": "Core", "equipment": "PullupBar", "intensity": "High", "tags": ["core", "hip_flexor"] },
+    { "id": "l_sit", "name": "L-Sit", "name_de": "L-Sit", "pattern": "Core", "equipment": "PullupBar", "intensity": "High", "tags": ["core", "hip_flexor", "shoulders", "grip"] },
     { "id": "mtn_climber", "name": "Mountain Climber", "name_de": "Bergsteiger", "pattern": "Cardio", "equipment": "Bodyweight", "intensity": "Medium", "tags": ["core", "shoulders", "knees"] },
     { "id": "jumping_lunge", "name": "Jumping Lunge", "name_de": "Gesprungene Ausfallschritte", "pattern": "Squat", "equipment": "Bodyweight", "intensity": "VeryHigh", "tags": ["knees", "impact", "legs"] },
     { "id": "db_snatch_hang", "name": "DB Hang Snatch", "name_de": "KH Hang Reißen", "pattern": "Hinge", "equipment": "Dumbbell", "intensity": "High", "tags": ["back", "shoulders", "overhead"] },
@@ -114,5 +114,10 @@
     { "id": "sled_drag", "name": "Sled Drag", "name_de": "Schlittenziehen", "pattern": "Cardio", "equipment": "Machine", "intensity": "High", "tags": ["legs", "back"] },
     { "id": "jumprope_crossover", "name": "Jumping Rope (Crossover)", "name_de": "Seilspringen (Crossover)", "pattern": "Cardio", "equipment": "JumpRope", "intensity": "High", "tags": ["knees", "impact", "skill"] },
     { "id": "pogo_jump", "name": "Pogo Jump", "name_de": "Pogo Sprung", "pattern": "Cardio", "equipment": "Bodyweight", "intensity": "Medium", "tags": ["knees", "impact"] },
-    { "id": "wall_ball_target", "name": "Wall Ball (Target)", "name_de": "Wall Ball (Ziel)", "pattern": "Squat", "equipment": "Dumbbell", "intensity": "High", "tags": ["knees", "shoulders", "overhead", "skill"] }
+    { "id": "wall_ball_target", "name": "Wall Ball (Target)", "name_de": "Wall Ball (Ziel)", "pattern": "Squat", "equipment": "Dumbbell", "intensity": "High", "tags": ["knees", "shoulders", "overhead", "skill"] },
+    { "id": "reverse_lunge", "name": "Reverse Lunge", "name_de": "Ausfallschritt rückwärts", "pattern": "Squat", "equipment": "Bodyweight", "intensity": "Low", "tags": ["knees", "balance"] },
+    { "id": "sumo_squat", "name": "Sumo Squat", "name_de": "Sumo-Kniebeuge", "pattern": "Squat", "equipment": "Bodyweight", "intensity": "Low", "tags": ["knees", "adductor"] },
+    { "id": "glute_bridge", "name": "Glute Bridge", "name_de": "Beckenheben", "pattern": "Hinge", "equipment": "Bodyweight", "intensity": "Low", "tags": ["glutes", "core"] },
+    { "id": "single_leg_glute_bridge", "name": "Single-Leg Glute Bridge", "name_de": "Einbeiniges Beckenheben", "pattern": "Hinge", "equipment": "Bodyweight", "intensity": "Medium", "tags": ["glutes", "core", "balance"] },
+    { "id": "good_morning_bw", "name": "Good Morning (BW)", "name_de": "Good Mornings (BW)", "pattern": "Hinge", "equipment": "Bodyweight", "intensity": "Low", "tags": ["back", "hinge"] }
 ]

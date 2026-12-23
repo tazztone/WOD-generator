@@ -96,6 +96,7 @@ class WorkoutSanityEvalTest {
         "R4 beginner safety" to { c ->
             if (c.cfg.difficulty != "Beginner") null
             else c.all.firstOrNull { it.exercise.intensity == "VeryHigh" }?.let { "VeryHigh ${it.exercise.id}" }
+                ?: c.all.firstOrNull { "skill" in it.exercise.tags }?.let { "skill ${it.exercise.id}" }
                 ?: c.w.strength?.nameKey?.takeIf { it in setOf("overheadSquat", "powerClean") }?.let { "strength $it" }
         },
         "R5 unique ids" to { c ->
