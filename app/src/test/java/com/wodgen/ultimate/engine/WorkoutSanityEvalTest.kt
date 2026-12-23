@@ -95,10 +95,13 @@ class WorkoutSanityEvalTest {
             c.all.firstOrNull { we -> we.exercise.tags.any { it in c.forbidden } }?.let { "${it.exercise.id} ${it.exercise.tags}" }
         },
         "R4 beginner safety" to { c ->
-            if (c.cfg.difficulty != "Beginner") null
-            else c.all.firstOrNull { it.exercise.intensity == "VeryHigh" }?.let { "VeryHigh ${it.exercise.id}" }
-                ?: c.all.firstOrNull { "skill" in it.exercise.tags }?.let { "skill ${it.exercise.id}" }
-                ?: c.w.strength?.nameKey?.takeIf { it in setOf("overheadSquat", "powerClean") }?.let { "strength $it" }
+            when (c.cfg.difficulty) {
+                "Beginner" -> c.all.firstOrNull { it.exercise.intensity == "VeryHigh" }?.let { "VeryHigh ${it.exercise.id}" }
+                    ?: c.all.firstOrNull { "skill" in it.exercise.tags }?.let { "skill ${it.exercise.id}" }
+                    ?: c.w.strength?.nameKey?.takeIf { it in setOf("overheadSquat", "powerClean") }?.let { "strength $it" }
+                "Scaled" -> c.w.strength?.nameKey?.takeIf { it == "overheadSquat" }?.let { "scaled strength $it" }
+                else -> null
+            }
         },
         "R5 unique ids" to { c ->
             val ids = c.all.map { it.exercise.id }
@@ -110,8 +113,11 @@ class WorkoutSanityEvalTest {
         },
         "R7 unit fit (no rep scheme on fixed-prescription moves)" to { c ->
             c.w.exercises.firstOrNull { we ->
-                we.exercise.id in fixedPrescriptionIds &&
+                val badScheme = we.exercise.id in fixedPrescriptionIds &&
                     (c.w.template == "Death By" || (c.w.ladderScheme != null && we.reps == RepValue.Label(c.w.ladderScheme)))
+                val badEmomHswalk = c.w.template == "EMOM" && we.exercise.id == "hswalk" &&
+                    we.reps is RepValue.Label && we.reps.text != "25ft"
+                badScheme || badEmomHswalk
             }?.let { "${format(it)}" }
         },
         "R8 rep bounds" to { c ->
@@ -138,10 +144,10 @@ class WorkoutSanityEvalTest {
             val w = c.w
             val d = c.cfg.duration
             when {
-                w.template != "Tabata" && w.timeCap != d -> "timeCap ${w.timeCap} != $d"
+                w.template == "Death By" && (w.timeCap != minOf(d, 20) || w.rounds != minOf(d, 20)) -> "Death By ${w.timeCap}/${w.rounds} for d=$d"
+                w.template == "Tabata" && (w.timeCap != d.coerceIn(4, 20) || w.rounds != 2 * w.timeCap) -> "Tabata ${w.timeCap}/${w.rounds}"
+                w.template !in setOf("Tabata", "Death By") && w.timeCap != d -> "timeCap ${w.timeCap} != $d"
                 w.template == "EMOM" && w.rounds != d -> "EMOM rounds ${w.rounds}"
-                w.template == "Death By" && w.rounds != d -> "Death By rounds ${w.rounds}"
-                w.template == "Tabata" && (w.timeCap != maxOf(4, d) || w.rounds != 2 * w.timeCap) -> "Tabata ${w.timeCap}/${w.rounds}"
                 w.template == "RFT" && (w.rounds ?: 0) !in 2..8 -> "RFT rounds ${w.rounds}"
                 w.template == "Ladder" && w.ladderScheme.isNullOrBlank() -> "Ladder without scheme"
                 else -> null
@@ -158,6 +164,24 @@ class WorkoutSanityEvalTest {
         },
         "R14 distance moves use distance" to { c ->
             c.all.firstOrNull { it.exercise.id in distanceIds && it.reps !is RepValue.Label }?.let { format(it) }
+        },
+        "R15 Chipper volume scales with duration" to { c ->
+            if (c.w.template != "Chipper") null
+            else {
+                val mult = if (c.cfg.isPartner) 2 else 1
+                val cap = when {
+                    c.cfg.duration < 15 -> 30 * mult
+                    c.cfg.duration >= 45 -> 30 * mult
+                    c.cfg.duration >= 30 -> 40 * mult
+                    else -> null
+                }
+                if (cap == null) null
+                else c.w.exercises.firstOrNull { we ->
+                    we.exercise.id !in jumpRopeIds &&
+                        !(we.exercise.equipment == "Machine" && we.exercise.pattern == "Cardio") &&
+                        we.reps is RepValue.Count && we.reps.amount > cap
+                }?.let { "${format(it)} > $cap" }
+            }
         }
     )
 

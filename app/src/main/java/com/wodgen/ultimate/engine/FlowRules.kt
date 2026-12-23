@@ -61,6 +61,7 @@ object FlowRules {
     ): Boolean {
         if (candidate == null) return false
         if (difficulty == "Beginner" && candidate.nameKey in BEGINNER_EXCLUDED_STRENGTH) return false
+        if (difficulty == "Scaled" && candidate.nameKey == "overheadSquat") return false
         if (!hasEquipmentForStrength(candidate, eq)) return false
         if (forbiddenTags.isNotEmpty() && candidate.tags.any { it in forbiddenTags }) return false
         return true

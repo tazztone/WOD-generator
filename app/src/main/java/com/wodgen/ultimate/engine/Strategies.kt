@@ -98,6 +98,7 @@ object EmomStrategy : WorkoutStrategy {
                 val dist = leadingDigits.find(baseReps.text)?.groupValues?.get(1)?.toIntOrNull() ?: 200
                 if (dist > 200) return RepValue.Label("200m")
             }
+            if (exercise?.id == "hswalk") return RepValue.Label("25ft")
             return baseReps
         }
         val reps = (baseReps as RepValue.Count).amount
@@ -171,10 +172,20 @@ object ChipperStrategy : WorkoutStrategy {
             reps = 60
         }
         if (exercise.id == "du" || exercise.id == "jumprope_crossover") {
-            reps = if (difficulty == "Beginner") com.wodgen.ultimate.data.WorkoutConfigConstants.SPECIAL_BEGINNER_JUMP_REPS * 2 else 100
+            val base = if (difficulty == "Beginner") com.wodgen.ultimate.data.WorkoutConfigConstants.SPECIAL_BEGINNER_JUMP_REPS * 2 else 100
+            reps = if (duration < 15) base / 2 else base
         }
         if (exercise.id == "su") {
-            reps = if (difficulty == "Beginner") com.wodgen.ultimate.data.WorkoutConfigConstants.SPECIAL_BEGINNER_JUMP_REPS * 3 else 150
+            val base = if (difficulty == "Beginner") com.wodgen.ultimate.data.WorkoutConfigConstants.SPECIAL_BEGINNER_JUMP_REPS * 3 else 150
+            reps = if (duration < 15) base / 2 else base
+        }
+        if (exercise.id !in com.wodgen.ultimate.data.WorkoutConfigConstants.JUMP_ROPE_IDS) {
+            reps = when {
+                duration < 15 -> maxOf(1, reps / 2)
+                duration >= 45 -> minOf(reps, 30)
+                duration >= 30 -> minOf(reps, 40)
+                else -> reps
+            }
         }
         return RepValue.Count(reps)
     }
@@ -184,7 +195,7 @@ object TabataStrategy : WorkoutStrategy {
     override val name = "Tabata"
 
     override fun calculateParams(config: WorkoutConfig): StrategyParams {
-        val duration = maxOf(4, config.duration)
+        val duration = config.duration.coerceIn(4, 20)
         return StrategyParams(template = "Tabata", rounds = duration * 2, timeCap = duration)
     }
 
@@ -278,11 +289,14 @@ object LadderStrategy : WorkoutStrategy {
 object DeathByStrategy : WorkoutStrategy {
     override val name = "Death By"
 
-    override fun calculateParams(config: WorkoutConfig): StrategyParams = StrategyParams(
-        template = "Death By",
-        rounds = config.duration,
-        timeCap = config.duration
-    )
+    override fun calculateParams(config: WorkoutConfig): StrategyParams {
+        val capped = config.duration.coerceAtMost(20)
+        return StrategyParams(
+            template = "Death By",
+            rounds = capped,
+            timeCap = capped
+        )
+    }
 
     override fun scaleReps(
         baseReps: RepValue,

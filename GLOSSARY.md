@@ -65,13 +65,13 @@ Every Minute on the Minute. A new minute-long work interval begins every 60 seco
 A high-rep sequential workout consisting of 1 round (<30 min), 2 rounds (30–44 min), or 3 rounds (≥45 min) of work under a time cap.
 
 **Tabata**:
-High-intensity interval training alternating 20 seconds of work and 10 seconds of rest. Duration sets total intervals (8 rounds at the 4-minute minimum; 2 rounds per minute above that).
+High-intensity interval training alternating 20 seconds of work and 10 seconds of rest. Duration sets total intervals (8 rounds at the 4-minute minimum; 2 rounds per minute up to the 20-minute cap).
 
 **Ladder**:
 A format whose rep target follows an ascending, descending, or pyramid scheme shared across all movements and chosen from a duration bucket.
 
 **Death By**:
-A minute-interval format starting at 1 rep in minute 1 and adding 1 rep every minute until time expires or the athlete cannot finish within the minute.
+A minute-interval format starting at 1 rep in minute 1 and adding 1 rep every minute until time expires (capped at 20 minutes) or the athlete cannot finish within the minute.
 
 ## Difficulty Scale
 
