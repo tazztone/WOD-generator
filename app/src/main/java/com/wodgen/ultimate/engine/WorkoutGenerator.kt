@@ -38,7 +38,7 @@ object WorkoutGenerator {
         )
         // Resolve substitutions, validate, deduplicate, and re-check focus relevance before scoring
         // (prevents 3-4x Beginner substitution stacking and Dumbbell leaking into Gymnastics).
-        val uniquePool = Pipeline.focusRelevanceFilter(
+        val resolvedPool = Pipeline.focusRelevanceFilter(
             staticFiltered
                 .map { ScalingEngine.resolveExercise(it, config.difficulty, exerciseMap) }
                 .filter { EngineUtils.isExerciseValid(it, config, forbiddenTags) }
@@ -50,6 +50,12 @@ object WorkoutGenerator {
             StrategyFactory.getRandomTemplate()
         } else {
             config.templateType
+        }
+        // "Death By Plank/Run/Row" has no rep meaning.
+        val uniquePool = if (template == "Death By") {
+            resolvedPool.filterNot { ScalingEngine.usesFixedPrescription(it) }.ifEmpty { resolvedPool }
+        } else {
+            resolvedPool
         }
 
         val strategy = StrategyFactory.getStrategy(template)
@@ -117,7 +123,8 @@ object WorkoutGenerator {
             val scored = Pipeline.scoreCandidates(candidates, config, balance, recentPenalty)
             val picked = Pipeline.weightedPick(scored) ?: break
 
-            val reps = ladderReps ?: ScalingEngine.scale(picked, config, template)
+            val reps = ladderReps?.takeUnless { ScalingEngine.usesFixedPrescription(picked) }
+                ?: ScalingEngine.scale(picked, config, template)
             selected.add(WorkoutExercise(exercise = picked, reps = reps))
             selectedIds.add(picked.id)
             balance[picked.pattern] = (balance[picked.pattern] ?: 0) + 1
@@ -160,14 +167,16 @@ object WorkoutGenerator {
             duration = if (workout.timeCap > 0) workout.timeCap else config.duration
         )
         val newEx = ScalingEngine.resolveExercise(rawEx, effectiveConfig.difficulty, exerciseMap)
+        if (workout.template == "Death By" && ScalingEngine.usesFixedPrescription(newEx)) return workout
         if (workout.buyIn?.exercise?.id == newEx.id ||
             workout.exercises.withIndex().any { (i, we) -> i != index && we.exercise.id == newEx.id }
         ) {
             return workout
         }
-        val existingReps = workout.exercises[index].reps
-        val reps = if (workout.template == "Ladder" && existingReps is RepValue.Label) {
-            existingReps
+        val ladderLabel = workout.ladderScheme?.takeIf { it.isNotBlank() }?.let { RepValue.Label(it) }
+            ?: (workout.exercises[index].reps as? RepValue.Label)
+        val reps = if (workout.template == "Ladder" && ladderLabel != null && !ScalingEngine.usesFixedPrescription(newEx)) {
+            ladderLabel
         } else {
             ScalingEngine.scale(newEx, effectiveConfig, workout.template)
         }

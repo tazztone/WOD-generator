@@ -11,6 +11,12 @@ object ScalingEngine {
     private val TIME_BASED_IDS = setOf(
         "plank", "side_plank", "plank_shoulder_tap", "plank_reach", "copenhagen_plank", "wall_sit"
     )
+    private val OTHER_FIXED_IDS = setOf("hswalk", "l_sit", "farmers_walk", "rope_climb", "wall_walk", "tgu")
+
+    /** Distance, time, calorie, or fixed low-count moves; rep schemes (Ladder, Death By, buy-in counts) make no sense for them. */
+    fun usesFixedPrescription(ex: Exercise): Boolean =
+        ex.id in RUN_IDS || ex.id in TIME_BASED_IDS || (ex.id_g != null && ex.id_g in TIME_BASED_IDS) ||
+            ex.id in OTHER_FIXED_IDS || (ex.equipment == "Machine" && ex.pattern == "Cardio")
 
     fun calculateBaseReps(exercise: Exercise, difficulty: String, duration: Int): RepValue {
         val isExtraLong = duration > WorkoutConfigConstants.DURATION_EXTRA_LONG

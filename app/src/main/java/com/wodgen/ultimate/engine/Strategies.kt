@@ -259,6 +259,7 @@ object LadderStrategy : WorkoutStrategy {
         difficulty: String,
         duration: Int
     ): RepValue {
+        if (exercise != null && ScalingEngine.usesFixedPrescription(exercise)) return baseReps
         if (baseReps is RepValue.Label && baseReps.text.isNotBlank()) return baseReps
         val d = if (duration > 0) duration else 15
         val bucket = when {

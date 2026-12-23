@@ -128,6 +128,7 @@ fun PreviewScreen(
                 if (ex.pattern != current.pattern) return@filter false
                 val resolved = resolveExercise(ex, workout.difficulty)
                 if (!isExerciseValid(resolved, effectiveCfg)) return@filter false
+                if (workout.template == "Death By" && ScalingEngine.usesFixedPrescription(resolved)) return@filter false
                 ex.id !in existingIds && resolved.id !in existingIds
             }
         }

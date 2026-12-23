@@ -63,7 +63,7 @@ flowchart TD
   - Recent-session decay: `× 0.3 / 0.5 / 0.7` for IDs in last 3 logged sessions (strongest penalty wins; main slots only).
   - Floor: `maxOf(0.05, weight)`.
 - **Warmup & Strength (`FlowRules`)**: warmup emits `cardioEasy` (3 min Easy) or `dynamicCardio|<duration>|<intensity>`, plus pattern cues (`airSquats`, `hingeWarmup`, `pushWarmup`, `pullWarmup`) and `calfRaises` for `run|jump|^du$`. Part A strength picks from pattern-matched `STRENGTH_CANDIDATES`, falling back through `SAFE_FALLBACK_ORDER` then `deadBugHold`, filtering on equipment and `forbiddenTags`.
-- **Swap (`WorkoutGenerator.swapExercise`)**: returns immutable `Workout` copy with resolved substitution, scaled reps (preserves existing `Ladder` label), and recomputed warmup/strength. In `PreviewScreen`, candidates match `ex.pattern == current.pattern` and pass `isExerciseValid`.
+- **Swap (`WorkoutGenerator.swapExercise`)**: returns immutable `Workout` copy with resolved substitution, scaled reps (Ladder reapplies `ladderScheme` unless the move uses a fixed prescription; Death By rejects fixed-prescription moves), and recomputed warmup/strength. In `PreviewScreen`, candidates match `ex.pattern == current.pattern` and pass `isExerciseValid`.
 
 ## Strategies & Scaling
 
@@ -76,8 +76,8 @@ Implemented in [Strategies.kt](app/src/main/java/com/wodgen/ultimate/engine/Stra
 | `EMOM` | `rounds = timeCap = duration` | Runs capped at `200m`, machine cardio at `12`, `du`/`su` at `40`/`60`, other at `10` |
 | `Chipper` | `1` (<30 min), `2` (30–44 min), `3` (≥45 min) | Doubles distances; machine cardio `"40/30 cal"`; multiplier `2×` (VeryHigh/muscle-up), `3×` (High/pullup/hspu), `4×` (other); caps VeryHigh at `8`, other at `60`, `du = 100`, `su = 150` |
 | `Tabata` | `timeCap = max(4, duration)`, `rounds = timeCap * 2` (20s work / 10s rest) | `"Max"` for distances/holds/machines/jump rope; else cap `8` |
-| `Ladder` | Bucketed by duration (`<=10`, `<=18`, `19–30`, `>30` min) | Shared `ladderScheme` label across slots |
-| `Death By` | `rounds = timeCap = duration` | `"1 + 1 every min"`, max 2 exercises |
+| `Ladder` | Bucketed by duration (`<=10`, `<=18`, `19–30`, `>30` min) | Shared `ladderScheme` label across slots; `ScalingEngine.usesFixedPrescription` moves (distance/time/calorie, `rope_climb`, `wall_walk`, `tgu`, `farmers_walk`) keep their base prescription |
+| `Death By` | `rounds = timeCap = duration` | `"1 + 1 every min"`, max 2 exercises; fixed-prescription moves excluded from pool and swap |
 
 - **Base reps**: `15` default, `10` (`High`), `6` (`VeryHigh`). Special cases: `run`/`shuttle_run` (`200m`/`400m`/`800m`/`1000m`), time-based holds (`"45s"`), `Machine` (`10`/`15`/`20`/`25`; displayed with `Cal` for `Cardio`), `rope_climb`/`wall_walk` (`3`), `hswalk` (`"50ft"`), `l_sit` (`"30s"`), `du` (`40`), `su` (`60`).
 - **Difficulty rules**:

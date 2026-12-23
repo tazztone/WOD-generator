@@ -160,6 +160,30 @@ class WorkoutGeneratorTest {
     }
 
     @Test
+    fun ladderSwapUsesUnitRepsForFixedMovesAndRestoresScheme() {
+        val (db, injuries) = loadAssets()
+        val exerciseMap = db.associateBy { it.id }
+        val scheme = com.wodgen.ultimate.data.RepValue.Label("21-15-9")
+        val ladder = com.wodgen.ultimate.data.Workout(
+            template = "Ladder", timeCap = 15, rounds = 3, ladderScheme = "21-15-9",
+            exercises = listOf(
+                com.wodgen.ultimate.data.WorkoutExercise(exerciseMap.getValue("air_squat"), scheme),
+                com.wodgen.ultimate.data.WorkoutExercise(exerciseMap.getValue("pushup"), scheme)
+            )
+        )
+        val cfg = WorkoutConfig(duration = 15)
+        val withRun = WorkoutGenerator.swapExercise(ladder, 0, "run", cfg, exerciseMap, injuries)
+        assertEquals(com.wodgen.ultimate.data.RepValue.Label("400m"), withRun.exercises[0].reps)
+        val withRow = WorkoutGenerator.swapExercise(ladder, 1, "row", cfg, exerciseMap, injuries)
+        assertEquals(com.wodgen.ultimate.data.RepValue.Count(15), withRow.exercises[1].reps)
+        val back = WorkoutGenerator.swapExercise(withRun, 0, "burpee", cfg, exerciseMap, injuries)
+        assertEquals(scheme, back.exercises[0].reps)
+
+        val deathBy = ladder.copy(template = "Death By", ladderScheme = null)
+        assertEquals(deathBy, WorkoutGenerator.swapExercise(deathBy, 0, "plank", cfg, exerciseMap, injuries))
+    }
+
+    @Test
     fun recentPenaltiesPickStrongestAndIgnoreOlderSessions() {
         val penalties = Pipeline.recentPenalties(
             listOf(

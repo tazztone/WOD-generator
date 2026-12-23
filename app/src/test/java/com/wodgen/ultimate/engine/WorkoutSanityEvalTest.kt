@@ -40,6 +40,13 @@ class WorkoutSanityEvalTest {
         full.copy(machine = false)
     )
     private val heavyImplements = setOf("Barbell", "Dumbbell", "Kettlebell", "Machine")
+    // Independent oracle (not shared with the engine): moves prescribed by distance, time, calories, or a fixed low count.
+    private val fixedPrescriptionIds = setOf(
+        "run", "shuttle_run", "sled_drag", "hswalk", "farmers_walk",
+        "plank", "side_plank", "plank_shoulder_tap", "plank_reach", "copenhagen_plank", "wall_sit", "l_sit",
+        "row", "bike", "ski", "row_sprint", "bike_sprint", "ski_sprint",
+        "rope_climb", "wall_walk", "tgu"
+    )
     private val jumpRopeIds = setOf("du", "su", "jumprope_crossover")
 
     private fun hasEquipment(ex: Exercise, eq: EquipmentConfig): Boolean = when (ex.equipment) {
@@ -91,6 +98,12 @@ class WorkoutSanityEvalTest {
         "R6 gymnastics implements" to { c ->
             if (c.cfg.focus != "Gymnastics") null
             else c.all.firstOrNull { it.exercise.equipment in heavyImplements }?.let { it.exercise.id }
+        },
+        "R7 unit fit (no rep scheme on fixed-prescription moves)" to { c ->
+            c.w.exercises.firstOrNull { we ->
+                we.exercise.id in fixedPrescriptionIds &&
+                    (c.w.template == "Death By" || (c.w.ladderScheme != null && we.reps == RepValue.Label(c.w.ladderScheme)))
+            }?.let { "${format(it)}" }
         },
         "R8 rep bounds" to { c ->
             c.all.firstOrNull { we ->
