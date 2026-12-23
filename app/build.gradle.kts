@@ -13,15 +13,18 @@ android {
         minSdk = 24
         targetSdk = 36
         val buildNumber = System.getenv("BUILD_NUMBER")?.toIntOrNull() ?: 0
-        versionCode = 7000 + buildNumber
-        versionName = "7.0.0"
+        val versionCodeBase = 7000 // Play floor: strictly > 7043
+        versionCode = versionCodeBase + buildNumber
+        versionName = "8.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val hasSigningKeystore = !System.getenv("ANDROID_KEYSTORE_BASE64").isNullOrBlank()
+
     signingConfigs {
         create("release") {
-            if (System.getenv("ANDROID_KEYSTORE_BASE64") != null) {
+            if (hasSigningKeystore) {
                 val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
                     ?: "release-key.keystore"
                 storeFile = file(keystorePath)
@@ -34,7 +37,7 @@ android {
 
     buildTypes {
         release {
-            if (System.getenv("ANDROID_KEYSTORE_BASE64") != null) {
+            if (hasSigningKeystore) {
                 signingConfig = signingConfigs.getByName("release")
             }
             isMinifyEnabled = true
