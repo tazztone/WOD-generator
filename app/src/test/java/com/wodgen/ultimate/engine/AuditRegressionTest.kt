@@ -81,7 +81,7 @@ class AuditRegressionTest {
             listOf(row, squat),
             emptyMap()
         )
-        genRow.buyIn?.let { assertEquals(RepValue.Label("500m / 40 cal"), it.reps) }
+        genRow.buyIn?.let { assertEquals(RepValue.Count(40), it.reps) }
 
         // Test Buy-In rule indirectly across many generations ensuring no bodyweight Buy-In gets "500m / 40 cal"
         val bodyOnly = listOf(burpee, squat, lunge)

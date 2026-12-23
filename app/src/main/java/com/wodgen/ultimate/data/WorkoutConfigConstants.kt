@@ -12,7 +12,7 @@ object WorkoutConfigConstants {
 
     const val BUY_IN_CHANCE = 0.2
     const val BUY_IN_MIN_DURATION = 10
-    const val BUY_IN_CARDIO_REPS = "500m / 40 cal"
+    const val BUY_IN_CALORIES = 40
     const val BUY_IN_DEFAULT_REPS = 50
 
     val BUY_IN_PATTERNS: Map<String, List<String>> = mapOf(
@@ -45,7 +45,8 @@ object WorkoutConfigConstants {
 
     val NON_CALORIE_MACHINE_IDS: Set<String> = setOf("sled_drag")
     val JUMP_ROPE_IDS: Set<String> = setOf("du", "su", "jumprope_crossover")
-    val CALORIE_BUY_IN_IDS: Set<String> = setOf("run", "shuttle_run", "row", "row_sprint", "bike", "bike_sprint", "ski", "ski_sprint")
+    // Buy-in may use these fixed-prescription moves; other distance/time/fixed-count moves are excluded.
+    val BUY_IN_MONOSTRUCTURAL_IDS: Set<String> = setOf("run", "shuttle_run", "sled_drag", "row", "row_sprint", "bike", "bike_sprint", "ski", "ski_sprint")
 
     val SUBSTITUTIONS: Map<String, Map<String, String>> = mapOf(
         "Beginner" to mapOf(

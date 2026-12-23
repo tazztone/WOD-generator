@@ -12,6 +12,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
+import kotlin.math.ceil
 
 object WorkoutGenerator {
     private val random = SecureRandom()
@@ -68,18 +69,26 @@ object WorkoutGenerator {
             val buyInPatterns = WorkoutConfigConstants.BUY_IN_PATTERNS[config.focus]
                 ?: WorkoutConfigConstants.BUY_IN_PATTERNS.getValue("Default")
 
-            val buyInPool = uniquePool.filter { it.pattern in buyInPatterns }
+            val buyInPool = uniquePool.filter {
+                it.pattern in buyInPatterns && "skill" !in it.tags && it.intensity != "VeryHigh" &&
+                    (!ScalingEngine.usesFixedPrescription(it) || it.id in WorkoutConfigConstants.BUY_IN_MONOSTRUCTURAL_IDS)
+            }
 
             if (buyInPool.isNotEmpty()) {
                 val picked = buyInPool[random.nextInt(buyInPool.size)]
+                val beginner = config.difficulty == "Beginner"
+                fun scaled(n: Int) = if (beginner) ceil(n * WorkoutConfigConstants.BEGINNER_MULTIPLIER).toInt() else n
                 val baseReps = when {
-                    picked.id in WorkoutConfigConstants.CALORIE_BUY_IN_IDS ->
-                        RepValue.Label(WorkoutConfigConstants.BUY_IN_CARDIO_REPS)
+                    picked.id == "run" || picked.id == "shuttle_run" -> RepValue.Label(
+                        if (beginner) WorkoutConfigConstants.RUN_DEFAULT else WorkoutConfigConstants.RUN_EXTRA_LONG
+                    )
                     picked.id in WorkoutConfigConstants.NON_CALORIE_MACHINE_IDS ->
                         RepValue.Label("40m")
+                    picked.equipment == "Machine" && picked.pattern == "Cardio" ->
+                        RepValue.Count(scaled(WorkoutConfigConstants.BUY_IN_CALORIES))
                     picked.id in WorkoutConfigConstants.JUMP_ROPE_IDS ->
-                        RepValue.Count(if (config.difficulty == "Beginner") 50 else 100)
-                    else -> RepValue.Count(WorkoutConfigConstants.BUY_IN_DEFAULT_REPS)
+                        RepValue.Count(if (beginner) 50 else 100)
+                    else -> RepValue.Count(scaled(WorkoutConfigConstants.BUY_IN_DEFAULT_REPS))
                 }
                 val finalReps = if (config.isPartner) baseReps.doubledIfNumeric() else baseReps
                 buyIn = WorkoutExercise(exercise = picked, reps = finalReps)

@@ -47,6 +47,7 @@ class WorkoutSanityEvalTest {
         "row", "bike", "ski", "row_sprint", "bike_sprint", "ski_sprint",
         "rope_climb", "wall_walk", "tgu"
     )
+    private val buyInMonostructuralIds = setOf("run", "shuttle_run", "sled_drag", "row", "bike", "ski", "row_sprint", "bike_sprint", "ski_sprint")
     private val jumpRopeIds = setOf("du", "su", "jumprope_crossover")
 
     private fun hasEquipment(ex: Exercise, eq: EquipmentConfig): Boolean = when (ex.equipment) {
@@ -110,6 +111,19 @@ class WorkoutSanityEvalTest {
                 val r = we.reps
                 r is RepValue.Count && (r.amount < 1 || r.amount > maxCount(we.exercise, c.cfg.isPartner))
             }?.let { "${it.exercise.id}=${(it.reps as RepValue.Count).amount}" }
+        },
+        "R10 buy-in sanity" to { c ->
+            val b = c.w.buyIn
+            val cap = (if (c.cfg.difficulty == "Beginner") 30 else 50) * (if (c.cfg.isPartner) 2 else 1)
+            val r = b?.reps
+            when {
+                b == null -> null
+                b.exercise.id in fixedPrescriptionIds && b.exercise.id !in buyInMonostructuralIds -> "fixed-prescription ${format(b)}"
+                "skill" in b.exercise.tags || b.exercise.intensity == "VeryHigh" -> "skill/VeryHigh ${format(b)}"
+                b.exercise.id in setOf("run", "shuttle_run") && (r !is RepValue.Label || !r.text.endsWith("m")) -> "run ${format(b)}"
+                b.exercise.id !in jumpRopeIds && r is RepValue.Count && r.amount > cap -> "count ${format(b)} > $cap"
+                else -> null
+            }
         },
         "R11 template params" to { c ->
             val w = c.w
