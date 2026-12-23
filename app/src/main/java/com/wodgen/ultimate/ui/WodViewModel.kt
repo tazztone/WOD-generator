@@ -133,6 +133,19 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
     fun hasAskedNotifications(): Boolean = storage.hasAskedNotifications()
     fun markNotificationsAsked() = storage.markNotificationsAsked()
 
+    // Held in ViewModel so rotating while the POST_NOTIFICATIONS dialog is open doesn't cancel start.
+    private var pendingStart: Pair<Workout, Screen>? = null
+
+    fun setPendingStart(workout: Workout, returnScreen: Screen) {
+        pendingStart = workout to returnScreen
+    }
+
+    fun consumePendingStart() {
+        val pending = pendingStart ?: return
+        pendingStart = null
+        startWorkout(pending.first, pending.second)
+    }
+
     private fun countValidExercises(cfg: WorkoutConfig): Int {
         val forbidden = EngineUtils.buildForbiddenTags(cfg.avoid, injuryMap)
         return exercises.count { EngineUtils.isExerciseValid(it, cfg, forbidden) }

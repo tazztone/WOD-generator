@@ -161,7 +161,7 @@ class TimerService : Service() {
         )
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(R.drawable.ic_stat_timer)
             .setContentTitle(notice?.title ?: getString(R.string.app_name))
             .setContentText(notice?.text ?: getString(R.string.timer_notification_channel))
             .setContentIntent(contentPending)

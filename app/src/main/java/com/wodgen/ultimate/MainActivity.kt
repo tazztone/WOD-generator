@@ -117,15 +117,10 @@ private fun WodGenApp(viewModel: WodViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val isActiveTimer = state.screen == Screen.ActiveTimer
     val context = LocalContext.current
-    var pendingStart by remember { mutableStateOf<Pair<Workout, Screen>?>(null) }
     val notifPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) {
-        val pending = pendingStart
-        pendingStart = null
-        if (pending != null) {
-            viewModel.startWorkout(pending.first, pending.second)
-        }
+        viewModel.consumePendingStart()
     }
     val startWorkoutWithNotifPrompt: (Workout, Screen) -> Unit = { workout, returnScreen ->
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -133,7 +128,7 @@ private fun WodGenApp(viewModel: WodViewModel) {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             viewModel.markNotificationsAsked()
-            pendingStart = workout to returnScreen
+            viewModel.setPendingStart(workout, returnScreen)
             notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             viewModel.startWorkout(workout, returnScreen)
