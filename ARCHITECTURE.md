@@ -126,9 +126,10 @@ Implemented in [Strategies.kt](app/src/main/java/com/wodgen/ultimate/engine/Stra
 - **Add an exercise**: append to `app/src/main/assets/exercises.json` with accurate `pattern`, `equipment`, `intensity`, `tags` (critical for injury filtering), and optional `name_de`.
 - **Add an injury filter**: add tag mapping in `app/src/main/assets/injuries.json`, add toggle label to `ConfigScreen.kt` (around the `Shoulders`/`Knees`/`Back` list), and add keys to `parts` in all 5 locales in `Locales.kt`.
 - **Adjust scaling or formats**: edit `WorkoutConfigConstants.kt`, `ScalingEngine.kt`, or `Strategies.kt`, then run `./gradlew testDebugUnitTest`.
+- **Sanity eval**: [WorkoutSanityEvalTest.kt](app/src/test/java/com/wodgen/ultimate/engine/WorkoutSanityEvalTest.kt) runs 10k seeded random configs (template, difficulty, focus, 5–120 min, equipment profile, injuries, partner) through `generateWorkout` and asserts hard invariants (count, equipment, injury tags, Beginner safety, unique IDs, Gymnastics implements, rep bounds, template params, no adjacent pattern in unconstrained pools). Statistical rates (focus share, adjacency, buy-in mix) and 40 sample workouts go to `app/build/reports/wod-eval/report.txt`; they are not asserted because the engine uses unseeded `SecureRandom`. Add a rule to `rules` when fixing a generation bug.
 - **Release checklist**: ensure new `@Serializable` models keep fields under [app/proguard-rules.pro](app/proguard-rules.pro) (`isMinifyEnabled = true`, `isShrinkResources = true`); `mapping-<tag>.txt` is attached to each GitHub Release for crash deobfuscation; never commit `*.keystore` or `keystore-base64.txt` (gitignored).
 
 ## Known Gaps
 
 - **Partial localization**: `Locales.kt` and `LocalesExtras.kt` cover `en`, `de`, `es`, `fr`, `pt`, while `app/src/main/res/values/strings.xml` and some UI screen literals remain English-only, and `EngineUtils.getExerciseName()` localizes exercise names only for `de` (`name_de`).
-- **No generation simulation harness**: legacy statistical scripts (`npm run analyze`) were not ported from `archive/capacitor-pwa-2026-12`; balance/leakage checks currently run as targeted JUnit tests.
+- **Focus share capped by overlap filter**: banning back-to-back patterns limits single-pattern focus (`Cardio`, `Core`) to roughly 26–36% of picks; see sanity eval report.

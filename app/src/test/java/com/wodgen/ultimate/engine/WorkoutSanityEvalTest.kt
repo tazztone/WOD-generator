@@ -1,0 +1,199 @@
+package com.wodgen.ultimate.engine
+
+import com.wodgen.ultimate.data.EquipmentConfig
+import com.wodgen.ultimate.data.Exercise
+import com.wodgen.ultimate.data.RepValue
+import com.wodgen.ultimate.data.Workout
+import com.wodgen.ultimate.data.WorkoutConfig
+import com.wodgen.ultimate.data.WorkoutExercise
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.util.Random
+
+/**
+ * Sweeps random configs through the real generator and checks hard "does this workout make sense" invariants.
+ * Statistical rates (focus share, adjacency, buy-in mix) are only written to the report, never asserted,
+ * because the engine uses unseeded SecureRandom.
+ * Report: app/build/reports/wod-eval/report.txt
+ */
+class WorkoutSanityEvalTest {
+    private val json = Json { ignoreUnknownKeys = true }
+    private val assetsDir = listOf(File("src/main/assets"), File("app/src/main/assets")).first { it.exists() }
+    private val db = json.decodeFromString<List<Exercise>>(File(assetsDir, "exercises.json").readText())
+    private val injuries = json.decodeFromString<Map<String, List<String>>>(File(assetsDir, "injuries.json").readText())
+
+    private class Ctx(val cfg: WorkoutConfig, val w: Workout, val forbidden: Set<String>) {
+        val all: List<WorkoutExercise> = w.exercises + listOfNotNull(w.buyIn)
+    }
+
+    private val templates = listOf("AMRAP", "RFT", "EMOM", "Chipper", "Tabata", "Ladder", "Death By", "Random")
+    private val difficulties = listOf("Rx", "Scaled", "Beginner")
+    private val focuses = listOf("Balanced", "Strength", "Cardio", "Gymnastics", "Core")
+    private val durations = listOf(5, 10, 12, 15, 20, 25, 30, 45, 60, 90, 120)
+    private val full = EquipmentConfig()
+    private val equipmentProfiles = listOf(
+        full,
+        EquipmentConfig(false, false, false, false, false, false, false, false),
+        EquipmentConfig(barbell = false, kettlebell = false, pullupBar = false, rings = false, box = false, jumpRope = false, machine = false),
+        full.copy(machine = false)
+    )
+    private val heavyImplements = setOf("Barbell", "Dumbbell", "Kettlebell", "Machine")
+    private val jumpRopeIds = setOf("du", "su", "jumprope_crossover")
+
+    private fun hasEquipment(ex: Exercise, eq: EquipmentConfig): Boolean = when (ex.equipment) {
+        "Barbell" -> eq.barbell
+        "Dumbbell" -> eq.dumbbell
+        "Kettlebell" -> eq.kettlebell
+        "PullupBar" -> eq.pullupBar
+        "Rings" -> eq.rings
+        "Box" -> eq.box
+        "JumpRope" -> eq.jumpRope
+        "Machine" -> eq.machine
+        else -> true
+    }
+
+    private fun maxCount(ex: Exercise, partner: Boolean): Int {
+        val base = when {
+            ex.id in jumpRopeIds -> 150
+            ex.id == "rope_climb" || ex.id == "wall_walk" -> 6
+            else -> 60
+        }
+        return if (partner) base * 2 else base
+    }
+
+    private val rules: List<Pair<String, (Ctx) -> String?>> = listOf(
+        "R1 movement count" to { c ->
+            val expected = if (c.w.template == "Death By") minOf(2, c.cfg.numExercises) else c.cfg.numExercises
+            val n = c.w.exercises.size
+            when {
+                n < 1 || n > expected -> "got $n, expected <= $expected"
+                c.cfg.equipment == full && c.cfg.avoid.isEmpty() && n != expected -> "got $n, expected $expected"
+                else -> null
+            }
+        },
+        "R2 equipment" to { c ->
+            c.all.firstOrNull { !hasEquipment(it.exercise, c.cfg.equipment) }?.let { "${it.exercise.id} needs ${it.exercise.equipment}" }
+        },
+        "R3 injury tags" to { c ->
+            c.all.firstOrNull { we -> we.exercise.tags.any { it in c.forbidden } }?.let { "${it.exercise.id} ${it.exercise.tags}" }
+        },
+        "R4 beginner safety" to { c ->
+            if (c.cfg.difficulty != "Beginner") null
+            else c.all.firstOrNull { it.exercise.intensity == "VeryHigh" }?.let { "VeryHigh ${it.exercise.id}" }
+                ?: c.w.strength?.nameKey?.takeIf { it in setOf("overheadSquat", "powerClean") }?.let { "strength $it" }
+        },
+        "R5 unique ids" to { c ->
+            val ids = c.all.map { it.exercise.id }
+            if (ids.size != ids.toSet().size) "duplicates in $ids" else null
+        },
+        "R6 gymnastics implements" to { c ->
+            if (c.cfg.focus != "Gymnastics") null
+            else c.all.firstOrNull { it.exercise.equipment in heavyImplements }?.let { it.exercise.id }
+        },
+        "R8 rep bounds" to { c ->
+            c.all.firstOrNull { we ->
+                val r = we.reps
+                r is RepValue.Count && (r.amount < 1 || r.amount > maxCount(we.exercise, c.cfg.isPartner))
+            }?.let { "${it.exercise.id}=${(it.reps as RepValue.Count).amount}" }
+        },
+        "R11 template params" to { c ->
+            val w = c.w
+            val d = c.cfg.duration
+            when {
+                w.template != "Tabata" && w.timeCap != d -> "timeCap ${w.timeCap} != $d"
+                w.template == "EMOM" && w.rounds != d -> "EMOM rounds ${w.rounds}"
+                w.template == "Death By" && w.rounds != d -> "Death By rounds ${w.rounds}"
+                w.template == "Tabata" && (w.timeCap != maxOf(4, d) || w.rounds != 2 * w.timeCap) -> "Tabata ${w.timeCap}/${w.rounds}"
+                w.template == "RFT" && (w.rounds ?: 0) !in 2..8 -> "RFT rounds ${w.rounds}"
+                w.template == "Ladder" && w.ladderScheme.isNullOrBlank() -> "Ladder without scheme"
+                else -> null
+            }
+        },
+        "R12 adjacent same pattern (unconstrained pool)" to { c ->
+            if (c.cfg.equipment != full || c.cfg.avoid.isNotEmpty() || c.cfg.numExercises > 6) null
+            else c.w.exercises.zipWithNext().firstOrNull { (a, b) -> a.exercise.pattern == b.exercise.pattern }
+                ?.let { (a, b) -> "${a.exercise.id} -> ${b.exercise.id}" }
+        }
+    )
+
+    private fun randomConfig(rnd: Random) = WorkoutConfig(
+        duration = durations[rnd.nextInt(durations.size)],
+        difficulty = difficulties[rnd.nextInt(difficulties.size)],
+        focus = focuses[rnd.nextInt(focuses.size)],
+        templateType = templates[rnd.nextInt(templates.size)],
+        numExercises = 2 + rnd.nextInt(11),
+        equipment = equipmentProfiles[rnd.nextInt(equipmentProfiles.size)],
+        avoid = listOf("Knees", "Back", "Shoulders").filter { rnd.nextInt(4) == 0 },
+        isPartner = rnd.nextInt(4) == 0,
+        includeStrength = true,
+        includeWarmup = true
+    )
+
+    private fun format(we: WorkoutExercise) = "${ScalingEngine.formatReps(we.reps, we.exercise)} ${we.exercise.name}"
+
+    private fun describe(cfg: WorkoutConfig, w: Workout): String = buildString {
+        append("[${w.template} ${cfg.duration}min ${cfg.difficulty} ${cfg.focus} n=${cfg.numExercises}")
+        if (cfg.isPartner) append(" partner")
+        if (cfg.avoid.isNotEmpty()) append(" avoid=${cfg.avoid}")
+        if (cfg.equipment != full) append(" eq=${cfg.equipment.enabledCount()}/8")
+        append("] rounds=${w.rounds}")
+        w.ladderScheme?.let { append(" ladder=$it") }
+        w.buyIn?.let { append(" | buy-in: ${format(it)}") }
+        append(" | ")
+        append(w.exercises.joinToString(", ") { format(it) })
+        w.strength?.let { append(" | strength: ${it.nameKey} ${it.sets}") }
+    }
+
+    @Test
+    fun generatedWorkoutsAreSensibleAcrossConfigSpace() {
+        val rnd = Random(42)
+        val violations = linkedMapOf<String, MutableList<String>>()
+        val samples = mutableListOf<String>()
+        val focusHits = mutableMapOf<String, IntArray>()
+        val buyIns = mutableMapOf<String, Int>()
+        var adjacent = 0
+        val runs = 10_000
+
+        repeat(runs) { i ->
+            val cfg = randomConfig(rnd)
+            val w = WorkoutGenerator.generateWorkout(cfg, db, injuries)
+            val ctx = Ctx(cfg, w, EngineUtils.buildForbiddenTags(cfg.avoid, injuries))
+            for ((name, check) in rules) {
+                check(ctx)?.let { violations.getOrPut(name) { mutableListOf() }.add("$it  ${describe(cfg, w)}") }
+            }
+            if (i < 40) samples.add(describe(cfg, w))
+            if (w.exercises.zipWithNext().any { (a, b) -> a.exercise.pattern == b.exercise.pattern }) adjacent++
+            w.buyIn?.let { buyIns.merge(format(it), 1, Int::plus) }
+            val fp = mapOf("Cardio" to setOf("Cardio"), "Core" to setOf("Core"), "Strength" to setOf("Squat", "Hinge", "Push", "Pull"))[cfg.focus]
+            if (fp != null) {
+                val a = focusHits.getOrPut(cfg.focus) { IntArray(2) }
+                a[0] += w.exercises.count { it.exercise.pattern in fp }
+                a[1] += w.exercises.size
+            }
+        }
+
+        val summary = buildString {
+            appendLine("Workouts: $runs")
+            appendLine("Violations per rule:")
+            rules.forEach { (name, _) -> appendLine("  $name: ${violations[name]?.size ?: 0}") }
+            violations.forEach { (name, list) ->
+                appendLine("Examples for $name:")
+                list.take(3).forEach { appendLine("  $it") }
+            }
+        }
+        val report = buildString {
+            append(summary)
+            appendLine("Metrics (informational):")
+            appendLine("  adjacent same pattern: $adjacent / $runs workouts")
+            focusHits.forEach { (k, v) -> appendLine("  focus $k share: ${v[0]}/${v[1]} = ${"%.0f".format(100.0 * v[0] / v[1])}%") }
+            appendLine("  top buy-ins: " + buyIns.entries.sortedByDescending { it.value }.take(15).joinToString { "${it.key} x${it.value}" })
+            appendLine("Samples:")
+            samples.forEach { appendLine("  $it") }
+        }
+        File("build/reports/wod-eval").apply { mkdirs() }.resolve("report.txt").writeText(report)
+
+        assertTrue(summary, violations.isEmpty())
+    }
+}
