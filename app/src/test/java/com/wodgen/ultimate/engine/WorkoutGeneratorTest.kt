@@ -158,4 +158,56 @@ class WorkoutGeneratorTest {
         assertEquals("su", swapped.exercises[0].exercise.id)
         assertEquals(com.wodgen.ultimate.data.RepValue.Count(60), swapped.exercises[0].reps)
     }
+
+    @Test
+    fun recentPenaltiesPickStrongestAndIgnoreOlderSessions() {
+        val penalties = Pipeline.recentPenalties(
+            listOf(
+                listOf("a", "b"),
+                listOf("b", "c"),
+                listOf("c", "d"),
+                listOf("e")
+            )
+        )
+        assertEquals(0.3, penalties.getValue("a"), 1e-9)
+        assertEquals(0.3, penalties.getValue("b"), 1e-9)
+        assertEquals(0.5, penalties.getValue("c"), 1e-9)
+        assertEquals(0.7, penalties.getValue("d"), 1e-9)
+        assertFalse("e" in penalties)
+    }
+
+    @Test
+    fun scoreCandidatesAppliesRecentPenaltyMultiplier() {
+        val pool = listOf(
+            Exercise(id = "x1", name = "X1", pattern = "Squat", equipment = "Bodyweight", intensity = "Low"),
+            Exercise(id = "x2", name = "X2", pattern = "Squat", equipment = "Bodyweight", intensity = "Low")
+        )
+        val cfg = WorkoutConfig(focus = "Balanced")
+        val base = Pipeline.scoreCandidates(pool, cfg, emptyMap()).associate { it.exercise.id to it.weight }
+        val penalized = Pipeline.scoreCandidates(pool, cfg, emptyMap(), mapOf("x1" to 0.3))
+            .associate { it.exercise.id to it.weight }
+        assertEquals(base.getValue("x1") * 0.3, penalized.getValue("x1"), 1e-9)
+        assertEquals(base.getValue("x2"), penalized.getValue("x2"), 1e-9)
+    }
+
+    @Test
+    fun recentSessionDecayReducesRepeatPickRate() {
+        val (db, injuries) = loadAssets()
+        val cfg = WorkoutConfig(duration = 15, difficulty = "Rx", focus = "Balanced", templateType = "AMRAP", numExercises = 4)
+        val targetId = "air_squat"
+        val trials = 400
+
+        val baselinePicks = (1..trials).count {
+            WorkoutGenerator.generateWorkout(cfg, db, injuries).exercises.any { it.exercise.id == targetId }
+        }
+        val penalizedPicks = (1..trials).count {
+            WorkoutGenerator.generateWorkout(cfg, db, injuries, listOf(listOf(targetId)))
+                .exercises.any { it.exercise.id == targetId }
+        }
+        assertTrue("Expected baseline > 0 to validate decay test", baselinePicks > 0)
+        assertTrue(
+            "Expected penalized picks ($penalizedPicks) < 60% of baseline ($baselinePicks)",
+            penalizedPicks < baselinePicks * 0.6
+        )
+    }
 }

@@ -25,7 +25,8 @@ object WorkoutGenerator {
     fun generateWorkout(
         config: WorkoutConfig,
         exerciseDb: List<Exercise>,
-        injuryMap: Map<String, List<String>>
+        injuryMap: Map<String, List<String>>,
+        recentExerciseIds: List<List<String>> = emptyList()
     ): Workout {
         val exerciseMap = exerciseDb.associateBy { it.id }
         val forbiddenTags = EngineUtils.buildForbiddenTags(config.avoid, injuryMap)
@@ -88,6 +89,7 @@ object WorkoutGenerator {
 
         val targetCount = if (template == "Death By") minOf(2, config.numExercises) else config.numExercises
         val buyInId = buyIn?.exercise?.id
+        val recentPenalty = Pipeline.recentPenalties(recentExerciseIds)
 
         val selected = mutableListOf<WorkoutExercise>()
         val selectedIds = mutableSetOf<String>()
@@ -112,7 +114,7 @@ object WorkoutGenerator {
             }
             if (candidates.isEmpty()) break
 
-            val scored = Pipeline.scoreCandidates(candidates, config, balance)
+            val scored = Pipeline.scoreCandidates(candidates, config, balance, recentPenalty)
             val picked = Pipeline.weightedPick(scored) ?: break
 
             val reps = ladderReps ?: ScalingEngine.scale(picked, config, template)

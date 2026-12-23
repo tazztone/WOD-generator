@@ -60,6 +60,7 @@ flowchart TD
   - Focus match: `× 2.8` when `pattern` is in `FOCUS_PATTERNS[focus]`.
   - Push/Pull rebalance: when `push != pull`, lagging pattern `× 4.5`, leading pattern `× 0.25`; when tied, `Pull × 1.3`.
   - Repeat decay: `× 0.45^usedCount` for patterns already chosen.
+  - Recent-session decay: `× 0.3 / 0.5 / 0.7` for IDs in last 3 logged sessions (strongest penalty wins; main slots only).
   - Floor: `maxOf(0.05, weight)`.
 - **Warmup & Strength (`FlowRules`)**: warmup emits `cardioEasy` (3 min Easy) or `dynamicCardio|<duration>|<intensity>`, plus pattern cues (`airSquats`, `hingeWarmup`, `pushWarmup`, `pullWarmup`) and `calfRaises` for `run|jump|^du$`. Part A strength picks from pattern-matched `STRENGTH_CANDIDATES`, falling back through `SAFE_FALLBACK_ORDER` then `deadBugHold`, filtering on equipment and `forbiddenTags`.
 - **Swap (`WorkoutGenerator.swapExercise`)**: returns immutable `Workout` copy with resolved substitution, scaled reps (preserves existing `Ladder` label), and recomputed warmup/strength. In `PreviewScreen`, candidates match `ex.pattern == current.pattern` and pass `isExerciseValid`.

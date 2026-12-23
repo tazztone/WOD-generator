@@ -228,9 +228,13 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun generateWorkout() {
-        val cfg = _uiState.value.config
+        val state = _uiState.value
+        val cfg = state.config
         if (countValidExercises(cfg) == 0) return
-        val generated = WorkoutGenerator.generateWorkout(cfg, exercises, injuryMap)
+        val recent = state.history.take(3).map { h ->
+            h.exercises.map { it.exercise.id } + listOfNotNull(h.buyIn?.exercise?.id)
+        }
+        val generated = WorkoutGenerator.generateWorkout(cfg, exercises, injuryMap, recent)
         _uiState.update { it.copy(workout = generated, screen = Screen.Preview) }
     }
 

@@ -11,7 +11,24 @@ data class ScoredCandidate(val exercise: Exercise, val weight: Double)
 
 object Pipeline {
     private val GYMNASTICS_EQUIPMENT_EXCLUDES = setOf("Barbell", "Dumbbell", "Kettlebell", "Machine")
+    private val RECENT_SESSION_PENALTIES = doubleArrayOf(0.3, 0.5, 0.7)
     private val random = SecureRandom()
+
+    /** Most-recent session first. Session 0 -> 0.3x, 1 -> 0.5x, 2 -> 0.7x; strongest penalty wins. */
+    fun recentPenalties(recentSessions: List<List<String>>): Map<String, Double> {
+        if (recentSessions.isEmpty()) return emptyMap()
+        val result = mutableMapOf<String, Double>()
+        recentSessions.take(RECENT_SESSION_PENALTIES.size).forEachIndexed { idx, ids ->
+            val mult = RECENT_SESSION_PENALTIES[idx]
+            for (id in ids) {
+                val prev = result[id]
+                if (prev == null || mult < prev) {
+                    result[id] = mult
+                }
+            }
+        }
+        return result
+    }
 
     fun skillFilter(pool: List<Exercise>, config: WorkoutConfig): List<Exercise> {
         if (config.difficulty != "Beginner") return pool
@@ -50,7 +67,8 @@ object Pipeline {
     fun scoreCandidates(
         uniquePool: List<Exercise>,
         config: WorkoutConfig,
-        balance: Map<String, Int>
+        balance: Map<String, Int>,
+        recentPenalty: Map<String, Double> = emptyMap()
     ): List<ScoredCandidate> {
         val focus = config.focus.ifEmpty { "Balanced" }
         val focusPatterns = if (focus != "Balanced") WorkoutConfigConstants.FOCUS_PATTERNS[focus] else null
@@ -86,6 +104,8 @@ object Pipeline {
             if (usedCount > 0) {
                 weight *= 0.45.pow(usedCount)
             }
+
+            weight *= recentPenalty[exercise.id] ?: 1.0
 
             ScoredCandidate(exercise, maxOf(0.05, weight))
         }
