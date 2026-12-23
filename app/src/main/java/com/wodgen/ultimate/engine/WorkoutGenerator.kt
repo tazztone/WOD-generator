@@ -102,7 +102,12 @@ object WorkoutGenerator {
             null
         }
 
-        val targetCount = if (template == "Death By") minOf(2, config.numExercises) else config.numExercises
+        val targetCount = when (template) {
+            "Death By" -> minOf(2, config.numExercises)
+            // Interval formats rotate one movement per interval; extra movements would never come up.
+            "EMOM", "Tabata" -> minOf(config.numExercises, params.rounds ?: config.numExercises)
+            else -> config.numExercises
+        }
         val buyInId = buyIn?.exercise?.id
         val recentPenalty = Pipeline.recentPenalties(recentExerciseIds)
 

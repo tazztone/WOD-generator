@@ -157,6 +157,7 @@ object ChipperStrategy : WorkoutStrategy {
             exercise.intensity == "VeryHigh" ||
                 exercise.id == "bmu" ||
                 exercise.id == "rmu" ||
+                exercise.id == "tgu" ||
                 exercise.id.contains("muscle_up") -> 2
             exercise.intensity == "High" ||
                 exercise.id.contains("pullup") ||

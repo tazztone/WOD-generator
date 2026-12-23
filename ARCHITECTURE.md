@@ -73,13 +73,13 @@ Implemented in [Strategies.kt](app/src/main/java/com/wodgen/ultimate/engine/Stra
 |---|---|---|
 | `AMRAP` | `rounds = null`, `timeCap = duration` | Caps numeric reps at `10` (>25 min), `8` (>45 min), `6` (>80 min); jump rope and machine calories exempt |
 | `RFT` | `round(duration / max(2.0, numExercises * 0.9))`, tiered upper caps, min `2` | Base reps |
-| `EMOM` | `rounds = timeCap = duration` | Runs capped at `200m`, machine cardio at `12`, `du`/`su` at `40`/`60`, other at `10` |
+| `EMOM` | `rounds = timeCap = duration`; movements capped at `rounds` | Runs capped at `200m`, machine cardio at `12`, `du`/`su` at `40`/`60`, other at `10` |
 | `Chipper` | `1` (<30 min), `2` (30–44 min), `3` (≥45 min) | Doubles distances; machine cardio `"40/30 cal"`; multiplier `2×` (VeryHigh/muscle-up), `3×` (High/pullup/hspu), `4×` (other); caps VeryHigh at `8`, other at `60`, `du = 100`, `su = 150` |
-| `Tabata` | `timeCap = max(4, duration)`, `rounds = timeCap * 2` (20s work / 10s rest) | `"Max"` for distances/holds/machines/jump rope; else cap `8` |
+| `Tabata` | `timeCap = max(4, duration)`, `rounds = timeCap * 2` (20s work / 10s rest); movements capped at `rounds` | `"Max"` for distances/holds/machines/jump rope; else cap `8` |
 | `Ladder` | Bucketed by duration (`<=10`, `<=18`, `19–30`, `>30` min) | Shared `ladderScheme` label across slots; `ScalingEngine.usesFixedPrescription` moves (distance/time/calorie, `rope_climb`, `wall_walk`, `tgu`, `farmers_walk`) keep their base prescription |
 | `Death By` | `rounds = timeCap = duration` | `"1 + 1 every min"`, max 2 exercises; fixed-prescription moves excluded from pool and swap |
 
-- **Base reps**: `15` default, `10` (`High`), `6` (`VeryHigh`). Special cases: `run`/`shuttle_run` (`200m`/`400m`/`800m`/`1000m`), time-based holds (`"45s"`), `Machine` (`10`/`15`/`20`/`25`; displayed with `Cal` for `Cardio`), `rope_climb`/`wall_walk` (`3`), `hswalk` (`"50ft"`), `l_sit` (`"30s"`), `du` (`40`), `su` (`60`).
+- **Base reps**: `15` default, `10` (`High`), `6` (`VeryHigh`). Special cases: `run`/`shuttle_run` (`200m`/`400m`/`800m`/`1000m`), time-based holds (`"45s"`), `Machine` (`10`/`15`/`20`/`25`; displayed with `Cal` for `Cardio`), `rope_climb`/`wall_walk` (`3`), `tgu` (`6`, Beginner `4`; Chipper `2×`), `farmers_walk` (`"50m"`), `hswalk` (`"50ft"`), `l_sit` (`"30s"`), `du` (`40`), `su` (`60`).
 - **Difficulty rules**:
   - `Rx`: no substitutions, `1.0×` reps.
   - `Scaled`: applies `SUBSTITUTIONS["Scaled"]`, `1.0×` reps.
@@ -126,7 +126,7 @@ Implemented in [Strategies.kt](app/src/main/java/com/wodgen/ultimate/engine/Stra
 - **Add an exercise**: append to `app/src/main/assets/exercises.json` with accurate `pattern`, `equipment`, `intensity`, `tags` (critical for injury filtering), and optional `name_de`.
 - **Add an injury filter**: add tag mapping in `app/src/main/assets/injuries.json`, add toggle label to `ConfigScreen.kt` (around the `Shoulders`/`Knees`/`Back` list), and add keys to `parts` in all 5 locales in `Locales.kt`.
 - **Adjust scaling or formats**: edit `WorkoutConfigConstants.kt`, `ScalingEngine.kt`, or `Strategies.kt`, then run `./gradlew testDebugUnitTest`.
-- **Sanity eval**: [WorkoutSanityEvalTest.kt](app/src/test/java/com/wodgen/ultimate/engine/WorkoutSanityEvalTest.kt) runs 10k seeded random configs (template, difficulty, focus, 5–120 min, equipment profile, injuries, partner) through `generateWorkout` and asserts hard invariants (count, equipment, injury tags, Beginner safety, unique IDs, Gymnastics implements, rep bounds, template params, no adjacent pattern in unconstrained pools). Statistical rates (focus share, adjacency, buy-in mix) and 40 sample workouts go to `app/build/reports/wod-eval/report.txt`; they are not asserted because the engine uses unseeded `SecureRandom`. Add a rule to `rules` when fixing a generation bug.
+- **Sanity eval**: [WorkoutSanityEvalTest.kt](app/src/test/java/com/wodgen/ultimate/engine/WorkoutSanityEvalTest.kt) runs 10k seeded random configs (template, difficulty, focus, 5–120 min, equipment profile, injuries, partner) through `generateWorkout` and asserts hard invariants (R1–R8, R10–R14: count, equipment, injury tags, Beginner safety, unique IDs, Gymnastics implements, fixed-prescription unit fit, rep bounds, buy-in sanity, template params, no adjacent pattern in unconstrained pools, interval coverage, distance labels) plus R9 (machine calories never decrease with duration). Statistical rates (focus share, adjacency, buy-in mix) and 40 sample workouts go to `app/build/reports/wod-eval/report.txt`; they are not asserted because the engine uses unseeded `SecureRandom`. Add a rule to `rules` when fixing a generation bug.
 - **Release checklist**: ensure new `@Serializable` models keep fields under [app/proguard-rules.pro](app/proguard-rules.pro) (`isMinifyEnabled = true`, `isShrinkResources = true`); `mapping-<tag>.txt` is attached to each GitHub Release for crash deobfuscation; never commit `*.keystore` or `keystore-base64.txt` (gitignored).
 
 ## Known Gaps

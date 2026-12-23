@@ -62,6 +62,8 @@ object ScalingEngine {
         if (exercise.intensity == "VeryHigh") baseReps = WorkoutConfigConstants.INTENSITY_VERY_HIGH_REPS
 
         if (exercise.id == "rope_climb" || exercise.id == "wall_walk") return RepValue.Count(3)
+        if (exercise.id == "tgu") return RepValue.Count(if (difficulty == "Beginner") 4 else 6)
+        if (exercise.id == "farmers_walk") return RepValue.Label("50m")
         if (exercise.id == "hswalk") return RepValue.Label("50ft")
         if (exercise.id == "l_sit") return RepValue.Label("30s")
 

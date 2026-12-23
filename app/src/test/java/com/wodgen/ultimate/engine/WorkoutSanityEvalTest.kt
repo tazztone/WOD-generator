@@ -48,6 +48,7 @@ class WorkoutSanityEvalTest {
         "rope_climb", "wall_walk", "tgu"
     )
     private val buyInMonostructuralIds = setOf("run", "shuttle_run", "sled_drag", "row", "bike", "ski", "row_sprint", "bike_sprint", "ski_sprint")
+    private val distanceIds = setOf("run", "shuttle_run", "sled_drag", "hswalk", "farmers_walk")
     private val jumpRopeIds = setOf("du", "su", "jumprope_crossover")
 
     private fun hasEquipment(ex: Exercise, eq: EquipmentConfig): Boolean = when (ex.equipment) {
@@ -66,6 +67,7 @@ class WorkoutSanityEvalTest {
         val base = when {
             ex.id in jumpRopeIds -> 150
             ex.id == "rope_climb" || ex.id == "wall_walk" -> 6
+            ex.id == "tgu" -> 12
             else -> 60
         }
         return if (partner) base * 2 else base
@@ -73,7 +75,11 @@ class WorkoutSanityEvalTest {
 
     private val rules: List<Pair<String, (Ctx) -> String?>> = listOf(
         "R1 movement count" to { c ->
-            val expected = if (c.w.template == "Death By") minOf(2, c.cfg.numExercises) else c.cfg.numExercises
+            val expected = when (c.w.template) {
+                "Death By" -> minOf(2, c.cfg.numExercises)
+                "EMOM", "Tabata" -> minOf(c.cfg.numExercises, c.w.rounds ?: c.cfg.numExercises)
+                else -> c.cfg.numExercises
+            }
             val n = c.w.exercises.size
             when {
                 n < 1 || n > expected -> "got $n, expected <= $expected"
@@ -142,6 +148,13 @@ class WorkoutSanityEvalTest {
             if (c.cfg.equipment != full || c.cfg.avoid.isNotEmpty() || c.cfg.numExercises > 6) null
             else c.w.exercises.zipWithNext().firstOrNull { (a, b) -> a.exercise.pattern == b.exercise.pattern }
                 ?.let { (a, b) -> "${a.exercise.id} -> ${b.exercise.id}" }
+        },
+        "R13 interval formats hit every movement" to { c ->
+            val rounds = c.w.rounds ?: 0
+            if (c.w.template in setOf("EMOM", "Tabata") && c.w.exercises.size > rounds) "${c.w.exercises.size} moves > $rounds intervals" else null
+        },
+        "R14 distance moves use distance" to { c ->
+            c.all.firstOrNull { it.exercise.id in distanceIds && it.reps !is RepValue.Label }?.let { format(it) }
         }
     )
 
