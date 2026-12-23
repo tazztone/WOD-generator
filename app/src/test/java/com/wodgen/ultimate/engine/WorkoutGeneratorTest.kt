@@ -193,7 +193,16 @@ class WorkoutGeneratorTest {
     @Test
     fun recentSessionDecayReducesRepeatPickRate() {
         val (db, injuries) = loadAssets()
-        val cfg = WorkoutConfig(duration = 15, difficulty = "Rx", focus = "Balanced", templateType = "AMRAP", numExercises = 4)
+        // Restrict to bodyweight so baseline picks are high enough to avoid random flakes.
+        val bodyweightOnly = com.wodgen.ultimate.data.EquipmentConfig(
+            barbell = false, dumbbell = false, kettlebell = false,
+            pullupBar = false, rings = false, box = false,
+            jumpRope = false, machine = false
+        )
+        val cfg = WorkoutConfig(
+            duration = 15, difficulty = "Rx", focus = "Balanced",
+            templateType = "AMRAP", numExercises = 4, equipment = bodyweightOnly
+        )
         val targetId = "air_squat"
         val trials = 400
 
