@@ -1,7 +1,9 @@
 package com.wodgen.ultimate.ui
 
 import android.app.Application
+import android.content.Intent
 import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.wodgen.ultimate.audio.AudioCoach
@@ -22,6 +24,9 @@ import com.wodgen.ultimate.engine.ScalingEngine
 import com.wodgen.ultimate.engine.TimerEngine
 import com.wodgen.ultimate.engine.WorkoutGenerator
 import com.wodgen.ultimate.storage.WodStorage
+import com.wodgen.ultimate.timer.TimerBus
+import com.wodgen.ultimate.timer.TimerNotice
+import com.wodgen.ultimate.timer.TimerService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -78,6 +83,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
     private var lastCheckpointStatus: String = "pre"
     private var lastCheckpointPaused: Boolean = false
     private var lastPeriodicSaveMs: Long = 0L
+    private var lastNoticeKey: String? = null
     private var resultSavedForActiveRun: Boolean = false
     private var timerReturnScreen: Screen = Screen.Preview
 
@@ -107,7 +113,20 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         if (storage.lastLoadError) {
             showNotice(LocalesUi.get(lang).storageWarning)
         }
+        viewModelScope.launch {
+            TimerBus.commands.collect { cmd ->
+                if (cmd == TimerBus.CMD_TOGGLE_PAUSE) {
+                    val engine = timerEngine ?: return@collect
+                    if (engine.state.status != "finished") {
+                        setTimerPaused(!engine.state.isPaused)
+                    }
+                }
+            }
+        }
     }
+
+    fun hasAskedNotifications(): Boolean = storage.hasAskedNotifications()
+    fun markNotificationsAsked() = storage.markNotificationsAsked()
 
     private fun countValidExercises(cfg: WorkoutConfig): Int {
         val forbidden = EngineUtils.buildForbiddenTags(cfg.avoid, injuryMap)
@@ -139,6 +158,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
     fun navigate(screen: Screen) {
         if (screen != Screen.ActiveTimer) {
             stopTimerLoop()
+            stopTimerService()
             audioCoach.clearSpeechQueue()
         }
         _uiState.update {
@@ -216,6 +236,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearWorkoutToConfig() {
         stopTimerLoop()
+        stopTimerService()
         audioCoach.clearSpeechQueue()
         _uiState.update {
             it.copy(
@@ -299,8 +320,78 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(resumeCandidate = null) }
     }
 
+    private fun formatNotificationClock(totalSeconds: Int): String {
+        val safe = maxOf(0, totalSeconds)
+        val h = safe / 3600
+        val m = (safe % 3600) / 60
+        val s = safe % 60
+        return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
+    }
+
+    private fun buildTimerNotice(engine: TimerEngine): TimerNotice {
+        val st = engine.state
+        val w = engine.workout
+        val lang = _uiState.value.lang
+        val t = Locales.get(lang)
+        val ui = LocalesUi.get(lang)
+        val phase = when {
+            st.isPaused -> ui.paused
+            st.status == "pre" -> ui.getReady
+            st.status == "rest" -> t.rest
+            else -> t.workMode
+        }
+        val roundPart = if (w.rounds != null) {
+            " · ${ui.roundWord} ${st.currentRound}/${w.rounds}"
+        } else if (w.template == "AMRAP" || w.template == "Death By") {
+            " · ${ui.roundWord} ${st.currentRound}"
+        } else {
+            ""
+        }
+        val title = w.title?.takeIf { it.isNotBlank() } ?: w.template
+        val text = "$phase · ${formatNotificationClock(st.timeLeft)}$roundPart"
+        return TimerNotice(
+            title = title,
+            text = text,
+            isPaused = st.isPaused,
+            pauseLabel = ui.pause,
+            resumeLabel = ui.resume
+        )
+    }
+
+    private fun publishTimerNotice(engine: TimerEngine) {
+        val st = engine.state
+        if (st.status == "finished") {
+            stopTimerService()
+            return
+        }
+        val notice = buildTimerNotice(engine)
+        val key = "${notice.title}|${notice.text}|${notice.isPaused}|${notice.pauseLabel}"
+        if (key != lastNoticeKey) {
+            lastNoticeKey = key
+            TimerBus.notice.value = notice
+        }
+    }
+
+    private fun startTimerService(engine: TimerEngine) {
+        publishTimerNotice(engine)
+        val app = getApplication<Application>()
+        runCatching {
+            ContextCompat.startForegroundService(app, Intent(app, TimerService::class.java))
+        }
+    }
+
+    private fun stopTimerService() {
+        lastNoticeKey = null
+        TimerBus.notice.value = null
+        val app = getApplication<Application>()
+        runCatching {
+            app.stopService(Intent(app, TimerService::class.java))
+        }
+    }
+
     private fun startTimerLoop() {
         timerJob?.cancel()
+        timerEngine?.let { startTimerService(it) }
         timerJob = viewModelScope.launch {
             while (true) {
                 delay(100L)
@@ -315,6 +406,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
                             phaseDuration = engine.getPhaseDuration()
                         )
                     }
+                    publishTimerNotice(engine)
                     maybePersistCheckpoint(engine, elapsedNow)
                 }
             }
@@ -360,6 +452,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         val result = engine.skipPreCountdown(SystemClock.elapsedRealtime())
         result.events.forEach { handleTimerEvent(it, engine.workout) }
         _uiState.update { it.copy(timerState = result.state, phaseDuration = engine.getPhaseDuration()) }
+        publishTimerNotice(engine)
         maybePersistCheckpoint(engine, SystemClock.elapsedRealtime())
     }
 
@@ -368,6 +461,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         val elapsedNow = SystemClock.elapsedRealtime()
         val next = engine.setPaused(paused, elapsedNow)
         _uiState.update { it.copy(timerState = next, phaseDuration = engine.getPhaseDuration()) }
+        publishTimerNotice(engine)
         maybePersistCheckpoint(engine, elapsedNow)
     }
 
@@ -375,6 +469,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         val engine = timerEngine ?: return
         val next = engine.setRound(round)
         _uiState.update { it.copy(timerState = next) }
+        publishTimerNotice(engine)
         maybePersistCheckpoint(engine, SystemClock.elapsedRealtime())
     }
 
@@ -383,12 +478,14 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         val engine = timerEngine ?: return
         val next = engine.finish()
         storage.clearTimerCheckpoint()
+        stopTimerService()
         _uiState.update { it.copy(timerState = next, phaseDuration = engine.getPhaseDuration()) }
     }
 
     fun exitTimerToPreview(discardCheckpoint: Boolean) {
         audioCoach.clearSpeechQueue()
         stopTimerLoop()
+        stopTimerService()
         if (discardCheckpoint) {
             storage.clearTimerCheckpoint()
         }
@@ -608,6 +705,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         configSaveJob?.cancel()
         storage.saveConfig(_uiState.value.config)
         stopTimerLoop()
+        stopTimerService()
         audioCoach.release()
     }
 }

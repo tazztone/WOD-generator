@@ -36,6 +36,7 @@ class WodStorage(context: Context) {
         private const val KEY_TIMER = "wod_timer_v1"
         private const val KEY_LANG = "wod_lang"
         private const val KEY_UNIT = "wod_unit"
+        private const val KEY_NOTIF_ASKED = "wod_notif_asked"
         const val MAX_SAVED_WORKOUTS = 50
         const val MAX_HISTORY = 200
         const val MAX_PRS = 200
@@ -209,6 +210,11 @@ class WodStorage(context: Context) {
     fun saveUnit(unit: String) {
         val safe = unit.takeIf { it in ALLOWED_UNITS } ?: "kg"
         prefs.edit().putString(KEY_UNIT, safe).apply()
+    }
+
+    fun hasAskedNotifications(): Boolean = prefs.getBoolean(KEY_NOTIF_ASKED, false)
+    fun markNotificationsAsked() {
+        prefs.edit().putBoolean(KEY_NOTIF_ASKED, true).apply()
     }
 
     fun loadHistory(): List<HistoryEntry> {

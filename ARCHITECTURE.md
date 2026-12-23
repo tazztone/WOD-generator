@@ -26,6 +26,7 @@ flowchart LR
 | `engine/` | Pure Kotlin logic: `WorkoutGenerator`, `Pipeline`, `ScalingEngine`, `Strategies`, `FlowRules`, `EngineUtils`, `TimerEngine`, `Calculator` |
 | `data/` | Serializable models (`Models.kt`), constants/substitutions (`WorkoutConfigConstants.kt`), `ExerciseRepository`, `Locales`, `LocalesExtras` |
 | `storage/WodStorage.kt` | `SharedPreferences` persistence, SAF JSON backup export/import, CSV export |
+| `timer/` | `TimerBus` (in-process `StateFlow`/`SharedFlow`) + `TimerService` (foreground `health` service, wake lock, notification) |
 | `audio/AudioCoach.kt` | Synthesized PCM tones (`AudioTrack`), `TextToSpeech`, haptics (`Vibrator`/`VibratorManager`) |
 | `app/src/main/assets/` | `exercises.json` (116 exercises; 6 patterns, 9 equipment types incl. `Bodyweight`, 4 intensities), `injuries.json` (3 body areas) |
 | `app/src/main/res/font/` | Bundled `barlow_condensed.ttf`, `plus_jakarta_sans.ttf`, `jetbrains_mono.ttf` |
@@ -99,7 +100,7 @@ Implemented in [Strategies.kt](app/src/main/java/com/wodgen/ultimate/engine/Stra
 - **Interval cueing**: `TimerEngine.currentExerciseIndex()` maps `EMOM`/`Tabata` `currentRound` to `(currentRound - 1) % exercises.size` and emits `SPEAK_CURRENT_MOVEMENT` on work rollover (suppressed during catch-up or when announcements are off). `Death By` keeps all movements per minute and displays `"<round> reps"`.
 - **Catch-up**: `tick(now)` consumes `now - lastTickTime` in 1-second steps, capped at `(timeCap > 0 ? timeCap * 60 : 3600) + 15` s. `isCatchup = passed > 1` suppresses backlog audio/haptics while fast-forwarding.
 - **Checkpoints**: `TimerCheckpoint` embeds the active `workout` and persists to `wod_timer_v1` on status/round/pause change, every `5 s` while running, and on `MainActivity.onStop()`.
-- **Wake lock**: `ActiveTimerScreen` sets `WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON` for screen lifetime.
+- **Wake lock & foreground service**: `ActiveTimerScreen` sets `WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON` for screen lifetime. While running, `TimerService` (`foregroundServiceType="health"`, `HIGH_SAMPLING_RATE_SENSORS`, 4 h `PARTIAL_WAKE_LOCK`) keeps the process/CPU alive and mirrors `TimerBus.notice` into a silent ongoing notification with a Pause/Resume action; `POST_NOTIFICATIONS` is requested once on first Start (API 33+, tracked via `wod_notif_asked`).
 - **Audio & haptics ([AudioCoach.kt](app/src/main/java/com/wodgen/ultimate/audio/AudioCoach.kt))**: single-thread executor synthesizes 22.05 kHz 16-bit mono PCM sine/square tones via `AudioTrack`; `TextToSpeech` requires `<action android:name="android.intent.action.TTS_SERVICE" />` inside `<queries>` in [AndroidManifest.xml](app/src/main/AndroidManifest.xml); `Vibrator`/`VibratorManager` handles haptics; `release()` runs in `WodViewModel.onCleared()`.
 
 ## Storage, Backup & Export

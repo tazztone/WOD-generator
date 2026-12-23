@@ -1,12 +1,18 @@
 package com.wodgen.ultimate
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -48,10 +54,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -66,6 +76,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wodgen.ultimate.data.LocalesUi
+import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.ui.Screen
 import com.wodgen.ultimate.ui.WodViewModel
 import com.wodgen.ultimate.ui.components.PreferencesDialog
@@ -105,6 +116,29 @@ class MainActivity : ComponentActivity() {
 private fun WodGenApp(viewModel: WodViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val isActiveTimer = state.screen == Screen.ActiveTimer
+    val context = LocalContext.current
+    var pendingStart by remember { mutableStateOf<Pair<Workout, Screen>?>(null) }
+    val notifPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        val pending = pendingStart
+        pendingStart = null
+        if (pending != null) {
+            viewModel.startWorkout(pending.first, pending.second)
+        }
+    }
+    val startWorkoutWithNotifPrompt: (Workout, Screen) -> Unit = { workout, returnScreen ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !viewModel.hasAskedNotifications() &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            viewModel.markNotificationsAsked()
+            pendingStart = workout to returnScreen
+            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.startWorkout(workout, returnScreen)
+        }
+    }
 
     val ui = LocalesUi.get(state.lang)
 
@@ -189,7 +223,7 @@ private fun WodGenApp(viewModel: WodViewModel) {
                         onUpdateConfig = viewModel::updateConfig,
                         onGenerate = viewModel::generateWorkout,
                         onReset = viewModel::resetConfig,
-                        onResumeWorkout = { viewModel.startWorkout(it, Screen.Config) },
+                        onResumeWorkout = { startWorkoutWithNotifPrompt(it, Screen.Config) },
                         onDismissCheckpoint = viewModel::dismissResumeCheckpoint,
                         onShowInfo = viewModel::showInfo
                     )
@@ -216,7 +250,7 @@ private fun WodGenApp(viewModel: WodViewModel) {
                                     isExerciseValid = viewModel::isExerciseValidForConfig,
                                     formatShareText = viewModel::formatShareText,
                                     onManualSwap = viewModel::swapExercise,
-                                    onStart = { viewModel.startWorkout(w) },
+                                    onStart = { startWorkoutWithNotifPrompt(w, Screen.Preview) },
                                     onBack = viewModel::clearWorkoutToConfig,
                                     onToggleSave = { viewModel.toggleSaveWorkout(w) },
                                     onRenameSaved = { title -> viewModel.renameSavedWorkout(w.id, title) },
@@ -268,7 +302,7 @@ private fun WodGenApp(viewModel: WodViewModel) {
                             onDeleteSaved = viewModel::toggleSaveWorkout,
                             onRenameSaved = viewModel::renameSavedWorkout,
                             onPreviewWorkout = viewModel::previewWorkout,
-                            onStartWorkout = { viewModel.startWorkout(it, Screen.History) },
+                            onStartWorkout = { startWorkoutWithNotifPrompt(it, Screen.History) },
                             onClearHistory = viewModel::clearHistory,
                             onNotify = viewModel::showNotice,
                             onBack = { viewModel.navigate(Screen.Config) }
