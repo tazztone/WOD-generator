@@ -50,30 +50,30 @@ object WorkoutGuide {
             StyleGuideItem(
                 id = "Chipper",
                 title = "Chipper",
-                badge = "High Reps · Sequential",
-                summary = "A high-volume list where you finish all reps of one movement before moving on to the next.",
-                howItWorks = "1 round under 30 min, 2 rounds for 30–44 min, and 3 rounds at 45+ min. Break big sets early so you keep chipping away."
+                badge = "1 Round · Sequential",
+                summary = "A single high-volume sequential pass where you finish all reps of one movement before moving on to the next.",
+                howItWorks = "Always 1 round scaled to fit your time cap. Break big sets early so you keep chipping away steadily."
             ),
             StyleGuideItem(
                 id = "Tabata",
                 title = "Tabata",
-                badge = "20s Work · 10s Rest",
-                summary = "High-intensity interval training alternating 20 seconds of all-out effort with 10 seconds of rest.",
-                howItWorks = "Duration (4–20 min) sets total intervals at 2 rounds per minute (8 intervals minimum). Movements rotate every work interval."
+                badge = "20s Max · 10s Rest",
+                summary = "High-intensity interval training alternating 20 seconds of all-out max reps with 10 seconds of rest.",
+                howItWorks = "Duration (4–20 min) sets total intervals at 2 rounds per minute (8 minimum). Every station is Max reps with fast-transition movements."
             ),
             StyleGuideItem(
                 id = "Ladder",
                 title = "Ladder",
                 badge = "Ascending · Descending · Pyramid",
                 summary = "A structured rep scheme (such as 21-15-9 or 2-4-6-8-10) shared across movements to vary pacing and fatigue.",
-                howItWorks = "The rep progression matches your duration bucket. Distance, calorie, and fixed-effort movements keep their base prescription."
+                howItWorks = "The rep progression adapts to your time cap, movement count, and difficulty. Distance, calorie, and hold movements keep capped prescriptions."
             ),
             StyleGuideItem(
                 id = "Death By",
                 title = "Death By",
-                badge = "1 + 1 Every Min · Max 20 Min",
+                badge = "1 + 1 Every Min · Max 15 Min",
                 summary = "Start with 1 rep in minute 1, 2 reps in minute 2, and add 1 rep each minute until you cannot finish within the minute.",
-                howItWorks = "Uses 1–2 scalable movements capped at 20 minutes. Early minutes feel light, then rest shrinks quickly into a sprint finish."
+                howItWorks = "Uses 1 scalable movement capped at 15 minutes solo (20 minutes in Partner Edition). Early minutes feel light, then rest vanishes quickly."
             )
         ),
         randomSummary = "Surprise Me picks one of the 7 workout formats automatically (AMRAP, RFT, EMOM, Chipper, Tabata, Ladder, or Death By) tuned to your selected duration and equipment.",
@@ -82,7 +82,7 @@ object WorkoutGuide {
                 id = "difficulty",
                 title = "Difficulty Scale (Rx / Scaled / Beginner)",
                 badge = "Scaling",
-                summary = "Rx uses 100% standard volume with no substitutions. Scaled keeps standard volume while swapping high-skill moves for accessible progressions. Beginner reduces numeric reps to 60%, applies skill substitutions, and excludes very-high-intensity moves."
+                summary = "Rx uses 100% standard volume with no substitutions. Scaled reduces volume to 80%, substitutes high-skill moves, and excludes very-high-intensity movements. Beginner reduces volume to 60% with accessible progressions."
             ),
             TermGuideItem(
                 id = "part_a",
@@ -94,13 +94,13 @@ object WorkoutGuide {
                 id = "buy_in",
                 title = "Buy-In",
                 badge = "One-Time Opener",
-                summary = "An optional single movement performed once at the start of Part B before main rounds begin, chosen to oppose your workout focus and spike heart rate early."
+                summary = "An optional single movement performed once at the start of continuous-clock formats (AMRAP, RFT, Chipper, Ladder), scaled to fit inside your time cap."
             ),
             TermGuideItem(
                 id = "partner",
                 title = "Partner Edition",
                 badge = "2× Volume · Split Work",
-                summary = "Doubles numeric rep targets (keeping distance and time prescriptions unchanged) so two athletes can split repetitions as desired."
+                summary = "Doubles numeric rep targets on continuous-clock workouts (keeping interval windows, distances, and holds realistic) so two athletes can split repetitions."
             ),
             TermGuideItem(
                 id = "patterns",
@@ -143,30 +143,30 @@ object WorkoutGuide {
             StyleGuideItem(
                 id = "Chipper",
                 title = "Chipper",
-                badge = "Hohe Reps · Sequenziell",
-                summary = "Eine lange Liste mit hohen Wiederholungszahlen, die du Übung für Übung vollständig abarbeitest.",
-                howItWorks = "1 Runde unter 30 Min, 2 Runden bei 30–44 Min und 3 Runden ab 45 Min. Teile große Sätze frühzeitig klug auf."
+                badge = "1 Runde · Sequenziell",
+                summary = "Ein einzelner Durchlauf mit hohen Wiederholungszahlen, den du Übung für Übung vollständig abarbeitest.",
+                howItWorks = "Immer 1 Runde, passend zum Zeitlimit skaliert. Teile große Sätze frühzeitig klug auf."
             ),
             StyleGuideItem(
                 id = "Tabata",
                 title = "Tabata",
-                badge = "20s Arbeit · 10s Pause",
-                summary = "Hochintensives Intervalltraining im Wechsel aus 20 Sekunden maximaler Belastung und 10 Sekunden Pause.",
-                howItWorks = "Die Dauer (4–20 Min) bestimmt die Intervalle mit 2 Runden pro Minute (mindestens 8). Die Übungen rotieren von Intervall zu Intervall."
+                badge = "20s Max · 10s Pause",
+                summary = "Hochintensives Intervalltraining im Wechsel aus 20 Sekunden maximalen Wiederholungen und 10 Sekunden Pause.",
+                howItWorks = "Die Dauer (4–20 Min) bestimmt die Intervalle mit 2 Runden pro Minute (mindestens 8). Jede Station läuft auf Max Reps."
             ),
             StyleGuideItem(
                 id = "Ladder",
                 title = "Leiter (Ladder)",
                 badge = "Aufsteigend · Absteigend · Pyramide",
                 summary = "Ein gemeinsames Wiederholungsschema (z. B. 21-15-9 oder 2-4-6-8-10), das Tempo und Ermüdung gezielt steuert.",
-                howItWorks = "Die Progression richtet sich nach deiner Trainingsdauer. Distanz-, Kalorien- und Zeitübungen behalten ihre feste Vorgabe."
+                howItWorks = "Die Progression passt sich Zeitlimit, Übungsanzahl und Level an. Distanz-, Kalorien- und Halteübungen behalten begrenzte Vorgaben."
             ),
             StyleGuideItem(
                 id = "Death By",
                 title = "Death By",
-                badge = "1 + 1 pro Min · Max 20 Min",
+                badge = "1 + 1 pro Min · Max 15 Min",
                 summary = "Starte mit 1 Wiederholung in Minute 1, 2 in Minute 2 und steigere jede Minute um +1, bis du das Ziel nicht mehr schaffst.",
-                howItWorks = "Nutzt 1–2 skalierbare Übungen bis maximal 20 Minuten. Der Start wirkt locker, doch die Pause schrumpft rasant zum Sprint."
+                howItWorks = "Nutzt 1 skalierbare Übung bis maximal 15 Minuten solo (20 Min im Partner-Modus). Die Pause schrumpft rasant zum Sprint."
             )
         ),
         randomSummary = "Zufällig wählt automatisch eines der 7 Workout-Formate (AMRAP, RFT, EMOM, Chipper, Tabata, Leiter oder Death By), passend zu Dauer und Ausrüstung.",
@@ -175,7 +175,7 @@ object WorkoutGuide {
                 id = "difficulty",
                 title = "Level (Rx / Scaled / Anfänger)",
                 badge = "Skalierung",
-                summary = "Rx nutzt 100 % Standardvolumen ohne Ersatzübungen. Scaled behält das Volumen, tauscht aber anspruchsvolle Skills. Anfänger senkt Wiederholungen auf 60 %, tauscht Skills und schließt extrem intensive Übungen aus."
+                summary = "Rx nutzt 100 % Standardvolumen ohne Ersatzübungen. Scaled reduziert auf 80 %, tauscht anspruchsvolle Skills und schließt extrem intensive Übungen aus. Anfänger senkt auf 60 % mit zugänglichen Alternativen."
             ),
             TermGuideItem(
                 id = "part_a",
@@ -187,13 +187,13 @@ object WorkoutGuide {
                 id = "buy_in",
                 title = "Buy-In",
                 badge = "Einmaliger Auftakt",
-                summary = "Optionale Einzelübung einmalig zu Beginn von Teil B vor den eigentlichen Runden, um den Puls direkt hochzufahren."
+                summary = "Optionale Einzelübung einmalig zu Beginn von AMRAP, RFT, Chipper oder Leiter, passend zum Zeitlimit skaliert."
             ),
             TermGuideItem(
                 id = "partner",
                 title = "Partner-Edition",
                 badge = "2× Volumen · Aufteilen",
-                summary = "Verdoppelt numerische Wiederholungsziele (Distanzen und Zeiten bleiben gleich), sodass sich zwei Athleten die Arbeit frei teilen können."
+                summary = "Verdoppelt numerische Wiederholungsziele bei fortlaufenden Formaten (Intervallfenster, Distanzen und Zeiten bleiben realistisch), um die Arbeit zu zweit zu teilen."
             ),
             TermGuideItem(
                 id = "patterns",
@@ -236,30 +236,30 @@ object WorkoutGuide {
             StyleGuideItem(
                 id = "Chipper",
                 title = "Chipper",
-                badge = "Altas Reps · Secuencial",
-                summary = "Lista de alto volumen donde terminas todas las repeticiones de un movimiento antes de pasar al siguiente.",
-                howItWorks = "1 ronda bajo 30 min, 2 rondas en 30–44 min y 3 rondas desde 45 min. Divide las series largas desde el inicio para no fatigarte."
+                badge = "1 Ronda · Secuencial",
+                summary = "Una sola pasada de alto volumen donde terminas todas las repeticiones de un movimiento antes de pasar al siguiente.",
+                howItWorks = "Siempre 1 ronda ajustada a tu límite de tiempo. Divide las series largas desde el inicio para mantener el ritmo."
             ),
             StyleGuideItem(
                 id = "Tabata",
                 title = "Tabata",
-                badge = "20s Trabajo · 10s Descanso",
-                summary = "Entrenamiento interválico de alta intensidad alternando 20 segundos de esfuerzo máximo con 10 segundos de pausa.",
-                howItWorks = "La duración (4–20 min) define el total a razón de 2 intervalos por minuto (mínimo 8). Los ejercicios rotan en cada bloque."
+                badge = "20s Máx · 10s Descanso",
+                summary = "Entrenamiento interválico alternando 20 segundos de máximas repeticiones con 10 segundos de pausa.",
+                howItWorks = "La duración (4–20 min) define el total a razón de 2 intervalos por minuto (mínimo 8). Cada estación es a máximas repeticiones."
             ),
             StyleGuideItem(
                 id = "Ladder",
                 title = "Escalera (Ladder)",
                 badge = "Ascendente · Descendente · Pirámide",
                 summary = "Esquema progresivo de repeticiones (como 21-15-9 o 2-4-6-8-10) compartido entre ejercicios para modular fatiga y ritmo.",
-                howItWorks = "El esquema se ajusta a tu duración. Distancias, calorías y tiempos fijos conservan su prescripción base."
+                howItWorks = "El esquema se adapta al tiempo, número de ejercicios y nivel. Distancias, calorías y tiempos mantienen prescripciones acotadas."
             ),
             StyleGuideItem(
                 id = "Death By",
                 title = "Death By",
-                badge = "1 + 1 Cada Min · Máx 20 Min",
+                badge = "1 + 1 Cada Min · Máx 15 Min",
                 summary = "Empieza con 1 repetición en el minuto 1, 2 en el minuto 2 y suma 1 cada minuto hasta no poder completarlo a tiempo.",
-                howItWorks = "Usa 1–2 movimientos escalables con tope de 20 minutos. Comienza suave y se convierte rápidamente en un sprint al límite."
+                howItWorks = "Usa 1 movimiento escalable con tope de 15 minutos solo (20 min en Modo Pareja). Comienza suave y acaba en sprint."
             )
         ),
         randomSummary = "Sorpréndeme elige automáticamente uno de los 7 formatos (AMRAP, RFT, EMOM, Chipper, Tabata, Escalera o Death By) adaptado a tu tiempo y equipo.",
@@ -268,7 +268,7 @@ object WorkoutGuide {
                 id = "difficulty",
                 title = "Nivel (Rx / Escalado / Principiante)",
                 badge = "Escalado",
-                summary = "Rx usa 100 % del volumen sin cambios. Escalado mantiene el volumen sustituyendo habilidades complejas. Principiante reduce repeticiones al 60 %, sustituye habilidades y excluye movimientos muy intensos."
+                summary = "Rx usa 100 % del volumen sin cambios. Escalado reduce al 80 %, sustituye habilidades complejas y excluye movimientos muy intensos. Principiante reduce al 60 % con progresiones accesibles."
             ),
             TermGuideItem(
                 id = "part_a",
@@ -280,13 +280,13 @@ object WorkoutGuide {
                 id = "buy_in",
                 title = "Buy-In",
                 badge = "Apertura Única",
-                summary = "Un solo ejercicio opcional realizado una vez al empezar la Parte B antes de las rondas principales."
+                summary = "Un solo ejercicio opcional realizado una vez al empezar formatos continuos (AMRAP, RFT, Chipper, Escalera), ajustado al límite de tiempo."
             ),
             TermGuideItem(
                 id = "partner",
                 title = "Modo Pareja",
                 badge = "2× Volumen · Repartir",
-                summary = "Duplica las repeticiones numéricas (sin alterar distancias ni tiempos) para dividir el trabajo entre dos atletas."
+                summary = "Duplica las repeticiones numéricas en formatos continuos (sin sobrecargar intervalos, distancias ni tiempos) para dividir el trabajo entre dos."
             ),
             TermGuideItem(
                 id = "patterns",
@@ -329,30 +329,30 @@ object WorkoutGuide {
             StyleGuideItem(
                 id = "Chipper",
                 title = "Chipper",
-                badge = "Grand Volume · Séquentiel",
-                summary = "Un enchaînement à fort volume où vous terminez toutes les répétitions d'un exercice avant de passer au suivant.",
-                howItWorks = "1 tour sous 30 min, 2 tours pour 30–44 min et 3 tours dès 45 min. Fractionnez tôt les grosses séries pour avancer régulièrement."
+                badge = "1 Tour · Séquentiel",
+                summary = "Un seul passage à fort volume où vous terminez toutes les répétitions d'un exercice avant de passer au suivant.",
+                howItWorks = "Toujours 1 tour ajusté à votre temps limite. Fractionnez tôt les grosses séries pour garder un rythme régulier."
             ),
             StyleGuideItem(
                 id = "Tabata",
                 title = "Tabata",
-                badge = "20s Effort · 10s Repos",
-                summary = "Fractionné haute intensité alternant 20 secondes d'effort maximal et 10 secondes de récupération.",
-                howItWorks = "La durée (4–20 min) fixe le nombre total à 2 intervalles par minute (8 minimum). Les exercices tournent à chaque intervalle."
+                badge = "20s Max · 10s Repos",
+                summary = "Fractionné haute intensité alternant 20 secondes de répétitions maximales et 10 secondes de récupération.",
+                howItWorks = "La durée (4–20 min) fixe 2 intervalles par minute (8 minimum). Chaque station se fait en Max reps."
             ),
             StyleGuideItem(
                 id = "Ladder",
                 title = "Pyramide / Échelle (Ladder)",
                 badge = "Croissant · Décroissant · Pyramide",
                 summary = "Un schéma progressif (comme 21-15-9 ou 2-4-6-8-10) partagé entre mouvements pour varier l'allure et la fatigue.",
-                howItWorks = "La progression suit votre durée cible. Les distances, calories et maintiens conservent leur prescription fixe."
+                howItWorks = "La progression s'adapte à la durée, au nombre d'exercices et au niveau. Distances, calories et gainages restent plafonnés."
             ),
             StyleGuideItem(
                 id = "Death By",
                 title = "Death By",
-                badge = "1 + 1 / Min · Max 20 Min",
+                badge = "1 + 1 / Min · Max 15 Min",
                 summary = "Commencez à 1 répétition à la minute 1, 2 à la minute 2 et ajoutez +1 chaque minute jusqu'à ne plus pouvoir finir dans la minute.",
-                howItWorks = "Utilise 1–2 mouvements évolutifs plafonnés à 20 minutes. Les débuts sont faciles avant un final intense au sprint."
+                howItWorks = "Utilise 1 mouvement évolutif plafonné à 15 minutes en solo (20 min en Mode Partenaire). Les débuts sont faciles avant un final intense."
             )
         ),
         randomSummary = "Surprends-moi sélectionne automatiquement l'un des 7 formats (AMRAP, RFT, EMOM, Chipper, Tabata, Pyramide ou Death By) selon votre temps et équipement.",
@@ -361,7 +361,7 @@ object WorkoutGuide {
                 id = "difficulty",
                 title = "Niveau (Rx / Adapté / Débutant)",
                 badge = "Adaptation",
-                summary = "Rx applique 100 % du volume sans substitution. Adapté garde le volume en remplaçant les mouvements très techniques. Débutant réduit les répétitions à 60 %, substitue les skills et retire les exercices très intenses."
+                summary = "Rx applique 100 % du volume sans substitution. Adapté réduit à 80 %, remplace les mouvements techniques et retire les exercices très intenses. Débutant réduit à 60 % avec des progressions accessibles."
             ),
             TermGuideItem(
                 id = "part_a",
@@ -373,13 +373,13 @@ object WorkoutGuide {
                 id = "buy_in",
                 title = "Buy-In",
                 badge = "Entrée Unique",
-                summary = "Un exercice optionnel effectué une seule fois au tout début de la Partie B avant d'attaquer les tours principaux."
+                summary = "Un exercice optionnel effectué une seule fois au début des formats continus (AMRAP, RFT, Chipper, Échelle), calibré pour le temps limite."
             ),
             TermGuideItem(
                 id = "partner",
                 title = "Mode Partenaire",
                 badge = "Volume ×2 · Partage",
-                summary = "Double les répétitions numériques (sans changer distances ni durées) pour partager la charge à deux."
+                summary = "Double les répétitions numériques des formats continus (sans surcharger intervalles, distances ni maintiens) pour partager la charge à deux."
             ),
             TermGuideItem(
                 id = "patterns",
@@ -422,30 +422,30 @@ object WorkoutGuide {
             StyleGuideItem(
                 id = "Chipper",
                 title = "Chipper",
-                badge = "Alto Volume · Sequencial",
-                summary = "Sequência de alto volume onde você conclui todas as repetições de um exercício antes de passar ao próximo.",
-                howItWorks = "1 rodada abaixo de 30 min, 2 rodadas em 30–44 min e 3 rodadas a partir de 45 min. Quebre séries grandes cedo."
+                badge = "1 Rodada · Sequencial",
+                summary = "Uma única passagem de alto volume onde você conclui todas as repetições de um exercício antes de passar ao próximo.",
+                howItWorks = "Sempre 1 rodada ajustada ao limite de tempo. Quebre séries grandes cedo para manter o ritmo."
             ),
             StyleGuideItem(
                 id = "Tabata",
                 title = "Tabata",
-                badge = "20s Trabalho · 10s Descanso",
-                summary = "Treino intervalado de alta intensidade alternando 20 segundos de esforço máximo com 10 segundos de pausa.",
-                howItWorks = "A duração (4–20 min) define os intervalos em 2 por minuto (mínimo 8). Os movimentos alternam a cada bloco."
+                badge = "20s Máx · 10s Descanso",
+                summary = "Treino intervalado alternando 20 segundos de repetições máximas com 10 segundos de pausa.",
+                howItWorks = "A duração (4–20 min) define os intervalos em 2 por minuto (mínimo 8). Cada estação é de repetições máximas."
             ),
             StyleGuideItem(
                 id = "Ladder",
                 title = "Escada (Ladder)",
                 badge = "Crescente · Decrescente · Pirâmide",
                 summary = "Esquema progressivo de repetições (como 21-15-9 ou 2-4-6-8-10) compartilhado entre exercícios para variar fadiga e ritmo.",
-                howItWorks = "A progressão acompanha sua faixa de duração. Distâncias, calorias e tempos fixos mantêm a prescrição base."
+                howItWorks = "A progressão se adapta ao tempo, quantidade de movimentos e nível. Distâncias, calorias e tempos mantêm prescrições limitadas."
             ),
             StyleGuideItem(
                 id = "Death By",
                 title = "Death By",
-                badge = "1 + 1 por Min · Máx 20 Min",
+                badge = "1 + 1 por Min · Máx 15 Min",
                 summary = "Comece com 1 repetição no minuto 1, 2 no minuto 2 e some 1 a cada minuto até não conseguir concluir dentro do minuto.",
-                howItWorks = "Usa 1–2 exercícios escaláveis com limite de 20 minutos. Começa leve e evolui rapidamente para um sprint final."
+                howItWorks = "Usa 1 exercício escalável com limite de 15 minutos solo (20 min no Modo Parceiro). Começa leve e vira sprint rapidamente."
             )
         ),
         randomSummary = "Surpreenda-me escolhe automaticamente um dos 7 formatos (AMRAP, RFT, EMOM, Chipper, Tabata, Escada ou Death By) ajustado ao seu tempo e equipamento.",
@@ -454,7 +454,7 @@ object WorkoutGuide {
                 id = "difficulty",
                 title = "Nível (Rx / Adaptado / Iniciante)",
                 badge = "Escala",
-                summary = "Rx usa 100% do volume padrão sem substituições. Adaptado mantém o volume trocando habilidades avançadas. Iniciante reduz repetições para 60%, substitui habilidades e remove movimentos de altíssima intensidade."
+                summary = "Rx usa 100% do volume padrão sem substituições. Adaptado reduz para 80%, troca habilidades avançadas e remove movimentos de altíssima intensidade. Iniciante reduz para 60% com progressões acessíveis."
             ),
             TermGuideItem(
                 id = "part_a",
@@ -466,13 +466,13 @@ object WorkoutGuide {
                 id = "buy_in",
                 title = "Buy-In",
                 badge = "Abertura Única",
-                summary = "Exercício opcional único realizado uma vez no início da Parte B antes das rodadas principais."
+                summary = "Exercício opcional único realizado uma vez no início de formatos contínuos (AMRAP, RFT, Chipper, Escada), ajustado ao limite de tempo."
             ),
             TermGuideItem(
                 id = "partner",
                 title = "Modo Parceiro",
                 badge = "2× Volume · Dividir",
-                summary = "Dobra metas numéricas de repetições (sem alterar distâncias ou tempos) para dois atletas dividirem o trabalho."
+                summary = "Dobra metas numéricas em formatos contínuos (sem sobrecarregar intervalos, distâncias ou tempos) para dois atletas dividirem o trabalho."
             ),
             TermGuideItem(
                 id = "patterns",

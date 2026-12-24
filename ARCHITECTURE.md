@@ -28,7 +28,7 @@ flowchart LR
 | `storage/WodStorage.kt` | `SharedPreferences` persistence, SAF JSON backup export/import, CSV export |
 | `timer/` | `TimerBus` (in-process `StateFlow`/`SharedFlow`) + `TimerService` (foreground `health` service, wake lock, notification) |
 | `audio/AudioCoach.kt` | Synthesized PCM tones (`AudioTrack`), `TextToSpeech`, haptics (`Vibrator`/`VibratorManager`) |
-| `app/src/main/assets/` | `exercises.json` (116 exercises; 6 patterns, 9 equipment types incl. `Bodyweight`, 4 intensities), `injuries.json` (3 body areas) |
+| `app/src/main/assets/` | `exercises.json` (108 exercises; 6 patterns, 9 equipment types incl. `Bodyweight`, 4 intensities), `injuries.json` (3 body areas) |
 | `app/src/main/res/font/` | Bundled `barlow_condensed.ttf`, `plus_jakarta_sans.ttf`, `jetbrains_mono.ttf` |
 | `app/src/test/java/com/wodgen/ultimate/engine/` | JUnit 4 tests: `EngineCoreTest`, `WorkoutGeneratorTest`, `TimerEngineTest` |
 
@@ -42,19 +42,22 @@ flowchart TD
     Static --> Skill["skillFilter (Beginner) + focusRelevanceFilter (Gymnastics)"]
     Skill --> Resolve["ScalingEngine.resolveExercise"]
     Resolve --> Reval["Re-validate, distinctBy(id), re-check focusRelevanceFilter"]
-    Reval --> BuyIn["Optional Buy-In (duration > 10, 20% chance)"]
-    BuyIn --> Loop["For each slot (Death By capped at min(2, numExercises))"]
-    Loop --> Overlap["overlapFilter (pattern, id, CLASH_TAGS); fallback to unused pool"]
+    Reval --> FormatPool["formatPoolFilter (Death By scalable; Tabata fast-transition)"]
+    FormatPool --> BuyIn["Optional Buy-In (continuous formats only, duration > 10, 20% chance)"]
+    BuyIn --> Loop["For each slot (Death By = 1; per-WOD VeryHigh cap)"]
+    Loop --> Overlap["overlapFilter (2-stage: pattern+clash -> pattern-only -> unused)"]
     Overlap --> Score["scoreCandidates + weightedPick"]
-    Score --> Scale["ScalingEngine.scale (or Ladder scheme)"]
+    Score --> Scale["ScalingEngine.scale"]
     Scale --> Loop
-    Loop --> Flow["FlowRules: warmup + Part A strength"]
+    Loop --> Pace["Time-budget pacing (RFT rounds, Chipper/AMRAP trim, Ladder scheme fit)"]
+    Pace --> Flow["FlowRules: warmup + Part A strength"]
 ```
 
-- **Substitution before scoring**: resolving `ScalingEngine.resolveExercise()` *before* deduplicating and re-checking validity/focus prevents duplicate Beginner substitutions and stops heavy-implement substitutions leaking into `Gymnastics`.
+- **Substitution before scoring**: resolving `ScalingEngine.resolveExercise()` with equipment-, injury-, and focus-aware fallback chains *before* deduplicating prevents duplicate substitutions and stops heavy-implement substitutions leaking into `Gymnastics`.
 - **Gymnastics exclusion**: `focus == "Gymnastics"` drops `Barbell`, `Dumbbell`, `Kettlebell`, `Machine`.
-- **Buy-In**: `BUY_IN_MIN_DURATION = 10`, `BUY_IN_CHANCE = 0.2`. Patterns oppose focus (`Cardio → Core`, `Core → Cardio`, `Strength → Cardio`, `Default → Cardio, Core`), preferring IDs not in the last 3 logged sessions when alternatives exist. Reps: runs `400m` (`200m` Beginner) under `20` min and `800m` (`400m` Beginner) at `20+` min, calorie machines `40` Cal, `sled_drag` `40m`, jump rope `100` (`50` Beginner), other `50`; Beginner counts `× 0.6`; counts doubled for Partner Edition. Pool excludes `skill`, `VeryHigh`, `BUY_IN_EXCLUDED_IDS` (`inchworm`, `bear_crawl`, plyo jumps, `high_knees`), and fixed-prescription moves other than runs/machines. Buy-In exercise ID is excluded from main slots.
-- **Overlap filter**: rejects same `pattern`, same `id`, or overlapping `CLASH_TAGS` (`shoulders`, `legs`, `grip`, `core`, `overhead`) against previous exercise (or Buy-In for slot 0). Relaxes to unselected pool if empty.
+- **Buy-In**: Continuous-clock formats only (`AMRAP`, `RFT`, `Chipper`, `Ladder`; never `EMOM`, `Tabata`, or `Death By`), `BUY_IN_MIN_DURATION = 10`, `BUY_IN_CHANCE = 0.2`. Patterns oppose focus, preferring IDs not in the last 3 logged sessions. Reps scale by intensity (`High 25 / Medium 35 / Low 50`), difficulty (`Rx 1.0× / Scaled 0.8× / Beginner 0.6×`), and time cap (`<= 22%` of `timeCap`). Pool excludes `skill`, `VeryHigh`, `BUY_IN_EXCLUDED_IDS` (plyo, crawls, high-strain core), and fixed-prescription moves other than runs/machines. Buy-In exercise ID is excluded from main slots.
+- **Per-WOD `VeryHigh` cap**: `Rx <= 2` (`<= 1` when `duration <= 10`, `targetCount <= 3`, `Tabata`, or `Death By`); `Scaled = 0`; `Beginner = 0`.
+- **Overlap filter**: Two-stage relaxation: (1) rejects same `pattern`, same `id`, and overlapping `CLASH_TAGS` (`shoulders`, `legs`, `grip`, `core`, `overhead`); (2) relaxes clash tags while still preventing adjacent same `pattern`; (3) falls back to unselected pool only when unavoidable.
 - **Candidate scoring (`Pipeline.scoreCandidates`)**:
   - Base weight: `10.0 / maxOf(1.0, poolCount^0.65)` (normalizes oversized pools).
   - Focus match: `× 2.8` when `pattern` is in `FOCUS_PATTERNS[focus]`.
@@ -63,7 +66,7 @@ flowchart TD
   - Recent-session decay: `× 0.3 / 0.5 / 0.7` for IDs in last 3 logged sessions (strongest penalty wins; main slots only).
   - Floor: `maxOf(0.05, weight)`.
 - **Warmup & Strength (`FlowRules`)**: warmup emits `cardioEasy` (3 min Easy) or `dynamicCardio|<duration>|<intensity>`, plus pattern cues (`airSquats`, `hingeWarmup`, `pushWarmup`, `pullWarmup`) and `calfRaises` for `run|jump|^du$`. Part A strength picks from pattern-matched `STRENGTH_CANDIDATES`, falling back through `SAFE_FALLBACK_ORDER` then `deadBugHold`, filtering on equipment and `forbiddenTags` (excluding `overheadSquat`/`powerClean` for `Beginner` and `overheadSquat` for `Scaled`).
-- **Swap (`WorkoutGenerator.swapExercise`)**: returns immutable `Workout` copy with resolved substitution, scaled reps (Ladder reapplies `ladderScheme` unless the move uses a fixed prescription; Death By rejects fixed-prescription moves), and recomputed warmup/strength. In `PreviewScreen`, candidates match `ex.pattern == current.pattern` and pass `isExerciseValid`.
+- **Swap (`WorkoutGenerator.swapExercise`)**: returns immutable `Workout` copy with config-aware substitution, scaled reps (Ladder reapplies `ladderScheme` or caps fixed moves for the round count; Death By rejects fixed-prescription moves), and recomputed warmup/strength. In `PreviewScreen`, candidates match `ex.pattern == current.pattern`, `focusRelevanceFilter`, format exclusions (`Tabata`/`Death By`), and `isExerciseValid`.
 
 ## Strategies & Scaling
 
@@ -71,20 +74,20 @@ Implemented in [Strategies.kt](app/src/main/java/com/wodgen/ultimate/engine/Stra
 
 | Format | Rounds / Time Cap | Rep Scaling |
 |---|---|---|
-| `AMRAP` | `rounds = null`, `timeCap = duration` | Caps numeric reps at `10` (>25 min), `8` (>45 min), `6` (>80 min); jump rope and machine calories exempt |
-| `RFT` | `round(duration / max(2.0, numExercises * 0.9))`, tiered upper caps, min `2` | Base reps |
-| `EMOM` | `rounds = timeCap = duration`; movements capped at `rounds` | Runs capped at `200m`, `hswalk` at `25ft`, machine cardio at `12`, `du`/`su` at `40`/`60`, other at `10` |
-| `Chipper` | `1` (<30 min), `2` (30–44 min), `3` (≥45 min) | Doubles distances; machine cardio `"40/30 cal"`; multiplier `2×` (VeryHigh/muscle-up/`tgu`), `3×` (High/pullup/hspu), `4×` (other); caps VeryHigh at `8`, other at `60`, `du = 100`, `su = 150`; duration tiers halve reps (<15 min, incl. jump rope) and cap non-rope/non-machine reps at `40` (30–44 min) / `30` (≥45 min) |
-| `Tabata` | `timeCap = duration.coerceIn(4, 20)`, `rounds = timeCap * 2` (20s work / 10s rest); movements capped at `rounds` | `"Max"` for distances/holds/machines/jump rope; else cap `8` |
-| `Ladder` | Bucketed by duration (`<=10`, `<=18`, `19–30`, `>30` min) | Shared `ladderScheme` label across slots; `ScalingEngine.usesFixedPrescription` moves (distance/time/calorie, `rope_climb`, `wall_walk`, `tgu`, `farmers_walk`) keep their base prescription |
-| `Death By` | `rounds = timeCap = min(duration, 20)` | `"1 + 1 every min"`, max 2 exercises; fixed-prescription moves excluded from pool and swap |
+| `AMRAP` | `rounds = null`, `timeCap = duration` | Caps numeric reps at `10` (>25 min), `8` (>45 min), `6` (>80 min); jump rope and machine calories exempt; trims round if > `min(55% cap, 5 min)` |
+| `RFT` | Computed post-selection from actual movement work time + Buy-In (`2..8` rounds targeting `<= 85%` cap) | Base reps; trimmed proportionally if even 2 rounds exceed budget |
+| `EMOM` | `rounds = timeCap = duration`; movements capped at `rounds` | Per-minute work capped to `<= 40s` (`<= 35s` Beginner): runs `150/120/100m`, `sled_drag` `20/15m`, `farmers_walk` `30/20m`, `bear_crawl` `15/10m`, `hswalk` `25ft`, holds `35/30/25s` (`l_sit` `20/15s`), machines `12/10/8`, `du`/`su` `35/50` (scaled down by tier), `tgu` `2/1`, `rope_climb`/`wall_walk` `2/1`, counts pace-capped |
+| `Chipper` | Always `1` sequential round under `timeCap` | Smooth duration-tiered distances (no blind doubling), monotonic machine calories (`20/30/40/50` × tier), intensity-tiered multipliers (`VeryHigh` 2× cap 12, `High` 2.5× cap 30, `Medium` 3× cap 45, `Low` 4× cap 60), post-selection trim to `<= 85%` of `timeCap` |
+| `Tabata` | `timeCap = duration.coerceIn(4, 20)`, `rounds = timeCap * 2` (20s work / 10s rest); movements capped at `rounds` | Always `"Max"` for every station; excludes slow-setup / heavy barbell lifts when alternatives exist |
+| `Ladder` | Scheme chosen post-selection from 15–84 rep catalog (`109`-rep pyramid removed) to fit `<= 85%` of `timeCap` | Shared `ladderScheme` label across countable slots; fixed-prescription moves keep base prescription capped for multi-round ladders (`>= 5` rounds) |
+| `Death By` | `rounds = timeCap = min(duration, 15)` solo (`20` Partner) | `"1 + 1 every min"`, 1 scalable movement; fixed-prescription, `skill`, and `VeryHigh` moves excluded from pool |
 
-- **Base reps**: `15` default, `10` (`High`), `6` (`VeryHigh`). Special cases: `run`/`shuttle_run` (`200m`/`400m`/`800m`/`1000m`), time-based holds (`"45s"`), `Machine` (`10`/`15`/`20`/`25`; displayed with `Cal` for `Cardio`), `rope_climb`/`wall_walk` (`3`), `tgu` (`6`, Beginner `4`; Chipper `2×`), `farmers_walk` (`"50m"`), `hswalk` (`"50ft"`), `l_sit` (`"30s"`), `du` (`40`), `su` (`60`).
+- **Base reps**: `15` default, `10` (`High`), `6` (`VeryHigh`), `8` (`inchworm`). Special cases: `run`/`shuttle_run` (`200m`–`1000m`, scaled down for Beginner), time-based holds incl. `stair_climb` (`45s`/`40s`/`30s`), `bear_crawl` (`15m`–`30m`), `sled_drag` (`20m`–`100m`), calorie machines (`10`–`25` × tier), `rope_climb`/`wall_walk` (`3`/`2`), `tgu` (`6`/`4`), `farmers_walk` (`50m`/`30m`), `hswalk` (`50ft`), `l_sit` (`30s`/`20s`/`15s`), `du` (`40`), `su` (`60`/`45`/`30`).
 - **Difficulty rules**:
-  - `Rx`: no substitutions, `1.0×` reps.
-  - `Scaled`: applies `SUBSTITUTIONS["Scaled"]`, `1.0×` reps.
-  - `Beginner`: applies `SUBSTITUTIONS["Beginner"]`, `ceil(reps * 0.6)` (jump ropes capped at `30`), excludes `VeryHigh` intensity and unsubstitutable `skill` tags.
-- **Partner Edition**: `RepValue.doubledIfNumeric()` doubles numeric counts only; labels stay unchanged.
+  - `Rx`: no substitutions, `1.0×` reps, max 2 `VeryHigh` moves per WOD.
+  - `Scaled`: equipment-aware `SUBSTITUTIONS["Scaled"]`, `0.8×` reps, excludes `VeryHigh` intensity.
+  - `Beginner`: equipment-aware `SUBSTITUTIONS["Beginner"]`, `0.6×` reps (jump ropes capped at `30`), excludes `VeryHigh` intensity and unsubstitutable `skill` tags.
+- **Partner Edition**: `RepValue.doubledIfNumeric()` doubles numeric counts on continuous-clock formats only (never `EMOM`, `Tabata`, or `Death By`); labels stay unchanged.
 
 ## 1RM Lab Calculations
 

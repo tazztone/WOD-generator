@@ -207,10 +207,19 @@ class AuditPass2Test {
                 assertTrue("Missing id_g reference '$ref' from '${ex.id}'", ref in idSet)
             }
         }
+        val byId = exercises.associateBy { it.id }
         WorkoutConfigConstants.SUBSTITUTIONS.forEach { (level, mapping) ->
-            mapping.forEach { (from, to) ->
+            mapping.forEach { (from, targets) ->
                 assertTrue("[$level] Missing substitution source '$from'", from in idSet)
-                assertTrue("[$level] Missing substitution target '$to'", to in idSet)
+                assertTrue("[$level] Empty substitution chain for '$from'", targets.isNotEmpty())
+                targets.forEach { to ->
+                    assertTrue("[$level] Missing substitution target '$to' for '$from'", to in idSet)
+                    val targetEx = byId.getValue(to)
+                    assertFalse("[$level] Substitution target '$to' should not be VeryHigh", targetEx.intensity == "VeryHigh")
+                    if (level == "Beginner") {
+                        assertFalse("[$level] Beginner substitution target '$to' should not be skill", "skill" in targetEx.tags)
+                    }
+                }
             }
         }
     }

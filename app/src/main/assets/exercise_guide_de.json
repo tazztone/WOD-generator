@@ -311,14 +311,6 @@
       "Mit gestreckter Hüfte abspringen und Hände über Kopf zusammenführen."
     ]
   },
-  "burpee_box_jump": {
-    "summary": "Intensive Kombination aus Burpee vor der Box und beidbeinigem Sprung auf die Plyo Box.",
-    "cues": [
-      "Frontal vor der Box arbeiten und ein gleichmäßiges Tempo halten.",
-      "Mit beiden Füßen abspringen und weich in leichter Beuge landen.",
-      "Oben Hüfte voll strecken, dann kontrolliert absteigen."
-    ]
-  },
   "bbjo": {
     "summary": "Zügiger Burpee gefolgt vom Sprung auf die Box und kontrolliertem Absteigen auf der Gegenseite.",
     "cues": [
@@ -727,22 +719,6 @@
       "Langsam unter Spannung absenken und als steife Linie wieder anheben."
     ]
   },
-  "cable_crunch": {
-    "summary": "Kniende Rumpfbeuge mit Kabelzug oder Band für gezielte, steigerbare Bauchmuskelbelastung.",
-    "cues": [
-      "Hüfte ruhig fixieren und Hände konstant an den Schläfen halten.",
-      "Rippenbogen bewusst aus der Bauchspannung Richtung Becken einrollen.",
-      "Kontrolliert aufrichten, ohne mit dem Gesäß auf die Fersen zu fallen."
-    ]
-  },
-  "pallof_press": {
-    "summary": "Stehende Anti-Rotations-Übung am Kabelzug oder Band gegen seitlichen Zug.",
-    "cues": [
-      "Seitlich zum Anker stabil stehen und Rumpf aktiv anspannen.",
-      "Griff gerade vor der Brustmitte ausstrecken, ohne sich zu verdrehen.",
-      "Am gestreckten Punkt kurz halten und kontrolliert zurückführen."
-    ]
-  },
   "bird_dog": {
     "summary": "Stabilisierende Vierfüßler-Übung mit diagonalem Strecken von Arm und Bein für Wirbelsäulenkontrolle.",
     "cues": [
@@ -757,14 +733,6 @@
       "Beim Einrollen von Rippen und Knien ausatmen und Bauch fest anspannen.",
       "Unteren Rücken beim Ausstrecken sauber am Boden halten.",
       "Nicht mit den Händen am Kopf oder Nacken ziehen."
-    ]
-  },
-  "russian_kettlebell_swing": {
-    "summary": "Präziser Kettlebell-Swing auf Augenhöhe mit Fokus auf explosive Hüftstreckung und Gesäßspannung.",
-    "cues": [
-      "Scharf in der Hüfte beugen und die Kugel hoch zwischen den Oberschenkeln laden.",
-      "Hüfte kraftvoll strecken, sodass die Kugel auf Brust- bis Augenhöhe schwebt.",
-      "Schultern tief halten und erst beugen, wenn die Arme die Rippen berühren."
     ]
   },
   "ab_rollout": {
@@ -871,30 +839,6 @@
       "Ein gleichmäßiges Tempo wählen, das über das gesamte Intervall haltbar ist."
     ]
   },
-  "row_sprint": {
-    "summary": "Maximaler anaerober Ruder-Sprint mit explosivem Beinstoß und hoher Schlagleistung.",
-    "cues": [
-      "Vom Startpunkt mit festem Rücken maximal aus den Beinen drücken.",
-      "Kraftvoll bis zu den unteren Rippen durchziehen und kompakt bleiben.",
-      "Rückführung kurz kontrollieren, um den nächsten Schlag voll zu laden."
-    ]
-  },
-  "bike_sprint": {
-    "summary": "All-out-Sprint auf Air-Bike oder Ergometer für maximale anaerobe Leistung.",
-    "cues": [
-      "Rumpf festigen und sowohl Zug- als auch Druckphase kraftvoll ausführen.",
-      "Hohe Trittfrequenz über das gesamte Sprint-Fenster stabil halten.",
-      "Schultern und Kiefer entspannt lassen, um Energie zu sparen."
-    ]
-  },
-  "ski_sprint": {
-    "summary": "Hochintensives SkiErg-Intervall mit schneller Rumpfaktivierung und explosiven Zügen.",
-    "cues": [
-      "Körpergewicht mit Latissimus und Bauch in jeden Zug einbringen.",
-      "Effiziente Zuglänge mit hoher Schlagfrequenz kombinieren.",
-      "Schnell wieder aufrichten, um sofort den nächsten Zug einzuleiten."
-    ]
-  },
   "sled_drag": {
     "summary": "Gelenkschonende, schwere Konditionsübung durch Ziehen oder Schieben eines Schlittens.",
     "cues": [
@@ -917,14 +861,6 @@
       "Knie fast gestreckt halten und primär aus den Sprunggelenken abdrücken.",
       "Zehen in der Luft leicht anziehen für knackigen Bodenkontakt.",
       "Kurze Bodenkontaktzeit und leise, elastische Landungen anstreben."
-    ]
-  },
-  "wall_ball_target": {
-    "summary": "Präzisions-Wall-Ball aus tiefer Kniebeuge mit konstantem Treffen einer markierten Zielhöhe.",
-    "cues": [
-      "Blick von der tiefen Beuge bis zum Abwurf fest auf dem Ziel halten.",
-      "Ball aus der Bein- und Hüftstreckung hochwerfen, nicht nur aus den Armen.",
-      "Weich abfangen und direkt in die nächste Kniebeuge fließen."
     ]
   },
   "reverse_lunge": {

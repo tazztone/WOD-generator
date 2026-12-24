@@ -173,8 +173,15 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         return exercises.filter { EngineUtils.isExerciseValid(it, cfg, forbidden) }
     }
 
-    fun resolveExercise(ex: Exercise, difficulty: String): Exercise =
-        ScalingEngine.resolveExercise(ex, difficulty, exerciseMap)
+    fun resolveExercise(ex: Exercise, difficulty: String): Exercise {
+        val state = _uiState.value
+        val effectiveCfg = state.config.copy(
+            difficulty = difficulty,
+            focus = state.workout?.focus ?: state.config.focus
+        )
+        val forbidden = EngineUtils.buildForbiddenTags(effectiveCfg.avoid, injuryMap)
+        return ScalingEngine.resolveExercise(ex, difficulty, exerciseMap, effectiveCfg, forbidden)
+    }
 
     fun isExerciseValidForConfig(ex: Exercise, cfg: WorkoutConfig): Boolean {
         val forbidden = EngineUtils.buildForbiddenTags(cfg.avoid, injuryMap)

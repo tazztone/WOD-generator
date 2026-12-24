@@ -35,7 +35,9 @@ object EngineUtils {
             "JumpRope" -> if (!eq.jumpRope) return false
             "Machine" -> if (!eq.machine) return false
         }
-        if (config.difficulty == "Beginner" && ex.intensity == "VeryHigh") return false
+        if ((config.difficulty == "Beginner" || config.difficulty == "Scaled") && ex.intensity == "VeryHigh") {
+            return false
+        }
         if (forbiddenTags.isNotEmpty() && ex.tags.any { it in forbiddenTags }) return false
         return true
     }

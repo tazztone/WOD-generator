@@ -63,7 +63,9 @@ import com.wodgen.ultimate.data.LocalesExtras
 import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.data.WorkoutConfig
+import com.wodgen.ultimate.data.WorkoutConfigConstants
 import com.wodgen.ultimate.engine.EngineUtils
+import com.wodgen.ultimate.engine.Pipeline
 import com.wodgen.ultimate.engine.ScalingEngine
 import com.wodgen.ultimate.storage.WodStorage
 import com.wodgen.ultimate.ui.components.InfoTipButton
@@ -121,17 +123,28 @@ fun PreviewScreen(
         }
     }
 
-    val swapCandidates = remember(swapIndex, workout.exercises, workout.difficulty, validExercises, config, existingIds) {
+    val swapCandidates = remember(swapIndex, workout.exercises, workout.difficulty, workout.template, workout.focus, validExercises, config, existingIds) {
         if (swapIndex < 0 || swapIndex >= workout.exercises.size) emptyList()
         else {
-            val effectiveCfg = config.copy(difficulty = workout.difficulty)
+            val effectiveCfg = config.copy(difficulty = workout.difficulty, focus = workout.focus)
             val current = workout.exercises[swapIndex].exercise
-            validExercises.filter { ex ->
+            val raw = validExercises.filter { ex ->
                 if (ex.pattern != current.pattern) return@filter false
                 val resolved = resolveExercise(ex, workout.difficulty)
                 if (!isExerciseValid(resolved, effectiveCfg)) return@filter false
+                if (Pipeline.focusRelevanceFilter(listOf(resolved), effectiveCfg).isEmpty()) return@filter false
                 if (workout.template == "Death By" && ScalingEngine.usesFixedPrescription(resolved)) return@filter false
                 ex.id !in existingIds && resolved.id !in existingIds
+            }.distinctBy { resolveExercise(it, workout.difficulty).id }
+            when (workout.template) {
+                "Tabata" -> raw.filterNot {
+                    resolveExercise(it, workout.difficulty).id in WorkoutConfigConstants.TABATA_EXCLUDED_IDS
+                }.ifEmpty { raw }
+                "Death By" -> raw.filterNot {
+                    val r = resolveExercise(it, workout.difficulty)
+                    "skill" in r.tags || r.intensity == "VeryHigh"
+                }.ifEmpty { raw }
+                else -> raw
             }
         }
     }

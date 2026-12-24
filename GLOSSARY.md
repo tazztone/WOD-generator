@@ -21,7 +21,7 @@ The primary generated metabolic conditioning block formatted as one of the **Wor
 _Avoid_: Metcon block, main set
 
 **Buy-In**:
-An optional single exercise performed once at the start of **Part B (Conditioning)** before main rounds begin, chosen to oppose the workout's primary focus.
+An optional single exercise performed once at the start of continuous-clock **Part B (Conditioning)** formats (`AMRAP`, `RFT`, `Chipper`, `Ladder`), chosen to oppose the workout's primary focus and capped to fit the time budget.
 _Avoid_: Opener, primer
 
 **Warmup Protocol**:
@@ -29,7 +29,7 @@ A targeted pre-workout sequence matched to the **Movement Patterns** present in 
 _Avoid_: Mobility block
 
 **Partner Edition**:
-A team mode that doubles numeric rep targets (leaving distance and time labels unchanged) so two athletes split the work.
+A team mode that doubles numeric rep targets on continuous-clock formats (leaving interval windows, distances, and time labels realistic) so two athletes split the work.
 _Avoid_: Team mode, doubles
 
 ## Programming & Constraints
@@ -47,7 +47,7 @@ A fatigue-overlap tag (`shoulders`, `legs`, `grip`, `core`, `overhead`) prevente
 _Avoid_: Fatigue group, conflict label
 
 **Skill Substitution**:
-Automatic replacement of a high-skill movement with an accessible progression for **Scaled** or **Beginner** workouts before scoring or rep scaling.
+Automatic equipment-aware replacement of a high-skill movement with an accessible progression for **Scaled** or **Beginner** workouts before scoring or rep scaling.
 _Avoid_: Regression, downgrade
 
 ## Workout Formats
@@ -56,30 +56,30 @@ _Avoid_: Regression, downgrade
 As Many Rounds As Possible within a fixed time cap. Work is variable; time is fixed.
 
 **RFT**:
-Rounds For Time. Number of rounds is fixed and scaled to target duration; athlete races the clock against a time cap.
+Rounds For Time. Number of rounds (`2–8`) is computed from the selected movements' estimated round time against the time cap; athlete races the clock.
 
 **EMOM**:
-Every Minute on the Minute. A new minute-long work interval begins every 60 seconds, with rounds equal to the duration in minutes.
+Every Minute on the Minute. A new minute-long work interval begins every 60 seconds (work capped to ≤40s per minute), with rounds equal to the duration in minutes.
 
 **Chipper**:
-A high-rep sequential workout consisting of 1 round (<30 min), 2 rounds (30–44 min), or 3 rounds (≥45 min) of work under a time cap.
+A single high-rep sequential round scaled to fit the time cap where all reps of each movement are completed before advancing.
 
 **Tabata**:
-High-intensity interval training alternating 20 seconds of work and 10 seconds of rest. Duration sets total intervals (8 rounds at the 4-minute minimum; 2 rounds per minute up to the 20-minute cap).
+High-intensity interval training alternating 20 seconds of all-out max reps and 10 seconds of rest. Duration sets total intervals (8 rounds at the 4-minute minimum; 2 rounds per minute up to the 20-minute cap).
 
 **Ladder**:
-A format whose rep target follows an ascending, descending, or pyramid scheme shared across all movements and chosen from a duration bucket.
+A format whose rep target follows an ascending, descending, or pyramid scheme shared across countable movements and fitted to the time cap, difficulty, and movement count.
 
 **Death By**:
-A minute-interval format starting at 1 rep in minute 1 and adding 1 rep every minute until time expires (capped at 20 minutes) or the athlete cannot finish within the minute.
+A minute-interval format for 1 scalable movement starting at 1 rep in minute 1 and adding 1 rep every minute until time expires (capped at 15 minutes solo, 20 minutes in **Partner Edition**) or the athlete cannot finish within the minute.
 
 ## Difficulty Scale
 
 **Rx**:
-Prescribed standard difficulty using 100% volume and no **Skill Substitutions**.
+Prescribed standard difficulty using 100% volume, no **Skill Substitutions**, and a cap of 2 very-high-intensity movements per WOD.
 
 **Scaled**:
-Intermediate difficulty retaining standard volume while applying **Skill Substitutions** for high-skill movements.
+Intermediate difficulty reducing numeric reps to 80%, applying **Skill Substitutions**, and excluding very-high-intensity movements.
 
 **Beginner**:
 Entry difficulty reducing numeric reps to 60% (with capped jump-rope counts), applying **Skill Substitutions**, and excluding very-high-intensity or unsubstitutable high-skill movements.

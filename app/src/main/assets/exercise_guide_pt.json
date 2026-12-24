@@ -311,14 +311,6 @@
       "Salte abrindo o quadril e batendo as mãos acima da cabeça."
     ]
   },
-  "burpee_box_jump": {
-    "summary": "Combinação intensa de burpee no chão seguido de salto com os dois pés sobre a caixa.",
-    "cues": [
-      "Trabalhe de frente para a caixa mantendo ritmo sustentável.",
-      "Salte com ambos os pés aterrissando suave em leve agachamento.",
-      "Estenda totalmente o quadril no topo antes de descer."
-    ]
-  },
   "bbjo": {
     "summary": "Burpee ágil seguido de salto sobre a caixa e travessia para o lado oposto.",
     "cues": [
@@ -727,22 +719,6 @@
       "Desça devagar sob tensão e suba como uma prancha única."
     ]
   },
-  "cable_crunch": {
-    "summary": "Flexão de tronco ajoelhado na polia ou elástico para sobrecarga progressiva do abdômen.",
-    "cues": [
-      "Mantenha o quadril fixo e as mãos ancoradas perto das têmporas.",
-      "Enrole as costelas em direção à pelve contraindo forte o abdômen.",
-      "Retorne controlado sem sentar sobre os calcanhares."
-    ]
-  },
-  "pallof_press": {
-    "summary": "Desenvolvimento anti-rotação em pé resistindo à tração lateral de polia ou elástico.",
-    "cues": [
-      "Fique de lado para a ancoragem em postura atlética com core travado.",
-      "Empurre a alça reto à frente do centro do peito sem girar.",
-      "Pause brevemente estendido antes de voltar controlado."
-    ]
-  },
   "bird_dog": {
     "summary": "Exercício de estabilidade em quatro apoios estendendo braço e perna opostos para controle espinhal.",
     "cues": [
@@ -757,14 +733,6 @@
       "Expire ao unir costelas e joelhos com forte contração abdominal.",
       "Mantenha a lombar apoiada ao estender novamente.",
       "Evite puxar a cabeça ou o pescoço com as mãos."
-    ]
-  },
-  "russian_kettlebell_swing": {
-    "summary": "Swing de kettlebell até a linha dos olhos focado em extensão explosiva de glúteos e posteriores.",
-    "cues": [
-      "Faça dobradiça marcada levando o peso alto entre as coxas.",
-      "Estenda o quadril com vigor para flutuar a peça na altura do peito/olhos.",
-      "Mantenha ombros encaixados e espere os braços tocarem costelas para descer."
     ]
   },
   "ab_rollout": {
@@ -871,30 +839,6 @@
       "Estabeleça cadência sustentável ao longo do intervalo."
     ]
   },
-  "row_sprint": {
-    "summary": "Intervalo anaeróbico máximo no remo enfatizando empurre explosivo de pernas e alta potência.",
-    "cues": [
-      "Empurre com força máxima pelas pernas mantendo as costas travadas.",
-      "Puxe firme até as costelas baixas com final compacto.",
-      "Controle brevemente o retorno para carregar a próxima remada."
-    ]
-  },
-  "bike_sprint": {
-    "summary": "Sprint máximo em air bike ou ergométrica buscando pico de potência anaeróbica.",
-    "cues": [
-      "Trave o core e aplique força tanto ao empurrar quanto ao puxar.",
-      "Sustente cadência alta e constante durante todo o tiro.",
-      "Relaxe ombros e mandíbula para evitar desperdício de energia."
-    ]
-  },
-  "ski_sprint": {
-    "summary": "Intervalo de alta intensidade no SkiErg combinando contração rápida de core e puxadas explosivas.",
-    "cues": [
-      "Jogue o peso do corpo em cada puxada usando dorsais e abdômen.",
-      "Mantenha amplitude eficiente e ritmo veloz durante todo o sprint.",
-      "Volte rápido à postura alta para recarregar a próxima puxada."
-    ]
-  },
   "sled_drag": {
     "summary": "Condicionamento pesado de baixo impacto arrastando ou empurrando um trenó carregado.",
     "cues": [
@@ -917,14 +861,6 @@
       "Mantenha joelhos quase estendidos saltando principalmente pelos tornozelos.",
       "Eleve levemente as pontas no ar antes de cada contato curto.",
       "Busque tempo mínimo no chão e aterrissagens leves."
-    ]
-  },
-  "wall_ball_target": {
-    "summary": "Arremesso de precisão de medicine ball a partir de agachamento profundo atingindo alvo marcado.",
-    "cues": [
-      "Fixe o olhar no alvo desde o fundo do agachamento até o lançamento.",
-      "Use o impulso das pernas e quadril, não só os braços, para atingir a altura.",
-      "Receba com cotovelos macios fluindo direto para a próxima repetição."
     ]
   },
   "reverse_lunge": {

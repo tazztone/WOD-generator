@@ -311,14 +311,6 @@
       "Salta abriendo la cadera y juntando las manos sobre la cabeza."
     ]
   },
-  "burpee_box_jump": {
-    "summary": "Combinación exigente de burpee en el suelo seguido de salto con ambos pies sobre una caja.",
-    "cues": [
-      "Trabaja de frente a la caja manteniendo un ritmo constante.",
-      "Salta con ambos pies aterrizando suave en ligera sentadilla.",
-      "Extiende la cadera arriba por completo antes de bajar caminando."
-    ]
-  },
   "bbjo": {
     "summary": "Burpee ágil seguido de salto sobre la caja y cruce hacia el lado opuesto.",
     "cues": [
@@ -727,22 +719,6 @@
       "Baja lento bajo tensión y sube en una sola línea firme."
     ]
   },
-  "cable_crunch": {
-    "summary": "Flexión espinal de rodillas con polea o banda para sobrecargar progresivamente los abdominales.",
-    "cues": [
-      "Inmoviliza la cadera y mantén las manos junto a las sienes.",
-      "Flexiona las costillas hacia la pelvis contrayendo fuerte el abdomen.",
-      "Vuelve arriba controlado sin sentarte sobre los talones."
-    ]
-  },
-  "pallof_press": {
-    "summary": "Press anti-rotación de pie resistiendo la tracción lateral de una polea o banda elástica.",
-    "cues": [
-      "Ponte de lado al anclaje en postura atlética con el core firme.",
-      "Empuja el agarre recto desde el centro del pecho sin girar el tronco.",
-      "Pausa breve con brazos estirados antes de volver controlado."
-    ]
-  },
   "bird_dog": {
     "summary": "Ejercicio de estabilidad en cuadrupedia estirando brazo y pierna contrarios para control espinal.",
     "cues": [
@@ -757,14 +733,6 @@
       "Exhala al juntar costillas y rodillas activando el abdomen.",
       "Mantén la zona lumbar apoyada al volver a extender.",
       "Evita tirar del cuello con las manos."
-    ]
-  },
-  "russian_kettlebell_swing": {
-    "summary": "Swing de kettlebell hasta la altura de los ojos enfocado en bloqueo explosivo de glúteos e isquios.",
-    "cues": [
-      "Haz una bisagra marcada llevando la pesa alta entre los muslos.",
-      "Extiende la cadera con potencia para flotar la pesa a altura de pecho u ojos.",
-      "Mantén hombros compactos y espera a que los brazos toquen costillas antes de bajar."
     ]
   },
   "ab_rollout": {
@@ -871,30 +839,6 @@
       "Mantén un ritmo sostenible durante todo el bloque."
     ]
   },
-  "row_sprint": {
-    "summary": "Intervalo anaeróbico a máxima intensidad en remo enfatizando empuje explosivo de piernas.",
-    "cues": [
-      "Empuja con fuerza máxima desde las piernas manteniendo espalda firme.",
-      "Tira limpio hacia las costillas bajas con final compacto.",
-      "Controla brevemente el regreso para cargar la siguiente palada."
-    ]
-  },
-  "bike_sprint": {
-    "summary": "Esprint máximo en bicicleta de aire o estática buscando potencia anaeróbica pico.",
-    "cues": [
-      "Activa el core y aplica fuerza tanto al empujar como al tirar.",
-      "Sostén una cadencia alta y constante durante todo el sprint.",
-      "Relaja mandíbula y hombros para no malgastar energía."
-    ]
-  },
-  "ski_sprint": {
-    "summary": "Intervalo intenso en SkiErg combinando contracción rápida de core y tirones explosivos.",
-    "cues": [
-      "Deja caer el peso del cuerpo en cada tirón con dorsales y abdomen.",
-      "Mantén recorridos eficientes y frecuencia alta durante el esfuerzo.",
-      "Vuelve rápido a posición alta para recargar la siguiente palada."
-    ]
-  },
   "sled_drag": {
     "summary": "Acondicionamiento pesado de bajo impacto arrastrando o empujando un trineo lastrado.",
     "cues": [
@@ -917,14 +861,6 @@
       "Mantén rodillas casi estiradas impulsándote principalmente desde tobillos.",
       "Eleva ligeramente las puntas en el aire antes de cada contacto breve.",
       "Busca tiempos de contacto mínimos y aterrizajes elásticos."
-    ]
-  },
-  "wall_ball_target": {
-    "summary": "Lanzamiento de precisión de balón medicinal desde sentadilla profunda a una diana marcada.",
-    "cues": [
-      "Fija la mirada en el objetivo desde el fondo de la sentadilla hasta soltar.",
-      "Usa el empuje de piernas y cadera, no solo los brazos, para alcanzar altura.",
-      "Recibe con codos suaves y fluye directo a la siguiente repetición."
     ]
   },
   "reverse_lunge": {

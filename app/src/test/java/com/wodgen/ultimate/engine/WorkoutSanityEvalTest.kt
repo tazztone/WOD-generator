@@ -43,14 +43,18 @@ class WorkoutSanityEvalTest {
     private val heavyImplements = setOf("Barbell", "Dumbbell", "Kettlebell", "Machine")
     // Independent oracle (not shared with the engine): moves prescribed by distance, time, calories, or a fixed low count.
     private val fixedPrescriptionIds = setOf(
-        "run", "shuttle_run", "sled_drag", "hswalk", "farmers_walk",
-        "plank", "side_plank", "plank_shoulder_tap", "plank_reach", "copenhagen_plank", "wall_sit", "l_sit",
-        "row", "bike", "ski", "row_sprint", "bike_sprint", "ski_sprint",
+        "run", "shuttle_run", "sled_drag", "hswalk", "farmers_walk", "bear_crawl",
+        "plank", "side_plank", "plank_shoulder_tap", "plank_reach", "copenhagen_plank", "wall_sit", "l_sit", "stair_climb",
+        "row", "bike", "ski",
         "rope_climb", "wall_walk", "tgu"
     )
-    private val buyInMonostructuralIds = setOf("run", "shuttle_run", "sled_drag", "row", "bike", "ski", "row_sprint", "bike_sprint", "ski_sprint")
-    private val buyInExcludedIds = setOf("inchworm", "bear_crawl", "broad_jump", "box_jump", "tuck_jump", "pogo_jump", "high_knees")
-    private val distanceIds = setOf("run", "shuttle_run", "sled_drag", "hswalk", "farmers_walk")
+    private val buyInMonostructuralIds = setOf("run", "shuttle_run", "sled_drag", "row", "bike", "ski")
+    private val buyInExcludedIds = setOf(
+        "inchworm", "bear_crawl", "broad_jump", "box_jump", "tuck_jump", "pogo_jump", "high_knees",
+        "ghd_situp", "ttb", "v_up", "ab_rollout", "windshield_wiper", "dragon_flag", "medball_slam",
+        "stair_climb", "burpee_broad_jump"
+    )
+    private val distanceIds = setOf("run", "shuttle_run", "sled_drag", "hswalk", "farmers_walk", "bear_crawl")
     private val jumpRopeIds = setOf("du", "su", "jumprope_crossover")
     // Independent oracle of FlowRules strength candidate equipment & tags.
     private val strengthOracle: Map<String, Pair<String, List<String>>> = mapOf(
@@ -107,7 +111,7 @@ class WorkoutSanityEvalTest {
     private val rules: List<Pair<String, (Ctx) -> String?>> = listOf(
         "R1 movement count" to { c ->
             val expected = when (c.w.template) {
-                "Death By" -> minOf(2, c.cfg.numExercises)
+                "Death By" -> 1
                 "EMOM", "Tabata" -> minOf(c.cfg.numExercises, c.w.rounds ?: c.cfg.numExercises)
                 else -> c.cfg.numExercises
             }
@@ -124,12 +128,13 @@ class WorkoutSanityEvalTest {
         "R3 injury tags" to { c ->
             c.all.firstOrNull { we -> we.exercise.tags.any { it in c.forbidden } }?.let { "${it.exercise.id} ${it.exercise.tags}" }
         },
-        "R4 beginner safety" to { c ->
+        "R4 beginner & scaled safety" to { c ->
             when (c.cfg.difficulty) {
                 "Beginner" -> c.all.firstOrNull { it.exercise.intensity == "VeryHigh" }?.let { "VeryHigh ${it.exercise.id}" }
                     ?: c.all.firstOrNull { "skill" in it.exercise.tags }?.let { "skill ${it.exercise.id}" }
                     ?: c.w.strength?.nameKey?.takeIf { it in setOf("overheadSquat", "powerClean") }?.let { "strength $it" }
-                "Scaled" -> c.w.strength?.nameKey?.takeIf { it == "overheadSquat" }?.let { "scaled strength $it" }
+                "Scaled" -> c.all.firstOrNull { it.exercise.intensity == "VeryHigh" }?.let { "Scaled VeryHigh ${it.exercise.id}" }
+                    ?: c.w.strength?.nameKey?.takeIf { it == "overheadSquat" }?.let { "scaled strength $it" }
                 else -> null
             }
         },
@@ -173,13 +178,15 @@ class WorkoutSanityEvalTest {
         "R11 template params" to { c ->
             val w = c.w
             val d = c.cfg.duration
+            val deathByCap = if (c.cfg.isPartner) 20 else 15
             when {
-                w.template == "Death By" && (w.timeCap != minOf(d, 20) || w.rounds != minOf(d, 20)) -> "Death By ${w.timeCap}/${w.rounds} for d=$d"
+                w.template == "Death By" && (w.timeCap != minOf(d, deathByCap) || w.rounds != minOf(d, deathByCap)) -> "Death By ${w.timeCap}/${w.rounds} for d=$d"
                 w.template == "Tabata" && (w.timeCap != d.coerceIn(4, 20) || w.rounds != 2 * w.timeCap) -> "Tabata ${w.timeCap}/${w.rounds}"
                 w.template !in setOf("Tabata", "Death By") && w.timeCap != d -> "timeCap ${w.timeCap} != $d"
                 w.template == "EMOM" && w.rounds != d -> "EMOM rounds ${w.rounds}"
+                w.template == "Chipper" && w.rounds != 1 -> "Chipper rounds ${w.rounds} != 1"
                 w.template == "RFT" && (w.rounds ?: 0) !in 2..8 -> "RFT rounds ${w.rounds}"
-                w.template == "Ladder" && w.ladderScheme.isNullOrBlank() -> "Ladder without scheme"
+                w.template == "Ladder" && (w.ladderScheme.isNullOrBlank() || w.ladderScheme == "10-9-8...1-2...10") -> "Ladder scheme ${w.ladderScheme}"
                 else -> null
             }
         },
@@ -199,14 +206,8 @@ class WorkoutSanityEvalTest {
             if (c.w.template != "Chipper") null
             else {
                 val mult = if (c.cfg.isPartner) 2 else 1
-                val cap = when {
-                    c.cfg.duration < 15 -> 30 * mult
-                    c.cfg.duration >= 45 -> 30 * mult
-                    c.cfg.duration >= 30 -> 40 * mult
-                    else -> null
-                }
-                if (cap == null) null
-                else c.w.exercises.firstOrNull { we ->
+                val cap = if (c.cfg.duration < 15) 30 * mult else 60 * mult
+                c.w.exercises.firstOrNull { we ->
                     we.exercise.id !in jumpRopeIds &&
                         !(we.exercise.equipment == "Machine" && we.exercise.pattern == "Cardio") &&
                         we.reps is RepValue.Count && we.reps.amount > cap
@@ -240,6 +241,49 @@ class WorkoutSanityEvalTest {
                 (avoidShoulders || !hasPullRig) && "pullWarmup" in w -> "pullWarmup invalid"
                 else -> null
             }
+        },
+        "R18 pacing feasibility" to { c ->
+            when (c.w.template) {
+                "EMOM" -> c.w.exercises.firstOrNull { we ->
+                    ScalingEngine.estimateWorkSeconds(we.exercise, we.reps, c.cfg.difficulty, isPartner = false) > 45.0
+                }?.let { "EMOM slot > 45s: ${format(it)}" }
+                "Chipper" -> if (c.cfg.duration >= 10 && c.cfg.numExercises <= 6) {
+                    val buyInSec = c.w.buyIn?.let { ScalingEngine.estimateSlotSeconds(it, c.cfg.difficulty, c.cfg.isPartner) } ?: 0.0
+                    val workSec = c.w.exercises.sumOf { ScalingEngine.estimateSlotSeconds(it, c.cfg.difficulty, c.cfg.isPartner) }
+                    val limit = c.w.timeCap * 60.0 * 1.1
+                    if (buyInSec + workSec > limit) "Chipper est=${(buyInSec + workSec).toInt()}s > ${limit.toInt()}s" else null
+                } else null
+                "RFT" -> if (c.cfg.duration >= 10 && c.cfg.numExercises <= 6) {
+                    val buyInSec = c.w.buyIn?.let { ScalingEngine.estimateSlotSeconds(it, c.cfg.difficulty, c.cfg.isPartner) } ?: 0.0
+                    val roundSec = c.w.exercises.sumOf { ScalingEngine.estimateSlotSeconds(it, c.cfg.difficulty, c.cfg.isPartner) }
+                    val total = buyInSec + (c.w.rounds ?: 2) * roundSec
+                    val limit = c.w.timeCap * 60.0 * 1.15
+                    if (total > limit) "RFT est=${total.toInt()}s > ${limit.toInt()}s" else null
+                } else null
+                else -> null
+            }
+        },
+        "R19 per-WOD VeryHigh cap" to { c ->
+            val vh = c.w.exercises.count { it.exercise.intensity == "VeryHigh" }
+            val maxAllowed = when {
+                c.cfg.difficulty != "Rx" -> 0
+                c.cfg.duration <= 10 || c.w.exercises.size <= 3 || c.w.template in setOf("Tabata", "Death By") -> 1
+                else -> 2
+            }
+            if (c.cfg.equipment == full && c.cfg.avoid.isEmpty() && vh > maxAllowed) "VeryHigh=$vh > $maxAllowed" else null
+        },
+        "R20 no Buy-In on interval clocks" to { c ->
+            if (c.w.template in setOf("EMOM", "Tabata", "Death By") && c.w.buyIn != null) "Buy-In on ${c.w.template}" else null
+        },
+        "R21 Tabata always Max" to { c ->
+            if (c.w.template != "Tabata") null
+            else c.w.exercises.firstOrNull { it.reps != RepValue.Label("Max") }?.let { "non-Max Tabata: ${format(it)}" }
+        },
+        "R22 Death By single scalable move" to { c ->
+            if (c.w.template != "Death By") null
+            else if (c.w.exercises.size != 1) "Death By count=${c.w.exercises.size}"
+            else if (c.w.exercises[0].exercise.id in fixedPrescriptionIds) "Death By fixed=${c.w.exercises[0].exercise.id}"
+            else null
         }
     )
 
@@ -310,10 +354,14 @@ class WorkoutSanityEvalTest {
             if (w.exercises.isNotEmpty()) {
                 val slot = rnd.nextInt(w.exercises.size)
                 val existingIds = (w.exercises + listOfNotNull(w.buyIn)).map { it.exercise.id }.toSet()
+                val effectiveCfg = cfg.copy(difficulty = w.difficulty, focus = w.focus)
                 val candidates = db.filter { ex ->
+                    val resolved = ScalingEngine.resolveExercise(ex, w.difficulty, exerciseMap, effectiveCfg, forbidden)
                     ex.pattern == w.exercises[slot].exercise.pattern &&
                         ex.id !in existingIds &&
-                        EngineUtils.isExerciseValid(ScalingEngine.resolveExercise(ex, w.difficulty, exerciseMap), cfg.copy(difficulty = w.difficulty), forbidden)
+                        resolved.id !in existingIds &&
+                        EngineUtils.isExerciseValid(resolved, effectiveCfg, forbidden) &&
+                        Pipeline.focusRelevanceFilter(listOf(resolved), effectiveCfg).isNotEmpty()
                 }
                 if (candidates.isNotEmpty()) {
                     val target = candidates[rnd.nextInt(candidates.size)]

@@ -45,16 +45,37 @@ object Pipeline {
         return pool
     }
 
+    fun formatPoolFilter(pool: List<Exercise>, template: String): List<Exercise> = when (template) {
+        "Death By" -> {
+            // Death By needs scalable, non-skill, non-VeryHigh countable movements.
+            pool.filterNot {
+                ScalingEngine.usesFixedPrescription(it) || "skill" in it.tags || it.intensity == "VeryHigh"
+            }.ifEmpty {
+                pool.filterNot { ScalingEngine.usesFixedPrescription(it) }.ifEmpty { pool }
+            }
+        }
+        "Tabata" -> {
+            // Tabata uses 20s max-effort sprints; exclude slow setup / heavy barbell lifts when alternatives exist.
+            pool.filterNot { it.id in WorkoutConfigConstants.TABATA_EXCLUDED_IDS }.ifEmpty { pool }
+        }
+        else -> pool
+    }
+
     fun alreadySelectedFilter(pool: List<Exercise>, selectedIds: Set<String>): List<Exercise> =
         pool.filter { it.id !in selectedIds }
 
     fun overlapFilter(
         pool: List<Exercise>,
         selectedExercises: List<WorkoutExercise>,
-        buyInForContext: Exercise?
+        buyInForContext: Exercise?,
+        enforceClashTags: Boolean = true
     ): List<Exercise> {
         val lastEx = selectedExercises.lastOrNull()?.exercise ?: buyInForContext ?: return pool
-        val lastClashTags = lastEx.tags.filter { it in WorkoutConfigConstants.CLASH_TAGS }.toSet()
+        val lastClashTags = if (enforceClashTags) {
+            lastEx.tags.filter { it in WorkoutConfigConstants.CLASH_TAGS }.toSet()
+        } else {
+            emptySet()
+        }
 
         return pool.filter { ex ->
             if (ex.pattern == lastEx.pattern) return@filter false

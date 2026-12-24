@@ -150,7 +150,7 @@ object Locales {
             "beeps" to "Transition Beeps"
         ),
         ttInjuries = "Smart-Filter: Excludes aggravating movements. For informational use only — consult a qualified professional if injured.",
-        ttLevel = "Rx uses 100% standard volume. Scaled keeps standard volume with skill substitutions. Beginner reduces reps to 60%, substitutes skills, and excludes very high-intensity moves.",
+        ttLevel = "Rx uses 100% standard volume. Scaled uses 80% volume with skill substitutions and no very-high-intensity moves. Beginner reduces reps to 60% with accessible progressions.",
         ttFocus = "Biases the random selection generator towards specific movement patterns (e.g., more running/burpees for Cardio).",
         ttStrength = "Smart Pairing: Selects a lift that complements the Metcon (e.g., if Metcon is leg-heavy, it picks an upper-body or hinge lift).",
         ttBuyIn = "A single exercise performed once at the beginning of the workout, before the main conditioning rounds.",
@@ -255,7 +255,7 @@ object Locales {
             "beeps" to "Übergangs-Signaltöne"
         ),
         ttInjuries = "Smart-Filter: Entfernt belastende Übungen. Nur zu Informationszwecken — bei Verletzungen fachlichen Rat einholen.",
-        ttLevel = "Rx nutzt 100% Standardvolumen. Skaliert behält das Volumen bei und ersetzt komplexe Übungen. Anfänger reduziert Wiederholungen auf 60%, ersetzt komplexe Übungen und schließt sehr intensive Übungen aus.",
+        ttLevel = "Rx nutzt 100% Standardvolumen. Skaliert nutzt 80% Volumen mit Skill-Ersatz und ohne extrem intensive Übungen. Anfänger reduziert auf 60% mit zugänglichen Alternativen.",
         ttFocus = "Beeinflusst den Generator, bestimmte Bewegungsmuster zu bevorzugen (z.B. mehr Laufen/Burpees bei Cardio).",
         ttStrength = "Smart Pairing: Wählt eine Übung, die das Metcon ergänzt (z.B. wenn das Metcon beinlastig ist, wird Oberkörper oder Hinge gewählt).",
         ttBuyIn = "Eine einzelne Übung, die einmal zu Beginn des Workouts vor den Hauptrunden absolviert wird.",
@@ -360,7 +360,7 @@ object Locales {
             "beeps" to "Pitidos de Transición"
         ),
         ttInjuries = "Filtro Inteligente: Excluye movimientos agravantes. Solo informativo — consulta a un profesional si estás lesionado.",
-        ttLevel = "Rx usa 100% del volumen estándar. Escalado mantiene el volumen con sustituciones técnicas. Principiante reduce repeticiones al 60%, sustituye habilidades y excluye movimientos de muy alta intensidad.",
+        ttLevel = "Rx usa 100% del volumen estándar. Escalado reduce al 80% con sustituciones técnicas y sin movimientos muy intensos. Principiante reduce al 60% con progresiones accesibles.",
         ttFocus = "Incentiva al generador a favorecer patrones de movimiento específicos (ej. más carrera/burpees para Cardio).",
         ttStrength = "Emparejamiento Inteligente: Selecciona un levantamiento que complemente el Metcon.",
         ttBuyIn = "Un ejercicio realizado una vez al comienzo del entrenamiento, antes de las rondas principales.",
@@ -465,7 +465,7 @@ object Locales {
             "beeps" to "Bips de Transition"
         ),
         ttInjuries = "Filtre intelligent : Exclut les mouvements aggravants. À titre informatif — consultez un professionnel en cas de blessure.",
-        ttLevel = "Rx utilise 100% du volume standard. Adapté garde le volume avec des substitutions techniques. Débutant réduit les répétitions à 60%, substitue les mouvements techniques et exclut les exercices très intenses.",
+        ttLevel = "Rx utilise 100% du volume standard. Adapté réduit à 80% avec substitutions techniques et sans mouvements très intenses. Débutant réduit à 60% avec des progressions accessibles.",
         ttFocus = "Incite le générateur à privilégier certains schémas de mouvements.",
         ttStrength = "Couplage intelligent : Sélectionne un mouvement qui complète le Metcon.",
         ttBuyIn = "Un seul exercice effectué une fois au début de l'entraînement, avant les tours principaux.",
@@ -570,7 +570,7 @@ object Locales {
             "beeps" to "Bipes de Transição"
         ),
         ttInjuries = "Filtro Inteligente: Exclui movimentos agravantes. Apenas informativo — consulte um profissional em caso de lesão.",
-        ttLevel = "Rx usa 100% do volume padrão. Adaptado mantém o volume com substituições técnicas. Iniciante reduz as repetições para 60%, substitui habilidades e exclui movimentos de muito alta intensidade.",
+        ttLevel = "Rx usa 100% do volume padrão. Adaptado reduz para 80% com substituições técnicas e sem movimentos muito intensos. Iniciante reduz para 60% com progressões acessíveis.",
         ttFocus = "Incentiva o gerador a favorecer padrões de movimento específicos.",
         ttStrength = "Emparelhamento Inteligente: Seleciona um levantamento que complemente o Metcon.",
         ttBuyIn = "Um único exercício realizado uma vez no início do treino, antes das rodadas principais.",

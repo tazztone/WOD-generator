@@ -311,14 +311,6 @@
       "Sautez hanches ouvertes en tapant les mains au-dessus de la tête."
     ]
   },
-  "burpee_box_jump": {
-    "summary": "Combinaison exigeante d'un burpee suivi d'un saut à deux pieds sur une box pliométrique.",
-    "cues": [
-      "Travaillez face à la box sur un rythme régulier et maîtrisé.",
-      "Sautez à deux pieds en amortissant doucement sur la box.",
-      "Tendez complètement les hanches en haut avant de redescendre."
-    ]
-  },
   "bbjo": {
     "summary": "Burpee dynamique suivi d'un saut sur la box et d'un passage vers le côté opposé.",
     "cues": [
@@ -727,22 +719,6 @@
       "Descendez lentement sous tension puis remontez d'un seul bloc."
     ]
   },
-  "cable_crunch": {
-    "summary": "Flexion du tronc à genoux à la poulie ou à l'élastique pour surcharger les abdominaux.",
-    "cues": [
-      "Fixez les hanches et gardez les mains calées près des tempes.",
-      "Enroulez la cage thoracique vers le bassin par contraction abdominale.",
-      "Remontez sous contrôle sans vous asseoir sur les talons."
-    ]
-  },
-  "pallof_press": {
-    "summary": "Développé anti-rotation debout résistant à une traction latérale à la poulie ou à l'élastique.",
-    "cues": [
-      "Placez-vous de profil à l'ancrage en posture athlétique bien gainée.",
-      "Tendez la poignée droit devant le centre de la poitrine sans pivoter.",
-      "Marquez une courte pause bras tendus puis revenez sous contrôle."
-    ]
-  },
   "bird_dog": {
     "summary": "Exercice de stabilité à quatre pattes allongeant bras et jambe opposés pour contrôler la colonne.",
     "cues": [
@@ -757,14 +733,6 @@
       "Expirez en rapprochant côtes et genoux grâce aux abdominaux.",
       "Gardez les lombaires plaquées lors de l'extension.",
       "Ne tirez jamais sur la nuque avec les mains."
-    ]
-  },
-  "russian_kettlebell_swing": {
-    "summary": "Swing kettlebell à hauteur des yeux privilégiant l'extension explosive des hanches et fessiers.",
-    "cues": [
-      "Effectuez une charnière franche en passant la kettlebell haut entre les cuisses.",
-      "Claquez les hanches pour faire flotter la charge à hauteur poitrine/yeux.",
-      "Gardez épaules basses et attendez le contact bras-côtes avant de plier."
     ]
   },
   "ab_rollout": {
@@ -871,30 +839,6 @@
       "Adoptez une cadence régulière tenable sur tout l'intervalle."
     ]
   },
-  "row_sprint": {
-    "summary": "Intervalle anaérobie maximal sur rameur privilégiant poussée explosive et forte puissance.",
-    "cues": [
-      "Poussez au maximum avec les jambes dès l'attaque, dos bien gainé.",
-      "Tirez sec vers les côtes basses avec une finition compacte.",
-      "Contrôlez brièvement le retour pour recharger la propulsion suivante."
-    ]
-  },
-  "bike_sprint": {
-    "summary": "Sprint à plein régime sur air bike ou vélo stationnaire visant un pic de puissance anaérobie.",
-    "cues": [
-      "Gainez le tronc et poussez-tirez fort sur chaque rotation.",
-      "Maintenez une cadence élevée et constante tout au long du sprint.",
-      "Relâchez mâchoire et épaules pour économiser l'énergie."
-    ]
-  },
-  "ski_sprint": {
-    "summary": "Intervalle haute intensité sur SkiErg mêlant crunch rapide du tronc et tractions explosives.",
-    "cues": [
-      "Engagez le poids du corps dans chaque coup grâce aux dorsaux et abdos.",
-      "Conservez une amplitude efficace et une cadence rapide.",
-      "Remontez aussitôt grand pour enchaîner le tirage suivant."
-    ]
-  },
   "sled_drag": {
     "summary": "Conditionnement lourd à faible impact en tirant ou poussant un traîneau lesté.",
     "cues": [
@@ -917,14 +861,6 @@
       "Gardez les genoux presque droits et bondissez surtout depuis les chevilles.",
       "Relevez légèrement les pointes en vol avant un contact bref au sol.",
       "Visez des appuis courts, légers et silencieux."
-    ]
-  },
-  "wall_ball_target": {
-    "summary": "Lancer de précision de medball depuis un squat complet pour toucher systématiquement une cible.",
-    "cues": [
-      "Fixez la cible du regard du bas du squat jusqu'au lâcher.",
-      "Utilisez l'impulsion des jambes et hanches plutôt que les bras seuls.",
-      "Réceptionnez bras souples et enchaînez sans pause."
     ]
   },
   "reverse_lunge": {

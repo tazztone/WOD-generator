@@ -10,6 +10,8 @@ object WorkoutConfigConstants {
         "Core" to setOf("Core")
     )
 
+    val INTERVAL_TEMPLATES: Set<String> = setOf("EMOM", "Tabata", "Death By")
+
     const val BUY_IN_CHANCE = 0.2
     const val BUY_IN_MIN_DURATION = 10
     const val BUY_IN_CALORIES = 40
@@ -21,17 +23,30 @@ object WorkoutConfigConstants {
         "Core" to listOf("Cardio"),
         "Strength" to listOf("Cardio")
     )
-    // Excluded from buy-in counts: awkward/high-impact plyo, ambiguous unit (bear_crawl), or warmup-like (inchworm).
+
+    // Excluded from buy-in: high-impact plyo, rhabdo/high-strain core, ambiguous/slow openers.
     val BUY_IN_EXCLUDED_IDS: Set<String> = setOf(
-        "inchworm", "bear_crawl", "broad_jump", "box_jump", "tuck_jump", "pogo_jump", "high_knees"
+        "inchworm", "bear_crawl", "broad_jump", "box_jump", "tuck_jump", "pogo_jump", "high_knees",
+        "ghd_situp", "ttb", "v_up", "windshield_wiper", "ab_rollout", "medball_slam",
+        "stair_climb", "burpee_broad_jump"
     )
 
+    // Slow setup / heavy barbell lifts unsuitable for 20-second Tabata sprint intervals.
+    val TABATA_EXCLUDED_IDS: Set<String> = setOf(
+        "tgu", "rope_climb", "wall_walk", "hswalk", "farmers_walk", "sled_drag",
+        "clean_bb", "snatch_bb", "ohs_bb", "cluster", "dl_bb", "bs_bb", "fs_bb",
+        "bench_press", "good_morning_bb", "pendlay_row", "bent_row", "thruster_bb",
+        "pwr_clean", "pwr_snatch", "push_jerk_bb", "strict_press_bb", "push_press_bb", "upright_row"
+    )
+
+    const val SCALED_MULTIPLIER = 0.8
     const val BEGINNER_MULTIPLIER = 0.6
     const val DEFAULT_REPS = 15
     const val INTENSITY_HIGH_REPS = 10
     const val INTENSITY_VERY_HIGH_REPS = 6
     const val SPECIAL_DU_REPS = 40
     const val SPECIAL_SU_REPS = 60
+    const val SPECIAL_SCALED_SU_REPS = 45
     const val SPECIAL_BEGINNER_JUMP_REPS = 30
 
     const val DURATION_SHORT = 12
@@ -50,54 +65,69 @@ object WorkoutConfigConstants {
 
     val NON_CALORIE_MACHINE_IDS: Set<String> = setOf("sled_drag")
     val JUMP_ROPE_IDS: Set<String> = setOf("du", "su", "jumprope_crossover")
-    // Buy-in may use these fixed-prescription moves; other distance/time/fixed-count moves are excluded.
-    val BUY_IN_MONOSTRUCTURAL_IDS: Set<String> = setOf("run", "shuttle_run", "sled_drag", "row", "row_sprint", "bike", "bike_sprint", "ski", "ski_sprint")
 
-    val SUBSTITUTIONS: Map<String, Map<String, String>> = mapOf(
+    // Buy-in may use these fixed-prescription moves; other distance/time/fixed-count moves are excluded.
+    val BUY_IN_MONOSTRUCTURAL_IDS: Set<String> = setOf("run", "shuttle_run", "sled_drag", "row", "bike", "ski")
+
+    // Ordered fallback chains so substitutions degrade cleanly based on enabled gear and focus.
+    val SUBSTITUTIONS: Map<String, Map<String, List<String>>> = mapOf(
         "Beginner" to mapOf(
-            "hspu" to "push_press_db",
-            "bmu" to "pullup",
-            "rmu" to "pullup",
-            "c2b" to "pullup",
-            "pistol" to "goblet",
-            "du" to "su",
-            "jumprope_crossover" to "su",
-            "ttb" to "situp",
-            "hswalk" to "bear_crawl",
-            "wall_walk" to "plank_shoulder_tap",
-            "strict_pullup" to "ring_row",
-            "rope_climb" to "ring_row",
-            "ring_dip" to "pushup",
-            "dragon_flag" to "hollow_rock",
-            "ohs_bb" to "goblet",
-            "clean_bb" to "db_clean",
-            "snatch_bb" to "db_snatch_hang",
-            "cluster" to "db_thruster",
-            "devil_press" to "burpee",
-            "oh_lunge_db" to "lunge_weighted",
-            "jumping_lunge" to "lunge_weighted",
-            "burpee_broad_jump" to "burpee",
-            "wall_ball_target" to "wall_ball"
+            "hspu" to listOf("pushup"),
+            "bmu" to listOf("ring_row", "db_row", "bent_row"),
+            "rmu" to listOf("ring_row", "db_row", "bent_row"),
+            "c2b" to listOf("ring_row", "db_row", "bent_row"),
+            "strict_pullup" to listOf("ring_row", "db_row", "bent_row"),
+            "rope_climb" to listOf("ring_row", "db_row", "bent_row"),
+            "pistol" to listOf("reverse_lunge", "air_squat"),
+            "du" to listOf("su"),
+            "jumprope_crossover" to listOf("su"),
+            "ttb" to listOf("situp", "dead_bug"),
+            "tgu" to listOf("dead_bug", "bird_dog"),
+            "hswalk" to listOf("bear_crawl"),
+            "wall_walk" to listOf("plank_shoulder_tap"),
+            "ring_dip" to listOf("pushup"),
+            "dragon_flag" to listOf("hollow_rock", "dead_bug"),
+            "ohs_bb" to listOf("goblet", "air_squat"),
+            "thruster_bb" to listOf("goblet", "air_squat"),
+            "clean_bb" to listOf("db_clean", "kb_swing", "glute_bridge"),
+            "snatch_bb" to listOf("db_snatch_hang", "kb_swing", "glute_bridge"),
+            "push_jerk_bb" to listOf("strict_press_bb", "push_press_db", "pushup"),
+            "cluster" to listOf("goblet", "air_squat"),
+            "db_thruster" to listOf("goblet", "air_squat"),
+            "devil_press" to listOf("db_dl", "glute_bridge"),
+            "oh_lunge_db" to listOf("reverse_lunge", "air_squat"),
+            "jumping_lunge" to listOf("reverse_lunge", "air_squat"),
+            "bbjo" to listOf("box_step_up", "pushup"),
+            "burpee_broad_jump" to listOf("jumping_jack")
         ),
         "Scaled" to mapOf(
-            "hspu" to "push_press_db",
-            "bmu" to "pullup",
-            "rmu" to "c2b",
-            "pistol" to "lunge_weighted",
-            "du" to "su",
-            "jumprope_crossover" to "su",
-            "ttb" to "v_up",
-            "hswalk" to "bear_crawl",
-            "wall_walk" to "plank_shoulder_tap",
-            "strict_pullup" to "pullup",
-            "rope_climb" to "pullup",
-            "ring_dip" to "dip_bar",
-            "dragon_flag" to "leg_raise",
-            "ohs_bb" to "fs_bb",
-            "cluster" to "thruster_bb",
-            "jumping_lunge" to "lunge_weighted",
-            "burpee_broad_jump" to "burpee",
-            "wall_ball_target" to "wall_ball"
+            "hspu" to listOf("push_press_db", "pushup"),
+            "bmu" to listOf("pullup", "ring_row", "db_row"),
+            "rmu" to listOf("pullup", "ring_row", "db_row"),
+            "c2b" to listOf("pullup", "ring_row", "db_row"),
+            "strict_pullup" to listOf("pullup", "ring_row", "db_row"),
+            "rope_climb" to listOf("pullup", "ring_row", "db_row"),
+            "pistol" to listOf("lunge_weighted", "reverse_lunge"),
+            "du" to listOf("su"),
+            "jumprope_crossover" to listOf("su"),
+            "ttb" to listOf("v_up", "knee_raise", "situp"),
+            "tgu" to listOf("weighted_situp", "hollow_rock"),
+            "hswalk" to listOf("bear_crawl"),
+            "wall_walk" to listOf("plank_shoulder_tap"),
+            "ring_dip" to listOf("dip_bar", "pushup"),
+            "dragon_flag" to listOf("leg_raise", "hollow_rock"),
+            "ohs_bb" to listOf("fs_bb", "goblet", "air_squat"),
+            "thruster_bb" to listOf("fs_bb", "goblet", "air_squat"),
+            "clean_bb" to listOf("pwr_clean", "db_clean", "kb_swing"),
+            "snatch_bb" to listOf("pwr_snatch", "snatch_db", "kb_swing"),
+            "push_jerk_bb" to listOf("push_press_bb", "push_press_db", "pushup"),
+            "cluster" to listOf("fs_bb", "fs_db", "goblet", "air_squat"),
+            "db_thruster" to listOf("fs_db", "goblet", "air_squat"),
+            "devil_press" to listOf("db_clean", "burpee"),
+            "oh_lunge_db" to listOf("lunge_weighted", "reverse_lunge"),
+            "jumping_lunge" to listOf("lunge_weighted", "reverse_lunge"),
+            "bbjo" to listOf("box_jump", "box_step_over", "burpee"),
+            "burpee_broad_jump" to listOf("burpee", "broad_jump")
         )
     )
 }

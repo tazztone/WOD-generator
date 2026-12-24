@@ -311,14 +311,6 @@
       "Jump with hips fully open and hands clapping overhead."
     ]
   },
-  "burpee_box_jump": {
-    "summary": "High-output conditioning combo pairing a floor burpee with a two-foot jump onto a plyo box.",
-    "cues": [
-      "Face the box squarely and keep a steady, repeatable burpee pace.",
-      "Jump onto the box with both feet, landing softly in a quarter squat.",
-      "Stand to full hip extension on top before stepping down."
-    ]
-  },
   "bbjo": {
     "summary": "Fast-paced burpee followed by jumping onto and crossing over to the far side of the plyo box.",
     "cues": [
@@ -727,22 +719,6 @@
       "Lower slowly under tension and raise back up as one solid plank."
     ]
   },
-  "cable_crunch": {
-    "summary": "Weighted spinal-flexion exercise kneeling with a cable or resistance band to overload the abs.",
-    "cues": [
-      "Lock hips in place and keep hands anchored near your temples.",
-      "Round your ribcage down toward your pelvis using abdominal contraction.",
-      "Control the return upward without letting hips sit back onto heels."
-    ]
-  },
-  "pallof_press": {
-    "summary": "Standing anti-rotation core press resisting lateral pull from a cable or band.",
-    "cues": [
-      "Stand sideways to the anchor in an athletic stance with core braced.",
-      "Press handle straight out from the center of your chest without twisting.",
-      "Pause briefly at full extension before pulling back with control."
-    ]
-  },
   "bird_dog": {
     "summary": "Quadrupedal stability drill extending opposite arm and leg to train spinal control and balance.",
     "cues": [
@@ -757,14 +733,6 @@
       "Exhale as you curl ribcage and knees toward each other.",
       "Keep lower back pressed down as limbs extend back out.",
       "Avoid pulling on your head or neck with your hands."
-    ]
-  },
-  "russian_kettlebell_swing": {
-    "summary": "Crisp eye-level kettlebell hip-hinge swing emphasizing explosive glute lockout and hamstring power.",
-    "cues": [
-      "Hinge sharply at the hips and hike the bell high under your hips.",
-      "Snap hips through to float the bell cleanly to chest or eye height.",
-      "Keep shoulders packed down and wait until arms hit ribs before hinging again."
     ]
   },
   "ab_rollout": {
@@ -871,30 +839,6 @@
       "Set a sustainable cadence you can hold across the interval."
     ]
   },
-  "row_sprint": {
-    "summary": "Max-effort anaerobic rowing interval emphasizing explosive leg drive and high stroke output.",
-    "cues": [
-      "Drive legs forcefully from the catch while keeping your back braced.",
-      "Pull smoothly to the lower ribs and stay compact at the finish.",
-      "Control the recovery slide just enough to load the next powerful drive."
-    ]
-  },
-  "bike_sprint": {
-    "summary": "All-out high-wattage sprint effort on an air or stationary bike for peak anaerobic conditioning.",
-    "cues": [
-      "Brace your core and drive hard through both push and pull strokes.",
-      "Keep cadence high and steady through the full sprint window.",
-      "Relax your jaw and shoulders to avoid wasting energy."
-    ]
-  },
-  "ski_sprint": {
-    "summary": "High-intensity SkiErg interval combining rapid core crunches with explosive downward pulls.",
-    "cues": [
-      "Drop your body weight into every pull using lats and abs.",
-      "Keep stroke length efficient and cadence fast throughout the sprint.",
-      "Snap cleanly back to tall posture to reload the next stroke."
-    ]
-  },
   "sled_drag": {
     "summary": "Low-impact heavy conditioning pulling or pushing a weighted sled for strong legs and lungs.",
     "cues": [
@@ -917,14 +861,6 @@
       "Keep knees nearly straight and spring primarily from the ankles.",
       "Pull toes slightly upward in mid-air before each crisp ground contact.",
       "Aim for minimal ground contact time and light, quiet rebounds."
-    ]
-  },
-  "wall_ball_target": {
-    "summary": "Precision wall-ball rep throwing from a full squat to consistently hit a marked target height.",
-    "cues": [
-      "Keep eyes fixed on the target from the bottom of the squat through release.",
-      "Use leg drive rather than arms alone to reach target height cleanly.",
-      "Catch with soft elbows and flow immediately into the next squat."
     ]
   },
   "reverse_lunge": {

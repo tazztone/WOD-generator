@@ -32,13 +32,15 @@ class EngineCoreTest {
         val rowReps = ScalingEngine.calculateBaseReps(row, "Rx", 15)
         assertEquals("15 Cal", ScalingEngine.formatReps(rowReps, row))
 
-        // Beginner jump-rope cap + multiplier
+        // Scaled 0.8x and Beginner jump-rope cap + multiplier
+        assertEquals(RepValue.Count(12), ScalingEngine.calculateBaseReps(squat, "Scaled", 15))
         assertEquals(RepValue.Count(30), ScalingEngine.calculateBaseReps(du, "Beginner", 15))
 
-        // Partner doubles numeric reps only, keeps labels intact
+        // Partner doubles numeric reps on continuous formats, keeps labels and EMOM windows intact
         val partnerCfg = WorkoutConfig(difficulty = "Rx", duration = 15, isPartner = true)
         assertEquals(RepValue.Count(30), ScalingEngine.scale(squat, partnerCfg, "RFT"))
         assertEquals(RepValue.Label("400m"), ScalingEngine.scale(run, partnerCfg, "RFT"))
+        assertEquals(RepValue.Count(12), ScalingEngine.scale(squat, partnerCfg, "EMOM"))
     }
 
     @Test
@@ -52,24 +54,30 @@ class EngineCoreTest {
         val rftShort = RftStrategy.calculateParams(WorkoutConfig(duration = 10, numExercises = 4))
         assertTrue(rftShort.rounds in 2..3)
 
-        // EMOM caps: run <= 200m, machine <= 12, standard <= 10
-        assertEquals(RepValue.Label("200m"), EmomStrategy.scaleReps(RepValue.Label("400m"), run, "Rx", 15))
+        // EMOM caps: run <= 150m, machine <= 12, standard pace-capped <= 12
+        assertEquals(RepValue.Label("150m"), EmomStrategy.scaleReps(RepValue.Label("400m"), run, "Rx", 15))
+        assertEquals(RepValue.Label("100m"), EmomStrategy.scaleReps(RepValue.Label("200m"), run, "Beginner", 15))
         assertEquals(RepValue.Count(12), EmomStrategy.scaleReps(RepValue.Count(20), row, "Rx", 15))
-        assertEquals(RepValue.Count(10), EmomStrategy.scaleReps(RepValue.Count(15), squat, "Rx", 15))
+        assertEquals(RepValue.Count(12), EmomStrategy.scaleReps(RepValue.Count(15), squat, "Rx", 15))
 
-        // Chipper caps VeryHigh at 8 and machine cardio to numeric 30 cal (40 for >30m)
-        assertEquals(RepValue.Count(8), ChipperStrategy.scaleReps(RepValue.Count(6), bmu, "Rx", 20))
+        // Chipper is always 1 round, caps VeryHigh at 12, and scales machine cardio monotonically
+        assertEquals(1, ChipperStrategy.calculateParams(WorkoutConfig(duration = 45)).rounds)
+        assertEquals(RepValue.Count(12), ChipperStrategy.scaleReps(RepValue.Count(6), bmu, "Rx", 20))
         assertEquals(RepValue.Count(30), ChipperStrategy.scaleReps(RepValue.Count(15), row, "Rx", 20))
         assertEquals(RepValue.Count(40), ChipperStrategy.scaleReps(RepValue.Count(15), row, "Rx", 40))
 
-        // Tabata, Death By, Ladder params
+        // Tabata always Max, Death By capped at 15 solo / 20 partner, Ladder params
         val tabata = TabataStrategy.calculateParams(WorkoutConfig(duration = 2))
         assertEquals(4, tabata.timeCap)
         assertEquals(8, tabata.rounds)
         assertEquals(RepValue.Label("Max"), TabataStrategy.scaleReps(RepValue.Count(15), row, "Rx", 4))
+        assertEquals(RepValue.Label("Max"), TabataStrategy.scaleReps(RepValue.Count(15), squat, "Rx", 4))
 
-        val deathBy = DeathByStrategy.calculateParams(WorkoutConfig(duration = 12))
-        assertEquals(12, deathBy.rounds)
+        val deathBySolo = DeathByStrategy.calculateParams(WorkoutConfig(duration = 20, isPartner = false))
+        assertEquals(15, deathBySolo.rounds)
+        assertEquals(15, deathBySolo.timeCap)
+        val deathByPartner = DeathByStrategy.calculateParams(WorkoutConfig(duration = 25, isPartner = true))
+        assertEquals(20, deathByPartner.rounds)
         assertEquals(RepValue.Label("1 + 1 every min"), DeathByStrategy.scaleReps(RepValue.Count(10), squat, "Rx", 12))
 
         val ladder = LadderStrategy.calculateParams(WorkoutConfig(duration = 15))

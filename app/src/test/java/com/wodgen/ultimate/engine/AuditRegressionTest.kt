@@ -47,7 +47,8 @@ class AuditRegressionTest {
         assertTrue(byId["wall_walk"]?.tags?.contains("skill") == true)
         assertTrue(byId["tgu"]?.tags?.contains("skill") == true)
         assertTrue(byId["l_sit"]?.tags?.containsAll(listOf("shoulders", "grip")) == true)
-        assertEquals("Hinge", byId["russian_kettlebell_swing"]?.pattern)
+        assertNull(byId["russian_kettlebell_swing"])
+        assertEquals("Hinge", byId["kb_swing"]?.pattern)
         assertEquals("Hinge", byId["back_extension"]?.pattern)
         assertEquals("Hinge", byId["good_morning_bb"]?.pattern)
     }
@@ -62,8 +63,9 @@ class AuditRegressionTest {
         assertEquals("40", ScalingEngine.formatReps(RepValue.Count(40), sledDrag))
         assertFalse(ScalingEngine.formatReps(RepValue.Count(40), sledDrag).contains("Cal"))
 
-        assertEquals(RepValue.Label("40m"), EmomStrategy.scaleReps(RepValue.Label("40m"), sledDrag, "Rx", 15))
-        assertEquals(RepValue.Label("80m"), ChipperStrategy.scaleReps(RepValue.Label("40m"), sledDrag, "Rx", 20))
+        assertEquals(RepValue.Label("20m"), EmomStrategy.scaleReps(RepValue.Label("40m"), sledDrag, "Rx", 15))
+        assertEquals(RepValue.Label("15m"), EmomStrategy.scaleReps(RepValue.Label("25m"), sledDrag, "Beginner", 15))
+        assertEquals(RepValue.Label("40m"), ChipperStrategy.scaleReps(RepValue.Label("40m"), sledDrag, "Rx", 20))
         assertEquals(RepValue.Label("Max"), TabataStrategy.scaleReps(RepValue.Label("40m"), sledDrag, "Rx", 4))
     }
 
@@ -72,7 +74,7 @@ class AuditRegressionTest {
         assertEquals(RepValue.Count(30), ScalingEngine.calculateBaseReps(crossover, "Beginner", 15))
         assertEquals(RepValue.Count(60), ChipperStrategy.scaleReps(RepValue.Count(30), crossover, "Beginner", 20))
         assertEquals(RepValue.Count(100), ChipperStrategy.scaleReps(RepValue.Count(50), crossover, "Rx", 20))
-        assertEquals(RepValue.Count(24), ChipperStrategy.scaleReps(RepValue.Count(15), row, "Beginner", 20))
+        assertEquals(RepValue.Count(18), ChipperStrategy.scaleReps(RepValue.Count(15), row, "Beginner", 20))
     }
 
     @Test
@@ -83,7 +85,7 @@ class AuditRegressionTest {
             listOf(row, squat),
             emptyMap()
         )
-        genRow.buyIn?.let { assertEquals(RepValue.Count(40), it.reps) }
+        genRow.buyIn?.let { assertEquals(RepValue.Count(25), it.reps) }
 
         // Test Buy-In rule indirectly across many generations ensuring no bodyweight Buy-In gets "500m / 40 cal"
         val bodyOnly = listOf(burpee, squat, lunge)
