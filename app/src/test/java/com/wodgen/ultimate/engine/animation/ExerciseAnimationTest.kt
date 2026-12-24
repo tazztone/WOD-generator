@@ -23,12 +23,15 @@ class ExerciseAnimationTest {
     }
 
     @Test
-    fun catalogCoversTwentyCoreMovementsAcrossArchetypesAndVariants() {
+    fun catalogCoversThirtyFourMovementsAcrossArchetypesVariantsAndExpansions() {
         val expectedIds = setOf(
             "air_squat", "ring_row", "pushup", "dl_bb", "pullup", "situp",
             "bs_bb", "fs_bb", "ohs_bb", "goblet", "fs_db", "sumo_squat",
             "db_dl", "bent_row", "pendlay_row", "db_row", "good_morning_bb",
-            "strict_pullup", "c2b", "weighted_situp"
+            "strict_pullup", "c2b", "weighted_situp",
+            "strict_press_bb", "push_press_bb", "push_press_db", "thruster_bb", "db_thruster",
+            "kb_swing", "sdlhp_kb", "good_morning_bw", "upright_row",
+            "knee_raise", "ttb", "v_up", "box_jump", "tuck_jump"
         )
         assertEquals(expectedIds.size, ExerciseAnimationCatalog.allSpecs().size)
         for (id in expectedIds) {
@@ -263,5 +266,57 @@ class ExerciseAnimationTest {
         val nextPhaseKey = ring.phases[KinematicsEvaluator.resolvePhaseIndex(ring.phases, nextAfterLastSet)].phaseKey
         assertNotEquals(PhaseKey.SET, nextPhaseKey)
         assertEquals(PhaseKey.PULL, nextPhaseKey)
+    }
+
+    @Test
+    fun stageCamera3DProjectsDepthAndRemovesLegacyFarOffsetInFrontView() {
+        val sumo = ExerciseAnimationCatalog.get("sumo_squat")!!
+        val air = ExerciseAnimationCatalog.get("air_squat")!!
+        assertTrue("Sumo stance wider than air squat", sumo.lateral.stanceHalfWidth > air.lateral.stanceHalfWidth + 0.10f)
+
+        val poseBuf = MutableEvaluatedPose()
+        val pose3D = MutablePose3D()
+        KinematicsEvaluator.evaluateInto(sumo, sumo.teachingFrameT, poseBuf)
+        pose3D.liftFrom(poseBuf, sumo.lateral)
+
+        // Bilateral symmetry: left/right ankles have equal X/Y and opposite Z.
+        assertApprox("Ankle X symmetric", pose3D.rightAnkle.x, pose3D.leftAnkle.x, 1e-5f)
+        assertApprox("Ankle Y symmetric", pose3D.rightAnkle.y, pose3D.leftAnkle.y, 1e-5f)
+        assertApprox("Ankle Z opposite", pose3D.rightAnkle.z, -pose3D.leftAnkle.z, 1e-5f)
+
+        val cam = StageCamera3D()
+        val pRight = ProjectedPoint3D()
+        val pLeft = ProjectedPoint3D()
+
+        // Side view (yaw = 0): right side (+Z) is nearer to camera than left side (-Z).
+        cam.configure(sumo.viewport, 600f, 400f, yawDeg = 0f)
+        cam.projectInto(pose3D.rightAnkle.x, pose3D.rightAnkle.y, pose3D.rightAnkle.z, pRight)
+        cam.projectInto(pose3D.leftAnkle.x, pose3D.leftAnkle.y, pose3D.leftAnkle.z, pLeft)
+        assertTrue("Side view right ankle nearer than left", pRight.depth > pLeft.depth)
+
+        // Front view (yaw = 90): right ankle appears on screen left, left ankle on screen right, equal depth.
+        cam.configure(sumo.viewport, 600f, 400f, yawDeg = 90f)
+        cam.projectInto(pose3D.rightAnkle.x, pose3D.rightAnkle.y, pose3D.rightAnkle.z, pRight)
+        cam.projectInto(pose3D.leftAnkle.x, pose3D.leftAnkle.y, pose3D.leftAnkle.z, pLeft)
+        assertTrue("Front view separates feet horizontally", pLeft.x > pRight.x + 40f)
+        assertApprox("Front view equal depth for symmetric feet", pRight.depth, pLeft.depth, 1e-3f)
+
+        // Shortest-angle wrap across +/-180 boundary.
+        assertApprox("Shortest wrap", 20f, StageCamera3D.shortestAngleDelta(170f, -170f), 1e-4f)
+        assertApprox("Shortest wrap negative", -20f, StageCamera3D.shortestAngleDelta(-170f, 170f), 1e-4f)
+    }
+
+    @Test
+    fun boxJumpLandsOnPlyoBoxTopAndThrusterHitsDepthAndLockout() {
+        val boxSpec = ExerciseAnimationCatalog.get("box_jump")!!
+        val box = boxSpec.prop as EquipmentProp.PlyoBox
+        val land = KinematicsEvaluator.evaluate(boxSpec, boxSpec.teachingFrameT).world
+        assertApprox("Box jump heel lands on top of box", box.height, land.heel.y, 0.02f)
+
+        val thruster = ExerciseAnimationCatalog.get("thruster_bb")!!
+        val bottom = KinematicsEvaluator.evaluate(thruster, thruster.teachingFrameT).world
+        val lockout = KinematicsEvaluator.evaluate(thruster, 0.74f).world
+        assertTrue("Thruster hits squat depth", bottom.hip.y < bottom.knee.y)
+        assertTrue("Thruster presses bar above head", lockout.barbellCenter!!.y > lockout.head.y + 0.15f)
     }
 }

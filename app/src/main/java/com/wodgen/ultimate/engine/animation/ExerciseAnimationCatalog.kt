@@ -1,7 +1,7 @@
 package com.wodgen.ultimate.engine.animation
 
 /**
- * Registry of authored exercise form animations (6 base mechanical archetypes + 14 pose/prop variants = 20 movements).
+ * Registry of authored exercise form animations (6 base archetypes + 14 variants + 14 expansions = 34 movements).
  */
 object ExerciseAnimationCatalog {
 
@@ -14,6 +14,7 @@ object ExerciseAnimationCatalog {
         formGuide: FormGuide = this.formGuide,
         motionPathTarget: MotionPathTarget = this.motionPathTarget,
         phases: List<PhaseWindow> = this.phases,
+        lateral: LateralProfile = this.lateral,
         poseTransform: (Keyframe) -> Keyframe
     ): ExerciseAnimationSpec = copy(
         exerciseId = exerciseId,
@@ -24,6 +25,7 @@ object ExerciseAnimationCatalog {
         formGuide = formGuide,
         motionPathTarget = motionPathTarget,
         phases = phases,
+        lateral = lateral,
         keyframes = keyframes.map(poseTransform)
     )
 
@@ -33,7 +35,12 @@ object ExerciseAnimationCatalog {
         exerciseId = "bs_bb",
         cycleDurationMs = 3300,
         prop = EquipmentProp.Barbell(plateRadius = 0.215f, mount = BarbellMount.BACK_RACK),
-        viewport = WorldRect(minX = -0.90f, minY = -0.10f, maxX = 0.92f, maxY = 2.00f)
+        viewport = WorldRect(minX = -0.90f, minY = -0.10f, maxX = 0.92f, maxY = 2.00f),
+        lateral = ExerciseAnimationArchetypes.airSquat.lateral.copy(
+            gripHalfWidth = 0.35f,
+            elbowFlareZ = 0.14f,
+            defaultYawDeg = 28f
+        )
     ) { kf ->
         val p = kf.pose
         val torso = p.lumbarAngle + p.thoracicRelAngle
@@ -49,7 +56,12 @@ object ExerciseAnimationCatalog {
         exerciseId = "fs_bb",
         cycleDurationMs = 3300,
         prop = EquipmentProp.Barbell(plateRadius = 0.215f, mount = BarbellMount.FRONT_RACK),
-        viewport = WorldRect(minX = -0.84f, minY = -0.10f, maxX = 0.96f, maxY = 2.00f)
+        viewport = WorldRect(minX = -0.84f, minY = -0.10f, maxX = 0.96f, maxY = 2.00f),
+        lateral = ExerciseAnimationArchetypes.airSquat.lateral.copy(
+            gripHalfWidth = 0.24f,
+            elbowFlareZ = 0.04f,
+            defaultYawDeg = 28f
+        )
     ) { kf ->
         val p = kf.pose
         val uprightLumbar = if (p.lumbarAngle < 80f) p.lumbarAngle + 7f else p.lumbarAngle
@@ -66,7 +78,12 @@ object ExerciseAnimationCatalog {
         exerciseId = "ohs_bb",
         cycleDurationMs = 3400,
         prop = EquipmentProp.Barbell(plateRadius = 0.215f, mount = BarbellMount.HANDS),
-        viewport = WorldRect(minX = -0.88f, minY = -0.10f, maxX = 0.96f, maxY = 2.40f)
+        viewport = WorldRect(minX = -0.88f, minY = -0.10f, maxX = 0.96f, maxY = 2.40f),
+        lateral = ExerciseAnimationArchetypes.airSquat.lateral.copy(
+            gripHalfWidth = 0.42f,
+            elbowFlareZ = 0.22f,
+            defaultYawDeg = 32f
+        )
     ) { kf ->
         val p = kf.pose
         val uprightLumbar = if (p.lumbarAngle < 80f) p.lumbarAngle + 8f else p.lumbarAngle
@@ -83,7 +100,12 @@ object ExerciseAnimationCatalog {
     private val gobletSquat = ExerciseAnimationArchetypes.airSquat.derive(
         exerciseId = "goblet",
         cycleDurationMs = 3100,
-        prop = EquipmentProp.Dumbbell(headRadius = 0.068f, handleHalfLen = 0.05f)
+        prop = EquipmentProp.Dumbbell(headRadius = 0.068f, handleHalfLen = 0.05f),
+        lateral = ExerciseAnimationArchetypes.airSquat.lateral.copy(
+            gripHalfWidth = 0.075f,
+            elbowFlareZ = 0.02f,
+            defaultYawDeg = 30f
+        )
     ) { kf ->
         val p = kf.pose
         val uprightLumbar = if (p.lumbarAngle < 80f) p.lumbarAngle + 6f else p.lumbarAngle
@@ -100,7 +122,12 @@ object ExerciseAnimationCatalog {
     private val dbFrontSquat = ExerciseAnimationArchetypes.airSquat.derive(
         exerciseId = "fs_db",
         cycleDurationMs = 3200,
-        prop = EquipmentProp.Dumbbell(headRadius = 0.065f, handleHalfLen = 0.055f)
+        prop = EquipmentProp.Dumbbell(headRadius = 0.065f, handleHalfLen = 0.055f),
+        lateral = ExerciseAnimationArchetypes.airSquat.lateral.copy(
+            gripHalfWidth = 0.22f,
+            elbowFlareZ = 0.04f,
+            defaultYawDeg = 30f
+        )
     ) { kf ->
         val p = kf.pose
         val uprightLumbar = if (p.lumbarAngle < 80f) p.lumbarAngle + 6f else p.lumbarAngle
@@ -115,7 +142,15 @@ object ExerciseAnimationCatalog {
 
     private val sumoSquat = ExerciseAnimationArchetypes.airSquat.derive(
         exerciseId = "sumo_squat",
-        cycleDurationMs = 3000
+        cycleDurationMs = 3000,
+        lateral = LateralProfile(
+            stanceHalfWidth = 0.31f,
+            kneeOutZ = 0.085f,
+            toeOutZ = 0.075f,
+            gripHalfWidth = 0.16f,
+            elbowFlareZ = 0.02f,
+            defaultYawDeg = 34f
+        )
     ) { kf ->
         val p = kf.pose
         val uprightLumbar = if (p.lumbarAngle < 80f) p.lumbarAngle + 8f else p.lumbarAngle
@@ -175,6 +210,12 @@ object ExerciseAnimationCatalog {
             teachingFrameT = 0.49f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HAND,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.145f,
+                gripHalfWidth = 0.26f,
+                elbowFlareZ = 0.10f,
+                defaultYawDeg = 28f
+            ),
             keyframes = listOf(
                 Keyframe(0.00f, hingeHang, SegmentEasing.HOLD, feet),
                 Keyframe(0.14f, hingeHang, SegmentEasing.EASE_IN_OUT, feet),
@@ -227,6 +268,12 @@ object ExerciseAnimationCatalog {
         teachingFrameT = 0.49f,
         formGuide = FormGuide.NONE,
         motionPathTarget = MotionPathTarget.HIP,
+        lateral = LateralProfile(
+            stanceHalfWidth = 0.145f,
+            gripHalfWidth = 0.34f,
+            elbowFlareZ = 0.14f,
+            defaultYawDeg = 26f
+        ),
         phases = listOf(
             PhaseWindow(0.00f, 0.14f, PhaseKey.SET, 0.05f, cueIndex = 0),
             PhaseWindow(0.14f, 0.42f, PhaseKey.DESCEND, 0.28f, cueIndex = 1),
@@ -298,6 +345,7 @@ object ExerciseAnimationCatalog {
         cycleDurationMs = 3100,
         prop = EquipmentProp.Dumbbell(headRadius = 0.065f, handleHalfLen = 0.05f),
         viewport = WorldRect(minX = -1.04f, minY = -0.10f, maxX = 1.06f, maxY = 1.12f),
+        lateral = ExerciseAnimationArchetypes.situp.lateral.copy(gripHalfWidth = 0.08f, defaultYawDeg = 26f),
         phases = listOf(
             PhaseWindow(0.00f, 0.14f, PhaseKey.SET, 0.06f, cueIndex = 0),
             PhaseWindow(0.14f, 0.44f, PhaseKey.CURL_UP, 0.28f, cueIndex = 1),
@@ -343,7 +391,7 @@ object ExerciseAnimationCatalog {
         chestToBar,
         // Core variants (1)
         weightedSitup
-    ).associateBy { it.exerciseId }
+    ).plus(ExerciseAnimationExpansions.all).associateBy { it.exerciseId }
 
     fun get(exerciseId: String): ExerciseAnimationSpec? = specsById[exerciseId]
 

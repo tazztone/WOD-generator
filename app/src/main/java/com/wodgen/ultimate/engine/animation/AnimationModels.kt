@@ -24,6 +24,39 @@ class MutableVec2(var x: Float = 0f, var y: Float = 0f) {
 }
 
 /**
+ * Pure-Kotlin world-space 3D vector (meters, right-handed Y-UP, +Z toward right/near side).
+ */
+data class Vec3(val x: Float = 0f, val y: Float = 0f, val z: Float = 0f)
+
+/**
+ * Mutable 3D vector used strictly inside the zero-allocation 3D pose & projection buffers.
+ */
+class MutableVec3(var x: Float = 0f, var y: Float = 0f, var z: Float = 0f) {
+    fun set(x: Float, y: Float, z: Float) {
+        this.x = x
+        this.y = y
+        this.z = z
+    }
+
+    fun toVec3(): Vec3 = Vec3(x, y, z)
+}
+
+/**
+ * Per-exercise bilateral widths & default 3D camera yaw (meters / degrees).
+ * Makes rotating to 3/4 and Front views teach real stance width, knee tracking, grip width, and elbow flare.
+ */
+data class LateralProfile(
+    val hipHalfWidth: Float = 0.105f,
+    val shoulderHalfWidth: Float = 0.185f,
+    val stanceHalfWidth: Float = 0.145f,
+    val kneeOutZ: Float = 0.025f,
+    val toeOutZ: Float = 0.02f,
+    val gripHalfWidth: Float = 0.21f,
+    val elbowFlareZ: Float = 0.04f,
+    val defaultYawDeg: Float = 26f
+)
+
+/**
  * World-space camera viewport fitted with a single uniform scale factor.
  */
 data class WorldRect(
@@ -129,7 +162,8 @@ enum class MotionPathTarget {
     NONE,
     HIP,
     CHEST,
-    HAND
+    HAND,
+    FOOT
 }
 
 /**
@@ -174,8 +208,19 @@ sealed interface EquipmentProp {
         val rigBeamY: Float = anchor.y + 0.06f
     ) : EquipmentProp
 
-    data class PlyoBox(val x: Float, val width: Float, val height: Float) : EquipmentProp
+    data class PlyoBox(
+        val x: Float,
+        val width: Float,
+        val height: Float,
+        val depth: Float = 0.56f
+    ) : EquipmentProp
+
     data class AbMat(val x: Float, val width: Float = 0.34f, val height: Float = 0.075f) : EquipmentProp
+
+    data class Kettlebell(
+        val bodyRadius: Float = 0.095f,
+        val handleHeight: Float = 0.095f
+    ) : EquipmentProp
 }
 
 /**
@@ -282,7 +327,8 @@ data class ExerciseAnimationSpec(
     val phases: List<PhaseWindow>,
     val teachingFrameT: Float,
     val formGuide: FormGuide = FormGuide.NONE,
-    val motionPathTarget: MotionPathTarget = MotionPathTarget.NONE
+    val motionPathTarget: MotionPathTarget = MotionPathTarget.NONE,
+    val lateral: LateralProfile = LateralProfile()
 )
 
 /**

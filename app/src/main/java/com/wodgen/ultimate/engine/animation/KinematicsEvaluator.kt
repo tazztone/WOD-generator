@@ -91,10 +91,11 @@ object KinematicsEvaluator {
                 val footRad = footAngle * DEG_TO_RAD
                 val cosF = cos(footRad)
                 val sinF = sin(footRad)
+                val footY = anchorY
 
-                out.ankle.set(anchorX, sk.ankleHeight)
-                out.heel.set(anchorX - sk.heelBack * cosF, -sk.heelBack * sinF)
-                out.toe.set(anchorX + sk.toeForward * cosF, sk.toeForward * sinF)
+                out.ankle.set(anchorX, footY + sk.ankleHeight)
+                out.heel.set(anchorX - sk.heelBack * cosF, footY - sk.heelBack * sinF)
+                out.toe.set(anchorX + sk.toeForward * cosF, footY + sk.toeForward * sinF)
 
                 solveLegsAndSpineUpward(sk, shinAngle, thighRelAngle, lumbarRad, thoracicRad, neckRad, out)
             }
@@ -426,6 +427,10 @@ object KinematicsEvaluator {
                 } else {
                     out.set(pose.nearHand.x, pose.nearHand.y)
                 }
+                true
+            }
+            MotionPathTarget.FOOT -> {
+                out.set(pose.toe.x, pose.toe.y)
                 true
             }
         }

@@ -39,6 +39,14 @@ internal object ExerciseAnimationArchetypes {
             teachingFrameT = 0.48f,
             formGuide = FormGuide.SQUAT_DEPTH_LINE,
             motionPathTarget = MotionPathTarget.HIP,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.17f,
+                kneeOutZ = 0.045f,
+                toeOutZ = 0.035f,
+                gripHalfWidth = 0.21f,
+                elbowFlareZ = 0.03f,
+                defaultYawDeg = 28f
+            ),
             keyframes = listOf(
                 Keyframe(0.00f, stand, SegmentEasing.HOLD, feet),
                 Keyframe(0.14f, stand, SegmentEasing.EASE_IN, feet),
@@ -86,6 +94,14 @@ internal object ExerciseAnimationArchetypes {
             teachingFrameT = 0.49f,
             formGuide = FormGuide.PLANK_ALIGNMENT,
             motionPathTarget = MotionPathTarget.CHEST,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.11f,
+                kneeOutZ = 0.01f,
+                toeOutZ = 0.01f,
+                gripHalfWidth = 0.24f,
+                elbowFlareZ = 0.07f,
+                defaultYawDeg = 24f
+            ),
             keyframes = listOf(
                 Keyframe(0.00f, hang, SegmentEasing.HOLD, grip),
                 Keyframe(0.14f, hang, SegmentEasing.EASE_IN_OUT, grip),
@@ -129,6 +145,14 @@ internal object ExerciseAnimationArchetypes {
             teachingFrameT = 0.48f,
             formGuide = FormGuide.PLANK_ALIGNMENT,
             motionPathTarget = MotionPathTarget.CHEST,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.095f,
+                kneeOutZ = 0.005f,
+                toeOutZ = 0.005f,
+                gripHalfWidth = 0.28f,
+                elbowFlareZ = 0.14f,
+                defaultYawDeg = 28f
+            ),
             keyframes = listOf(
                 Keyframe(0.00f, top, SegmentEasing.HOLD, contacts),
                 Keyframe(0.14f, top, SegmentEasing.EASE_IN_OUT, contacts),
@@ -176,6 +200,14 @@ internal object ExerciseAnimationArchetypes {
             teachingFrameT = 0.50f,
             formGuide = FormGuide.BAR_PATH_LINE,
             motionPathTarget = MotionPathTarget.HAND,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.135f,
+                kneeOutZ = 0.02f,
+                toeOutZ = 0.02f,
+                gripHalfWidth = 0.24f,
+                elbowFlareZ = 0.04f,
+                defaultYawDeg = 20f
+            ),
             keyframes = listOf(
                 Keyframe(0.00f, floorSetup, SegmentEasing.HOLD, onFloor),
                 Keyframe(0.16f, floorSetup, SegmentEasing.EASE_IN, onFloor),
@@ -227,6 +259,14 @@ internal object ExerciseAnimationArchetypes {
             teachingFrameT = 0.50f,
             formGuide = FormGuide.CHIN_OVER_BAR,
             motionPathTarget = MotionPathTarget.CHEST,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.09f,
+                kneeOutZ = 0.01f,
+                toeOutZ = 0.01f,
+                gripHalfWidth = 0.32f,
+                elbowFlareZ = 0.12f,
+                defaultYawDeg = 26f
+            ),
             keyframes = listOf(
                 Keyframe(0.00f, deadHang, SegmentEasing.HOLD, barGrip),
                 Keyframe(0.14f, deadHang, SegmentEasing.EASE_IN, barGrip),
@@ -279,6 +319,14 @@ internal object ExerciseAnimationArchetypes {
             teachingFrameT = 0.50f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.CHEST,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.16f,
+                kneeOutZ = 0.06f,
+                toeOutZ = 0.03f,
+                gripHalfWidth = 0.16f,
+                elbowFlareZ = 0.03f,
+                defaultYawDeg = 22f
+            ),
             keyframes = listOf(
                 Keyframe(0.00f, supine, SegmentEasing.HOLD, floorTouch),
                 Keyframe(0.14f, supine, SegmentEasing.EASE_IN, floorTouch),

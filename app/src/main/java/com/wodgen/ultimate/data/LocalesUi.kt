@@ -141,6 +141,11 @@ data class UiStrings(
     val animDemoBadge: String,
     val animDemoDescFmt: String,
     val animStepPhaseHint: String,
+    val animViewSide: String,
+    val animViewThreeQuarter: String,
+    val animViewFront: String,
+    val animOrbitHint: String,
+    val guideAnimatedOnly: String,
     val animPhaseLabels: Map<String, String>
 )
 
@@ -286,6 +291,11 @@ object LocalesUi {
         animDemoBadge = "Animated form demo available",
         animDemoDescFmt = "%s form demonstration",
         animStepPhaseHint = "Tap phase to step",
+        animViewSide = "Side",
+        animViewThreeQuarter = "3/4",
+        animViewFront = "Front",
+        animOrbitHint = "Drag to rotate 3D",
+        guideAnimatedOnly = "3D Demos",
         animPhaseLabels = mapOf(
             "SET" to "Set",
             "DESCEND" to "Descend",
@@ -443,6 +453,11 @@ object LocalesUi {
         animDemoBadge = "Animierte Übungsdemo verfügbar",
         animDemoDescFmt = "%s Übungsdemonstration",
         animStepPhaseHint = "Phase antippen für nächsten Schritt",
+        animViewSide = "Seite",
+        animViewThreeQuarter = "3/4",
+        animViewFront = "Vorne",
+        animOrbitHint = "Ziehen für 3D-Ansicht",
+        guideAnimatedOnly = "3D-Demos",
         animPhaseLabels = mapOf(
             "SET" to "Start",
             "DESCEND" to "Runter",
@@ -599,6 +614,11 @@ object LocalesUi {
         animDemoBadge = "Demostración animada disponible",
         animDemoDescFmt = "Demostración de %s",
         animStepPhaseHint = "Toca la fase para avanzar",
+        animViewSide = "Lateral",
+        animViewThreeQuarter = "3/4",
+        animViewFront = "Frente",
+        animOrbitHint = "Arrastra para rotar 3D",
+        guideAnimatedOnly = "Demos 3D",
         animPhaseLabels = mapOf(
             "SET" to "Inicio",
             "DESCEND" to "Baja",
@@ -755,6 +775,11 @@ object LocalesUi {
         animDemoBadge = "Démonstration animée disponible",
         animDemoDescFmt = "Démonstration de %s",
         animStepPhaseHint = "Appuyer sur la phase pour avancer",
+        animViewSide = "Profil",
+        animViewThreeQuarter = "3/4",
+        animViewFront = "Face",
+        animOrbitHint = "Glisser pour pivoter 3D",
+        guideAnimatedOnly = "Démos 3D",
         animPhaseLabels = mapOf(
             "SET" to "Départ",
             "DESCEND" to "Descends",
@@ -911,6 +936,11 @@ object LocalesUi {
         animDemoBadge = "Demonstração animada disponível",
         animDemoDescFmt = "Demonstração de %s",
         animStepPhaseHint = "Toque na fase para avançar",
+        animViewSide = "Lateral",
+        animViewThreeQuarter = "3/4",
+        animViewFront = "Frente",
+        animOrbitHint = "Arraste para girar 3D",
+        guideAnimatedOnly = "Demos 3D",
         animPhaseLabels = mapOf(
             "SET" to "Início",
             "DESCEND" to "Desce",
