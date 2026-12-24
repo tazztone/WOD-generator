@@ -61,7 +61,7 @@ enum class SegmentEasing {
     EASE_IN,
     EASE_OUT,
     HOLD,
-    /** Vertical gravity parabola (for jumps in Stage 2). */
+    /** Decelerating launch arc (monotonic 0->1; pair with EASE_IN for gravity descent). */
     BALLISTIC
 }
 
@@ -87,11 +87,33 @@ enum class AnchorMode {
     HEEL_PIVOT_RING_IK
 }
 
+/**
+ * Phase-triggered canvas telemetry overlay for teaching movement standards.
+ */
+enum class FormGuide {
+    NONE,
+    /** Horizontal knee-height parallel reference line during squat BOTTOM. */
+    SQUAT_DEPTH_LINE,
+    /** Rigid ankle-to-shoulder plank alignment guide during ring row PULL/SQUEEZE/LOWER. */
+    PLANK_ALIGNMENT
+}
+
+/**
+ * Joint sampled into a static faint motion-path arc behind the athlete.
+ */
+enum class MotionPathTarget {
+    NONE,
+    HIP,
+    CHEST
+}
+
 sealed interface EquipmentProp {
     data object None : EquipmentProp
 
     /**
      * Overhead gymnastic rings hanging from a fixed anchor with constant strap length.
+     * [strapLength] measures from [anchor] to ring center; hand grips the bottom rim
+     * at distance (strapLength + ringRadius) along the taut strap vector.
      */
     data class Rings(
         val anchor: Vec2,
@@ -167,14 +189,16 @@ enum class PhaseKey {
 }
 
 /**
- * Phase window decoupled from pose keyframes so labels and inspection stops can be tuned independently.
+ * Phase window decoupled from pose keyframes so labels, cue sync, and inspection stops can be tuned independently.
  * Covers [startT, endT) in normalized cycle space [0, 1).
  */
 data class PhaseWindow(
     val startT: Float,
     val endT: Float,
     val phaseKey: PhaseKey,
-    val inspectT: Float
+    val inspectT: Float,
+    /** 0-based index into ExerciseGuideEntry.cues highlighted during this phase. */
+    val cueIndex: Int? = null
 )
 
 data class ExerciseAnimationSpec(
@@ -187,7 +211,8 @@ data class ExerciseAnimationSpec(
     val keyframes: List<Keyframe>,
     val phases: List<PhaseWindow>,
     val teachingFrameT: Float,
-    val showDepthHint: Boolean = true
+    val formGuide: FormGuide = FormGuide.NONE,
+    val motionPathTarget: MotionPathTarget = MotionPathTarget.NONE
 )
 
 /**
@@ -200,8 +225,10 @@ data class WorldPose(
     val knee: Vec2,
     val farKnee: Vec2,
     val hip: Vec2,
+    val farHip: Vec2,
     val midSpine: Vec2,
     val shoulder: Vec2,
+    val farShoulder: Vec2,
     val neckTop: Vec2,
     val head: Vec2,
     val nearElbow: Vec2,
@@ -212,7 +239,10 @@ data class WorldPose(
     val farAnkle: Vec2,
     val farToe: Vec2,
     val ringCenter: Vec2?,
-    val ringAnchor: Vec2?
+    val ringAnchor: Vec2?,
+    val ringStrapEnd: Vec2?,
+    val ringGrip: Vec2?,
+    val activeContacts: Set<Contact>
 )
 
 data class EvaluatedPose(
@@ -228,6 +258,7 @@ class MutableEvaluatedPose {
     var t: Float = 0f
     var phaseKey: PhaseKey = PhaseKey.SET
     var phaseIndex: Int = 0
+    var activeContacts: Set<Contact> = emptySet()
 
     val heel = MutableVec2()
     val ankle = MutableVec2()
@@ -235,8 +266,10 @@ class MutableEvaluatedPose {
     val knee = MutableVec2()
     val farKnee = MutableVec2()
     val hip = MutableVec2()
+    val farHip = MutableVec2()
     val midSpine = MutableVec2()
     val shoulder = MutableVec2()
+    val farShoulder = MutableVec2()
     val neckTop = MutableVec2()
     val head = MutableVec2()
     val nearElbow = MutableVec2()
@@ -248,6 +281,8 @@ class MutableEvaluatedPose {
     val farToe = MutableVec2()
     val ringCenter = MutableVec2()
     val ringAnchor = MutableVec2()
+    val ringStrapEnd = MutableVec2()
+    val ringGrip = MutableVec2()
     var hasRing: Boolean = false
 
     fun toImmutable(spec: ExerciseAnimationSpec): EvaluatedPose = EvaluatedPose(
@@ -260,8 +295,10 @@ class MutableEvaluatedPose {
             knee = knee.toVec2(),
             farKnee = farKnee.toVec2(),
             hip = hip.toVec2(),
+            farHip = farHip.toVec2(),
             midSpine = midSpine.toVec2(),
             shoulder = shoulder.toVec2(),
+            farShoulder = farShoulder.toVec2(),
             neckTop = neckTop.toVec2(),
             head = head.toVec2(),
             nearElbow = nearElbow.toVec2(),
@@ -272,7 +309,10 @@ class MutableEvaluatedPose {
             farAnkle = farAnkle.toVec2(),
             farToe = farToe.toVec2(),
             ringCenter = if (hasRing) ringCenter.toVec2() else null,
-            ringAnchor = if (hasRing) ringAnchor.toVec2() else null
+            ringAnchor = if (hasRing) ringAnchor.toVec2() else null,
+            ringStrapEnd = if (hasRing) ringStrapEnd.toVec2() else null,
+            ringGrip = if (hasRing) ringGrip.toVec2() else null,
+            activeContacts = activeContacts
         )
     )
 }

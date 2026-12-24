@@ -10,15 +10,15 @@ import kotlin.math.sin
 /**
  * Pure-Kotlin kinematics evaluator.
  * - Interpolates joint angles with per-keyframe easing (no robotic global stops).
- * - Preserves exact bone lengths from [Skeleton].
- * - Solves pinned ring contacts via closed-form 2-bone IK so straps never stretch.
+ * - Preserves exact bone lengths from [Skeleton] across both near and far limbs.
+ * - Solves pinned ring contacts via closed-form 2-bone IK to the ring bottom rim.
  */
 object KinematicsEvaluator {
     private const val DEG_TO_RAD = (PI / 180.0).toFloat()
 
     // Slight visual 2.5D depth offset separating far limbs behind near limbs in side profile.
-    private const val FAR_OFFSET_X = -0.045f
-    private const val FAR_OFFSET_Y = 0.018f
+    const val FAR_OFFSET_X = -0.045f
+    const val FAR_OFFSET_Y = 0.018f
 
     fun evaluate(spec: ExerciseAnimationSpec, rawT: Float): EvaluatedPose {
         val buffer = MutableEvaluatedPose()
@@ -46,6 +46,8 @@ object KinematicsEvaluator {
         }
         val kfA = kfs[idxA]
         val kfB = kfs[idxA + 1]
+        out.activeContacts = kfA.contacts
+
         val span = (kfB.t - kfA.t).coerceAtLeast(1e-5f)
         val localU = ((t - kfA.t) / span).coerceIn(0f, 1f)
         val easedU = applyEasing(localU, kfA.easing)
@@ -85,34 +87,12 @@ object KinematicsEvaluator {
 
                 // Flat foot pinned to y = 0 with ankle elevated at skeleton.ankleHeight.
                 out.ankle.set(anchorX, sk.ankleHeight)
-                out.heel.set(
-                    anchorX - sk.heelBack * cosF,
-                    (sk.ankleHeight - sk.ankleHeight) - sk.heelBack * sinF
-                )
-                out.toe.set(
-                    anchorX + sk.toeForward * cosF,
-                    (sk.ankleHeight - sk.ankleHeight) + sk.toeForward * sinF
-                )
-
-                out.farAnkle.set(out.ankle.x + FAR_OFFSET_X, out.ankle.y + FAR_OFFSET_Y)
-                out.farHeel.set(out.heel.x + FAR_OFFSET_X, out.heel.y + FAR_OFFSET_Y)
-                out.farToe.set(out.toe.x + FAR_OFFSET_X, out.toe.y + FAR_OFFSET_Y)
-
-                val shinRad = shinAngle * DEG_TO_RAD
-                val kneeX = out.ankle.x + sk.shin * cos(shinRad)
-                val kneeY = out.ankle.y + sk.shin * sin(shinRad)
-                out.knee.set(kneeX, kneeY)
-                out.farKnee.set(kneeX + FAR_OFFSET_X, kneeY + FAR_OFFSET_Y)
-
-                val thighRad = (shinAngle + thighRelAngle) * DEG_TO_RAD
-                val hipX = kneeX + sk.thigh * cos(thighRad)
-                val hipY = kneeY + sk.thigh * sin(thighRad)
-                out.hip.set(hipX, hipY)
+                out.heel.set(anchorX - sk.heelBack * cosF, -sk.heelBack * sinF)
+                out.toe.set(anchorX + sk.toeForward * cosF, sk.toeForward * sinF)
             }
 
             AnchorMode.HEEL_PIVOT_RING_IK -> {
                 // Heel rests pinned on floor at (anchorX, 0f).
-                // Foot stays nearly perpendicular to the shin so heel plants firmly and toes angle upward.
                 val heelX = anchorX
                 val heelY = 0f
                 out.heel.set(heelX, heelY)
@@ -129,28 +109,29 @@ object KinematicsEvaluator {
                     heelX + (sk.heelBack + sk.toeForward) * cosF,
                     heelY + (sk.heelBack + sk.toeForward) * sinF
                 )
-
-                out.farHeel.set(out.heel.x + FAR_OFFSET_X, out.heel.y + FAR_OFFSET_Y)
-                out.farAnkle.set(out.ankle.x + FAR_OFFSET_X, out.ankle.y + FAR_OFFSET_Y)
-                out.farToe.set(out.toe.x + FAR_OFFSET_X, out.toe.y + FAR_OFFSET_Y)
-
-                val shinRad = shinAngle * DEG_TO_RAD
-                val kneeX = out.ankle.x + sk.shin * cos(shinRad)
-                val kneeY = out.ankle.y + sk.shin * sin(shinRad)
-                out.knee.set(kneeX, kneeY)
-                out.farKnee.set(kneeX + FAR_OFFSET_X, kneeY + FAR_OFFSET_Y)
-
-                val thighRad = (shinAngle + thighRelAngle) * DEG_TO_RAD
-                val hipX = kneeX + sk.thigh * cos(thighRad)
-                val hipY = kneeY + sk.thigh * sin(thighRad)
-                out.hip.set(hipX, hipY)
             }
         }
 
+        out.farHeel.set(out.heel.x + FAR_OFFSET_X, out.heel.y + FAR_OFFSET_Y)
+        out.farAnkle.set(out.ankle.x + FAR_OFFSET_X, out.ankle.y + FAR_OFFSET_Y)
+        out.farToe.set(out.toe.x + FAR_OFFSET_X, out.toe.y + FAR_OFFSET_Y)
+
+        val shinRad = shinAngle * DEG_TO_RAD
+        val kneeX = out.ankle.x + sk.shin * cos(shinRad)
+        val kneeY = out.ankle.y + sk.shin * sin(shinRad)
+        out.knee.set(kneeX, kneeY)
+        out.farKnee.set(kneeX + FAR_OFFSET_X, kneeY + FAR_OFFSET_Y)
+
+        val thighRad = (shinAngle + thighRelAngle) * DEG_TO_RAD
+        val hipX = kneeX + sk.thigh * cos(thighRad)
+        val hipY = kneeY + sk.thigh * sin(thighRad)
+        out.hip.set(hipX, hipY)
+        out.farHip.set(hipX + FAR_OFFSET_X, hipY + FAR_OFFSET_Y)
+
         // Multi-segment spine: hip -> midSpine -> shoulder -> neckTop -> head.
         val lumbarRad = lumbarAngle * DEG_TO_RAD
-        val midSpineX = out.hip.x + sk.lowerSpine * cos(lumbarRad)
-        val midSpineY = out.hip.y + sk.lowerSpine * sin(lumbarRad)
+        val midSpineX = hipX + sk.lowerSpine * cos(lumbarRad)
+        val midSpineY = hipY + sk.lowerSpine * sin(lumbarRad)
         out.midSpine.set(midSpineX, midSpineY)
 
         val thoracicWorldAngle = lumbarAngle + thoracicRelAngle
@@ -158,6 +139,7 @@ object KinematicsEvaluator {
         val shoulderX = midSpineX + sk.upperSpine * cos(thoracicRad)
         val shoulderY = midSpineY + sk.upperSpine * sin(thoracicRad)
         out.shoulder.set(shoulderX, shoulderY)
+        out.farShoulder.set(shoulderX + FAR_OFFSET_X, shoulderY + FAR_OFFSET_Y)
 
         val neckWorldAngle = thoracicWorldAngle + neckRelAngle
         val neckRad = neckWorldAngle * DEG_TO_RAD
@@ -175,30 +157,41 @@ object KinematicsEvaluator {
             out.hasRing = true
             out.ringAnchor.copyFrom(prop.anchor)
 
-            // Constant-length strap from overhead anchor (0 deg = straight down -90).
+            // Constant-length taut strap from overhead anchor (0 deg = straight down -90).
             val strapWorldRad = (-90f + propSwingAngle) * DEG_TO_RAD
-            val ringX = prop.anchor.x + prop.strapLength * cos(strapWorldRad)
-            val ringY = prop.anchor.y + prop.strapLength * sin(strapWorldRad)
+            val dirX = cos(strapWorldRad)
+            val dirY = sin(strapWorldRad)
+
+            val strapEndDist = (prop.strapLength - prop.ringRadius).coerceAtLeast(0.05f)
+            out.ringStrapEnd.set(
+                prop.anchor.x + strapEndDist * dirX,
+                prop.anchor.y + strapEndDist * dirY
+            )
+            val ringX = prop.anchor.x + prop.strapLength * dirX
+            val ringY = prop.anchor.y + prop.strapLength * dirY
             out.ringCenter.set(ringX, ringY)
 
-            // Solve 2-bone IK from shoulder to gripped ring center with exact arm bone lengths.
+            // Athlete grips the bottom rim of the ring along the taut strap axis.
+            val gripX = ringX + prop.ringRadius * dirX
+            val gripY = ringY + prop.ringRadius * dirY
+            out.ringGrip.set(gripX, gripY)
+
             solveTwoBoneIKInto(
                 rootX = shoulderX,
                 rootY = shoulderY,
-                targetX = ringX,
-                targetY = ringY,
+                targetX = gripX,
+                targetY = gripY,
                 l1 = sk.upperArm,
                 l2 = sk.forearm,
                 bendDir = a.armBendDir,
                 outElbow = out.nearElbow,
                 outHand = out.nearHand
             )
-            // Far arm mirrors grip on the far ring slightly offset in depth.
             solveTwoBoneIKInto(
-                rootX = shoulderX + FAR_OFFSET_X,
-                rootY = shoulderY + FAR_OFFSET_Y,
-                targetX = ringX + FAR_OFFSET_X,
-                targetY = ringY + FAR_OFFSET_Y,
+                rootX = out.farShoulder.x,
+                rootY = out.farShoulder.y,
+                targetX = gripX + FAR_OFFSET_X,
+                targetY = gripY + FAR_OFFSET_Y,
                 l1 = sk.upperArm,
                 l2 = sk.forearm,
                 bendDir = a.armBendDir,
@@ -208,7 +201,7 @@ object KinematicsEvaluator {
         } else {
             out.hasRing = false
 
-            // Pure FK arms from shoulder.
+            // Pure FK arms from shoulder / farShoulder.
             val nearUpperRad = shoulderAngle * DEG_TO_RAD
             val nElbowX = shoulderX + sk.upperArm * cos(nearUpperRad)
             val nElbowY = shoulderY + sk.upperArm * sin(nearUpperRad)
@@ -220,8 +213,8 @@ object KinematicsEvaluator {
                 nElbowY + sk.forearm * sin(nearForeRad)
             )
 
-            val farShX = shoulderX + FAR_OFFSET_X
-            val farShY = shoulderY + FAR_OFFSET_Y
+            val farShX = out.farShoulder.x
+            val farShY = out.farShoulder.y
             val farUpperRad = farShoulderAngle * DEG_TO_RAD
             val fElbowX = farShX + sk.upperArm * cos(farUpperRad)
             val fElbowY = farShY + sk.upperArm * sin(farUpperRad)
@@ -234,6 +227,35 @@ object KinematicsEvaluator {
             )
         }
     }
+
+    /**
+     * Pre-samples the spec's primary movement driver joint across [sampleCount] evenly spaced
+     * cycle positions so Canvas can render a static faint motion-path arc with zero per-frame eval.
+     */
+    fun sampleMotionPath(spec: ExerciseAnimationSpec, sampleCount: Int = 28): List<Vec2> {
+        if (spec.motionPathTarget == MotionPathTarget.NONE || sampleCount < 2) return emptyList()
+        val buffer = MutableEvaluatedPose()
+        return List(sampleCount) { i ->
+            val t = i / sampleCount.toFloat()
+            evaluateInto(spec, t, buffer)
+            when (spec.motionPathTarget) {
+                MotionPathTarget.HIP -> buffer.hip.toVec2()
+                MotionPathTarget.CHEST -> Vec2(
+                    (buffer.shoulder.x + buffer.midSpine.x) * 0.5f,
+                    (buffer.shoulder.y + buffer.midSpine.y) * 0.5f
+                )
+                MotionPathTarget.NONE -> Vec2()
+            }
+        }
+    }
+
+    /**
+     * Resolves the primary inspection time for a given 0-based form cue index.
+     * Picks the last matching PhaseWindow so multi-phase cues (e.g. DESCEND + BOTTOM, PULL + SQUEEZE)
+     * land on the peak teaching frame.
+     */
+    fun inspectTForCue(spec: ExerciseAnimationSpec, cueIndex: Int): Float? =
+        spec.phases.lastOrNull { it.cueIndex == cueIndex }?.inspectT
 
     /**
      * Closed-form 2-bone analytical IK solver preserving exact L1/L2 bone lengths.
@@ -284,9 +306,20 @@ object KinematicsEvaluator {
         return phases.lastIndex
     }
 
+    /**
+     * Steps to the next distinct PhaseKey's inspectT so wraparound duplicate windows
+     * (e.g. start/end SET) never cause consecutive identical phase stops.
+     */
     fun nextPhaseInspectT(spec: ExerciseAnimationSpec, currentPhaseIndex: Int): Float {
-        val next = (currentPhaseIndex + 1) % spec.phases.size
-        return spec.phases[next].inspectT
+        val currentKey = spec.phases[currentPhaseIndex].phaseKey
+        val n = spec.phases.size
+        for (step in 1..n) {
+            val idx = (currentPhaseIndex + step) % n
+            if (spec.phases[idx].phaseKey != currentKey) {
+                return spec.phases[idx].inspectT
+            }
+        }
+        return spec.phases[(currentPhaseIndex + 1) % n].inspectT
     }
 
     fun wrapUnit(rawT: Float): Float {
@@ -303,10 +336,7 @@ object KinematicsEvaluator {
             if (u < 0.5f) 2f * u * u
             else 1f - (-2f * u + 2f) * (-2f * u + 2f) / 2f
         }
-        SegmentEasing.BALLISTIC -> {
-            // Symmetric parabolic gravity arc for future jump segments.
-            4f * u * (1f - u)
-        }
+        SegmentEasing.BALLISTIC -> 1f - (1f - u) * (1f - u)
     }
 
     private fun lerp(a: Float, b: Float, u: Float): Float = a + (b - a) * u

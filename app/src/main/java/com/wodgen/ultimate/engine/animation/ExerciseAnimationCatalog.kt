@@ -20,6 +20,8 @@ object ExerciseAnimationCatalog {
             maxY = 1.92f
         ),
         teachingFrameT = 0.48f, // Bottom of squat: hip below knee, neutral spine, flat heels
+        formGuide = FormGuide.SQUAT_DEPTH_LINE,
+        motionPathTarget = MotionPathTarget.HIP,
         keyframes = listOf(
             Keyframe(
                 t = 0.00f,
@@ -151,11 +153,11 @@ object ExerciseAnimationCatalog {
             )
         ),
         phases = listOf(
-            PhaseWindow(startT = 0.00f, endT = 0.14f, phaseKey = PhaseKey.SET, inspectT = 0.05f),
-            PhaseWindow(startT = 0.14f, endT = 0.42f, phaseKey = PhaseKey.DESCEND, inspectT = 0.28f),
-            PhaseWindow(startT = 0.42f, endT = 0.56f, phaseKey = PhaseKey.BOTTOM, inspectT = 0.48f),
-            PhaseWindow(startT = 0.56f, endT = 0.88f, phaseKey = PhaseKey.DRIVE_UP, inspectT = 0.72f),
-            PhaseWindow(startT = 0.88f, endT = 1.00f, phaseKey = PhaseKey.SET, inspectT = 0.94f)
+            PhaseWindow(startT = 0.00f, endT = 0.14f, phaseKey = PhaseKey.SET, inspectT = 0.05f, cueIndex = 0),
+            PhaseWindow(startT = 0.14f, endT = 0.42f, phaseKey = PhaseKey.DESCEND, inspectT = 0.28f, cueIndex = 1),
+            PhaseWindow(startT = 0.42f, endT = 0.56f, phaseKey = PhaseKey.BOTTOM, inspectT = 0.48f, cueIndex = 1),
+            PhaseWindow(startT = 0.56f, endT = 0.88f, phaseKey = PhaseKey.DRIVE_UP, inspectT = 0.72f, cueIndex = 2),
+            PhaseWindow(startT = 0.88f, endT = 1.00f, phaseKey = PhaseKey.LOCKOUT, inspectT = 0.94f, cueIndex = 2)
         )
     )
 
@@ -166,7 +168,7 @@ object ExerciseAnimationCatalog {
         anchorMode = AnchorMode.HEEL_PIVOT_RING_IK,
         prop = EquipmentProp.Rings(
             anchor = Vec2(-0.28f, 2.30f),
-            strapLength = 1.28f,
+            strapLength = 1.19f, // Center at 1.19m + ringRadius 0.09m -> bottom rim grip at 1.28m
             ringRadius = 0.09f,
             rigBeamY = 2.36f
         ),
@@ -177,6 +179,8 @@ object ExerciseAnimationCatalog {
             maxY = 2.48f
         ),
         teachingFrameT = 0.49f, // Squeeze at top: rings at sides of chest, rigid plank
+        formGuide = FormGuide.PLANK_ALIGNMENT,
+        motionPathTarget = MotionPathTarget.CHEST,
         keyframes = listOf(
             Keyframe(
                 t = 0.00f,
@@ -276,11 +280,11 @@ object ExerciseAnimationCatalog {
             )
         ),
         phases = listOf(
-            PhaseWindow(startT = 0.00f, endT = 0.14f, phaseKey = PhaseKey.SET, inspectT = 0.05f),
-            PhaseWindow(startT = 0.14f, endT = 0.43f, phaseKey = PhaseKey.PULL, inspectT = 0.28f),
-            PhaseWindow(startT = 0.43f, endT = 0.58f, phaseKey = PhaseKey.SQUEEZE, inspectT = 0.49f),
-            PhaseWindow(startT = 0.58f, endT = 0.90f, phaseKey = PhaseKey.LOWER, inspectT = 0.74f),
-            PhaseWindow(startT = 0.90f, endT = 1.00f, phaseKey = PhaseKey.SET, inspectT = 0.95f)
+            PhaseWindow(startT = 0.00f, endT = 0.14f, phaseKey = PhaseKey.SET, inspectT = 0.05f, cueIndex = 2),
+            PhaseWindow(startT = 0.14f, endT = 0.43f, phaseKey = PhaseKey.PULL, inspectT = 0.28f, cueIndex = 1),
+            PhaseWindow(startT = 0.43f, endT = 0.58f, phaseKey = PhaseKey.SQUEEZE, inspectT = 0.49f, cueIndex = 1),
+            PhaseWindow(startT = 0.58f, endT = 0.90f, phaseKey = PhaseKey.LOWER, inspectT = 0.74f, cueIndex = 0),
+            PhaseWindow(startT = 0.90f, endT = 1.00f, phaseKey = PhaseKey.SET, inspectT = 0.95f, cueIndex = 2)
         )
     )
 

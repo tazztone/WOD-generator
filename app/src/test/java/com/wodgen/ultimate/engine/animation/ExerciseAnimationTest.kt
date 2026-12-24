@@ -2,6 +2,7 @@ package com.wodgen.ultimate.engine.animation
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -43,18 +44,21 @@ class ExerciseAnimationTest {
 
                 assertApprox("${spec.exerciseId} t=$t shin", sk.shin, dist(pose.ankle, pose.knee), sk.shin * tol)
                 assertApprox("${spec.exerciseId} t=$t thigh", sk.thigh, dist(pose.knee, pose.hip), sk.thigh * tol)
+                assertApprox("${spec.exerciseId} t=$t farThigh", sk.thigh, dist(pose.farKnee, pose.farHip), sk.thigh * tol)
                 assertApprox("${spec.exerciseId} t=$t lowerSpine", sk.lowerSpine, dist(pose.hip, pose.midSpine), sk.lowerSpine * tol)
                 assertApprox("${spec.exerciseId} t=$t upperSpine", sk.upperSpine, dist(pose.midSpine, pose.shoulder), sk.upperSpine * tol)
                 assertApprox("${spec.exerciseId} t=$t neck", sk.neck, dist(pose.shoulder, pose.neckTop), sk.neck * tol)
                 assertApprox("${spec.exerciseId} t=$t headOffset", sk.headOffset, dist(pose.neckTop, pose.head), sk.headOffset * tol)
                 assertApprox("${spec.exerciseId} t=$t upperArm", sk.upperArm, dist(pose.shoulder, pose.nearElbow), sk.upperArm * tol)
                 assertApprox("${spec.exerciseId} t=$t forearm", sk.forearm, dist(pose.nearElbow, pose.nearHand), sk.forearm * tol)
+                assertApprox("${spec.exerciseId} t=$t farUpperArm", sk.upperArm, dist(pose.farShoulder, pose.farElbow), sk.upperArm * tol)
+                assertApprox("${spec.exerciseId} t=$t farForearm", sk.forearm, dist(pose.farElbow, pose.farHand), sk.forearm * tol)
             }
         }
     }
 
     @Test
-    fun phaseWindowsAreContiguousAndCoverUnitCycle() {
+    fun phaseWindowsAreContiguousCoverUnitCycleAndMapCues() {
         for (spec in ExerciseAnimationCatalog.allSpecs()) {
             val phases = spec.phases
             assertTrue("${spec.exerciseId} phases non-empty", phases.isNotEmpty())
@@ -69,6 +73,12 @@ class ExerciseAnimationTest {
                 }
             }
             assertTrue(spec.teachingFrameT in 0f..0.9999f)
+            // Both Stage 1 specs have 3 guide cues mapped to valid inspectT frames.
+            for (cueIdx in 0..2) {
+                val inspectT = KinematicsEvaluator.inspectTForCue(spec, cueIdx)
+                assertNotNull("${spec.exerciseId} cue $cueIdx mapped", inspectT)
+                assertTrue("${spec.exerciseId} cue $cueIdx inspectT in [0,1)", inspectT!! in 0f..0.9999f)
+            }
         }
     }
 
@@ -88,6 +98,7 @@ class ExerciseAnimationTest {
         for (i in 0..150) {
             val t = i / 150f
             val p = KinematicsEvaluator.evaluate(spec, t).world
+            assertTrue("t=$t FEET_FLAT contact active", Contact.FEET_FLAT in p.activeContacts)
             assertApprox("t=$t heel y", 0f, p.heel.y, 0.002f)
             assertApprox("t=$t toe y", 0f, p.toe.y, 0.002f)
             assertApprox("t=$t heel x", start.heel.x, p.heel.x, 0.002f)
@@ -113,10 +124,11 @@ class ExerciseAnimationTest {
 
         // Top lockout has full hip/knee extension (hip clearly above knee, upright torso).
         assertTrue("Top hip above knee", start.hip.y > start.knee.y + 0.35f)
+        assertEquals(PhaseKey.LOCKOUT, spec.phases.last().phaseKey)
     }
 
     @Test
-    fun ringRowMaintainsRigidPlankConstantStrapAndReachableGrip() {
+    fun ringRowMaintainsRigidPlankConstantStrapAndBottomRimGrip() {
         val spec = ExerciseAnimationCatalog.get("ring_row")!!
         val prop = spec.prop as EquipmentProp.Rings
         val maxArmReach = spec.skeleton.upperArm + spec.skeleton.forearm
@@ -127,22 +139,29 @@ class ExerciseAnimationTest {
             val p = KinematicsEvaluator.evaluate(spec, t).world
             val ring = p.ringCenter!!
             val anchor = p.ringAnchor!!
+            val strapEnd = p.ringStrapEnd!!
+            val grip = p.ringGrip!!
+
+            assertTrue("t=$t HEELS_PINNED contact active", Contact.HEELS_PINNED in p.activeContacts)
+            assertTrue("t=$t RINGS_GRIP contact active", Contact.RINGS_GRIP in p.activeContacts)
 
             // Heel pinned firmly on floor within 2 mm.
             assertApprox("t=$t heel x", start.heel.x, p.heel.x, 0.002f)
             assertApprox("t=$t heel y", 0f, p.heel.y, 0.002f)
             assertTrue("t=$t toe above floor", p.toe.y >= 0f)
 
-            // Constant-length taut strap (< 0.1% drift).
+            // Constant-length taut strap (< 0.1% drift); strap ends at top rim and hand grips bottom rim.
             assertApprox("t=$t strap len", prop.strapLength, dist(anchor, ring), prop.strapLength * 0.001f)
+            assertApprox("t=$t strap ends at top rim", prop.ringRadius, dist(strapEnd, ring), 0.002f)
+            assertApprox("t=$t grip on bottom rim", prop.ringRadius, dist(grip, ring), 0.002f)
 
-            // Hand stays securely on the ring within arm reach (zero detachment).
-            val shoulderToRing = dist(p.shoulder, ring)
+            // Hand stays securely on the bottom rim within arm reach (zero detachment).
+            val shoulderToGrip = dist(p.shoulder, grip)
             assertTrue(
-                "t=$t ring reachable ($shoulderToRing <= $maxArmReach)",
-                shoulderToRing <= maxArmReach * 0.995f
+                "t=$t ring grip reachable ($shoulderToGrip <= $maxArmReach)",
+                shoulderToGrip <= maxArmReach * 0.995f
             )
-            assertApprox("t=$t hand grips ring", 0f, dist(p.nearHand, ring), 0.003f)
+            assertApprox("t=$t hand grips bottom rim", 0f, dist(p.nearHand, grip), 0.003f)
 
             // Straight rigid plank from ankle -> hip -> shoulder (< 1 degree bend).
             val legAng = atan2(p.hip.y - p.ankle.y, p.hip.x - p.ankle.x) * 180.0 / PI
@@ -157,20 +176,32 @@ class ExerciseAnimationTest {
             assertTrue("t=$t toe X inside viewport", p.toe.x <= spec.viewport.maxX)
         }
 
-        // Top squeeze brings ring close to side of chest and pulls elbow behind torso.
+        // Top squeeze brings gripped hand close to side of chest and pulls elbow behind torso.
         val squeeze = KinematicsEvaluator.evaluate(spec, spec.teachingFrameT)
         assertEquals(PhaseKey.SQUEEZE, squeeze.phase.phaseKey)
-        val squeezeRing = squeeze.world.ringCenter!!
+        val squeezeGrip = squeeze.world.ringGrip!!
         val chestMidX = (squeeze.world.shoulder.x + squeeze.world.midSpine.x) / 2f
         val chestMidY = (squeeze.world.shoulder.y + squeeze.world.midSpine.y) / 2f
         assertTrue(
-            "Ring near chest at squeeze (dist=${dist(Vec2(chestMidX, chestMidY), squeezeRing)})",
-            dist(Vec2(chestMidX, chestMidY), squeezeRing) <= 0.12f
+            "Ring grip near chest at squeeze (dist=${dist(Vec2(chestMidX, chestMidY), squeezeGrip)})",
+            dist(Vec2(chestMidX, chestMidY), squeezeGrip) <= 0.12f
         )
         assertTrue(
             "Elbow pulls behind shoulder at squeeze",
             squeeze.world.nearElbow.y < squeeze.world.shoulder.y
         )
+    }
+
+    @Test
+    fun motionPathSamplesStayWithinViewport() {
+        for (spec in ExerciseAnimationCatalog.allSpecs()) {
+            val pts = KinematicsEvaluator.sampleMotionPath(spec, sampleCount = 28)
+            assertEquals("${spec.exerciseId} sample count", 28, pts.size)
+            for (pt in pts) {
+                assertTrue("${spec.exerciseId} motion path X in viewport", pt.x in spec.viewport.minX..spec.viewport.maxX)
+                assertTrue("${spec.exerciseId} motion path Y in viewport", pt.y in spec.viewport.minY..spec.viewport.maxY)
+            }
+        }
     }
 
     @Test
@@ -182,33 +213,28 @@ class ExerciseAnimationTest {
                 val immutable = KinematicsEvaluator.evaluate(spec, t)
                 KinematicsEvaluator.evaluateInto(spec, t, buffer)
                 assertEquals(immutable.phase.phaseKey, buffer.phaseKey)
+                assertEquals(immutable.world.activeContacts, buffer.activeContacts)
                 assertApprox("hip x", immutable.world.hip.x, buffer.hip.x, 1e-6f)
                 assertApprox("hip y", immutable.world.hip.y, buffer.hip.y, 1e-6f)
+                assertApprox("farHip x", immutable.world.farHip.x, buffer.farHip.x, 1e-6f)
+                assertApprox("farShoulder y", immutable.world.farShoulder.y, buffer.farShoulder.y, 1e-6f)
                 assertApprox("hand x", immutable.world.nearHand.x, buffer.nearHand.x, 1e-6f)
                 assertApprox("hand y", immutable.world.nearHand.y, buffer.nearHand.y, 1e-6f)
             }
         }
-
-        // Informational evaluation latency measurement (not a flaky perf gate).
-        val squat = ExerciseAnimationCatalog.get("air_squat")!!
-        val ring = ExerciseAnimationCatalog.get("ring_row")!!
-        val iterations = 10_000
-        val startNs = System.nanoTime()
-        for (i in 0 until iterations) {
-            val t = (i % 1000) / 1000f
-            KinematicsEvaluator.evaluateInto(squat, t, buffer)
-            KinematicsEvaluator.evaluateInto(ring, t, buffer)
-        }
-        val elapsedMs = (System.nanoTime() - startNs) / 1_000_000.0
-        val perFrameUs = (elapsedMs * 1000.0) / (iterations * 2)
-        println("KinematicsEvaluator.evaluateInto avg: %.3f us/frame".format(perFrameUs))
     }
 
     @Test
-    fun nextPhaseInspectTWrapsCleanly() {
-        val spec = ExerciseAnimationCatalog.get("air_squat")!!
-        val lastIdx = spec.phases.lastIndex
-        assertEquals(spec.phases[0].inspectT, KinematicsEvaluator.nextPhaseInspectT(spec, lastIdx), 1e-6f)
-        assertEquals(spec.phases[1].inspectT, KinematicsEvaluator.nextPhaseInspectT(spec, 0), 1e-6f)
+    fun nextPhaseInspectTSkipsDuplicateAdjacentPhaseKeys() {
+        val squat = ExerciseAnimationCatalog.get("air_squat")!!
+        assertEquals(squat.phases[0].inspectT, KinematicsEvaluator.nextPhaseInspectT(squat, squat.phases.lastIndex), 1e-6f)
+        assertEquals(squat.phases[1].inspectT, KinematicsEvaluator.nextPhaseInspectT(squat, 0), 1e-6f)
+
+        // Ring Row wraps from SET (lastIndex) to SET (0) -> must skip duplicate SET and land on PULL (1).
+        val ring = ExerciseAnimationCatalog.get("ring_row")!!
+        val nextAfterLastSet = KinematicsEvaluator.nextPhaseInspectT(ring, ring.phases.lastIndex)
+        val nextPhaseKey = ring.phases[KinematicsEvaluator.resolvePhaseIndex(ring.phases, nextAfterLastSet)].phaseKey
+        assertNotEquals(PhaseKey.SET, nextPhaseKey)
+        assertEquals(PhaseKey.PULL, nextPhaseKey)
     }
 }

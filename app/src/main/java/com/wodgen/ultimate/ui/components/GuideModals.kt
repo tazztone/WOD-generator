@@ -1,5 +1,7 @@
 package com.wodgen.ultimate.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,10 +24,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,6 +45,7 @@ import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.WorkoutGuide
 import com.wodgen.ultimate.engine.EngineUtils
 import com.wodgen.ultimate.engine.animation.ExerciseAnimationCatalog
+import com.wodgen.ultimate.engine.animation.KinematicsEvaluator
 import com.wodgen.ultimate.ui.theme.MonoFont
 import com.wodgen.ultimate.ui.theme.WodColors
 
@@ -106,12 +117,19 @@ fun ExerciseDetailModal(
         }
 
         val animationSpec = ExerciseAnimationCatalog.get(exercise.id)
+        var activePhaseIndex by remember(exercise.id) { mutableIntStateOf(0) }
+        var seekTargetT by remember(exercise.id) { mutableStateOf<Float?>(null) }
+        var seekNonce by remember(exercise.id) { mutableIntStateOf(0) }
+
         if (animationSpec != null) {
             Spacer(Modifier.height(14.dp))
             ExerciseAnimationStage(
                 spec = animationSpec,
                 exerciseName = displayName,
-                lang = lang
+                lang = lang,
+                seekTargetT = seekTargetT,
+                seekNonce = seekNonce,
+                onPhaseChanged = { activePhaseIndex = it }
             )
         }
 
@@ -124,6 +142,7 @@ fun ExerciseDetailModal(
             )
 
             if (guideEntry.cues.isNotEmpty()) {
+                val activeCueIndex = animationSpec?.phases?.getOrNull(activePhaseIndex)?.cueIndex
                 Spacer(Modifier.height(16.dp))
                 HorizontalDivider(color = WodColors.Line)
                 Spacer(Modifier.height(14.dp))
@@ -133,27 +152,83 @@ fun ExerciseDetailModal(
                     color = WodColors.Volt
                 )
                 Spacer(Modifier.height(10.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     guideEntry.cues.forEachIndexed { idx, cue ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.Top,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = (idx + 1).toString().padStart(2, '0'),
-                                fontFamily = MonoFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
-                                color = WodColors.Volt,
-                                modifier = Modifier.padding(top = 2.dp)
+                        val inspectT = animationSpec?.let { KinematicsEvaluator.inspectTForCue(it, idx) }
+                        val isActive = inspectT != null && activeCueIndex == idx
+                        if (inspectT != null) {
+                            val bgColor by animateColorAsState(
+                                targetValue = if (isActive) WodColors.VoltSoft else WodColors.Canvas.copy(alpha = 0.55f),
+                                animationSpec = tween(150),
+                                label = "cue_bg_$idx"
                             )
-                            Text(
-                                text = cue,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = WodColors.InkMuted,
-                                modifier = Modifier.weight(1f)
+                            val borderColor by animateColorAsState(
+                                targetValue = if (isActive) WodColors.VoltBorder else WodColors.Line,
+                                animationSpec = tween(150),
+                                label = "cue_border_$idx"
                             )
+                            val textColor by animateColorAsState(
+                                targetValue = if (isActive) WodColors.Ink else WodColors.InkMuted,
+                                animationSpec = tween(150),
+                                label = "cue_text_$idx"
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = bgColor,
+                                border = BorderStroke(1.dp, borderColor),
+                                onClick = {
+                                    seekTargetT = inspectT
+                                    seekNonce++
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .semantics { selected = isActive }
+                                    .testTag("form_cue_item_$idx")
+                            ) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                                ) {
+                                    Text(
+                                        text = (idx + 1).toString().padStart(2, '0'),
+                                        fontFamily = MonoFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        color = if (isActive) WodColors.Volt else WodColors.Volt.copy(alpha = 0.65f)
+                                    )
+                                    Text(
+                                        text = cue,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = textColor,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        } else {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.Top,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = (idx + 1).toString().padStart(2, '0'),
+                                    fontFamily = MonoFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = WodColors.Volt,
+                                    modifier = Modifier.padding(top = 2.dp)
+                                )
+                                Text(
+                                    text = cue,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = WodColors.InkMuted,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
                 }
