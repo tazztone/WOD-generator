@@ -6,7 +6,7 @@
 # - ANDROID_KEY_ALIAS: Key alias
 # - ANDROID_KEY_PASSWORD: Key password
 #
-# Trigger: Push tags starting with 'v' (must match app/build.gradle.kts versionName) or manual workflow_dispatch
+# Trigger: Push tags starting with 'v' (must match app/build.gradle.kts versionName) or manual workflow_dispatch (bump: patch/minor/major/rc)
 
 name: Build & Publish Android Release
 
@@ -23,8 +23,18 @@ on:
       - 'v*'
   workflow_dispatch:
     inputs:
+      bump:
+        description: 'Version bump (patch/minor/major commits & tags on main; rc skips commit)'
+        type: choice
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+          - rc
+        required: false
       tag_name:
-        description: 'Tag override (leave empty for v<versionName>-rc.<run>)'
+        description: 'Tag override (skips auto-bump; e.g. v8.1.0-beta.1)'
         required: false
       release_name:
         description: 'Release title (leave empty for default)'
@@ -32,7 +42,7 @@ on:
       draft:
         description: 'Create as draft release (ignored on tag push)'
         type: boolean
-        default: true
+        default: false
         required: false
 
 jobs:
@@ -62,6 +72,7 @@ jobs:
         id: vars
         env:
           EVENT_NAME: ${{ github.event_name }}
+          INPUT_BUMP: ${{ github.event.inputs.bump }}
           INPUT_TAG_NAME: ${{ github.event.inputs.tag_name }}
           INPUT_RELEASE_NAME: ${{ github.event.inputs.release_name }}
           INPUT_DRAFT: ${{ github.event.inputs.draft }}
@@ -73,6 +84,9 @@ jobs:
             exit 1
           fi
 
+          SHOULD_BUMP="false"
+          NEW_VERSION="$APP_VERSION"
+
           if [ "$EVENT_NAME" == "push" ]; then
             TAG_NAME="${GITHUB_REF#refs/tags/}"
             TAG_VERSION="${TAG_NAME#v}"
@@ -82,11 +96,44 @@ jobs:
             fi
             IS_DRAFT="false"
           else
-            TAG_NAME="${INPUT_TAG_NAME:-v${APP_VERSION}-rc.${RUN_NUMBER}}"
-            if [ "$INPUT_DRAFT" == "false" ]; then
-              IS_DRAFT="false"
+            BUMP="${INPUT_BUMP:-patch}"
+            if [ -n "$INPUT_TAG_NAME" ]; then
+              TAG_NAME="$INPUT_TAG_NAME"
+            elif [ "$BUMP" == "rc" ]; then
+              TAG_NAME="v${APP_VERSION}-rc.${RUN_NUMBER}"
             else
+              if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+                echo "::error::Auto-bump (${BUMP}) must be run from main (got ${GITHUB_REF})."
+                exit 1
+              fi
+              if ! [[ "$APP_VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+                echo "::error::versionName (${APP_VERSION}) must be X.Y.Z for auto-bump."
+                exit 1
+              fi
+              MAJOR="${BASH_REMATCH[1]}"
+              MINOR="${BASH_REMATCH[2]}"
+              PATCH="${BASH_REMATCH[3]}"
+              case "$BUMP" in
+                patch) NEW_VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))" ;;
+                minor) NEW_VERSION="${MAJOR}.$((MINOR + 1)).0" ;;
+                major) NEW_VERSION="$((MAJOR + 1)).0.0" ;;
+                *)
+                  echo "::error::Invalid bump value: ${BUMP}."
+                  exit 1
+                  ;;
+              esac
+              TAG_NAME="v${NEW_VERSION}"
+              if [ -n "$(git ls-remote --tags origin "refs/tags/${TAG_NAME}")" ]; then
+                echo "::error::Tag ${TAG_NAME} already exists on origin."
+                exit 1
+              fi
+              SHOULD_BUMP="true"
+            fi
+
+            if [ "$INPUT_DRAFT" == "true" ]; then
               IS_DRAFT="true"
+            else
+              IS_DRAFT="false"
             fi
           fi
 
@@ -97,11 +144,25 @@ jobs:
           fi
 
           {
+            echo "should_bump=${SHOULD_BUMP}"
+            echo "new_version=${NEW_VERSION}"
             echo "tag=${TAG_NAME}"
             echo "title=${RELEASE_TITLE}"
             echo "draft=${IS_DRAFT}"
             echo "prerelease=${PRERELEASE}"
           } >> "$GITHUB_OUTPUT"
+
+      - name: Bump versionName in app/build.gradle.kts
+        if: steps.vars.outputs.should_bump == 'true'
+        env:
+          NEW_VERSION: ${{ steps.vars.outputs.new_version }}
+        run: |
+          sed -i -E "s/(versionName[[:space:]]*=[[:space:]]*\")[^\"]+(\")/\1${NEW_VERSION}\2/" app/build.gradle.kts
+          UPDATED=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          if [ "$UPDATED" != "$NEW_VERSION" ]; then
+            echo "::error::Failed to update versionName to ${NEW_VERSION} (got ${UPDATED})."
+            exit 1
+          fi
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
@@ -135,6 +196,20 @@ jobs:
           cp app/build/outputs/bundle/release/app-release.aab "release-artifacts/wod-gen-${VAR_TAG}.aab"
           cp app/build/outputs/apk/release/app-release.apk "release-artifacts/wod-gen-${VAR_TAG}.apk"
           cp app/build/outputs/mapping/release/mapping.txt "release-artifacts/mapping-${VAR_TAG}.txt"
+
+      - name: Commit Version Bump & Push Tag
+        if: steps.vars.outputs.should_bump == 'true'
+        env:
+          NEW_VERSION: ${{ steps.vars.outputs.new_version }}
+          VAR_TAG: ${{ steps.vars.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/build.gradle.kts
+          git commit -m "chore(release): bump versionName to ${NEW_VERSION}"
+          git tag "${VAR_TAG}"
+          git push origin HEAD:main
+          git push origin "${VAR_TAG}"
 
       - name: Create GitHub Release & Upload Artifacts
         uses: softprops/action-gh-release@v3

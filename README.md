@@ -51,7 +51,7 @@ Offline native Android (Kotlin + Jetpack Compose) functional fitness workout gen
 [.github/workflows/android-release.yml](.github/workflows/android-release.yml) publishes signed releases directly to **GitHub Releases** on tags matching `v*` or manual `workflow_dispatch`. It fails fast on missing signing secrets, runs unit tests, builds `bundleRelease` + `assembleRelease`, and attaches `wod-gen-<tag>.apk`, `wod-gen-<tag>.aab`, and R8 `mapping-<tag>.txt`.
 
 - **Tag pushes (`v*`)**: must match `versionName` in [app/build.gradle.kts](app/build.gradle.kts) (or `v<versionName>-*` for prereleases) and always publish live (`draft: false`).
-- **Manual dispatch**: defaults to `v<versionName>-rc.<run>` as a draft release (`draft: true` by default; `prerelease: true` for any tag containing `-`).
+- **Manual dispatch**: `bump` defaults to `patch` (auto-bumps `versionName` on `main`, commits + tags `vX.Y.Z` after tests/build pass, publishes live with `draft: false`). Choose `minor`/`major` for larger bumps, `rc` for a `v<versionName>-rc.<run>` prerelease without committing, or pass `tag_name` to override (prerelease when tag contains `-`).
 
 Required environment variables / GitHub Secrets for signed releases:
 
