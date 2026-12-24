@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.wodgen.ultimate.audio.AudioCoach
 import com.wodgen.ultimate.data.Exercise
+import com.wodgen.ultimate.data.ExerciseGuideEntry
 import com.wodgen.ultimate.data.ExerciseRepository
 import com.wodgen.ultimate.data.HistoryEntry
 import com.wodgen.ultimate.data.LiftPR
@@ -27,6 +28,7 @@ import com.wodgen.ultimate.storage.WodStorage
 import com.wodgen.ultimate.timer.TimerBus
 import com.wodgen.ultimate.timer.TimerNotice
 import com.wodgen.ultimate.timer.TimerService
+import com.wodgen.ultimate.ui.screens.GuideTab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -41,6 +43,7 @@ sealed class Screen {
     data object Config : Screen()
     data object Preview : Screen()
     data object ActiveTimer : Screen()
+    data object Guide : Screen()
     data object History : Screen()
     data object Calculator : Screen()
 }
@@ -52,6 +55,7 @@ data class ResumeCandidate(
 
 data class WodUiState(
     val screen: Screen = Screen.Config,
+    val guideTab: GuideTab = GuideTab.EXERCISES,
     val lang: String = "en",
     val unit: String = "kg",
     val config: WorkoutConfig = WorkoutConfig(),
@@ -63,6 +67,9 @@ data class WodUiState(
     val phaseDuration: Int = 10,
     val notice: String? = null,
     val infoDialogText: String? = null,
+    val selectedExerciseInfo: Exercise? = null,
+    val selectedStyleInfoId: String? = null,
+    val exerciseGuides: Map<String, ExerciseGuideEntry> = emptyMap(),
     val prefsOpen: Boolean = false,
     val resumeCandidate: ResumeCandidate? = null,
     val validExercisesCount: Int = 0
@@ -112,6 +119,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
             history = history,
             savedWorkouts = saved,
             liftPRs = prs,
+            exerciseGuides = ExerciseRepository.loadExerciseGuides(application, lang),
             resumeCandidate = findResumeCandidate(saved),
             validExercisesCount = countValidExercises(cfg)
         )
@@ -187,6 +195,17 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun openGuide(tab: GuideTab = _uiState.value.guideTab) {
+        stopTimerLoop()
+        stopTimerService()
+        audioCoach.clearSpeechQueue()
+        _uiState.update { it.copy(screen = Screen.Guide, guideTab = tab) }
+    }
+
+    fun setGuideTab(tab: GuideTab) {
+        _uiState.update { it.copy(guideTab = tab) }
+    }
+
     fun setPrefsOpen(open: Boolean) {
         _uiState.update { it.copy(prefsOpen = open) }
     }
@@ -197,6 +216,22 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearInfo() {
         _uiState.update { it.copy(infoDialogText = null) }
+    }
+
+    fun showExerciseInfo(exercise: Exercise) {
+        _uiState.update { it.copy(selectedExerciseInfo = exercise) }
+    }
+
+    fun clearExerciseInfo() {
+        _uiState.update { it.copy(selectedExerciseInfo = null) }
+    }
+
+    fun showStyleInfo(styleId: String) {
+        _uiState.update { it.copy(selectedStyleInfoId = styleId) }
+    }
+
+    fun clearStyleInfo() {
+        _uiState.update { it.copy(selectedStyleInfoId = null) }
     }
 
     fun showNotice(message: String) {
@@ -215,7 +250,8 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setLang(lang: String) {
         storage.saveLanguage(lang)
-        _uiState.update { it.copy(lang = lang) }
+        val guides = ExerciseRepository.loadExerciseGuides(getApplication(), lang)
+        _uiState.update { it.copy(lang = lang, exerciseGuides = guides) }
     }
 
     fun setUnit(unit: String) {

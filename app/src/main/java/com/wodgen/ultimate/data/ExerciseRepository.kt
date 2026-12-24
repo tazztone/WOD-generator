@@ -2,9 +2,11 @@ package com.wodgen.ultimate.data
 
 import android.content.Context
 import kotlinx.serialization.json.Json
+import java.util.concurrent.ConcurrentHashMap
 
 object ExerciseRepository {
     private val json = Json { ignoreUnknownKeys = true }
+    private val supportedGuideLangs = setOf("en", "de", "es", "fr", "pt")
 
     private data class AssetBundle(
         val exercises: List<Exercise>,
@@ -16,6 +18,8 @@ object ExerciseRepository {
 
     @Volatile
     private var cachedInjuryMap: Map<String, List<String>>? = null
+
+    private val cachedGuides = ConcurrentHashMap<String, Map<String, ExerciseGuideEntry>>()
 
     private fun loadBundle(context: Context): AssetBundle {
         cachedBundle?.let { return it }
@@ -45,6 +49,19 @@ object ExerciseRepository {
             cachedInjuryMap = parsed
             return parsed
         }
+    }
+
+    fun loadExerciseGuides(context: Context, lang: String): Map<String, ExerciseGuideEntry> {
+        val code = if (lang in supportedGuideLangs) lang else "en"
+        cachedGuides[code]?.let { return it }
+        val loaded = runCatching {
+            val raw = context.assets.open("exercise_guide_$code.json").bufferedReader().use { it.readText() }
+            json.decodeFromString<Map<String, ExerciseGuideEntry>>(raw)
+        }.getOrElse {
+            if (code != "en") loadExerciseGuides(context, "en") else emptyMap()
+        }
+        cachedGuides[code] = loaded
+        return loaded
     }
 
     fun init(context: Context) {

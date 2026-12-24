@@ -116,7 +116,23 @@ data class UiStrings(
     val shareMinCap: String,
     val patternNames: Map<String, String>,
     val equipmentNames: Map<String, String>,
-    val liftNames: Map<String, String>
+    val liftNames: Map<String, String>,
+    val navGuide: String,
+    val guideTitle: String,
+    val guideSub: String,
+    val guideExercisesTab: String,
+    val guideStylesTab: String,
+    val guideSearchHint: String,
+    val guideAllFilter: String,
+    val guideFormCues: String,
+    val guideHowItWorks: String,
+    val guideCoreTermsTitle: String,
+    val guideOpenAllStyles: String,
+    val guideNoExerciseMatch: String,
+    val guideResetFilters: String,
+    val guideSkillBadge: String,
+    val guideExerciseInfoLabel: String,
+    val intensityNames: Map<String, String>
 )
 
 object LocalesUi {
@@ -236,7 +252,23 @@ object LocalesUi {
         shareMinCap = "%s Minute Cap",
         patternNames = mapOf("Squat" to "Squat", "Hinge" to "Hinge", "Push" to "Push", "Pull" to "Pull", "Core" to "Core", "Cardio" to "Cardio"),
         equipmentNames = mapOf("Barbell" to "Barbell", "Dumbbell" to "Dumbbell", "Kettlebell" to "Kettlebell", "PullupBar" to "Pull-Up Bar", "Rings" to "Rings", "Box" to "Plyo Box", "JumpRope" to "Jump Rope", "Machine" to "Machine", "Bodyweight" to "Bodyweight"),
-        liftNames = mapOf("Back Squat" to "Back Squat", "Front Squat" to "Front Squat", "Deadlift" to "Deadlift", "Bench Press" to "Bench Press", "Strict Press" to "Strict Press", "Push Press" to "Push Press", "Power Clean" to "Power Clean", "Snatch" to "Snatch")
+        liftNames = mapOf("Back Squat" to "Back Squat", "Front Squat" to "Front Squat", "Deadlift" to "Deadlift", "Bench Press" to "Bench Press", "Strict Press" to "Strict Press", "Push Press" to "Push Press", "Power Clean" to "Power Clean", "Snatch" to "Snatch"),
+        navGuide = "Guide",
+        guideTitle = "Training Guide",
+        guideSub = "Browse all movements with form cues and learn every workout style.",
+        guideExercisesTab = "Exercises",
+        guideStylesTab = "Styles & Terms",
+        guideSearchHint = "Search exercise, pattern, or gear...",
+        guideAllFilter = "All",
+        guideFormCues = "Key Form Cues",
+        guideHowItWorks = "How It Works",
+        guideCoreTermsTitle = "Core WOD Terms",
+        guideOpenAllStyles = "Browse All Styles",
+        guideNoExerciseMatch = "No exercises match your current search or filters.",
+        guideResetFilters = "Reset Filters",
+        guideSkillBadge = "Skill",
+        guideExerciseInfoLabel = "Exercise info",
+        intensityNames = mapOf("Low" to "Low", "Medium" to "Medium", "High" to "High", "VeryHigh" to "Very High")
     )
 
     private val de = en.copy(
@@ -352,7 +384,23 @@ object LocalesUi {
         shareMinCap = "%s Min Zeitlimit",
         patternNames = mapOf("Squat" to "Kniebeuge", "Hinge" to "Hüftbeuge", "Push" to "Drücken", "Pull" to "Ziehen", "Core" to "Core", "Cardio" to "Cardio"),
         equipmentNames = mapOf("Barbell" to "Langhantel", "Dumbbell" to "Kurzhantel", "Kettlebell" to "Kettlebell", "PullupBar" to "Klimmzugstange", "Rings" to "Turnringe", "Box" to "Plyo Box", "JumpRope" to "Springseil", "Machine" to "Gerät", "Bodyweight" to "Körpergewicht"),
-        liftNames = mapOf("Back Squat" to "Kniebeuge (hinten)", "Front Squat" to "Frontkniebeuge", "Deadlift" to "Kreuzheben", "Bench Press" to "Bankdrücken", "Strict Press" to "Schulterdrücken", "Push Press" to "Push Press", "Power Clean" to "Power Clean", "Snatch" to "Reißen")
+        liftNames = mapOf("Back Squat" to "Kniebeuge (hinten)", "Front Squat" to "Frontkniebeuge", "Deadlift" to "Kreuzheben", "Bench Press" to "Bankdrücken", "Strict Press" to "Schulterdrücken", "Push Press" to "Push Press", "Power Clean" to "Power Clean", "Snatch" to "Reißen"),
+        navGuide = "Guide",
+        guideTitle = "Trainings-Guide",
+        guideSub = "Entdecke alle Übungen mit Technik-Tipps und jedes Workout-Format.",
+        guideExercisesTab = "Übungen",
+        guideStylesTab = "Formate & Begriffe",
+        guideSearchHint = "Übung, Muster oder Gerät suchen...",
+        guideAllFilter = "Alle",
+        guideFormCues = "Technik-Tipps",
+        guideHowItWorks = "So funktioniert es",
+        guideCoreTermsTitle = "Wichtige WOD-Begriffe",
+        guideOpenAllStyles = "Alle Formate ansehen",
+        guideNoExerciseMatch = "Keine Übungen passen zu deiner Suche oder Auswahl.",
+        guideResetFilters = "Filter zurücksetzen",
+        guideSkillBadge = "Skill",
+        guideExerciseInfoLabel = "Übungsinfo",
+        intensityNames = mapOf("Low" to "Leicht", "Medium" to "Mittel", "High" to "Hoch", "VeryHigh" to "Sehr hoch")
     )
 
     private val es = en.copy(
@@ -467,7 +515,23 @@ object LocalesUi {
         shareMinCap = "Límite %s Min",
         patternNames = mapOf("Squat" to "Sentadilla", "Hinge" to "Bisagra", "Push" to "Empuje", "Pull" to "Tirón", "Core" to "Core", "Cardio" to "Cardio"),
         equipmentNames = mapOf("Barbell" to "Barra", "Dumbbell" to "Mancuerna", "Kettlebell" to "Kettlebell", "PullupBar" to "Barra dominadas", "Rings" to "Anillas", "Box" to "Caja", "JumpRope" to "Cuerda", "Machine" to "Máquina", "Bodyweight" to "Peso corporal"),
-        liftNames = mapOf("Back Squat" to "Sentadilla Trasera", "Front Squat" to "Sentadilla Frontal", "Deadlift" to "Peso Muerto", "Bench Press" to "Press de Banca", "Strict Press" to "Press Estricto", "Push Press" to "Push Press", "Power Clean" to "Power Clean", "Snatch" to "Arrancada")
+        liftNames = mapOf("Back Squat" to "Sentadilla Trasera", "Front Squat" to "Sentadilla Frontal", "Deadlift" to "Peso Muerto", "Bench Press" to "Press de Banca", "Strict Press" to "Press Estricto", "Push Press" to "Push Press", "Power Clean" to "Power Clean", "Snatch" to "Arrancada"),
+        navGuide = "Guía",
+        guideTitle = "Guía de Entrenamiento",
+        guideSub = "Explora todos los ejercicios con claves técnicas y cada estilo de WOD.",
+        guideExercisesTab = "Ejercicios",
+        guideStylesTab = "Estilos y Términos",
+        guideSearchHint = "Buscar ejercicio, patrón o equipo...",
+        guideAllFilter = "Todos",
+        guideFormCues = "Claves de Técnica",
+        guideHowItWorks = "Cómo Funciona",
+        guideCoreTermsTitle = "Conceptos Clave",
+        guideOpenAllStyles = "Ver Todos los Estilos",
+        guideNoExerciseMatch = "Ningún ejercicio coincide con tu búsqueda o filtros.",
+        guideResetFilters = "Restablecer Filtros",
+        guideSkillBadge = "Técnica",
+        guideExerciseInfoLabel = "Info del ejercicio",
+        intensityNames = mapOf("Low" to "Baja", "Medium" to "Media", "High" to "Alta", "VeryHigh" to "Muy alta")
     )
 
     private val fr = en.copy(
@@ -582,7 +646,23 @@ object LocalesUi {
         shareMinCap = "Limite %s Min",
         patternNames = mapOf("Squat" to "Squat", "Hinge" to "Charnière", "Push" to "Poussée", "Pull" to "Tirage", "Core" to "Gainage", "Cardio" to "Cardio"),
         equipmentNames = mapOf("Barbell" to "Barre", "Dumbbell" to "Haltère", "Kettlebell" to "Kettlebell", "PullupBar" to "Barre de traction", "Rings" to "Anneaux", "Box" to "Box", "JumpRope" to "Corde à sauter", "Machine" to "Machine", "Bodyweight" to "Poids du corps"),
-        liftNames = mapOf("Back Squat" to "Squat Arrière", "Front Squat" to "Squat Avant", "Deadlift" to "Soulevé de Terre", "Bench Press" to "Développé Couché", "Strict Press" to "Press Strict", "Push Press" to "Push Press", "Power Clean" to "Power Clean", "Snatch" to "Arraché")
+        liftNames = mapOf("Back Squat" to "Squat Arrière", "Front Squat" to "Squat Avant", "Deadlift" to "Soulevé de Terre", "Bench Press" to "Développé Couché", "Strict Press" to "Press Strict", "Push Press" to "Push Press", "Power Clean" to "Power Clean", "Snatch" to "Arraché"),
+        navGuide = "Guide",
+        guideTitle = "Guide d'Entraînement",
+        guideSub = "Parcourez tous les mouvements avec repères techniques et chaque format WOD.",
+        guideExercisesTab = "Exercices",
+        guideStylesTab = "Formats & Termes",
+        guideSearchHint = "Rechercher exercice, schéma ou matériel...",
+        guideAllFilter = "Tous",
+        guideFormCues = "Repères Techniques",
+        guideHowItWorks = "Fonctionnement",
+        guideCoreTermsTitle = "Notions Clés",
+        guideOpenAllStyles = "Voir Tous les Formats",
+        guideNoExerciseMatch = "Aucun exercice ne correspond à votre recherche ou vos filtres.",
+        guideResetFilters = "Réinitialiser les filtres",
+        guideSkillBadge = "Technique",
+        guideExerciseInfoLabel = "Infos exercice",
+        intensityNames = mapOf("Low" to "Faible", "Medium" to "Moyenne", "High" to "Élevée", "VeryHigh" to "Très élevée")
     )
 
     private val pt = en.copy(
@@ -697,7 +777,23 @@ object LocalesUi {
         shareMinCap = "Limite %s Min",
         patternNames = mapOf("Squat" to "Agachamento", "Hinge" to "Dobradiça", "Push" to "Empurrar", "Pull" to "Puxar", "Core" to "Core", "Cardio" to "Cardio"),
         equipmentNames = mapOf("Barbell" to "Barra", "Dumbbell" to "Halter", "Kettlebell" to "Kettlebell", "PullupBar" to "Barra fixa", "Rings" to "Argolas", "Box" to "Caixa", "JumpRope" to "Corda", "Machine" to "Máquina", "Bodyweight" to "Peso corporal"),
-        liftNames = mapOf("Back Squat" to "Agachamento Costas", "Front Squat" to "Agachamento Frontal", "Deadlift" to "Levantamento Terra", "Bench Press" to "Supino", "Strict Press" to "Press Estrito", "Push Press" to "Push Press", "Power Clean" to "Power Clean", "Snatch" to "Arranco")
+        liftNames = mapOf("Back Squat" to "Agachamento Costas", "Front Squat" to "Agachamento Frontal", "Deadlift" to "Levantamento Terra", "Bench Press" to "Supino", "Strict Press" to "Press Estrito", "Push Press" to "Push Press", "Power Clean" to "Power Clean", "Snatch" to "Arranco"),
+        navGuide = "Guia",
+        guideTitle = "Guia de Treino",
+        guideSub = "Explore todos os exercícios com dicas técnicas e cada formato de WOD.",
+        guideExercisesTab = "Exercícios",
+        guideStylesTab = "Estilos e Termos",
+        guideSearchHint = "Buscar exercício, padrão ou equipamento...",
+        guideAllFilter = "Todos",
+        guideFormCues = "Dicas de Execução",
+        guideHowItWorks = "Como Funciona",
+        guideCoreTermsTitle = "Termos Essenciais",
+        guideOpenAllStyles = "Ver Todos os Estilos",
+        guideNoExerciseMatch = "Nenhum exercício corresponde à sua busca ou filtros.",
+        guideResetFilters = "Limpar Filtros",
+        guideSkillBadge = "Técnica",
+        guideExerciseInfoLabel = "Info do exercício",
+        intensityNames = mapOf("Low" to "Baixa", "Medium" to "Média", "High" to "Alta", "VeryHigh" to "Muito alta")
     )
 
     fun get(lang: String): UiStrings = when (lang) {

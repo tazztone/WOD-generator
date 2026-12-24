@@ -1,0 +1,970 @@
+{
+  "dl_bb": {
+    "summary": "Lift a loaded barbell from the floor to full standing lockout by hinging at the hips, targeting the glutes, hamstrings, and back.",
+    "cues": [
+      "Set the bar over midfoot and pull slack out with tight lats.",
+      "Push the floor away while keeping a neutral spine and bar close to your legs.",
+      "Stand tall and squeeze glutes at the top without hyperextending."
+    ]
+  },
+  "sdlhp_kb": {
+    "summary": "Explosive wide-stance hinge pulling a kettlebell from the floor to collarbone height with powerful hip drive.",
+    "cues": [
+      "Stand wider than shoulder width with toes turned slightly out.",
+      "Extend hips and knees forcefully before pulling with the arms.",
+      "Keep elbows high and outside the wrists at the top of the pull."
+    ]
+  },
+  "clean_bb": {
+    "summary": "Olympic lift pulling a barbell explosively from the floor and catching it in a full front squat before standing tall.",
+    "cues": [
+      "Keep chest up and sweep the bar close past the knees into hip extension.",
+      "Shrug and pull yourself quickly under the bar with fast elbows.",
+      "Receive the bar in a stable front rack and drive out of the squat."
+    ]
+  },
+  "pwr_clean": {
+    "summary": "Explosive barbell pull from the floor caught in a partial quarter squat in the front rack position.",
+    "cues": [
+      "Maintain a neutral back off the floor and accelerate past the knees.",
+      "Extend hips fully before snapping elbows forward under the bar.",
+      "Land with feet flat and knees tracking over toes above parallel."
+    ]
+  },
+  "snatch_bb": {
+    "summary": "Single-motion Olympic lift taking a barbell with a wide grip from the floor to an overhead squat lockout.",
+    "cues": [
+      "Use a wide hook grip with shoulders slightly over the bar at setup.",
+      "Drive through the legs into full hip extension while keeping the bar close.",
+      "Punch under into a deep overhead squat with active, locked shoulders."
+    ]
+  },
+  "pwr_snatch": {
+    "summary": "Explosive wide-grip barbell lift from the floor to overhead lockout caught in a high partial squat.",
+    "cues": [
+      "Keep the bar path vertical and close to the hips during extension.",
+      "Drop into a crisp quarter squat while punching the bar overhead.",
+      "Stabilize locked elbows before standing completely tall."
+    ]
+  },
+  "kb_swing": {
+    "summary": "Dynamic hip-hinge swing driving a kettlebell from between the legs up to chest or overhead height.",
+    "cues": [
+      "Hinge at the hips rather than squatting; hike the bell high between the thighs.",
+      "Snap hips forward briskly and squeeze glutes and abs at the top.",
+      "Let arms act as relaxed ropes guiding the bell back into the hinge."
+    ]
+  },
+  "snatch_db": {
+    "summary": "Alternating single-arm dumbbell lift taking the weight from the floor to overhead in one explosive drive.",
+    "cues": [
+      "Start with a flat back and chest tall over the dumbbell.",
+      "Drive hard through the hips and keep the dumbbell close to your torso.",
+      "Punch straight to lockout overhead and switch hands smoothly on the way down."
+    ]
+  },
+  "db_clean": {
+    "summary": "Explosive hinge pulling dumbbells from the floor or hang to the shoulders in a partial squat.",
+    "cues": [
+      "Keep dumbbells tracking close to the outside of your thighs.",
+      "Extend hips forcefully before dropping slightly to catch on the shoulders.",
+      "Stand fully tall with braced core to complete each rep."
+    ]
+  },
+  "db_dl": {
+    "summary": "Hip-hinge deadlift holding dumbbells at your sides to strengthen the hamstrings, glutes, and lower back.",
+    "cues": [
+      "Push hips back with soft knees while keeping a neutral spine.",
+      "Tap the front heads of the dumbbells cleanly beside your feet.",
+      "Drive hips forward to stand tall without shrugging your shoulders."
+    ]
+  },
+  "sl_deadlift": {
+    "summary": "Unilateral hip hinge performed on one leg to build hamstring strength, glute stability, and balance.",
+    "cues": [
+      "Keep a slight bend in the standing knee and square hips to the floor.",
+      "Reach the back leg straight behind you as the torso hinges forward.",
+      "Pull back to upright by driving through the standing heel."
+    ]
+  },
+  "devil_press": {
+    "summary": "Full-body conditioning combo pairing a burpee on dumbbells with a double-dumbbell snatch overhead.",
+    "cues": [
+      "Lower chest to the floor between the dumbbells and jump feet wide.",
+      "Flatten your back and swing both bells between the hips to initiate the pull.",
+      "Extend hips powerfully and lock both dumbbells directly overhead."
+    ]
+  },
+  "bs_bb": {
+    "summary": "Foundational barbell squat with the bar resting across the upper back to build lower-body strength.",
+    "cues": [
+      "Brace your core and keep chest proud before breaking at hips and knees.",
+      "Descend until hip crease passes below the knees with heels grounded.",
+      "Drive knees out and stand smoothly to full hip lockout."
+    ]
+  },
+  "fs_bb": {
+    "summary": "Barbell squat held in the front rack across the shoulders, emphasizing quads and upright torso strength.",
+    "cues": [
+      "Rest the bar on the front delts with elbows driven high throughout.",
+      "Keep your torso as vertical as possible as you drop below parallel.",
+      "Lead the ascent by driving elbows up and pushing through midfoot."
+    ]
+  },
+  "ohs_bb": {
+    "summary": "High-skill full squat performed while holding a barbell locked out overhead with a wide snatch grip.",
+    "cues": [
+      "Press actively up into the bar with armpits rotated forward.",
+      "Keep the bar stacked directly over midfoot throughout the descent.",
+      "Move with control to full depth while keeping elbows fully locked."
+    ]
+  },
+  "thruster_bb": {
+    "summary": "Seamless front squat into an explosive overhead press in one continuous, high-output movement.",
+    "cues": [
+      "Keep elbows high in the front rack through the bottom of the squat.",
+      "Accelerate hard out of the squat so hip drive launches the bar.",
+      "Press straight overhead with head through the window at lockout."
+    ]
+  },
+  "cluster": {
+    "summary": "Full squat clean straight into a thruster, combining Olympic lifting mechanics with overhead conditioning.",
+    "cues": [
+      "Pull smoothly off the floor and catch low in a solid front squat.",
+      "Use the rebound out of the squat to drive the bar overhead.",
+      "Reset your grip and back position cleanly on the floor between reps."
+    ]
+  },
+  "fs_db": {
+    "summary": "Squat holding two dumbbells racked on the shoulders to build quad strength and core bracing.",
+    "cues": [
+      "Rest one head of each dumbbell on your shoulders with elbows forward.",
+      "Keep heels planted and chest tall as hips sink below parallel.",
+      "Drive evenly through both feet to stand tall."
+    ]
+  },
+  "goblet": {
+    "summary": "Accessible front-loaded squat holding a single dumbbell or kettlebell tight against the chest.",
+    "cues": [
+      "Cup the weight close to your sternum with elbows tucked down.",
+      "Sit between your heels while keeping knees tracking over toes.",
+      "Stand tall and squeeze glutes at the top."
+    ]
+  },
+  "wall_ball": {
+    "summary": "Squat and explosive throw propelling a medicine ball (or light DB thruster substitute) to a high target.",
+    "cues": [
+      "Hold the ball at chest height with elbows tucked underneath.",
+      "Hit full squat depth and drive forcefully through the hips to toss.",
+      "Absorb the catch straight into the next squat for steady rhythm."
+    ]
+  },
+  "air_squat": {
+    "summary": "Bodyweight squat building foundational lower-body endurance, mobility, and movement mechanics.",
+    "cues": [
+      "Set feet shoulder-width apart and keep weight balanced over midfoot.",
+      "Send hips back and down until hip crease is below the knee.",
+      "Reach full hip and knee extension at the top of every rep."
+    ]
+  },
+  "pistol": {
+    "summary": "Single-leg bodyweight squat requiring high ankle mobility, balance, and unilateral leg strength.",
+    "cues": [
+      "Extend the free leg straight ahead and counterbalance with arms forward.",
+      "Control the descent with the standing heel flat on the ground.",
+      "Drive straight up without letting the working knee collapse inward."
+    ]
+  },
+  "wall_sit": {
+    "summary": "Isometric squat hold pressed against a wall to build quad endurance and mental grit.",
+    "cues": [
+      "Press upper and lower back flat against the wall.",
+      "Set thighs parallel to the floor with shins vertical over ankles.",
+      "Keep hands off your thighs and breathe steadily."
+    ]
+  },
+  "lunge_weighted": {
+    "summary": "Forward-stepping weighted lunges that train unilateral leg strength, hip stability, and conditioning.",
+    "cues": [
+      "Step long enough so the front shin stays nearly vertical.",
+      "Touch the trailing knee gently to the floor with torso upright.",
+      "Push through the front heel to step smoothly into the next rep."
+    ]
+  },
+  "oh_lunge_db": {
+    "summary": "Lunges performed with dumbbell(s) locked overhead, challenging shoulder stability, midline, and legs.",
+    "cues": [
+      "Lock elbow(s) fully with biceps close to the ears and ribs tucked down.",
+      "Keep the front knee aligned over toes as the back knee taps the floor.",
+      "Maintain steady overhead tension throughout every step."
+    ]
+  },
+  "box_step_over": {
+    "summary": "Step up onto a plyo box and cross over to the opposite side for low-impact leg conditioning.",
+    "cues": [
+      "Plant the entire lead foot firmly on the box before driving up.",
+      "Keep torso controlled and step down softly to protect joints.",
+      "Alternate lead legs to balance workload across sets."
+    ]
+  },
+  "box_step_up": {
+    "summary": "Controlled step-up to full standing extension on a plyo box targeting quads and glutes.",
+    "cues": [
+      "Drive through the top foot rather than pushing off the back toes.",
+      "Stand completely tall with hips open on top of the box.",
+      "Lower under control before switching sides."
+    ]
+  },
+  "strict_press_bb": {
+    "summary": "Standing barbell overhead press using pure upper-body strength with zero leg drive.",
+    "cues": [
+      "Squeeze glutes and brace abs to prevent lower-back arching.",
+      "Tuck chin slightly so the bar travels in a straight vertical line.",
+      "Finish with elbows locked and bar stacked directly over midfoot."
+    ]
+  },
+  "push_press_bb": {
+    "summary": "Overhead barbell press powered by a quick vertical dip and explosive hip-and-knee drive.",
+    "cues": [
+      "Dip straight down with torso upright and heels firmly planted.",
+      "Drive knees and hips aggressively before pressing with the arms.",
+      "Lock out overhead with head slightly forward through the arms."
+    ]
+  },
+  "push_jerk_bb": {
+    "summary": "Explosive overhead lift combining a dip-drive with a rapid redip to catch the barbell with locked arms.",
+    "cues": [
+      "Keep the dip vertical and fast, driving the bar off the shoulders.",
+      "Drop quickly under the bar into a partial squat while punching to lockout.",
+      "Stand fully tall with the bar controlled before lowering."
+    ]
+  },
+  "push_press_db": {
+    "summary": "Dumbbell overhead press assisted by a short vertical leg dip and explosive hip drive.",
+    "cues": [
+      "Rest dumbbells cleanly on the shoulders with elbows slightly forward.",
+      "Perform a crisp vertical dip without tipping the chest forward.",
+      "Drive dumbbells straight to full overhead lockout."
+    ]
+  },
+  "bench_press": {
+    "summary": "Classic horizontal barbell press from a bench building chest, front deltoid, and triceps strength.",
+    "cues": [
+      "Plant feet firmly and retract shoulder blades into the bench.",
+      "Lower the bar under control to the lower chest with elbows at ~45 degrees.",
+      "Press smoothly back to full elbow lockout."
+    ]
+  },
+  "pushup": {
+    "summary": "Bodyweight horizontal press building upper-body pressing endurance and plank stability.",
+    "cues": [
+      "Hold a rigid plank from head to heels with core and glutes tight.",
+      "Lower chest to the floor with elbows tracking roughly 45 degrees back.",
+      "Press to full elbow extension without letting hips sag."
+    ]
+  },
+  "hspu": {
+    "summary": "Inverted vertical bodyweight press performed in a handstand against a wall for high-skill shoulder strength.",
+    "cues": [
+      "Place hands slightly wider than shoulders and keep core braced against the wall.",
+      "Lower head gently to a tripod position ahead of the hands.",
+      "Press (or kip smoothly) to full elbow lockout with heels touching the wall."
+    ]
+  },
+  "hswalk": {
+    "summary": "Advanced gymnastics skill walking on your hands across distance, demanding shoulder endurance and balance.",
+    "cues": [
+      "Push tall through the shoulders and stack hips over hands.",
+      "Shift weight slightly side-to-side taking controlled, deliberate steps.",
+      "Keep toes pointed and midline engaged to avoid over-arching."
+    ]
+  },
+  "wall_walk": {
+    "summary": "High-demand shoulder and core climb walking feet up a wall and hands toward the base until chest touches.",
+    "cues": [
+      "Start lying prone with feet against the wall; press up into a solid plank first.",
+      "Walk feet up and hands back in small, steady steps with ribs tucked.",
+      "Walk back down under control to the starting mark."
+    ]
+  },
+  "ring_dip": {
+    "summary": "Gymnastics pressing movement on suspended rings requiring strict shoulder stabilization and triceps strength.",
+    "cues": [
+      "Start in a locked support hold with rings turned slightly out.",
+      "Keep rings close to your ribs as you lower shoulders below elbows.",
+      "Press back to full lockout while keeping the rings steady."
+    ]
+  },
+  "dip_bar": {
+    "summary": "Bodyweight vertical press on parallel or straight bars targeting chest, triceps, and anterior shoulders.",
+    "cues": [
+      "Depress shoulders away from ears and brace your core at the top.",
+      "Lower under control until shoulders drop below elbow height.",
+      "Drive smoothly back to straight arms."
+    ]
+  },
+  "burpee": {
+    "summary": "Full-body conditioning staple combining a drop to the floor, push-up rise, and overhead clap jump.",
+    "cues": [
+      "Lower chest and thighs all the way to the ground smoothly.",
+      "Pop or step feet flat near your hands to save your lower back.",
+      "Jump with hips fully open and hands clapping overhead."
+    ]
+  },
+  "burpee_box_jump": {
+    "summary": "High-output conditioning combo pairing a floor burpee with a two-foot jump onto a plyo box.",
+    "cues": [
+      "Face the box squarely and keep a steady, repeatable burpee pace.",
+      "Jump onto the box with both feet, landing softly in a quarter squat.",
+      "Stand to full hip extension on top before stepping down."
+    ]
+  },
+  "bbjo": {
+    "summary": "Fast-paced burpee followed by jumping onto and crossing over to the far side of the plyo box.",
+    "cues": [
+      "Stay low as you jump onto the box and pivot smoothly to step down.",
+      "Step down safely to conserve calves and Achilles tendons.",
+      "Keep breathing rhythmic between the floor drop and box jump."
+    ]
+  },
+  "pullup": {
+    "summary": "Vertical upper-body pull bringing the chin above the pull-up bar, building lats, upper back, and grip.",
+    "cues": [
+      "Start from a full dead hang with active shoulders.",
+      "Pull elbows down toward your ribs until your chin clears the bar.",
+      "Lower under control back to full arm extension."
+    ]
+  },
+  "c2b": {
+    "summary": "Advanced pull-up variation requiring the chest below the collarbone to make clear contact with the bar.",
+    "cues": [
+      "Use a slightly wider grip and initiate with a strong lat pull-down.",
+      "Drive elbows back behind the torso to pull the chest to the bar.",
+      "Maintain tight hollow-arch timing if kipping."
+    ]
+  },
+  "bmu": {
+    "summary": "Elite gymnastics pull-and-press transitioning from below the pull-up bar to a locked-out support above it.",
+    "cues": [
+      "Generate a patient, long hollow-to-arch kip before pulling aggressively.",
+      "Drive hips toward the bar and whip head and shoulders fast over the top.",
+      "Press straight to full elbow lockout above the bar."
+    ]
+  },
+  "rmu": {
+    "summary": "High-skill gymnastics movement pulling from a hang on rings, transitioning through a deep dip, and locking out.",
+    "cues": [
+      "Keep rings close to your torso through the pull and transition.",
+      "Sit up aggressively over the rings as if pulling your chest through.",
+      "Press cleanly to locked arms in top support."
+    ]
+  },
+  "ring_row": {
+    "summary": "Scalable horizontal bodyweight pull on gymnastic rings strengthening the upper back and pulling mechanics.",
+    "cues": [
+      "Keep a straight rigid plank from ankles to shoulders.",
+      "Pull rings to the sides of your chest while squeezing shoulder blades.",
+      "Adjust foot angle forward or back to match your target difficulty."
+    ]
+  },
+  "rope_climb": {
+    "summary": "Vertical climb ascending a suspended rope using strong grip, core tuck, and a secure foot clamp.",
+    "cues": [
+      "Reach high, pull knees tight to chest, and lock the rope securely between feet.",
+      "Stand up with your legs before re-gripping higher with your hands.",
+      "Descend hand-over-hand with controlled foot friction."
+    ]
+  },
+  "bent_row": {
+    "summary": "Hinged barbell pull targeting the lats, rhomboids, and posterior chain stability.",
+    "cues": [
+      "Hinge to roughly a 45-degree torso angle with a flat, braced back.",
+      "Row the bar smoothly toward your lower ribs without jerking.",
+      "Lower under control while keeping shoulders packed."
+    ]
+  },
+  "db_row": {
+    "summary": "Bent-over dumbbell pull strengthening the upper back, lats, and grip while resisting torso rotation.",
+    "cues": [
+      "Hinge hips back with neutral spine and tight midline.",
+      "Drive elbows toward your hips rather than flaring straight out.",
+      "Pause briefly at the top before lowering with control."
+    ]
+  },
+  "strict_pullup": {
+    "summary": "Dead-hang vertical pull performed with zero momentum or kipping to build raw pulling strength.",
+    "cues": [
+      "Begin in a tight hollow body hang with legs together.",
+      "Pull smoothly with lats until the chin clearly passes over the bar.",
+      "Lower slowly to full arm extension on every rep."
+    ]
+  },
+  "renegade": {
+    "summary": "Plank-position alternating dumbbell row combining upper-back pulling with intense anti-rotation core work.",
+    "cues": [
+      "Set feet wider than hip width to lock your pelvis level.",
+      "Press firmly into the supporting dumbbell while rowing the other to your hip.",
+      "Resist twisting or sagging your hips throughout the set."
+    ]
+  },
+  "box_jump": {
+    "summary": "Explosive two-foot plyometric jump onto a box developing lower-body power and conditioning.",
+    "cues": [
+      "Swing arms back, hinge briefly, and jump forcefully with both feet.",
+      "Land quietly with knees bent and full feet on top of the box.",
+      "Stand to full hip extension before stepping down one foot at a time."
+    ]
+  },
+  "du": {
+    "summary": "High-skill jump rope technique spinning the rope twice under the feet during every single jump.",
+    "cues": [
+      "Jump slightly higher with straight legs and land softly on the balls of your feet.",
+      "Keep elbows tucked by your ribs and turn the rope quickly from the wrists.",
+      "Stay relaxed in the shoulders and maintain a steady cadence."
+    ]
+  },
+  "su": {
+    "summary": "Classic jump rope conditioning with one rope pass per hop to build calf stamina and cardiovascular pace.",
+    "cues": [
+      "Keep hops low, light, and springy on the balls of your feet.",
+      "Keep elbows close to your sides and rotate smoothly with the wrists.",
+      "Maintain upright posture with eyes looking forward."
+    ]
+  },
+  "run": {
+    "summary": "Cyclic aerobic and anaerobic running intervals building engine capacity and leg durability.",
+    "cues": [
+      "Stay tall with a slight forward lean from the ankles.",
+      "Land softly beneath your hips with a quick, light cadence.",
+      "Swing relaxed arms forward and back rather than across your body."
+    ]
+  },
+  "row": {
+    "summary": "Full-body ergometer cardio emphasizing leg drive, hip swing, and upper-back finish.",
+    "cues": [
+      "Follow the sequence: legs push, hips lean back, arms pull to lower ribs.",
+      "Reverse smoothly on recovery: arms out, hinge forward, then bend knees.",
+      "Keep strokes powerful and rhythm controlled rather than rushing the slide."
+    ]
+  },
+  "bike": {
+    "summary": "Low-impact, high-output stationary or fan bike effort building leg endurance and aerobic power.",
+    "cues": [
+      "Set seat height so your knee retains a slight bend at the bottom of the pedal stroke.",
+      "Coordinate steady upper-body push-pull if using an air bike.",
+      "Hold a sustainable RPM pace early to avoid burning out prematurely."
+    ]
+  },
+  "ski": {
+    "summary": "Standing Nordic-ski ergometer movement training lats, triceps, core flexion, and cardiovascular capacity.",
+    "cues": [
+      "Reach tall at the catch and initiate the pull by crunching your core down.",
+      "Drive handles past your hips using lats and body weight, not just arms.",
+      "Reset smoothly back to upright between powerful strokes."
+    ]
+  },
+  "ttb": {
+    "summary": "Dynamic hanging core movement lifting both feet simultaneously to touch the pull-up bar.",
+    "cues": [
+      "Push down on the bar with active lats to create a tight hollow-arch swing.",
+      "Tuck knees fast or sweep straight legs so both toes tap the bar together.",
+      "Drop feet rapidly behind you to link smoothly into the next rep."
+    ]
+  },
+  "ghd_situp": {
+    "summary": "High-amplitude abdominal and hip-flexor sit-up performed on a glute-ham developer.",
+    "cues": [
+      "Control the descent past parallel with a braced midline.",
+      "Snap knees straight forcefully to drive the torso back upright.",
+      "Tap the foot pads cleanly at the top and respect volume to avoid soreness."
+    ]
+  },
+  "situp": {
+    "summary": "Full-range floor sit-up (with or without AbMat) targeting anterior core endurance.",
+    "cues": [
+      "Butterfly soles of feet together or plant feet flat with knees bent.",
+      "Touch hands behind your head on the floor before curling upright.",
+      "Sit tall until shoulders pass clearly in front of the hip crease."
+    ]
+  },
+  "v_up": {
+    "summary": "Explosive floor core exercise folding straight torso and legs simultaneously into a V shape.",
+    "cues": [
+      "Start in a tight hollow position with lower back pressed down.",
+      "Snap hands and straight legs up together to meet over the hips.",
+      "Lower under control without crashing shoulders or heels to the floor."
+    ]
+  },
+  "tgu": {
+    "summary": "Slow, methodical full-body floor-to-standing transition holding a weight locked overhead on one arm.",
+    "cues": [
+      "Keep eyes on the weight and arm vertically stacked from start to finish.",
+      "Move through each checkpoint deliberately: elbow, hand, hip bridge, kneel, stand.",
+      "Reverse the exact sequence cleanly back to the floor."
+    ]
+  },
+  "farmers_walk": {
+    "summary": "Loaded carry walking for distance with heavy weights at your sides to build grip, traps, and core.",
+    "cues": [
+      "Stand tall with chest open and shoulders pulled back and down.",
+      "Take brisk, controlled steps without letting the weights swing or lean you.",
+      "Brace your midline tight on every turn."
+    ]
+  },
+  "hollow_rock": {
+    "summary": "Gymnastics core staple rocking smoothly front-to-back while maintaining a rigid curved hollow shape.",
+    "cues": [
+      "Press your lower back firmly into the floor with ribs tucked down.",
+      "Keep arms overhead and legs straight and squeezed together.",
+      "Rock smoothly as one solid unit without breaking at the hips."
+    ]
+  },
+  "l_sit": {
+    "summary": "Isometric gymnastics hold suspending the body with straight legs held parallel to the floor.",
+    "cues": [
+      "Push shoulders down away from ears (or hang actively from a bar).",
+      "Lock knees straight and lift legs to at least a 90-degree angle.",
+      "Keep steady breathing while holding tension in quads and abs."
+    ]
+  },
+  "mtn_climber": {
+    "summary": "Fast plank-based cardio and core movement driving alternating knees rapidly toward the chest.",
+    "cues": [
+      "Stack shoulders directly over wrists in a solid high plank.",
+      "Drive knees forward briskly while keeping hips low and level.",
+      "Maintain steady breathing and light foot strikes."
+    ]
+  },
+  "jumping_lunge": {
+    "summary": "Explosive plyometric split-squat switching legs mid-air to spike heart rate and build leg power.",
+    "cues": [
+      "Drop back knee gently toward the floor with torso tall.",
+      "Explode vertically and switch legs cleanly in the air.",
+      "Land softly through midfoot straight into the next rep."
+    ]
+  },
+  "db_snatch_hang": {
+    "summary": "Single-arm dumbbell snatch initiated from between the thighs rather than the floor for faster cycling.",
+    "cues": [
+      "Hinge back into a tight hang position with flat back and loaded hamstrings.",
+      "Snap hips explosively and keep the dumbbell close up your torso.",
+      "Lock out cleanly overhead before lowering back into the hip hinge."
+    ]
+  },
+  "db_thruster": {
+    "summary": "Full front squat with two dumbbells exploding seamlessly into a double overhead press.",
+    "cues": [
+      "Keep dumbbells resting lightly on your shoulders with elbows forward.",
+      "Hit full squat depth and launch the bells using leg and hip drive.",
+      "Lock both arms fully overhead with biceps near ears."
+    ]
+  },
+  "bear_crawl": {
+    "summary": "Quadrupedal crawl moving opposite hand and foot forward to challenge core stability, shoulders, and conditioning.",
+    "cues": [
+      "Hover knees just an inch above the floor with a flat tabletop back.",
+      "Step opposite hand and foot together with small, controlled strides.",
+      "Keep hips level without swaying side to side."
+    ]
+  },
+  "plank_shoulder_tap": {
+    "summary": "Anti-rotation plank drill alternating tapping opposite shoulders while keeping the torso motionless.",
+    "cues": [
+      "Set feet slightly wider than hip width for a rock-solid base.",
+      "Squeeze glutes and brace abs so hips do not shift or twist.",
+      "Tap the opposite shoulder deliberately and return the hand softly."
+    ]
+  },
+  "broad_jump": {
+    "summary": "Horizontal two-foot leap for distance building explosive hip extension and lower-body power.",
+    "cues": [
+      "Load hips back with an active arm swing before launching forward.",
+      "Extend hips fully through takeoff and reach knees forward.",
+      "Land softly in an athletic half-squat absorbing impact cleanly."
+    ]
+  },
+  "flutter_kick": {
+    "summary": "Supine core endurance drill alternating small, rapid vertical leg kicks just above the floor.",
+    "cues": [
+      "Press your lower back flat into the floor throughout the set.",
+      "Keep legs straight with toes pointed and core braced.",
+      "Raise leg angle slightly higher if your lower back starts to arch."
+    ]
+  },
+  "russian_twist": {
+    "summary": "Seated rotational core exercise twisting the torso side-to-side to engage the obliques.",
+    "cues": [
+      "Lean back slightly with a tall chest and braced core.",
+      "Rotate through the ribcage and shoulders rather than just swinging hands.",
+      "Keep heels grounded for control or hovered to increase challenge."
+    ]
+  },
+  "plank": {
+    "summary": "Foundational isometric forearm hold developing total midline stiffness and shoulder endurance.",
+    "cues": [
+      "Stack elbows directly under shoulders and keep a straight line head-to-heels.",
+      "Tuck pelvis slightly, squeeze glutes, and brace abs hard.",
+      "Avoid sagging hips or letting your shoulders collapse."
+    ]
+  },
+  "side_plank": {
+    "summary": "Lateral isometric core hold targeting the obliques, hip abductors, and shoulder stability.",
+    "cues": [
+      "Align elbow directly beneath the shoulder and stack or stagger your feet.",
+      "Lift hips high to form a straight diagonal line from head to ankles.",
+      "Keep chest open forward without rolling toward the floor."
+    ]
+  },
+  "knee_raise": {
+    "summary": "Hanging abdominal pull lifting knees above hip height from a pull-up bar.",
+    "cues": [
+      "Hang with active shoulders and minimize excess swinging.",
+      "Curl pelvis slightly upward as knees drive above hip level.",
+      "Lower legs under control back to full extension."
+    ]
+  },
+  "superman": {
+    "summary": "Prone floor back extension lifting chest, arms, and legs simultaneously to strengthen the posterior chain.",
+    "cues": [
+      "Lie face down with arms extended overhead and neck neutral.",
+      "Squeeze glutes and upper back to lift chest and thighs smoothly off the floor.",
+      "Pause briefly at the top before lowering under control."
+    ]
+  },
+  "dead_bug": {
+    "summary": "Supine anti-extension core drill extending opposite arm and leg while keeping the lower back pinned flat.",
+    "cues": [
+      "Start with arms straight up and knees bent at 90 degrees over hips.",
+      "Exhale and press lower back firmly into the floor as opposite limbs extend.",
+      "Move slowly and stop just before your back begins to arch."
+    ]
+  },
+  "bicycle_crunch": {
+    "summary": "Alternating rotational core exercise bringing opposite elbow toward opposite knee in a pedaling rhythm.",
+    "cues": [
+      "Keep hands light behind the head without pulling on your neck.",
+      "Rotate your shoulder toward the opposite knee while extending the other leg long.",
+      "Control the tempo instead of rushing with momentum."
+    ]
+  },
+  "jumping_jack": {
+    "summary": "Classic full-body aerobic warm-up and conditioning movement coordinating wide jumps with overhead claps.",
+    "cues": [
+      "Stay light on the balls of your feet with soft knees on landing.",
+      "Sweep arms smoothly all the way overhead to full extension.",
+      "Keep a crisp, steady breathing rhythm."
+    ]
+  },
+  "high_knees": {
+    "summary": "Fast in-place sprint drill driving knees rapidly to hip height to elevate heart rate and leg turnover.",
+    "cues": [
+      "Stay tall with core engaged instead of leaning backward.",
+      "Drive knees up to hip height while pumping bent arms briskly.",
+      "Strike lightly on the forefoot for quick ground contact."
+    ]
+  },
+  "lateral_hop": {
+    "summary": "Side-to-side two-foot plyometric hops building ankle stiffness, agility, and cardiovascular output.",
+    "cues": [
+      "Keep feet close together and spring cleanly side-to-side over a line.",
+      "Land softly on the balls of your feet with knees slightly flexed.",
+      "Maintain quick, rhythmic rebounds."
+    ]
+  },
+  "shuttle_run": {
+    "summary": "Repeated short out-and-back sprints requiring sharp deceleration, touch-and-turn agility, and acceleration.",
+    "cues": [
+      "Lower your center of gravity as you brake into each turn.",
+      "Touch cleanly past the line and plant your outside foot to push off.",
+      "Accelerate hard out of every turnaround."
+    ]
+  },
+  "burpee_broad_jump": {
+    "summary": "Relentless conditioning combo pairing a full burpee with a forward two-foot broad jump for distance.",
+    "cues": [
+      "Pop feet up close to your hands into a loaded athletic stance.",
+      "Swing arms and jump forward cleanly, landing softly with soft knees.",
+      "Drop immediately into the next burpee to keep momentum flowing."
+    ]
+  },
+  "pendlay_row": {
+    "summary": "Strict explosive barbell row pulled from a dead stop on the floor with a horizontal torso.",
+    "cues": [
+      "Set back parallel to the floor with braced abs and flat lumbar spine.",
+      "Pull the bar explosively to the lower chest without raising your torso.",
+      "Return the bar cleanly to the floor and reset before each rep."
+    ]
+  },
+  "upright_row": {
+    "summary": "Standing vertical barbell pull lifting the bar along the front of the torso to target traps and deltoids.",
+    "cues": [
+      "Hold the bar slightly wider than shoulder width to keep shoulders comfortable.",
+      "Lead the pull with elbows rising to chest/shoulder height, keeping bar close.",
+      "Lower smoothly under control without shrugging forward."
+    ]
+  },
+  "leg_raise": {
+    "summary": "Supine lower-abdominal exercise raising straight legs toward vertical and lowering them with control.",
+    "cues": [
+      "Keep lower back pressed flat into the floor throughout the entire rep.",
+      "Lift straight legs smoothly to 90 degrees without swinging.",
+      "Lower slowly and stop just above the floor before your back arches."
+    ]
+  },
+  "windshield_wiper": {
+    "summary": "Advanced rotational core exercise sweeping raised legs side-to-side like wiper blades.",
+    "cues": [
+      "Anchor upper back and outstretched arms firmly into the floor.",
+      "Lower legs smoothly toward one side while keeping opposite shoulder down.",
+      "Pull back across center using obliques, bending knees slightly if needed."
+    ]
+  },
+  "dragon_flag": {
+    "summary": "Elite core strength lever lowering a straight, rigid body from shoulders down toward a bench or floor.",
+    "cues": [
+      "Grip a sturdy anchor behind your head and drive shoulders firmly down.",
+      "Keep hips completely straight—avoid piking or arching the lower back.",
+      "Lower slowly under tension and raise back up as one solid plank."
+    ]
+  },
+  "cable_crunch": {
+    "summary": "Weighted spinal-flexion exercise kneeling with a cable or resistance band to overload the abs.",
+    "cues": [
+      "Lock hips in place and keep hands anchored near your temples.",
+      "Round your ribcage down toward your pelvis using abdominal contraction.",
+      "Control the return upward without letting hips sit back onto heels."
+    ]
+  },
+  "pallof_press": {
+    "summary": "Standing anti-rotation core press resisting lateral pull from a cable or band.",
+    "cues": [
+      "Stand sideways to the anchor in an athletic stance with core braced.",
+      "Press handle straight out from the center of your chest without twisting.",
+      "Pause briefly at full extension before pulling back with control."
+    ]
+  },
+  "bird_dog": {
+    "summary": "Quadrupedal stability drill extending opposite arm and leg to train spinal control and balance.",
+    "cues": [
+      "Keep hands under shoulders, knees under hips, and spine neutral.",
+      "Reach opposite arm and heel long without letting hips twist or lower back sag.",
+      "Pause briefly at full reach before switching sides smoothly."
+    ]
+  },
+  "tuck_crunch": {
+    "summary": "Controlled floor abdominal crunch drawing shoulders and bent knees together simultaneously.",
+    "cues": [
+      "Exhale as you curl ribcage and knees toward each other.",
+      "Keep lower back pressed down as limbs extend back out.",
+      "Avoid pulling on your head or neck with your hands."
+    ]
+  },
+  "russian_kettlebell_swing": {
+    "summary": "Crisp eye-level kettlebell hip-hinge swing emphasizing explosive glute lockout and hamstring power.",
+    "cues": [
+      "Hinge sharply at the hips and hike the bell high under your hips.",
+      "Snap hips through to float the bell cleanly to chest or eye height.",
+      "Keep shoulders packed down and wait until arms hit ribs before hinging again."
+    ]
+  },
+  "ab_rollout": {
+    "summary": "High-tension anti-extension core movement rolling an ab wheel or dumbbell forward from the knees or toes.",
+    "cues": [
+      "Tuck your pelvis into a tight hollow position before rolling forward.",
+      "Extend only as far as you can while keeping lower back completely flat.",
+      "Pull back to the start by engaging lats and abs together."
+    ]
+  },
+  "medball_slam": {
+    "summary": "Explosive full-body power movement lifting a slam ball overhead and driving it forcefully into the ground.",
+    "cues": [
+      "Reach tall onto the balls of your feet at the top of the lift.",
+      "Hinge hips and crunch core hard to slam the ball straight down between feet.",
+      "Drop into a clean squat with flat back to scoop up the next rep."
+    ]
+  },
+  "side_bend_db": {
+    "summary": "Standing lateral torso flexion holding a dumbbell on one side to strengthen the obliques.",
+    "cues": [
+      "Stand tall with feet hip-width apart and hips locked squarely forward.",
+      "Bend strictly sideways without leaning forward or backward.",
+      "Pull back upright smoothly using the opposite-side obliques."
+    ]
+  },
+  "plank_reach": {
+    "summary": "Plank variation extending one arm straight ahead at a time to intensify anti-rotation midline work.",
+    "cues": [
+      "Widen feet slightly and brace glutes and abs to freeze your hips.",
+      "Reach one arm forward in line with your ear without twisting your torso.",
+      "Return the hand smoothly under your shoulder before switching."
+    ]
+  },
+  "reverse_crunch": {
+    "summary": "Floor core exercise curling the hips and bent knees up toward the chest to target the lower abs.",
+    "cues": [
+      "Start with knees bent and lower back gently anchored to the floor.",
+      "Roll hips slightly off the mat using lower abs rather than leg swing.",
+      "Lower slowly with control without arching your lumbar spine."
+    ]
+  },
+  "copenhagen_plank": {
+    "summary": "High-tension side plank with the top leg elevated on a bench or box to strengthen adductors and obliques.",
+    "cues": [
+      "Stack elbow directly under shoulder and brace your entire side body.",
+      "Press the top inner foot or knee firmly down while lifting hips straight.",
+      "Start with knee support on the bench to scale down load if needed."
+    ]
+  },
+  "back_extension": {
+    "summary": "Posterior-chain hinge strengthening the spinal erectors, glutes, and hamstrings.",
+    "cues": [
+      "Keep neck neutral and brace glutes to lift your torso smoothly.",
+      "Stop at a straight, neutral body line rather than hyperextending.",
+      "Control the lowering phase on every rep."
+    ]
+  },
+  "good_morning_bb": {
+    "summary": "Barbell hip hinge with the bar across the upper back building strong hamstrings and lower-back stability.",
+    "cues": [
+      "Set a slight knee bend and keep the bar locked snugly across your traps.",
+      "Push hips straight back while keeping your spine completely neutral.",
+      "Drive hips forward to stand tall once you feel a strong hamstring stretch."
+    ]
+  },
+  "weighted_situp": {
+    "summary": "Full-range floor sit-up performed while holding a dumbbell or plate to add progressive core resistance.",
+    "cues": [
+      "Hold the weight snugly at your chest or extended straight toward the ceiling.",
+      "Curl smoothly upright with feet anchored and torso controlled.",
+      "Lower vertebra by vertebra without dropping abruptly."
+    ]
+  },
+  "inchworm": {
+    "summary": "Dynamic full-body crawl hinging down to walk hands out to a plank and back, blending mobility and core.",
+    "cues": [
+      "Hinge at the hips with straight or slightly soft knees to place hands down.",
+      "Walk hands forward smoothly into a crisp high plank with braced core.",
+      "Walk hands back to feet (or feet to hands) and stand fully tall."
+    ]
+  },
+  "tuck_jump": {
+    "summary": "Explosive vertical jump pulling both knees high toward the chest at peak height.",
+    "cues": [
+      "Dip briefly and spring straight up using a strong arm swing.",
+      "Tuck knees high quickly without pitching your chest down.",
+      "Land quietly on midfoot with bent knees to absorb force."
+    ]
+  },
+  "butt_kicks": {
+    "summary": "Quick in-place running drill snapping heels up toward the glutes for hamstring warm-up and cardio pace.",
+    "cues": [
+      "Maintain tall posture with core lightly braced.",
+      "Keep thighs mostly vertical while flicking heels briskly toward glutes.",
+      "Stay springy on the balls of your feet with rhythmic arm swing."
+    ]
+  },
+  "stair_climb": {
+    "summary": "Steady vertical climbing conditioning building lower-body stamina and aerobic output.",
+    "cues": [
+      "Drive through the whole foot on each step with an upright torso.",
+      "Keep knees tracking smoothly over toes without caving inward.",
+      "Set a sustainable cadence you can hold across the interval."
+    ]
+  },
+  "row_sprint": {
+    "summary": "Max-effort anaerobic rowing interval emphasizing explosive leg drive and high stroke output.",
+    "cues": [
+      "Drive legs forcefully from the catch while keeping your back braced.",
+      "Pull smoothly to the lower ribs and stay compact at the finish.",
+      "Control the recovery slide just enough to load the next powerful drive."
+    ]
+  },
+  "bike_sprint": {
+    "summary": "All-out high-wattage sprint effort on an air or stationary bike for peak anaerobic conditioning.",
+    "cues": [
+      "Brace your core and drive hard through both push and pull strokes.",
+      "Keep cadence high and steady through the full sprint window.",
+      "Relax your jaw and shoulders to avoid wasting energy."
+    ]
+  },
+  "ski_sprint": {
+    "summary": "High-intensity SkiErg interval combining rapid core crunches with explosive downward pulls.",
+    "cues": [
+      "Drop your body weight into every pull using lats and abs.",
+      "Keep stroke length efficient and cadence fast throughout the sprint.",
+      "Snap cleanly back to tall posture to reload the next stroke."
+    ]
+  },
+  "sled_drag": {
+    "summary": "Low-impact heavy conditioning pulling or pushing a weighted sled for strong legs and lungs.",
+    "cues": [
+      "Lean slightly away from the load with a braced, neutral trunk.",
+      "Take short, powerful steps driving continuously through the ground.",
+      "Keep constant tension on the straps without jerking."
+    ]
+  },
+  "jumprope_crossover": {
+    "summary": "High-skill jump rope variation crossing arms in front of the torso as the rope passes beneath your feet.",
+    "cues": [
+      "Cross hands past opposite hips cleanly while keeping jumps vertical.",
+      "Keep wrists spinning smoothly so the rope arc stays wide.",
+      "Uncross crisply on the following hop to maintain rhythm."
+    ]
+  },
+  "pogo_jump": {
+    "summary": "Quick, stiff-legged vertical rebounds off the balls of the feet building calf elasticity and foot speed.",
+    "cues": [
+      "Keep knees nearly straight and spring primarily from the ankles.",
+      "Pull toes slightly upward in mid-air before each crisp ground contact.",
+      "Aim for minimal ground contact time and light, quiet rebounds."
+    ]
+  },
+  "wall_ball_target": {
+    "summary": "Precision wall-ball rep throwing from a full squat to consistently hit a marked target height.",
+    "cues": [
+      "Keep eyes fixed on the target from the bottom of the squat through release.",
+      "Use leg drive rather than arms alone to reach target height cleanly.",
+      "Catch with soft elbows and flow immediately into the next squat."
+    ]
+  },
+  "reverse_lunge": {
+    "summary": "Knee-friendly backward-stepping lunge targeting glutes, quads, and single-leg stability.",
+    "cues": [
+      "Step straight back smoothly and lower until the rear knee taps lightly.",
+      "Keep front shin vertical and torso tall over the front hip.",
+      "Drive through the front heel to return cleanly to standing."
+    ]
+  },
+  "sumo_squat": {
+    "summary": "Wide-stance bodyweight squat with toes angled out to emphasize inner thighs and glutes.",
+    "cues": [
+      "Set feet wider than shoulder width with toes turned out ~45 degrees.",
+      "Track knees directly in line with your toes as hips drop low.",
+      "Keep chest proud and squeeze glutes at the top."
+    ]
+  },
+  "glute_bridge": {
+    "summary": "Supine hip extension lifting the pelvis off the floor to activate glutes and protect the lower back.",
+    "cues": [
+      "Plant heels close to your glutes and brace your abs before lifting.",
+      "Drive through heels to align knees, hips, and shoulders in a straight line.",
+      "Squeeze glutes firmly at the top without arching your lower back."
+    ]
+  },
+  "single_leg_glute_bridge": {
+    "summary": "Unilateral floor hip bridge building single-leg glute strength and pelvic control.",
+    "cues": [
+      "Keep one knee tucked or leg extended straight while planting the working heel.",
+      "Drive hips up level without letting the unsupported hip drop.",
+      "Pause briefly at full lockout and lower with control."
+    ]
+  },
+  "good_morning_bw": {
+    "summary": "Bodyweight hip-hinge pattern reinforcing hamstring engagement, glute drive, and neutral spine posture.",
+    "cues": [
+      "Place fingertips lightly behind ears and keep a slight bend in the knees.",
+      "Push hips back until torso is nearly parallel with a flat back.",
+      "Squeeze glutes to hinge cleanly back upright."
+    ]
+  }
+}

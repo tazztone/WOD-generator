@@ -1,0 +1,970 @@
+{
+  "dl_bb": {
+    "summary": "Hebe eine beladene Langhantel aus der Hüftbeuge vom Boden bis zum gestreckten Stand – für maximale Kraft in Gesäß, Beinrückseite und Rücken.",
+    "cues": [
+      "Stange über dem Mittelfuß platzieren und Latissimus vor dem Zug fest anspannen.",
+      "Boden mit neutralem Rücken wegdrücken und Stange eng an den Beinen führen.",
+      "Oben Hüfte und Knie gemeinsam strecken, ohne ins Hohlkreuz zu fallen."
+    ]
+  },
+  "sdlhp_kb": {
+    "summary": "Explosive Hüftstreckung aus breitem Stand mit hohem Zug der Kettlebell bis auf Schlüsselbeinhöhe.",
+    "cues": [
+      "Breiter als schulterbreit stehen, Fußspitzen leicht nach außen drehen.",
+      "Zuerst Hüfte und Beine kraftvoll strecken, erst danach mit den Armen ziehen.",
+      "Ellbogen oben hoch und außerhalb der Handgelenke halten."
+    ]
+  },
+  "clean_bb": {
+    "summary": "Olympischer Zug der Langhantel vom Boden mit explosivem Umgreifen in eine volle Frontkniebeuge.",
+    "cues": [
+      "Brust aufrecht halten und Stange eng an den Knien bis zur Hüftstreckung führen.",
+      "Schultern hochziehen und mit schnellen Ellbogen unter die Stange tauchen.",
+      "In stabiler Front-Rack-Position abfangen und sauber aufstehen."
+    ]
+  },
+  "pwr_clean": {
+    "summary": "Explosiver Langhantelzug vom Boden, abgefangen in einer hohen Viertelkniebeuge im Front Rack.",
+    "cues": [
+      "Mit geradem Rücken vom Boden starten und oberhalb der Knie beschleunigen.",
+      "Hüfte voll strecken, bevor die Ellbogen schnell nach vorn schnellen.",
+      "Stabil auf dem ganzen Fuß oberhalb der Parallelen landen."
+    ]
+  },
+  "snatch_bb": {
+    "summary": "Olympische Zugbewegung im breiten Griff, die die Langhantel in einem Zug vom Boden in die tiefe Überkopfkniebeuge bringt.",
+    "cues": [
+      "Breiten Griff wählen und Schultern beim Start leicht über der Stange halten.",
+      "Aus den Beinen explosiv strecken und Stange eng am Körper führen.",
+      "Aktiv mit gestreckten Armen in die tiefe Überkopfkniebeuge einrasten."
+    ]
+  },
+  "pwr_snatch": {
+    "summary": "Explosives Reißen im breiten Griff vom Boden in den gestreckten Überkopf-Lockout in hoher Kniebeuge.",
+    "cues": [
+      "Stange eng und vertikal an der Hüfte vorbeiziehen.",
+      "Zügig in eine Viertelkniebeuge abtauchen und Arme aktiv nach oben drücken.",
+      "Überkopf stabilisieren, bevor du vollständig aufstehst."
+    ]
+  },
+  "kb_swing": {
+    "summary": "Dynamische Hüftbeuge-Bewegung, die die Kettlebell aus dem Schwung zwischen den Beinen bis auf Brust- oder Überkopfhöhe treibt.",
+    "cues": [
+      "Aus der Hüfte beugen statt zu squatten; Kugel hoch zwischen die Oberschenkel führen.",
+      "Hüfte explosiv nach vorn schnellen und oben Gesäß sowie Bauch fest anspannen.",
+      "Arme locker wie Seile führen und die Kugel kontrolliert zurückschwingen."
+    ]
+  },
+  "snatch_db": {
+    "summary": "Wechselnder einarmiger Kurzhantelzug vom Boden in einer fließenden, explosiven Bewegung über Kopf.",
+    "cues": [
+      "Mit flachem Rücken und aufrechter Brust über der Kurzhantel starten.",
+      "Aus der Hüfte kraftvoll strecken und Hantel eng am Körper vorbeiführen.",
+      "Oben voll durchstrecken und beim Absenken flüssig die Hand wechseln."
+    ]
+  },
+  "db_clean": {
+    "summary": "Explosiver Zug mit Kurzhanteln vom Boden oder Hang auf die Schultern in eine leichte Beuge.",
+    "cues": [
+      "Kurzhanteln eng an der Außenseite der Oberschenkel führen.",
+      "Hüfte kraftvoll strecken und kurz unter die Hanteln in die Schulterauflage fallen.",
+      "Mit festem Rumpf vollständig aufrichten."
+    ]
+  },
+  "db_dl": {
+    "summary": "Hüftbeuge-Kreuzheben mit Kurzhanteln seitlich am Körper für Beinrückseite, Gesäß und unteren Rücken.",
+    "cues": [
+      "Hüfte mit leicht gebeugten Knien und neutralem Rücken nach hinten schieben.",
+      "Vordere Hantelköpfe kontrolliert neben den Füßen antippen.",
+      "Über die Hüftstreckung aufstehen, ohne die Schultern hochzuziehen."
+    ]
+  },
+  "sl_deadlift": {
+    "summary": "Einbeinige Hüftbeuge zur Kräftigung von Beinrückseite, Gesäßstabilität und Balance.",
+    "cues": [
+      "Standknie leicht beugen und Becken parallel zum Boden halten.",
+      "Freies Bein gestreckt nach hinten führen, während der Oberkörper vorbeugt.",
+      "Über die Standferse kontrolliert wieder aufrichten."
+    ]
+  },
+  "devil_press": {
+    "summary": "Ganzkörper-Konditionsübung aus einem Burpee auf Kurzhanteln gefolgt von einem beidarmigen Kurzhantel-Snatch.",
+    "cues": [
+      "Brust zwischen den Hanteln ablegen und mit breitem Stand nach vorn springen.",
+      "Rücken strecken und beide Hanteln eng zwischen den Beinen durchschwingen.",
+      "Hüfte explosiv strecken und beide Arme gestreckt über Kopf fixieren."
+    ]
+  },
+  "bs_bb": {
+    "summary": "Klassische Langhantel-Kniebeuge mit Ablage auf dem oberen Rücken für maximale Unterkörperkraft.",
+    "cues": [
+      "Rumpf fest anspannen und Brust aufrecht halten vor dem Absenken.",
+      "Fersen am Boden lassen und tief beugen, bis die Hüfte unter Kniehöhe ist.",
+      "Knie aktiv nach außen führen und kontrolliert bis in den Stand drücken."
+    ]
+  },
+  "fs_bb": {
+    "summary": "Langhantel-Kniebeuge im Front Rack vor den Schultern mit starkem Fokus auf Quadrizeps und aufrechtem Oberkörper.",
+    "cues": [
+      "Stange auf den vorderen Schultern ablegen und Ellbogen permanent hoch halten.",
+      "Oberkörper beim tiefen Absenken so aufrecht wie möglich bewahren.",
+      "Aufwärtsbewegung mit hohen Ellbogen und Druck über den Mittelfuß einleiten."
+    ]
+  },
+  "ohs_bb": {
+    "summary": "Anspruchsvolle tiefe Kniebeuge mit im breiten Griff gestreckt über Kopf gehaltener Langhantel.",
+    "cues": [
+      "Aktiv nach oben in die Stange drücken und Achselhöhlen leicht nach vorn drehen.",
+      "Stange während der gesamten Bewegung lotrecht über dem Mittelfuß halten.",
+      "Kontrolliert in die Tiefe gehen und Ellbogen jederzeit gestreckt lassen."
+    ]
+  },
+  "thruster_bb": {
+    "summary": "Fließende Kombination aus Frontkniebeuge und explosivem Überkopfdrücken für maximale Intensität.",
+    "cues": [
+      "Ellbogen in der Frontkniebeuge hoch halten, bis die volle Tiefe erreicht ist.",
+      "Explosiv aus der Beuge beschleunigen, damit der Hüftschwung die Stange trägt.",
+      "Arme über Kopf voll strecken und Kopf leicht durchschieben."
+    ]
+  },
+  "cluster": {
+    "summary": "Voller Squat Clean direkt in einen Thruster – verbindet olympisches Gewichtheben mit harter Kondition.",
+    "cues": [
+      "Sauber vom Boden ziehen und tief in einer stabilen Frontkniebeuge abfangen.",
+      "Den Schwung aus der tiefen Beuge direkt in den Überkopfstoß mitnehmen.",
+      "Zwischen den Wiederholungen am Boden kurz Rücken und Griff neu setzen."
+    ]
+  },
+  "fs_db": {
+    "summary": "Kniebeuge mit zwei auf den Schultern abgelegten Kurzhanteln für Beinkraft und Rumpfstabilität.",
+    "cues": [
+      "Einen Kopf jeder Kurzhantel auf der Schulter ablegen, Ellbogen nach vorn zeigen.",
+      "Fersen fest am Boden halten und tief unter parallel beugen.",
+      "Gleichmäßig über beide Beine in den vollen Stand drücken."
+    ]
+  },
+  "goblet": {
+    "summary": "Zugängliche Frontkniebeuge mit einer eng vor der Brust gehaltenen Kurzhantel oder Kettlebell.",
+    "cues": [
+      "Gewicht eng am Brustbein halten und Ellbogen nach unten zeigen lassen.",
+      "Zwischen die Fersen absitzen, Knie in Richtung der Fußspitzen führen.",
+      "Oben vollständig aufrichten und Gesäß anspannen."
+    ]
+  },
+  "wall_ball": {
+    "summary": "Tiefe Kniebeuge mit explosivem Zielwurf eines Medizinballs (oder leichtem KH-Thruster-Ersatz) nach oben.",
+    "cues": [
+      "Ball eng vor der Brust mit tiefen Ellbogen halten.",
+      "Volle Beugtiefe erreichen und den Ball aus der Hüftstreckung hochwerfen.",
+      "Ball weich abfangen und direkt in die nächste Kniebeuge gleiten."
+    ]
+  },
+  "air_squat": {
+    "summary": "Kniebeuge mit eigenem Körpergewicht für Beinausdauer, Mobilität und saubere Grundtechnik.",
+    "cues": [
+      "Schulterbreit stehen und Gewicht gleichmäßig über dem Mittelfuß halten.",
+      "Hüfte nach hinten-unten führen, bis sie unter Kniehöhe liegt.",
+      "Bei jeder Wiederholung Hüfte und Knie oben voll strecken."
+    ]
+  },
+  "pistol": {
+    "summary": "Einbeinige Kniebeuge mit hohem Anspruch an Sprunggelenksmobilität, Balance und Beinkraft.",
+    "cues": [
+      "Freies Bein gerade nach vorn strecken und Arme zum Ausgleich vorhalten.",
+      "Kontrolliert absenken, während die Standferse am Boden bleibt.",
+      "Kraftvoll hochdrücken, ohne dass das Standknie nach innen fällt."
+    ]
+  },
+  "wall_sit": {
+    "summary": "Isometrischer Wandsitz zur Entwicklung von Oberschenkelausdauer und mentaler Härte.",
+    "cues": [
+      "Oberen und unteren Rücken flach an die Wand drücken.",
+      "Oberschenkel parallel zum Boden und Schienbeine senkrecht über den Knöcheln halten.",
+      "Hände von den Oberschenkeln lösen und ruhig weiteratmen."
+    ]
+  },
+  "lunge_weighted": {
+    "summary": "Gehende Ausfallschritte mit Zusatzgewicht für einbeinige Kraft, Hüftstabilität und Kondition.",
+    "cues": [
+      "Schritt lang genug wählen, damit das vordere Schienbein fast senkrecht bleibt.",
+      "Hinteres Knie sanft zum Boden führen, Oberkörper aufrecht halten.",
+      "Über die vordere Ferse kraftvoll in den nächsten Schritt drücken."
+    ]
+  },
+  "oh_lunge_db": {
+    "summary": "Ausfallschritte mit gestreckt über Kopf gehaltener Kurzhantel für Schulter-, Rumpf- und Beinstabilität.",
+    "cues": [
+      "Arme voll durchstrecken, Bizeps nah an den Ohren und Rippen eingezogen halten.",
+      "Vorderes Knie über den Zehen führen, während das hintere Knie den Boden antippt.",
+      "Überkopf-Spannung über jeden gesamten Schritt beibehalten."
+    ]
+  },
+  "box_step_over": {
+    "summary": "Aufsteigen auf eine Plyo Box mit Überqueren zur anderen Seite für gelenkschonende Beinkondition.",
+    "cues": [
+      "Gesamten Führungsfuß sicher auf der Box absetzen, bevor du hochdrückst.",
+      "Oberkörper stabil halten und weich auf der Gegenseite absteigen.",
+      "Führungsbein regelmäßig wechseln für gleichmäßige Belastung."
+    ]
+  },
+  "box_step_up": {
+    "summary": "Kontrolliertes Aufsteigen bis zum gestreckten Stand auf der Plyo Box für Quadrizeps und Gesäß.",
+    "cues": [
+      "Aktiv über das obere Bein hochdrücken statt vom hinteren Fuß abzuspringen.",
+      "Oben auf der Box Hüfte und Knie vollständig strecken.",
+      "Kontrolliert absteigen und das Bein wechseln."
+    ]
+  },
+  "strict_press_bb": {
+    "summary": "Stehendes Langhantel-Schulterdrücken aus reiner Oberkörperkraft ohne Beineinsatz.",
+    "cues": [
+      "Gesäß und Bauch fest anspannen, um ein Hohlkreuz zu vermeiden.",
+      "Kinn leicht zurückziehen, damit die Stange gerade nach oben läuft.",
+      "Über Kopf voll strecken und Stange über dem Mittelfuß ausbalancieren."
+    ]
+  },
+  "push_press_bb": {
+    "summary": "Überkopfdrücken mit der Langhantel, unterstützt durch einen kurzen vertikalen Bein-Dip und Hüftstoß.",
+    "cues": [
+      "Kurz und aufrecht in die Knie gehen, Fersen fest am Boden lassen.",
+      "Beine und Hüfte explosiv strecken, bevor die Arme übernehmen.",
+      "Stange oben voll ausstrecken und Kopf leicht durch die Arme bringen."
+    ]
+  },
+  "push_jerk_bb": {
+    "summary": "Explosives Stoßen mit schnellem Nach-Dippen, um die Langhantel mit gestreckten Armen abzufangen.",
+    "cues": [
+      "Senkrechten, schnellen Dip ausführen und Stange kraftvoll beschleunigen.",
+      "Rasch in eine Viertelkniebeuge unter die Stange fallen und Arme einrasten.",
+      "Erst komplett aufstehen, bevor die Stange abgesenkt wird."
+    ]
+  },
+  "push_press_db": {
+    "summary": "Kurzhantel-Überkopfdrücken mit kurzem Beinimpuls und explosiver Hüftstreckung.",
+    "cues": [
+      "Kurzhanteln sauber auf den Schultern ablegen, Ellbogen leicht nach vorn.",
+      "Kurz vertikal anbeugen, ohne den Oberkörper nach vorn kippen zu lassen.",
+      "Beide Hanteln gerade bis zum vollen Überkopf-Lockout stoßen."
+    ]
+  },
+  "bench_press": {
+    "summary": "Klassisches Langhantel-Bankdrücken für Kraft in Brust, vorderer Schulter und Trizeps.",
+    "cues": [
+      "Füße fest am Boden verankern und Schulterblätter in die Bank ziehen.",
+      "Stange kontrolliert zur unteren Brust absenken, Ellbogen ca. 45 Grad.",
+      "Gleichmäßig bis zur vollen Armstreckung nach oben drücken."
+    ]
+  },
+  "pushup": {
+    "summary": "Liegestütz mit eigenem Körpergewicht für horizontale Druckkraft und Rumpfspannung.",
+    "cues": [
+      "Vom Kopf bis zu den Fersen eine gerade, feste Plank-Linie halten.",
+      "Brust kontrolliert bis zum Boden senken, Ellbogen etwa 45 Grad nach hinten.",
+      "Ohne durchhängende Hüfte bis zur vollen Streckung hochdrücken."
+    ]
+  },
+  "hspu": {
+    "summary": "Vertikales Körpergewicht-Drücken im Handstand an der Wand für fortgeschrittene Schulterkraft.",
+    "cues": [
+      "Hände etwas breiter als schulterbreit setzen und Rumpf an der Wand stabilisieren.",
+      "Kopf kontrolliert im Dreieck leicht vor die Hände absenken.",
+      "Bis zur vollen Armstreckung mit Fersen an der Wand hochdrücken."
+    ]
+  },
+  "hswalk": {
+    "summary": "Anspruchsvolle Gymnastik-Übung im freien Handstandlauf über Distanz für Schulterausdauer und Balance.",
+    "cues": [
+      "Schultern aktiv lang rausdrücken und Hüfte über den Händen stapeln.",
+      "Gewicht kontrolliert seitlich verlagern und ruhige Schritte setzen.",
+      "Rumpf gespannt und Beine geschlossen halten."
+    ]
+  },
+  "wall_walk": {
+    "summary": "Intensive Schulter- und Rumpfübung: Füße die Wand hinauf- und Hände bis zur Brustnähe zurücklaufen.",
+    "cues": [
+      "Aus der Bauchlage mit Füßen an der Wand zuerst in eine stabile Plank drücken.",
+      "In kleinen, kontrollierten Schritten mit festem Rumpf zur Wand hochlaufen.",
+      "Ebenso kontrolliert bis zur Startmarkierung zurücklaufen."
+    ]
+  },
+  "ring_dip": {
+    "summary": "Stützbeugen an frei hängenden Turnringen mit hohem Anspruch an Schulterstabilität und Trizeps.",
+    "cues": [
+      "Im gestreckten Stütz mit leicht nach außen gedrehten Ringen starten.",
+      "Ringe eng am Körper führen, bis die Schultern unter Ellbogenhöhe sind.",
+      "Stabil und kontrolliert in die volle Armstreckung drücken."
+    ]
+  },
+  "dip_bar": {
+    "summary": "Vertikale Druckübung an Holmen oder Stange für Brust, Trizeps und vordere Schultern.",
+    "cues": [
+      "Schultern weg von den Ohren drücken und Rumpf oben stabilisieren.",
+      "Kontrolliert absenken, bis die Schultern tiefer als die Ellbogen liegen.",
+      "Sauber bis zur vollen Armstreckung hochdrücken."
+    ]
+  },
+  "burpee": {
+    "summary": "Klassische Ganzkörper-Konditionsübung aus Bodenkontakt, Aufstehen und Strecksprung mit Überkopfklatschen.",
+    "cues": [
+      "Brust und Oberschenkel flüssig bis auf den Boden ablegen.",
+      "Füße flach nah an die Hände springen oder steigen, um den Rücken zu schonen.",
+      "Mit gestreckter Hüfte abspringen und Hände über Kopf zusammenführen."
+    ]
+  },
+  "burpee_box_jump": {
+    "summary": "Intensive Kombination aus Burpee vor der Box und beidbeinigem Sprung auf die Plyo Box.",
+    "cues": [
+      "Frontal vor der Box arbeiten und ein gleichmäßiges Tempo halten.",
+      "Mit beiden Füßen abspringen und weich in leichter Beuge landen.",
+      "Oben Hüfte voll strecken, dann kontrolliert absteigen."
+    ]
+  },
+  "bbjo": {
+    "summary": "Zügiger Burpee gefolgt vom Sprung auf die Box und kontrolliertem Absteigen auf der Gegenseite.",
+    "cues": [
+      "Auf der Box kompakt bleiben, flüssig drehen und sicher absteigen.",
+      "Absteigen statt herunterspringen schont Waden und Achillessehne.",
+      "Atmung gleichmäßig mit dem Bewegungsrhythmus abstimmen."
+    ]
+  },
+  "pullup": {
+    "summary": "Vertikale Zugübung an der Stange bis das Kinn darüber liegt – für Latissimus, oberen Rücken und Griffkraft.",
+    "cues": [
+      "Aus dem vollen Hang mit aktiven Schultern starten.",
+      "Ellbogen kräftig Richtung Rippen ziehen, bis das Kinn über der Stange ist.",
+      "Kontrolliert zurück in die volle Armstreckung ablassen."
+    ]
+  },
+  "c2b": {
+    "summary": "Anspruchsvolle Klimmzug-Variante, bei der die Brust unterhalb des Schlüsselbeins die Stange berührt.",
+    "cues": [
+      "Etwas breiter greifen und kraftvoll aus dem Latissimus anziehen.",
+      "Ellbogen hinter den Körper ziehen, um die Brust an die Stange zu bringen.",
+      "Beim Kipping sauberes Hollow-Arch-Timing beibehalten."
+    ]
+  },
+  "bmu": {
+    "summary": "Fortgeschrittene Gymnastik-Übung vom Hang an der Klimmzugstange bis in den gestreckten Stütz darüber.",
+    "cues": [
+      "Geduldigen, langen Hollow-Arch-Schwung aufbauen, bevor du explosiv ziehst.",
+      "Hüfte Richtung Stange bringen und Oberkörper blitzschnell drüberwerfen.",
+      "Oben Arme sauber in den gestreckten Stütz durchdrücken."
+    ]
+  },
+  "rmu": {
+    "summary": "Komplexe Turnring-Übung: aus dem Hang über den Übergang in den tiefen Stütz bis zum vollen Ausdrücken.",
+    "cues": [
+      "Ringe während Zug und Übergang eng am Oberkörper halten.",
+      "Explosiv über die Ringe nach vorn aufrichten wie bei einem schnellen Sit-up.",
+      "Sauber in den gestreckten Ringstütz hochdrücken."
+    ]
+  },
+  "ring_row": {
+    "summary": "Skalierbares horizontales Rudern an den Ringen zur Stärkung von oberem Rücken und Zugtechnik.",
+    "cues": [
+      "Körper von den Knöcheln bis zu den Schultern wie ein gerades Brett halten.",
+      "Ringe seitlich an die Brust ziehen und Schulterblätter zusammenführen.",
+      "Schwierigkeit leicht über den Standwinkel der Füße anpassen."
+    ]
+  },
+  "rope_climb": {
+    "summary": "Vertikales Seilklettern mit Kombination aus Griffkraft, Rumpfspannung und sicherer Fußklemme.",
+    "cues": [
+      "Hoch greifen, Knie eng zur Brust ziehen und das Seil fest zwischen den Füßen klemmen.",
+      "Über die Beine aufrichten, bevor die Hände höher umgreifen.",
+      "Hand über Hand kontrolliert mit gebremstem Seil absteigen."
+    ]
+  },
+  "bent_row": {
+    "summary": "Vorgebeugtes Langhantelrudern für Latissimus, oberen Rücken und isometrische Rumpfkraft.",
+    "cues": [
+      "Oberkörper etwa 45 Grad vorbeugen und Rücken gerade fixieren.",
+      "Stange kontrolliert Richtung unterer Rippenbogen ziehen ohne Schwung.",
+      "Mit aktiven Schultern langsam wieder absenken."
+    ]
+  },
+  "db_row": {
+    "summary": "Vorgebeugtes Kurzhantelrudern zur Kräftigung von Rücken, Latissimus und Griffkraft.",
+    "cues": [
+      "Aus der Hüfte vorbeugen mit neutralem Rücken und festem Bauch.",
+      "Ellbogen nach hinten Richtung Hüfte ziehen statt weit abzuspreizen.",
+      "Oben kurz halten und kontrolliert absenken."
+    ]
+  },
+  "strict_pullup": {
+    "summary": "Strikter Klimmzug aus dem gestreckten Hang ohne Schwung für pure Zugkraft.",
+    "cues": [
+      "In geschlossener Hollow-Position ohne Beinpendeln starten.",
+      "Gleichmäßig aus dem Rücken ziehen, bis das Kinn deutlich über der Stange ist.",
+      "Kontrolliert bis zur vollen Armstreckung absenken."
+    ]
+  },
+  "renegade": {
+    "summary": "Wechselndes Kurzhantelrudern aus der Plank – kombiniert Zugkraft mit starker Anti-Rotations-Stabilität.",
+    "cues": [
+      "Füße etwas breiter als hüftbreit stellen, um das Becken stabil zu halten.",
+      "Aktiv in die Stützhantel drücken, während die andere zur Hüfte zieht.",
+      "Hüfte während des gesamten Satzes parallel zum Boden halten."
+    ]
+  },
+  "box_jump": {
+    "summary": "Explosiver beidbeiniger Sprung auf eine Plyo Box für Schnellkraft und Herz-Kreislauf-Leistung.",
+    "cues": [
+      "Arme zurückschwingen, kurz vorspannen und kraftvoll beidbeinig abspringen.",
+      "Leise mit gebeugten Knien und ganzem Fuß auf der Box landen.",
+      "Oben Hüfte voll strecken, dann einzeln sicher absteigen."
+    ]
+  },
+  "du": {
+    "summary": "Technisch anspruchsvolles Seilspringen, bei dem das Seil pro Sprung zweimal unter den Füßen durchläuft.",
+    "cues": [
+      "Etwas höher mit gestreckten Beinen springen und weich auf den Ballen landen.",
+      "Ellbogen eng an den Rippen halten und das Seil flink aus den Handgelenken drehen.",
+      "Schultern locker lassen und einen ruhigen Rhythmus finden."
+    ]
+  },
+  "su": {
+    "summary": "Klassisches Seilspringen mit einem Durchschlag pro Sprung für Wadenausdauer und lockeres Cardio-Tempo.",
+    "cues": [
+      "Flach, leicht und federnd auf den Fußballen springen.",
+      "Ellbogen nah am Körper halten und gleichmäßig aus den Handgelenken drehen.",
+      "Aufrecht bleiben und entspannt nach vorn blicken."
+    ]
+  },
+  "run": {
+    "summary": "Zyklische Laufintervalle zum Aufbau von Grundlagenausdauer und anaerober Leistungsfähigkeit.",
+    "cues": [
+      "Aufrecht laufen mit leichter Vorlage aus den Sprunggelenken.",
+      "Weich unter dem Körperschwerpunkt mit zügiger Schrittfrequenz landen.",
+      "Arme locker vor und zurück schwingen statt quer vor dem Körper."
+    ]
+  },
+  "row": {
+    "summary": "Ganzkörper-Rudergerät-Training mit Fokus auf Beinstoß, Hüftöffnung und sauberem Armzug.",
+    "cues": [
+      "Reihenfolge einhalten: erst Beine drücken, dann Rücken lehnen, dann Arme ziehen.",
+      "In umgekehrter Reihenfolge zurückrollen: Arme, Oberkörper, dann Knie.",
+      "Kraftvolle Schläge mit ruhiger Rückführphase kombinieren."
+    ]
+  },
+  "bike": {
+    "summary": "Gelenkschonende, hochintensive Ergometer-Einheit für Beinausdauer und maximale Leistung.",
+    "cues": [
+      "Sattelhöhe so wählen, dass das Knie unten minimal gebeugt bleibt.",
+      "Beim Air-Bike Armdruck und Beinarbeit gleichmäßig koordinieren.",
+      "Früh ein nachhaltiges Tempo wählen, um nicht zu überziehen."
+    ]
+  },
+  "ski": {
+    "summary": "Stehendes SkiErg-Training für Latissimus, Trizeps, Rumpfbeugung und Herz-Kreislauf-Ausdauer.",
+    "cues": [
+      "Oben groß strecken und den Zug durch festes Einklappen des Rumpfs einleiten.",
+      "Griffe mit Latissimus und Körpergewicht an den Hüften vorbeiziehen.",
+      "Flüssig in den aufrechten Stand zurückführen."
+    ]
+  },
+  "ttb": {
+    "summary": "Dynamische Bauchübung im Hang, bei der beide Füße gleichzeitig die Klimmzugstange berühren.",
+    "cues": [
+      "Aktiv mit dem Latissimus auf die Stange drücken für einen kontrollierten Schwung.",
+      "Knie schnell anziehen oder gestreckte Beine hochschwingen, bis beide Zehen tippen.",
+      "Füße zügig nach hinten führen, um nahtlos in die nächste Wiederholung zu starten."
+    ]
+  },
+  "ghd_situp": {
+    "summary": "Rumpfbeuge über vollen Bewegungsradius auf dem GHD-Gerät für Bauchmuskulatur und Hüftbeuger.",
+    "cues": [
+      "Mit gespanntem Rumpf kontrolliert über die Waagerechte absenken.",
+      "Knie explosiv durchstrecken, um den Oberkörper nach vorn zu schnellen.",
+      "Fußpolster sauber antippen und Volumen vernünftig dosieren."
+    ]
+  },
+  "situp": {
+    "summary": "Klassischer Boden-Sit-up (mit oder ohne AbMat) für Ausdauer der geraden Bauchmuskulatur.",
+    "cues": [
+      "Fußsohlen aneinanderlegen oder Füße flach aufstellen.",
+      "Hände hinter dem Kopf kurz am Boden antippen, dann flüssig aufrollen.",
+      "Aufrecht abschließen, bis die Schultern vor der Hüftlinie liegen."
+    ]
+  },
+  "v_up": {
+    "summary": "Explosive Boden-Core-Übung, bei der gestreckter Oberkörper und gestreckte Beine zum V zusammenklappen.",
+    "cues": [
+      "In stabiler Hollow-Position mit angedrücktem unteren Rücken starten.",
+      "Hände und gestreckte Beine gleichzeitig über der Hüfte zusammenführen.",
+      "Kontrolliert absenken, ohne Schultern oder Fersen fallen zu lassen."
+    ]
+  },
+  "tgu": {
+    "summary": "Langsames, technisches Aufstehen vom Boden in den Stand mit einem gestreckt über Kopf gehaltenen Gewicht.",
+    "cues": [
+      "Blick auf dem Gewicht lassen und den Stützarm stets senkrecht halten.",
+      "Jede Phase sauber ausführen: Ellbogen, Hand, Brücke, Kniestand, Stand.",
+      "Exakt rückwärts kontrolliert wieder auf den Boden zurückkehren."
+    ]
+  },
+  "farmers_walk": {
+    "summary": "Schweres Tragen zweier Gewichte über Distanz für Griffkraft, Nacken und Rumpfstabilität.",
+    "cues": [
+      "Aufrecht gehen mit offener Brust und nach hinten-unten gezogenen Schultern.",
+      "Zügige, kontrollierte Schritte machen, ohne dass die Gewichte pendeln.",
+      "Rumpf besonders bei Richtungswechseln fest anspannen."
+    ]
+  },
+  "hollow_rock": {
+    "summary": "Turn-Grundübung: gleichmäßiges Vor- und Zurückwiegen in einer festen, leicht gewölbten Hollow-Form.",
+    "cues": [
+      "Unteren Rücken fest in den Boden drücken und Rippen einziehen.",
+      "Arme lang über Kopf und geschlossene Beine gestreckt halten.",
+      "Als starre Einheit wiegen, ohne in der Hüfte einzuknicken."
+    ]
+  },
+  "l_sit": {
+    "summary": "Isometrischer Halte-Stütz oder Hang mit im rechten Winkel gestreckt angehobenen Beinen.",
+    "cues": [
+      "Schultern aktiv weg von den Ohren drücken bzw. aktiv hängen.",
+      "Knie voll durchstrecken und Beine mindestens auf 90 Grad halten.",
+      "Trotz hoher Spannung ruhig und gleichmäßig weiteratmen."
+    ]
+  },
+  "mtn_climber": {
+    "summary": "Schnelle Plank-Cardio-Übung mit abwechselndem Kniezug zur Brust für Rumpf und Ausdauer.",
+    "cues": [
+      "Schultern direkt über den Handgelenken in fester Plank halten.",
+      "Knie zügig nach vorn ziehen, ohne dass die Hüfte nach oben wandert.",
+      "Leise auftreten und gleichmäßig weiteratmen."
+    ]
+  },
+  "jumping_lunge": {
+    "summary": "Explosive gesprungene Ausfallschritte mit Beinwechsel in der Luft für Schnellkraft und hohen Puls.",
+    "cues": [
+      "Hinteres Knie kontrolliert Richtung Boden senken, Oberkörper bleibt aufrecht.",
+      "Vertikal abspringen und Beine sauber in der Luft wechseln.",
+      "Weich über den Mittelfuß direkt in den nächsten Ausfallschritt landen."
+    ]
+  },
+  "db_snatch_hang": {
+    "summary": "Einarmiges Kurzhantel-Reißen aus dem Hang zwischen den Beinen für flüssiges, schnelles Tempo.",
+    "cues": [
+      "Mit geradem Rücken und geladenen Hamstrings aus der Hüfte vorbeugen.",
+      "Hüfte explosiv strecken und Hantel eng vor dem Körper hochziehen.",
+      "Über Kopf sauber einrasten, bevor es zurück in den Hang geht."
+    ]
+  },
+  "db_thruster": {
+    "summary": "Tiefe Kurzhantel-Frontkniebeuge direkt in ein beidarmiges Überkopfdrücken.",
+    "cues": [
+      "Kurzhanteln entspannt auf den Schultern ablegen, Ellbogen nach vorn.",
+      "Tief squatten und den Schwung aus Beinen und Hüfte zum Hochstoßen nutzen.",
+      "Beide Arme oben mit Bizeps neben den Ohren voll strecken."
+    ]
+  },
+  "bear_crawl": {
+    "summary": "Vierfüßlergang mit diagonalem Arm-Bein-Schritt für Rumpfstabilität, Schultern und Kondition.",
+    "cues": [
+      "Knie nur wenige Zentimeter über dem Boden schweben lassen, Rücken flach.",
+      "Diagonal Hand und Fuß mit kleinen, kontrollierten Schritten vorsetzen.",
+      "Becken ruhig halten ohne seitliches Wackeln."
+    ]
+  },
+  "plank_shoulder_tap": {
+    "summary": "Anti-Rotations-Plank mit abwechselndem Antippen der Gegenschulter bei völlig ruhigem Becken.",
+    "cues": [
+      "Füße etwas breiter als hüftbreit für eine stabile Basis abstellen.",
+      "Gesäß und Bauch anspannen, damit die Hüfte nicht wegdreht.",
+      "Gegenschulter bewusst antippen und Hand leise zurücksetzen."
+    ]
+  },
+  "broad_jump": {
+    "summary": "Horizontaler beidbeiniger Weitsprung für explosive Hüftstreckung und Unterkörper-Power.",
+    "cues": [
+      "Hüfte nach hinten laden, Arme zurückschwingen und kraftvoll nach vorn abspringen.",
+      "Im Absprung Hüfte voll öffnen und Knie nach vorn mitnehmen.",
+      "Weich in stabiler halber Kniebeuge landen."
+    ]
+  },
+  "flutter_kick": {
+    "summary": "Rückenlage-Core-Übung mit kleinen, schnellen vertikalen Beinschlägen knapp über dem Boden.",
+    "cues": [
+      "Unteren Rücken während des gesamten Satzes fest am Boden halten.",
+      "Beine gestreckt mit gespannten Fußspitzen zügig auf und ab bewegen.",
+      "Beine etwas höher nehmen, falls der untere Rücken abhebt."
+    ]
+  },
+  "russian_twist": {
+    "summary": "Sitzende Rotationsübung für die schräge Bauchmuskulatur durch kontrolliertes Drehen des Oberkörpers.",
+    "cues": [
+      "Mit stolzer Brust leicht zurücklehnen und Bauch fest anspannen.",
+      "Aus Brustkorb und Schultern rotieren statt nur die Arme zu schwenken.",
+      "Fersen für Kontrolle am Boden lassen oder für mehr Intensität anheben."
+    ]
+  },
+  "plank": {
+    "summary": "Klassischer Unterarmstütz zur Entwicklung ganzheitlicher Rumpfstabilität und Schulterausdauer.",
+    "cues": [
+      "Ellbogen direkt unter den Schultern platzieren und gerade Körperlinie halten.",
+      "Becken leicht kippen, Gesäß und Bauch aktiv fest anspannen.",
+      "Weder in der Hüfte durchhängen noch in den Schultern einsinken."
+    ]
+  },
+  "side_plank": {
+    "summary": "Seitlicher isometrischer Stütz für schräge Bauchmuskeln, Hüftabduktoren und Schulterstabilität.",
+    "cues": [
+      "Ellbogen lotrecht unter der Schulter ausrichten, Füße gestapelt oder versetzt.",
+      "Hüfte hochdrücken, sodass Kopf, Becken und Knöchel eine Linie bilden.",
+      "Brust nach vorn geöffnet halten, nicht nach vorn einrollen."
+    ]
+  },
+  "knee_raise": {
+    "summary": "Hängendes Knieheben an der Klimmzugstange zur Kräftigung von Bauch und Griffkraft.",
+    "cues": [
+      "Aktiv aus den Schultern hängen und Pendeln minimieren.",
+      "Becken leicht einrollen, während die Knie über Hüfthöhe gezogen werden.",
+      "Beine kontrolliert zurück in den gestreckten Hang absenken."
+    ]
+  },
+  "superman": {
+    "summary": "Rückenstrecker in Bauchlage mit gleichzeitigem Anheben von Brust, Armen und Beinen.",
+    "cues": [
+      "In Bauchlage mit gestreckten Armen und neutralem Nacken starten.",
+      "Gesäß und oberen Rücken anspannen, um Brust und Oberschenkel anzuheben.",
+      "Oben kurz halten und kontrolliert wieder absenken."
+    ]
+  },
+  "dead_bug": {
+    "summary": "Anti-Extensions-Core-Übung in Rückenlage mit diagonalem Strecken von Arm und Bein bei flachem Rücken.",
+    "cues": [
+      "Arme senkrecht nach oben, Knie im 90-Grad-Winkel über der Hüfte halten.",
+      "Ausatmen und unteren Rücken fest in den Boden pressen beim Strecken.",
+      "Langsam arbeiten und stoppen, bevor sich der untere Rücken hebt."
+    ]
+  },
+  "bicycle_crunch": {
+    "summary": "Dynamische Rotationsübung in Rückenlage, bei der Ellbogen und Gegenknie im Tritt-Rhythmus zusammenfinden.",
+    "cues": [
+      "Hände nur leicht an den Kopf legen, nicht am Nacken ziehen.",
+      "Schulter Richtung Gegenknie drehen, während das andere Bein lang streckt.",
+      "Kontrolliertes Tempo statt hektischem Schwung wählen."
+    ]
+  },
+  "jumping_jack": {
+    "summary": "Klassischer Hampelmann für Herz-Kreislauf-Aktivierung, Koordination und leichtes Cardio.",
+    "cues": [
+      "Leicht auf den Fußballen springen und weich in den Knien landen.",
+      "Arme flüssig bis zur vollen Streckung über Kopf führen.",
+      "Gleichmäßigen Atem- und Sprungrhythmus beibehalten."
+    ]
+  },
+  "high_knees": {
+    "summary": "Zügiger Kniehebelauf auf der Stelle für schnelle Schrittfrequenz und hohen Puls.",
+    "cues": [
+      "Aufrecht mit angespanntem Rumpf bleiben, nicht nach hinten lehnen.",
+      "Knie zügig auf Hüfthöhe ziehen und angewinkelte Arme aktiv mitführen.",
+      "Kurz und leise über den Vorfuß abdrücken."
+    ]
+  },
+  "lateral_hop": {
+    "summary": "Seitliche beidbeinige Sprünge für Sprunggelenksspannung, Agilität und Cardio-Ausdauer.",
+    "cues": [
+      "Füße nah beieinander halten und sauber seitlich über eine Linie springen.",
+      "Weich auf den Fußballen mit leicht gebeugten Knien landen.",
+      "Zügigen, federnden Rhythmus halten."
+    ]
+  },
+  "shuttle_run": {
+    "summary": "Kurze Pendelsprints mit schnellem Abbremsen, Richtungswechsel und erneutem Antritt.",
+    "cues": [
+      "Schwerpunkt beim Abbremsen vor der Linie tief absenken.",
+      "Linie sauber antippen und über den äußeren Fuß kraftvoll abdrücken.",
+      "Aus jeder Wende entschlossen beschleunigen."
+    ]
+  },
+  "burpee_broad_jump": {
+    "summary": "Fordernde Kombination aus vollem Burpee und anschließendem beidbeinigem Weitsprung nach vorn.",
+    "cues": [
+      "Füße nach dem Burpee aktiv in eine stabile Absprungposition vorsetzen.",
+      "Mit Armschwung nach vorn springen und weich mit gebeugten Knien landen.",
+      "Direkt fließend in den nächsten Burpee absenken."
+    ]
+  },
+  "pendlay_row": {
+    "summary": "Striktes explosives Langhantelrudern aus ruhender Position am Boden mit waagerechtem Oberkörper.",
+    "cues": [
+      "Rücken parallel zum Boden ausrichten und Rumpf fest verspannen.",
+      "Stange explosiv zur unteren Brust ziehen, ohne den Oberkörper anzuheben.",
+      "Jede Wiederholung sauber am Boden absetzen und kurz neu spannen."
+    ]
+  },
+  "upright_row": {
+    "summary": "Aufrechtes Langhantelrudern dicht am Oberkörper für Trapezmuskulatur und seitliche Schultern.",
+    "cues": [
+      "Etwas breiter als schulterbreit greifen für schulterfreundliche Führung.",
+      "Ellbogen nach oben bis auf Brust-/Schulterhöhe führen, Stange eng halten.",
+      "Kontrolliert ohne Schwung wieder absenken."
+    ]
+  },
+  "leg_raise": {
+    "summary": "Gestrecktes Beinheben in Rückenlage zur gezielten Kräftigung der unteren Bauchmuskulatur.",
+    "cues": [
+      "Unteren Rücken während der gesamten Bewegung flach auf dem Boden halten.",
+      "Gestreckte Beine ruhig bis 90 Grad anheben ohne Schwung.",
+      "Langsam absenken und stoppen, bevor ein Hohlkreuz entsteht."
+    ]
+  },
+  "windshield_wiper": {
+    "summary": "Anspruchsvolle Rotationsübung in Rückenlage, bei der angehobene Beine seitlich hin und her pendeln.",
+    "cues": [
+      "Oberen Rücken und seitlich ausgestreckte Arme stabil im Boden verankern.",
+      "Beine kontrolliert zur Seite senken, während die Gegenschulter unten bleibt.",
+      "Aus den schrägen Bauchmuskeln zurückziehen, Knie bei Bedarf leicht beugen."
+    ]
+  },
+  "dragon_flag": {
+    "summary": "Hochanspruchsvoller Core-Hebel, bei dem der gestreckte Körper kontrolliert von den Schultern abgesenkt wird.",
+    "cues": [
+      "Stabilen Anker hinter dem Kopf greifen und Schultern fest nach unten drücken.",
+      "Hüfte völlig gerade halten – weder einknicken noch ins Hohlkreuz fallen.",
+      "Langsam unter Spannung absenken und als steife Linie wieder anheben."
+    ]
+  },
+  "cable_crunch": {
+    "summary": "Kniende Rumpfbeuge mit Kabelzug oder Band für gezielte, steigerbare Bauchmuskelbelastung.",
+    "cues": [
+      "Hüfte ruhig fixieren und Hände konstant an den Schläfen halten.",
+      "Rippenbogen bewusst aus der Bauchspannung Richtung Becken einrollen.",
+      "Kontrolliert aufrichten, ohne mit dem Gesäß auf die Fersen zu fallen."
+    ]
+  },
+  "pallof_press": {
+    "summary": "Stehende Anti-Rotations-Übung am Kabelzug oder Band gegen seitlichen Zug.",
+    "cues": [
+      "Seitlich zum Anker stabil stehen und Rumpf aktiv anspannen.",
+      "Griff gerade vor der Brustmitte ausstrecken, ohne sich zu verdrehen.",
+      "Am gestreckten Punkt kurz halten und kontrolliert zurückführen."
+    ]
+  },
+  "bird_dog": {
+    "summary": "Stabilisierende Vierfüßler-Übung mit diagonalem Strecken von Arm und Bein für Wirbelsäulenkontrolle.",
+    "cues": [
+      "Hände unter den Schultern, Knie unter den Hüften, Rücken neutral halten.",
+      "Arm und Gegenferse lang ausstrecken, ohne das Becken zu kippen.",
+      "Kurz in der Streckung stabilisieren und fließend wechseln."
+    ]
+  },
+  "tuck_crunch": {
+    "summary": "Kontrollierter Boden-Crunch, bei dem Oberkörper und angewinkelte Knie gleichzeitig zueinander ziehen.",
+    "cues": [
+      "Beim Einrollen von Rippen und Knien ausatmen und Bauch fest anspannen.",
+      "Unteren Rücken beim Ausstrecken sauber am Boden halten.",
+      "Nicht mit den Händen am Kopf oder Nacken ziehen."
+    ]
+  },
+  "russian_kettlebell_swing": {
+    "summary": "Präziser Kettlebell-Swing auf Augenhöhe mit Fokus auf explosive Hüftstreckung und Gesäßspannung.",
+    "cues": [
+      "Scharf in der Hüfte beugen und die Kugel hoch zwischen den Oberschenkeln laden.",
+      "Hüfte kraftvoll strecken, sodass die Kugel auf Brust- bis Augenhöhe schwebt.",
+      "Schultern tief halten und erst beugen, wenn die Arme die Rippen berühren."
+    ]
+  },
+  "ab_rollout": {
+    "summary": "Intensive Anti-Extensions-Übung mit Ab-Wheel oder Kurzhantel aus dem Kniestand oder Stand.",
+    "cues": [
+      "Becken vor dem Ausrollen leicht einrollen in eine feste Hollow-Position.",
+      "Nur so weit ausrollen, wie der untere Rücken komplett stabil bleibt.",
+      "Über Bauch und Latissimus kontrolliert in die Ausgangsposition zurückziehen."
+    ]
+  },
+  "medball_slam": {
+    "summary": "Explosive Ganzkörper-Power-Übung: Medizinball über Kopf heben und mit voller Kraft zu Boden schmettern.",
+    "cues": [
+      "Oben groß bis auf die Fußballen aufrichten.",
+      "Hüfte beugen und Bauch kraftvoll anspannen, um den Ball zwischen die Füße zu schlagen.",
+      "Mit geradem Rücken tief in die Kniebeuge gehen, um den Ball aufzunehmen."
+    ]
+  },
+  "side_bend_db": {
+    "summary": "Stehende Seitbeuge mit einer Kurzhantel für gezielte Kräftigung der schrägen Bauchmuskeln.",
+    "cues": [
+      "Aufrecht hüftbreit stehen und Becken gerade nach vorn fixieren.",
+      "Rein seitlich beugen, ohne nach vorn oder hinten auszuweichen.",
+      "Über die Gegenseite kontrolliert wieder aufrichten."
+    ]
+  },
+  "plank_reach": {
+    "summary": "Plank-Variante mit abwechselndem Ausstrecken eines Arms nach vorn für erhöhte Anti-Rotation.",
+    "cues": [
+      "Füße etwas breiter setzen und Gesäß sowie Rumpf fest anspannen.",
+      "Einen Arm gerade neben dem Ohr nach vorn strecken, ohne die Hüfte zu drehen.",
+      "Hand kontrolliert unter die Schulter setzen und Seite wechseln."
+    ]
+  },
+  "reverse_crunch": {
+    "summary": "Bauchübung in Rückenlage, bei der Becken und angewinkelte Knie gezielt Richtung Brust eingerollt werden.",
+    "cues": [
+      "Mit gebeugten Knien und ruhig aufliegendem unteren Rücken starten.",
+      "Becken aus der unteren Bauchspannung leicht vom Boden rollen, nicht schwingen.",
+      "Langsam und kontrolliert ohne Hohlkreuz absenken."
+    ]
+  },
+  "copenhagen_plank": {
+    "summary": "Anspruchsvoller Seitstütz mit erhöht abgelegtem oberem Bein zur Kräftigung von Adduktoren und Rumpf.",
+    "cues": [
+      "Ellbogen senkrecht unter der Schulter platzieren und gesamte Seite anspannen.",
+      "Oberes Bein aktiv auf Bank oder Box drücken und Hüfte in gerade Linie heben.",
+      "Zum Skalieren das obere Knie statt des Fußes auflegen."
+    ]
+  },
+  "back_extension": {
+    "summary": "Übung für die hintere Kette zur Stärkung von Rückenstreckern, Gesäß und Beinrückseite.",
+    "cues": [
+      "Nacken neutral halten und Oberkörper über die Gesäßspannung anheben.",
+      "In gerader Körperlinie stoppen statt ins Überstrecken zu gehen.",
+      "Abwärtsbewegung langsam und kontrolliert ausführen."
+    ]
+  },
+  "good_morning_bb": {
+    "summary": "Langhantel-Hüftbeuge mit Stange auf dem oberen Rücken für starke Hamstrings und Rückenstabilität.",
+    "cues": [
+      "Knie minimal beugen und Stange fest auf dem Trapez fixieren.",
+      "Hüfte mit völlig neutralem Rücken gerade nach hinten schieben.",
+      "Bei deutlicher Dehnung in der Beinrückseite kraftvoll wieder aufrichten."
+    ]
+  },
+  "weighted_situp": {
+    "summary": "Boden-Sit-up mit Zusatzgewicht vor der Brust oder nach oben gestreckt für progressive Rumpfkraft.",
+    "cues": [
+      "Gewicht stabil an der Brust oder senkrecht Richtung Decke halten.",
+      "Kontrolliert aufrollen, während die Füße ruhig verankert bleiben.",
+      "Wirbel für Wirbel sauber wieder ablegen."
+    ]
+  },
+  "inchworm": {
+    "summary": "Dynamische Ganzkörper-Bewegung: vorbeugen, mit den Händen in die Plank wandern und zurücklaufen.",
+    "cues": [
+      "Aus der Hüfte mit möglichst gestreckten Beinen nach unten beugen.",
+      "Hände kontrolliert vorwärts in eine stabile Plank mit festem Bauch laufen.",
+      "Hände zurück zu den Füßen (oder Füße nach vorn) setzen und ganz aufstehen."
+    ]
+  },
+  "tuck_jump": {
+    "summary": "Explosiver Strecksprung nach oben mit kräftigem Anziehen beider Knie Richtung Brust.",
+    "cues": [
+      "Kurz anbeugen und mit starkem Armschwung senkrecht abspringen.",
+      "Knie am höchsten Punkt zügig anziehen, ohne den Oberkörper vorzuklappen.",
+      "Leise über den Mittelfuß mit gebeugten Knien abfedern."
+    ]
+  },
+  "butt_kicks": {
+    "summary": "Schneller Lauf auf der Stelle mit Fersenanzug zum Gesäß für Beinrückseite und Herz-Kreislauf.",
+    "cues": [
+      "Aufrechte Haltung mit leicht angespanntem Rumpf bewahren.",
+      "Oberschenkel fast senkrecht lassen und Fersen flink Richtung Po führen.",
+      "Locker auf den Fußballen federn und Arme rhythmisch mitnehmen."
+    ]
+  },
+  "stair_climb": {
+    "summary": "Gleichmäßiges Treppensteigen für nachhaltige Beinausdauer und aerobe Kondition.",
+    "cues": [
+      "Bei jeder Stufe über den ganzen Fuß mit aufrechtem Oberkörper abdrücken.",
+      "Knie sauber in Richtung der Fußspitzen führen.",
+      "Ein gleichmäßiges Tempo wählen, das über das gesamte Intervall haltbar ist."
+    ]
+  },
+  "row_sprint": {
+    "summary": "Maximaler anaerober Ruder-Sprint mit explosivem Beinstoß und hoher Schlagleistung.",
+    "cues": [
+      "Vom Startpunkt mit festem Rücken maximal aus den Beinen drücken.",
+      "Kraftvoll bis zu den unteren Rippen durchziehen und kompakt bleiben.",
+      "Rückführung kurz kontrollieren, um den nächsten Schlag voll zu laden."
+    ]
+  },
+  "bike_sprint": {
+    "summary": "All-out-Sprint auf Air-Bike oder Ergometer für maximale anaerobe Leistung.",
+    "cues": [
+      "Rumpf festigen und sowohl Zug- als auch Druckphase kraftvoll ausführen.",
+      "Hohe Trittfrequenz über das gesamte Sprint-Fenster stabil halten.",
+      "Schultern und Kiefer entspannt lassen, um Energie zu sparen."
+    ]
+  },
+  "ski_sprint": {
+    "summary": "Hochintensives SkiErg-Intervall mit schneller Rumpfaktivierung und explosiven Zügen.",
+    "cues": [
+      "Körpergewicht mit Latissimus und Bauch in jeden Zug einbringen.",
+      "Effiziente Zuglänge mit hoher Schlagfrequenz kombinieren.",
+      "Schnell wieder aufrichten, um sofort den nächsten Zug einzuleiten."
+    ]
+  },
+  "sled_drag": {
+    "summary": "Gelenkschonende, schwere Konditionsübung durch Ziehen oder Schieben eines Schlittens.",
+    "cues": [
+      "Leicht gegen die Last lehnen und einen stabilen, geraden Rumpf halten.",
+      "Kurze, kraftvolle Schritte mit kontinuierlichem Bodenkontakt setzen.",
+      "Konstante Spannung auf dem Zugseil halten statt ruckartig zu ziehen."
+    ]
+  },
+  "jumprope_crossover": {
+    "summary": "Anspruchsvolle Seilsprung-Variante mit Überkreuzen der Arme vor dem Körper während des Durchschlags.",
+    "cues": [
+      "Hände sauber über die gegenüberliegende Hüfte kreuzen bei geradem Sprung.",
+      "Handgelenke flüssig weiterdrehen, damit der Seilbogen breit bleibt.",
+      "Beim nächsten Sprung sauber öffnen, um den Rhythmus zu halten."
+    ]
+  },
+  "pogo_jump": {
+    "summary": "Schnelle, federnde Vertikalsprünge aus den Sprunggelenken für Waden-Reaktivkraft und Fußschnelligkeit.",
+    "cues": [
+      "Knie fast gestreckt halten und primär aus den Sprunggelenken abdrücken.",
+      "Zehen in der Luft leicht anziehen für knackigen Bodenkontakt.",
+      "Kurze Bodenkontaktzeit und leise, elastische Landungen anstreben."
+    ]
+  },
+  "wall_ball_target": {
+    "summary": "Präzisions-Wall-Ball aus tiefer Kniebeuge mit konstantem Treffen einer markierten Zielhöhe.",
+    "cues": [
+      "Blick von der tiefen Beuge bis zum Abwurf fest auf dem Ziel halten.",
+      "Ball aus der Bein- und Hüftstreckung hochwerfen, nicht nur aus den Armen.",
+      "Weich abfangen und direkt in die nächste Kniebeuge fließen."
+    ]
+  },
+  "reverse_lunge": {
+    "summary": "Kniefreundlicher Rückwärts-Ausfallschritt für Gesäß, Quadrizeps und einbeinige Stabilität.",
+    "cues": [
+      "Gerade nach hinten steigen und das hintere Knie sanft zum Boden senken.",
+      "Vorderes Schienbein senkrecht und Oberkörper aufrecht halten.",
+      "Über die vordere Ferse sauber zurück in den Stand drücken."
+    ]
+  },
+  "sumo_squat": {
+    "summary": "Breite Körpergewicht-Kniebeuge mit ausgedrehten Füßen für Oberschenkelinnenseite und Gesäß.",
+    "cues": [
+      "Weiter als schulterbreit stehen, Fußspitzen ca. 45 Grad nach außen drehen.",
+      "Knie beim tiefen Absenken exakt über den Fußspitzen führen.",
+      "Brust aufrecht halten und oben Gesäß aktiv anspannen."
+    ]
+  },
+  "glute_bridge": {
+    "summary": "Beckenheben in Rückenlage zur Aktivierung der Gesäßmuskulatur und Entlastung des unteren Rückens.",
+    "cues": [
+      "Fersen nah am Gesäß abstellen und Bauch vor dem Anheben leicht anspannen.",
+      "Über die Fersen drücken, bis Knie, Hüfte und Schultern eine Linie bilden.",
+      "Oben Gesäß fest anspannen, ohne ins Hohlkreuz auszuweichen."
+    ]
+  },
+  "single_leg_glute_bridge": {
+    "summary": "Einbeiniges Beckenheben am Boden für gezielte Gesäßkraft und Beckenstabilität.",
+    "cues": [
+      "Freies Bein angezogen oder gestreckt halten, Standferse fest im Boden.",
+      "Hüfte waagerecht nach oben drücken, ohne dass eine Seite absinkt.",
+      "Oben kurz halten und kontrolliert wieder absenken."
+    ]
+  },
+  "good_morning_bw": {
+    "summary": "Hüftbeuge mit eigenem Körpergewicht zur Schulung von Beinrückseite, Gesäß und geradem Rücken.",
+    "cues": [
+      "Fingerspitzen leicht an die Schläfen legen und Knie minimal beugen.",
+      "Hüfte mit flachem Rücken nach hinten schieben bis fast zur Waagerechten.",
+      "Über kräftige Gesäßspannung wieder sauber aufrichten."
+    ]
+  }
+}

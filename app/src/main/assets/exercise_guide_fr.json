@@ -1,0 +1,970 @@
+{
+  "dl_bb": {
+    "summary": "Soulevez une barre chargée du sol jusqu'à l'extension complète via une charnière de hanche, ciblant fessiers, ischios et dos.",
+    "cues": [
+      "Placez la barre au-dessus du milieu du pied et engagez les dorsaux avant de tirer.",
+      "Poussez le sol avec le dos neutre en gardant la barre collée aux jambes.",
+      "Verrouillez hanches et genoux ensemble en haut sans cambrer le bas du dos."
+    ]
+  },
+  "sdlhp_kb": {
+    "summary": "Charnière explosive en posture large tirant une kettlebell du sol jusqu'aux clavicules grâce à l'impulsion des hanches.",
+    "cues": [
+      "Écartez les pieds plus large que les épaules, pointes légèrement vers l'extérieur.",
+      "Étendez vivement hanches et genoux avant de tirer avec les bras.",
+      "Gardez les coudes hauts et au-dessus des poignets en fin de mouvement."
+    ]
+  },
+  "clean_bb": {
+    "summary": "Mouvement olympique tirant la barre du sol pour la réceptionner en squat avant complet avant de vous relever.",
+    "cues": [
+      "Gardez la poitrine haute et frôlez les cuisses jusqu'à l'extension des hanches.",
+      "Haussez les épaules et passez vite les coudes devant sous la barre.",
+      "Réceptionnez en squat avant stable puis remontez fermement."
+    ]
+  },
+  "pwr_clean": {
+    "summary": "Tirage explosif de barre depuis le sol réceptionné en quart de squat sur l'avant des épaules.",
+    "cues": [
+      "Conservez le dos plat au décollage et accélérez après les genoux.",
+      "Étendez totalement les hanches avant de projeter rapidement les coudes devant.",
+      "Réceptionnez pieds ancrés au-dessus de la parallèle."
+    ]
+  },
+  "snatch_bb": {
+    "summary": "Mouvement olympique en un temps portant la barre prise large du sol jusqu'à un squat complet bras tendus au-dessus de la tête.",
+    "cues": [
+      "Adoptez une prise large avec les épaules légèrement devant la barre au départ.",
+      "Poussez fort dans les jambes jusqu'à l'extension en gardant la barre proche.",
+      "Chutez sous la barre en squat profond avec épaules actives et bras verrouillés."
+    ]
+  },
+  "pwr_snatch": {
+    "summary": "Arraché explosif prise large du sol jusqu'au-dessus de la tête, réceptionné en quart de squat.",
+    "cues": [
+      "Gardez une trajectoire verticale et proche des hanches pendant le tirage.",
+      "Passez vite en quart de squat tout en verrouillant la barre au-dessus.",
+      "Stabilisez les coudes tendus avant de terminer l'extension debout."
+    ]
+  },
+  "kb_swing": {
+    "summary": "Balancier dynamique de hanche propulsant la kettlebell d'entre les jambes jusqu'à hauteur poitrine ou au-dessus de la tête.",
+    "cues": [
+      "Pliez aux hanches plutôt qu'en squat ; engagez la kettlebell haut entre les cuisses.",
+      "Claquez vivement les hanches en contractant fessiers et abdos en haut.",
+      "Laissez les bras relâchés comme des cordes pour guider le retour."
+    ]
+  },
+  "snatch_db": {
+    "summary": "Arraché alterné à un bras portant un haltère du sol au-dessus de la tête en un seul élan explosif.",
+    "cues": [
+      "Démarrez dos plat et poitrine haute au-dessus de l'haltère.",
+      "Poussez fort avec les hanches en gardant l'haltère près du buste.",
+      "Verrouillez le bras droit au-dessus et changez de main fluide à la descente."
+    ]
+  },
+  "db_clean": {
+    "summary": "Épaulé explosif amenant les haltères du sol ou en suspension sur les épaules en légère flexion.",
+    "cues": [
+      "Gardez les haltères proches de l'extérieur des cuisses.",
+      "Étendez puissamment les hanches avant de réceptionner sur les épaules.",
+      "Redressez-vous complètement avec le tronc gainé."
+    ]
+  },
+  "db_dl": {
+    "summary": "Soulevé de terre aux haltères le long du corps pour renforcer ischios, fessiers et bas du dos.",
+    "cues": [
+      "Poussez les hanches en arrière avec genoux souples et colonne neutre.",
+      "Effleurez le sol avec l'avant des haltères à côté des pieds.",
+      "Avancez les hanches pour remonter sans hausser les épaules."
+    ]
+  },
+  "sl_deadlift": {
+    "summary": "Charnière de hanche sur une jambe développant ischios, stabilité fessière et équilibre.",
+    "cues": [
+      "Gardez le genou d'appui légèrement fléchi et le bassin face au sol.",
+      "Tendez la jambe libre derrière tout en inclinant le buste dos plat.",
+      "Remontez en poussant fermement dans le talon d'appui."
+    ]
+  },
+  "devil_press": {
+    "summary": "Exercice complet combinant un burpee sur haltères suivi d'un double arraché au-dessus de la tête.",
+    "cues": [
+      "Posez la poitrine entre les haltères puis sautez pieds larges vers l'avant.",
+      "Aplatissez le dos et balancez les deux haltères entre les jambes.",
+      "Étendez vivement les hanches pour verrouiller les bras tendus au-dessus."
+    ]
+  },
+  "bs_bb": {
+    "summary": "Squat fondamental barre sur le haut du dos pour bâtir la force du bas du corps.",
+    "cues": [
+      "Gainez le tronc et gardez la poitrine fière avant d'amorcer la descente.",
+      "Descendez sous la parallèle en gardant les talons bien ancrés.",
+      "Poussez les genoux vers l'extérieur et remontez jusqu'à l'extension complète."
+    ]
+  },
+  "fs_bb": {
+    "summary": "Squat barre posée sur l'avant des épaules, mettant l'accent sur les quadriceps et le buste droit.",
+    "cues": [
+      "Posez la barre sur les deltoïdes avec les coudes hauts tout au long du mouvement.",
+      "Gardez le buste le plus vertical possible sous la parallèle.",
+      "Lancez la montée en relevant les coudes et en poussant au milieu du pied."
+    ]
+  },
+  "ohs_bb": {
+    "summary": "Squat profond très technique maintenant une barre verrouillée bras tendus prise large au-dessus de la tête.",
+    "cues": [
+      "Poussez activement vers le haut dans la barre, coudes totalement tendus.",
+      "Gardez la barre alignée au-dessus du milieu du pied toute la descente.",
+      "Contrôlez la profondeur avec un gainage solide."
+    ]
+  },
+  "thruster_bb": {
+    "summary": "Enchaînement fluide d'un squat avant et d'un développé explosif au-dessus de la tête.",
+    "cues": [
+      "Gardez les coudes hauts au fond du squat avant.",
+      "Accélérez fort à la montée pour que les hanches propulsent la barre.",
+      "Verrouillez au-dessus en passant légèrement la tête entre les bras."
+    ]
+  },
+  "cluster": {
+    "summary": "Épaulé en squat complet enchaîné directement en thruster, alliant haltérophilie et haute intensité.",
+    "cues": [
+      "Tirez proprement du sol et réceptionnez bas en squat avant solide.",
+      "Profitez du rebond de squat pour lancer directement la barre au-dessus.",
+      "Replacez dos et prise entre les répétitions au sol."
+    ]
+  },
+  "fs_db": {
+    "summary": "Squat avec deux haltères posés sur les épaules pour renforcer quadriceps et gainage.",
+    "cues": [
+      "Posez une extrémité de chaque haltère sur les épaules, coudes vers l'avant.",
+      "Gardez les talons au sol et le buste droit sous la parallèle.",
+      "Poussez uniformément sur les deux pieds pour remonter."
+    ]
+  },
+  "goblet": {
+    "summary": "Squat avant accessible tenant un haltère ou une kettlebell collé contre la poitrine.",
+    "cues": [
+      "Tenez la charge près du sternum avec les coudes pointés vers le bas.",
+      "Asseyez-vous entre les talons en alignant genoux et pointes de pieds.",
+      "Redressez-vous en serrant les fessiers en haut."
+    ]
+  },
+  "wall_ball": {
+    "summary": "Squat complet suivi d'un lancer explosif de medball vers une cible haute.",
+    "cues": [
+      "Tenez le ballon devant la poitrine avec les coudes dessous.",
+      "Descendez sous la parallèle puis utilisez l'impulsion des hanches pour lancer.",
+      "Amortissez la réception en enchaînant aussitôt le squat suivant."
+    ]
+  },
+  "air_squat": {
+    "summary": "Squat au poids du corps développant endurance des jambes, mobilité et technique de base.",
+    "cues": [
+      "Pieds largeur d'épaules, poids réparti au milieu du pied.",
+      "Poussez les hanches en arrière et en bas sous le niveau des genoux.",
+      "Terminez chaque répétition hanches et genoux totalement tendus."
+    ]
+  },
+  "pistol": {
+    "summary": "Squat sur une jambe exigeant une grande mobilité de cheville, de l'équilibre et de la force unilatérale.",
+    "cues": [
+      "Tendez la jambe libre devant vous et utilisez les bras en contrepoids.",
+      "Contrôlez la descente talon d'appui bien à plat au sol.",
+      "Poussez droit sans laisser le genou rentrer vers l'intérieur."
+    ]
+  },
+  "wall_sit": {
+    "summary": "Chaise isométrique dos contre un mur pour développer l'endurance des quadriceps et le mental.",
+    "cues": [
+      "Plaquez le haut et le bas du dos à plat contre le mur.",
+      "Gardez les cuisses parallèles au sol et les tibias verticaux.",
+      "Ne posez pas les mains sur les cuisses et respirez régulièrement."
+    ]
+  },
+  "lunge_weighted": {
+    "summary": "Fentes marchées lestées travaillant force unilatérale des jambes, stabilité et cardio.",
+    "cues": [
+      "Faites un pas assez long pour garder le tibia avant quasi vertical.",
+      "Effleurez le sol avec le genou arrière en gardant le buste droit.",
+      "Poussez sur le talon avant pour enchaîner le pas suivant."
+    ]
+  },
+  "oh_lunge_db": {
+    "summary": "Fentes bras tendu(s) au-dessus de la tête avec haltère(s), défiant épaules, gainage et jambes.",
+    "cues": [
+      "Verrouillez totalement les coudes, biceps près des oreilles et côtes rentrées.",
+      "Alignez le genou avant dans l'axe du pied pendant la descente.",
+      "Conservez une poussée active vers le haut à chaque pas."
+    ]
+  },
+  "box_step_over": {
+    "summary": "Montée et passage au-dessus d'une box pliométrique pour un cardio jambes à faible impact.",
+    "cues": [
+      "Posez tout le pied avant fermement sur la box avant de monter.",
+      "Contrôlez le buste et redescendez en douceur de l'autre côté.",
+      "Alternez la jambe d'attaque pour équilibrer l'effort."
+    ]
+  },
+  "box_step_up": {
+    "summary": "Montée contrôlée sur box jusqu'à l'extension complète ciblant quadriceps et fessiers.",
+    "cues": [
+      "Poussez avec la jambe sur la box plutôt que d'impulser avec le pied au sol.",
+      "Étendez totalement hanches et genou en haut de la box.",
+      "Redescendez sous contrôle avant de changer de jambe."
+    ]
+  },
+  "strict_press_bb": {
+    "summary": "Développé militaire debout à la barre utilisant la force pure du haut du corps sans jambes.",
+    "cues": [
+      "Serrez fessiers et abdos pour éviter de cambrer le bas du dos.",
+      "Reculez légèrement le menton pour pousser la barre en ligne droite.",
+      "Verrouillez les coudes au-dessus du milieu du pied."
+    ]
+  },
+  "push_press_bb": {
+    "summary": "Développé barre au-dessus de la tête aidé par une courte flexion verticale et une poussée explosive des jambes.",
+    "cues": [
+      "Fléchissez droit vers le bas buste vertical et talons ancrés.",
+      "Étendez vivement jambes et hanches avant de finir avec les bras.",
+      "Verrouillez en haut en engageant légèrement la tête entre les bras."
+    ]
+  },
+  "push_jerk_bb": {
+    "summary": "Jeté explosif associant poussée des jambes et flexion rapide pour réceptionner la barre bras verrouillés.",
+    "cues": [
+      "Effectuez une impulsion courte et verticale pour lancer la barre.",
+      "Chutez vite en quart de squat tout en verrouillant les coudes.",
+      "Redressez-vous complètement avant de redescendre la barre."
+    ]
+  },
+  "push_press_db": {
+    "summary": "Développé aux haltères assisté d'une courte impulsion verticale des jambes et hanches.",
+    "cues": [
+      "Posez proprement les haltères sur les épaules, coudes légèrement devant.",
+      "Réalisez une flexion verticale sans pencher le buste en avant.",
+      "Propulsez les deux haltères droits jusqu'au verrouillage complet."
+    ]
+  },
+  "bench_press": {
+    "summary": "Développé couché classique à la barre renforçant pectoraux, épaules antérieures et triceps.",
+    "cues": [
+      "Ancrez les pieds au sol et serrez les omoplates sur le banc.",
+      "Descendez la barre sous contrôle vers le bas de la poitrine, coudes à ~45°.",
+      "Repoussez de façon fluide jusqu'à tendre les bras."
+    ]
+  },
+  "pushup": {
+    "summary": "Pompe au poids du corps développant force de poussée horizontale et gainage.",
+    "cues": [
+      "Maintenez une planche rigide de la tête aux talons, abdos et fessiers serrés.",
+      "Descendez la poitrine jusqu'au sol avec les coudes à environ 45°.",
+      "Repoussez bras tendus sans laisser tomber les hanches."
+    ]
+  },
+  "hspu": {
+    "summary": "Pompe verticale en équilibre contre un mur pour une force avancée des épaules et triceps.",
+    "cues": [
+      "Placez les mains un peu plus larges que les épaules et gainez le tronc.",
+      "Descendez la tête doucement en trépied légèrement devant les mains.",
+      "Repoussez jusqu'à verrouiller les coudes, talons contre le mur."
+    ]
+  },
+  "hswalk": {
+    "summary": "Exercice gymnique avancé de marche sur les mains exigeant endurance d'épaules et équilibre.",
+    "cues": [
+      "Poussez fort dans le sol en allongeant les épaules, hanches alignées.",
+      "Transférez le poids avec maîtrise en faisant des pas réguliers.",
+      "Gardez le tronc gainé et les jambes serrées pour limiter la cambrure."
+    ]
+  },
+  "wall_walk": {
+    "summary": "Montée exigeante des pieds au mur en reculant les mains jusqu'à toucher le mur de la poitrine.",
+    "cues": [
+      "Démarrez allongé face au sol pieds au mur, puis montez en planche solide.",
+      "Montez pieds et reculez mains par petits pas stables, côtes rentrées.",
+      "Redescendez sous contrôle jusqu'au repère de départ."
+    ]
+  },
+  "ring_dip": {
+    "summary": "Dips aux anneaux suspendus sollicitant fortement la stabilité des épaules et les triceps.",
+    "cues": [
+      "Démarrez en appui bras tendus, anneaux près du corps.",
+      "Descendez sous contrôle jusqu'à ce que les épaules passent sous les coudes.",
+      "Remontez au verrouillage complet en stabilisant les anneaux."
+    ]
+  },
+  "dip_bar": {
+    "summary": "Poussée verticale au poids du corps sur barres parallèles ou barre droite pour poitrine et triceps.",
+    "cues": [
+      "Abaissez les épaules loin des oreilles et gainez en position haute.",
+      "Descendez sous contrôle épaules sous le niveau des coudes.",
+      "Repoussez proprement jusqu'aux bras tendus."
+    ]
+  },
+  "burpee": {
+    "summary": "Incontournable cardio complet combinant descente au sol, redressement et saut bras en l'air.",
+    "cues": [
+      "Posez poitrine et cuisses au sol de manière fluide.",
+      "Ramenez les pieds à plat près des mains pour ménager le bas du dos.",
+      "Sautez hanches ouvertes en tapant les mains au-dessus de la tête."
+    ]
+  },
+  "burpee_box_jump": {
+    "summary": "Combinaison exigeante d'un burpee suivi d'un saut à deux pieds sur une box pliométrique.",
+    "cues": [
+      "Travaillez face à la box sur un rythme régulier et maîtrisé.",
+      "Sautez à deux pieds en amortissant doucement sur la box.",
+      "Tendez complètement les hanches en haut avant de redescendre."
+    ]
+  },
+  "bbjo": {
+    "summary": "Burpee dynamique suivi d'un saut sur la box et d'un passage vers le côté opposé.",
+    "cues": [
+      "Restez bas sur la box, pivotez fluide et descendez de l'autre côté.",
+      "Descendez pied par pied pour préserver mollets et tendons d'Achille.",
+      "Gardez une respiration rythmée entre sol et box."
+    ]
+  },
+  "pullup": {
+    "summary": "Traction verticale amenant le menton au-dessus de la barre pour dorsaux, haut du dos et poigne.",
+    "cues": [
+      "Partez bras totalement tendus avec épaules actives.",
+      "Tirez les coudes vers les côtes jusqu'à passer le menton au-dessus.",
+      "Redescendez sous contrôle jusqu'à l'extension complète."
+    ]
+  },
+  "c2b": {
+    "summary": "Variante avancée de traction demandant de toucher la barre avec la poitrine sous les clavicules.",
+    "cues": [
+      "Adoptez une prise un peu plus large et tirez puissamment avec les dorsaux.",
+      "Reculez les coudes derrière le buste pour amener la poitrine à la barre.",
+      "Conservez un timing hollow-arch propre en kipping."
+    ]
+  },
+  "bmu": {
+    "summary": "Mouvement gymnique avancé passant de suspendu sous la barre à un appui bras tendus au-dessus.",
+    "cues": [
+      "Créez un balancier long et patient avant d'accélérer le tirage.",
+      "Amenez les hanches près de la barre et basculez vite épaules et tête au-dessus.",
+      "Verrouillez proprement les bras en appui supérieur."
+    ]
+  },
+  "rmu": {
+    "summary": "Figure gymnique technique aux anneaux enchaînant tirage, transition profonde et poussée en appui.",
+    "cues": [
+      "Gardez les anneaux collés au buste pendant le tirage et la transition.",
+      "Redressez vivement le buste au-dessus des anneaux comme un relevé explosif.",
+      "Tendez complètement les bras en position d'appui."
+    ]
+  },
+  "ring_row": {
+    "summary": "Tirage horizontal modulable aux anneaux renforçant le haut du dos et la mécanique de traction.",
+    "cues": [
+      "Gardez le corps tendu et gainé des chevilles aux épaules.",
+      "Tirez les anneaux sur les côtés de la poitrine en serrant les omoplates.",
+      "Avancez ou reculez les pieds pour ajuster l'intensité."
+    ]
+  },
+  "rope_climb": {
+    "summary": "Grimper de corde vertical combinant force de poigne, gainage et verrouillage fiable des pieds.",
+    "cues": [
+      "Montez haut les mains, genoux à la poitrine, puis bloquez la corde entre les pieds.",
+      "Poussez sur vos jambes pour vous grandir avant de remonter les mains.",
+      "Redescendez main après main en contrôlant la glisse aux pieds."
+    ]
+  },
+  "bent_row": {
+    "summary": "Rowing buste penché à la barre ciblant dorsaux, rhomboïdes et stabilité du dos.",
+    "cues": [
+      "Inclinez le buste à ~45° avec un dos plat et gainé.",
+      "Tirez la barre vers les côtes basses sans donner d'à-coup.",
+      "Redescendez lentement en gardant les épaules fixées."
+    ]
+  },
+  "db_row": {
+    "summary": "Rowing penché aux haltères renforçant haut du dos, dorsaux et poigne sans vriller le tronc.",
+    "cues": [
+      "Basculez aux hanches dos neutre et abdominaux engagés.",
+      "Tirez les coudes vers les hanches plutôt que vers l'extérieur.",
+      "Marquez un bref arrêt en haut avant de contrôler la descente."
+    ]
+  },
+  "strict_pullup": {
+    "summary": "Traction stricte bras tendus sans élan ni balancier pour développer une force de tirage pure.",
+    "cues": [
+      "Démarrez en position hollow ferme, jambes serrées.",
+      "Tirez régulièrement jusqu'à dépasser clairement la barre du menton.",
+      "Redescendez lentement jusqu'aux bras totalement tendus."
+    ]
+  },
+  "renegade": {
+    "summary": "Rowing alterné aux haltères en position de planche, combinant tirage dorsal et gainage anti-rotation.",
+    "cues": [
+      "Écartez les pieds plus large que le bassin pour stabiliser les hanches.",
+      "Poussez fort dans l'haltère d'appui pendant que l'autre monte vers la hanche.",
+      "Empêchez toute rotation ou affaissement du bassin."
+    ]
+  },
+  "box_jump": {
+    "summary": "Saut pliométrique explosif à deux pieds sur box développant puissance des jambes et cardio.",
+    "cues": [
+      "Balancez les bras en arrière, chargez les hanches et sautez à deux pieds.",
+      "Atterrissez silencieusement genoux fléchis, pieds entièrement sur la box.",
+      "Tendez les hanches en haut puis descendez un pied après l'autre."
+    ]
+  },
+  "du": {
+    "summary": "Saut à la corde technique faisant passer la corde deux fois sous les pieds à chaque bond.",
+    "cues": [
+      "Sautez un peu plus haut jambes droites et réceptionnez sur l'avant-pied.",
+      "Gardez les coudes près des côtes et accélérez uniquement aux poignets.",
+      "Relâchez les épaules pour tenir une cadence régulière."
+    ]
+  },
+  "su": {
+    "summary": "Saut à la corde classique à un passage par saut pour endurance des mollets et rythme cardio.",
+    "cues": [
+      "Effectuez des sauts bas, légers et dynamiques sur la pointe des pieds.",
+      "Gardez les coudes collés au buste et tournez souplement des poignets.",
+      "Restez grand avec le regard droit devant."
+    ]
+  },
+  "run": {
+    "summary": "Intervalles de course cyclique développant capacité aérobie, anaérobie et endurance musculaire.",
+    "cues": [
+      "Courez grand avec une légère inclinaison vers l'avant depuis les chevilles.",
+      "Posez le pied souplement sous les hanches avec une cadence vive.",
+      "Balancez les bras détendus d'avant en arrière sans croiser."
+    ]
+  },
+  "row": {
+    "summary": "Cardio complet sur rameur axé sur la poussée des jambes, l'ouverture de hanche et la finition des bras.",
+    "cues": [
+      "Suivez l'ordre : jambes poussent, buste s'incline, bras tirent aux côtes.",
+      "Inversez fluide au retour : bras, buste puis flexion des genoux.",
+      "Privilégiez des coups puissants et un retour maîtrisé."
+    ]
+  },
+  "bike": {
+    "summary": "Effort à faible impact et forte puissance sur vélo stationnaire ou air bike pour jambes et souffle.",
+    "cues": [
+      "Réglez la selle pour garder une légère flexion de genou en bas de course.",
+      "Coordonnez poussée-tirage des bras sur un air bike.",
+      "Tenez un rythme tenable au départ pour éviter de saturer trop vite."
+    ]
+  },
+  "ski": {
+    "summary": "Exercice debout sur SkiErg mobilisant dorsaux, triceps, flexion du tronc et capacité cardio.",
+    "cues": [
+      "Grandissez-vous en haut puis lancez le tirage en enroulant le tronc.",
+      "Amenez les poignées derrière les hanches avec dorsaux et poids du corps.",
+      "Remontez fluide entre chaque traction puissante."
+    ]
+  },
+  "ttb": {
+    "summary": "Gainage dynamique suspendu amenant simultanément les deux pieds toucher la barre de traction.",
+    "cues": [
+      "Poussez la barre vers le bas avec les dorsaux pour créer un balancier net.",
+      "Montez vite genoux ou jambes tendues jusqu'à toucher la barre des deux pieds.",
+      "Redescendez vite les jambes derrière pour enchaîner sans casser le rythme."
+    ]
+  },
+  "ghd_situp": {
+    "summary": "Relevé de buste de grande amplitude sur appareil GHD ciblant intensément abdos et fléchisseurs de hanche.",
+    "cues": [
+      "Contrôlez la descente sous l'horizontale avec un tronc gainé.",
+      "Tendez vivement les genoux pour propulser le buste vers l'avant.",
+      "Touchez les coussins de pieds et gérez prudemment le volume."
+    ]
+  },
+  "situp": {
+    "summary": "Relevé de buste complet au sol (avec ou sans AbMat) pour l'endurance abdominale.",
+    "cues": [
+      "Joignez les plantes de pieds en papillon ou posez les pieds à plat.",
+      "Touchez le sol derrière la tête avant de vous redresser fluidement.",
+      "Terminez épaules nettement devant l'axe des hanches."
+    ]
+  },
+  "v_up": {
+    "summary": "Exercice abdominal explosif repliant en même temps buste et jambes tendues en forme de V.",
+    "cues": [
+      "Partez en position hollow, bas du dos bien plaqué au sol.",
+      "Montez mains et jambes droites ensemble au-dessus des hanches.",
+      "Redescendez sous contrôle sans relâcher brutalement."
+    ]
+  },
+  "tgu": {
+    "summary": "Transition lente et technique du sol à debout en gardant une charge verrouillée au-dessus de la tête sur un bras.",
+    "cues": [
+      "Gardez les yeux sur la charge et le bras parfaitement vertical.",
+      "Enchaînez chaque étape avec précision : coude, main, pont, genou, debout.",
+      "Inversez exactement l'ordre pour revenir au sol."
+    ]
+  },
+  "farmers_walk": {
+    "summary": "Marche chargée poids aux côtés sur distance pour la poigne, les trapèzes et le gainage.",
+    "cues": [
+      "Marchez grand, poitrine ouverte et épaules abaissées vers l'arrière.",
+      "Faites des pas rapides et stables sans laisser les poids osciller.",
+      "Renforcez le gainage à chaque demi-tour."
+    ]
+  },
+  "hollow_rock": {
+    "summary": "Balancier gymnique doux d'avant en arrière en maintenant une forme hollow tendue et rigide.",
+    "cues": [
+      "Plaquez fermement les lombaires au sol et rentrez les côtes.",
+      "Gardez bras tendus au-dessus de la tête et jambes serrées.",
+      "Basculez en un seul bloc sans casser aux hanches."
+    ]
+  },
+  "l_sit": {
+    "summary": "Maintien isométrique gymnique suspendant le corps avec les jambes tendues parallèles au sol.",
+    "cues": [
+      "Repoussez les épaules loin des oreilles (ou restez actif en suspension).",
+      "Verrouillez les genoux et élevez les jambes au moins à 90°.",
+      "Respirez calmement tout en maintenant quadriceps et abdos tendus."
+    ]
+  },
+  "mtn_climber": {
+    "summary": "Exercice rapide cardio-gainage en planche ramenant alternativement les genoux vers la poitrine.",
+    "cues": [
+      "Alignez épaules au-dessus des poignets en planche solide.",
+      "Ramenez les genoux rapidement sans laisser monter les hanches.",
+      "Gardez des appuis légers et une respiration régulière."
+    ]
+  },
+  "jumping_lunge": {
+    "summary": "Fente pliométrique explosive alternant les jambes en l'air pour puissance et cardio intense.",
+    "cues": [
+      "Descendez doucement le genou arrière avec le buste droit.",
+      "Sautez verticalement en inversant nettement les jambes en vol.",
+      "Amortissez sur le milieu du pied directement dans la fente suivante."
+    ]
+  },
+  "db_snatch_hang": {
+    "summary": "Arraché haltère à un bras démarré entre les cuisses pour un enchaînement rapide.",
+    "cues": [
+      "Basculez aux hanches dos plat pour charger les ischios.",
+      "Étendez explosivement les hanches en gardant l'haltère près du corps.",
+      "Verrouillez proprement en haut avant de revenir en suspension."
+    ]
+  },
+  "db_thruster": {
+    "summary": "Squat avant profond aux deux haltères propulsé directement en double développé au-dessus de la tête.",
+    "cues": [
+      "Posez les haltères sur les épaules avec les coudes vers l'avant.",
+      "Descendez complet et utilisez la poussée des jambes pour lancer les charges.",
+      "Tendez complètement les deux bras biceps près des oreilles."
+    ]
+  },
+  "bear_crawl": {
+    "summary": "Marche quadrupédique coordonnant main et pied opposés pour gainage, épaules et endurance.",
+    "cues": [
+      "Maintenez les genoux à quelques centimètres du sol, dos plat.",
+      "Avancez main et pied opposés par petits pas maîtrisés.",
+      "Gardez le bassin stable sans balancer de gauche à droite."
+    ]
+  },
+  "plank_shoulder_tap": {
+    "summary": "Planche anti-rotation touchant alternativement l'épaule opposée en gardant le tronc immobile.",
+    "cues": [
+      "Écartez légèrement les pieds pour une base stable.",
+      "Contractez fessiers et abdos afin que les hanches ne pivotent pas.",
+      "Touchez l'épaule opposée avec contrôle puis reposez la main doucement."
+    ]
+  },
+  "broad_jump": {
+    "summary": "Saut en longueur à deux pieds développant l'extension explosive des hanches et la puissance.",
+    "cues": [
+      "Chargez les hanches en arrière avec un balancier actif des bras.",
+      "Étendez totalement les hanches au décollage et projetez les genoux devant.",
+      "Réceptionnez souplement en demi-squat stable."
+    ]
+  },
+  "flutter_kick": {
+    "summary": "Battements verticaux rapides des jambes sur le dos près du sol pour l'endurance abdominale.",
+    "cues": [
+      "Gardez les lombaires plaquées au sol toute la série.",
+      "Tendez les jambes pointes allongées et abdos serrés.",
+      "Montez un peu l'angle des jambes si le bas du dos se creuse."
+    ]
+  },
+  "russian_twist": {
+    "summary": "Rotation assise du buste de gauche à droite sollicitant fortement les obliques.",
+    "cues": [
+      "Inclinez-vous légèrement en arrière, poitrine fière et abdos engagés.",
+      "Pivotez depuis les côtes et les épaules plutôt que de secouer les mains.",
+      "Gardez talons au sol pour contrôler ou décollez-les pour intensifier."
+    ]
+  },
+  "plank": {
+    "summary": "Gainage isométrique sur avant-bras développant solidité du tronc et endurance des épaules.",
+    "cues": [
+      "Alignez coudes sous épaules et formez une ligne droite tête-talons.",
+      "Rétroversez légèrement le bassin, fessiers et abdos fortement serrés.",
+      "Évitez de creuser les hanches ou d'affaisser les épaules."
+    ]
+  },
+  "side_plank": {
+    "summary": "Gainage latéral isométrique ciblant obliques, abducteurs de hanche et stabilité d'épaule.",
+    "cues": [
+      "Placez le coude droit sous l'épaule, pieds superposés ou décalés.",
+      "Montez les hanches pour tracer une ligne droite tête-chevilles.",
+      "Gardez la poitrine ouverte face à l'avant sans rouler vers le sol."
+    ]
+  },
+  "knee_raise": {
+    "summary": "Relevé de genoux suspendu à la barre au-dessus des hanches pour abdos et poigne.",
+    "cues": [
+      "Restez actif dans les épaules pour limiter le balancement.",
+      "Enroulez légèrement le bassin en montant les genoux au-dessus des hanches.",
+      "Redescendez les jambes sous contrôle jusqu'en bas."
+    ]
+  },
+  "superman": {
+    "summary": "Extension dorsale au sol soulevant poitrine, bras et jambes ensemble pour la chaîne postérieure.",
+    "cues": [
+      "Allongé sur le ventre, bras tendus devant et nuque neutre.",
+      "Contractez fessiers et dos pour décoller poitrine et cuisses en douceur.",
+      "Marquez une courte pause en haut puis reposez sous contrôle."
+    ]
+  },
+  "dead_bug": {
+    "summary": "Exercice anti-extension sur le dos allongeant bras et jambe opposés tout en gardant le dos plaqué.",
+    "cues": [
+      "Bras tendus vers le plafond, genoux pliés à 90° au-dessus des hanches.",
+      "Expirez et écrasez les lombaires au sol en tendant bras et jambe opposés.",
+      "Bougez lentement et arrêtez-vous avant que le dos ne se cambre."
+    ]
+  },
+  "bicycle_crunch": {
+    "summary": "Crunch rotatif alterné rapprochant coude et genou opposé dans un mouvement de pédalage.",
+    "cues": [
+      "Posez légèrement les mains derrière la tête sans tirer sur la nuque.",
+      "Amenez l'épaule vers le genou opposé en allongeant l'autre jambe.",
+      "Gardez un tempo maîtrisé plutôt que de précipiter."
+    ]
+  },
+  "jumping_jack": {
+    "summary": "Mouvement aérobie global classique coordonnant sauts écartés et bras tendus au-dessus de la tête.",
+    "cues": [
+      "Restez léger sur l'avant-pied avec les genoux souples à la réception.",
+      "Montez les bras amplement jusqu'au-dessus de la tête.",
+      "Maintenez une respiration fluide et régulière."
+    ]
+  },
+  "high_knees": {
+    "summary": "Course rapide sur place avec montées de genoux à hauteur de hanche pour faire monter le cardio.",
+    "cues": [
+      "Restez droit et gainé sans vous pencher en arrière.",
+      "Montez vivement les genoux à hauteur des hanches en activant les bras.",
+      "Rebondissez légèrement sur l'avant-pied."
+    ]
+  },
+  "lateral_hop": {
+    "summary": "Sauts latéraux à deux pieds développant élasticité des chevilles, agilité et cardio.",
+    "cues": [
+      "Gardez les pieds serrés et bondissez nettement de chaque côté d'une ligne.",
+      "Atterrissez souplement sur l'avant-pied, genoux légèrement fléchis.",
+      "Enchaînez des rebonds rapides et rythmés."
+    ]
+  },
+  "shuttle_run": {
+    "summary": "Allers-retours courts à vive allure travaillant freinage, changement d'appuis et relance.",
+    "cues": [
+      "Abaissez votre centre de gravité en freinant avant chaque demi-tour.",
+      "Touchez net la ligne et poussez fort sur le pied extérieur.",
+      "Relancez franchement à la sortie de chaque virage."
+    ]
+  },
+  "burpee_broad_jump": {
+    "summary": "Enchaînement intense d'un burpee complet et d'un saut en longueur à deux pieds.",
+    "cues": [
+      "Ramenez les pieds près des mains dans une posture prête à bondir.",
+      "Balancez les bras pour sauter loin et réceptionnez genoux souples.",
+      "Enchaînez aussitôt dans le burpee suivant."
+    ]
+  },
+  "pendlay_row": {
+    "summary": "Rowing strict et explosif à la barre depuis un arrêt complet au sol, buste parallèle au sol.",
+    "cues": [
+      "Placez le dos parallèle au sol avec un gainage abdominal maximal.",
+      "Tirez la barre vivement vers le bas de la poitrine sans relever le buste.",
+      "Reposez complètement la barre au sol avant chaque répétition."
+    ]
+  },
+  "upright_row": {
+    "summary": "Tirage vertical barre près du corps ciblant trapèzes et deltoïdes.",
+    "cues": [
+      "Saisissez la barre un peu plus large que les épaules pour le confort.",
+      "Montez les coudes vers la hauteur poitrine/épaules en gardant la barre proche.",
+      "Redescendez avec contrôle sans enrouler les épaules."
+    ]
+  },
+  "leg_raise": {
+    "summary": "Relevé de jambes tendues sur le dos ciblant le contrôle du bas des abdominaux.",
+    "cues": [
+      "Gardez les lombaires collées au sol durant toute la répétition.",
+      "Montez les jambes droites jusqu'à 90° sans élan.",
+      "Descendez lentement et stoppez juste avant que le dos ne se décolle."
+    ]
+  },
+  "windshield_wiper": {
+    "summary": "Exercice rotatif avancé balayant les jambes levées de gauche à droite comme des essuie-glaces.",
+    "cues": [
+      "Ancrez fermement le haut du dos et les bras tendus au sol.",
+      "Descendez les jambes d'un côté en gardant l'épaule opposée plaquée.",
+      "Ramenez au centre grâce aux obliques ; fléchissez un peu les genoux si besoin."
+    ]
+  },
+  "dragon_flag": {
+    "summary": "Levier abdominal d'élite abaissant tout le corps tendu et gainé depuis les épaules.",
+    "cues": [
+      "Saisissez un support solide derrière la tête en pressant les épaules.",
+      "Gardez les hanches alignées sans plier ni cambrer le bas du dos.",
+      "Descendez lentement sous tension puis remontez d'un seul bloc."
+    ]
+  },
+  "cable_crunch": {
+    "summary": "Flexion du tronc à genoux à la poulie ou à l'élastique pour surcharger les abdominaux.",
+    "cues": [
+      "Fixez les hanches et gardez les mains calées près des tempes.",
+      "Enroulez la cage thoracique vers le bassin par contraction abdominale.",
+      "Remontez sous contrôle sans vous asseoir sur les talons."
+    ]
+  },
+  "pallof_press": {
+    "summary": "Développé anti-rotation debout résistant à une traction latérale à la poulie ou à l'élastique.",
+    "cues": [
+      "Placez-vous de profil à l'ancrage en posture athlétique bien gainée.",
+      "Tendez la poignée droit devant le centre de la poitrine sans pivoter.",
+      "Marquez une courte pause bras tendus puis revenez sous contrôle."
+    ]
+  },
+  "bird_dog": {
+    "summary": "Exercice de stabilité à quatre pattes allongeant bras et jambe opposés pour contrôler la colonne.",
+    "cues": [
+      "Mains sous épaules, genoux sous hanches et colonne neutre.",
+      "Allongez bras et talon opposés sans vriller le bassin ni creuser le dos.",
+      "Marquez un court arrêt avant d'alterner fluidement."
+    ]
+  },
+  "tuck_crunch": {
+    "summary": "Crunch contrôlé au sol rapprochant simultanément épaules et genoux fléchis.",
+    "cues": [
+      "Expirez en rapprochant côtes et genoux grâce aux abdominaux.",
+      "Gardez les lombaires plaquées lors de l'extension.",
+      "Ne tirez jamais sur la nuque avec les mains."
+    ]
+  },
+  "russian_kettlebell_swing": {
+    "summary": "Swing kettlebell à hauteur des yeux privilégiant l'extension explosive des hanches et fessiers.",
+    "cues": [
+      "Effectuez une charnière franche en passant la kettlebell haut entre les cuisses.",
+      "Claquez les hanches pour faire flotter la charge à hauteur poitrine/yeux.",
+      "Gardez épaules basses et attendez le contact bras-côtes avant de plier."
+    ]
+  },
+  "ab_rollout": {
+    "summary": "Extension anti-cambrure à haute tension avec roue abdominale ou haltère depuis genoux ou pieds.",
+    "cues": [
+      "Rétroversez le bassin en hollow avant de rouler vers l'avant.",
+      "N'avancez que tant que le bas du dos reste parfaitement plat.",
+      "Ramenez en engageant ensemble dorsaux et abdominaux."
+    ]
+  },
+  "medball_slam": {
+    "summary": "Mouvement explosif complet soulevant un slam ball au-dessus de la tête pour le projeter fort au sol.",
+    "cues": [
+      "Grandissez-vous sur la pointe des pieds en haut du mouvement.",
+      "Pliez aux hanches et contractez les abdos pour frapper entre les pieds.",
+      "Descendez en squat dos plat pour ramasser la répétition suivante."
+    ]
+  },
+  "side_bend_db": {
+    "summary": "Inclinaison latérale debout avec un haltère d'un côté pour renforcer les obliques.",
+    "cues": [
+      "Tenez-vous droit pieds largeur de bassin, hanches fixes vers l'avant.",
+      "Inclinez strictement sur le côté sans partir devant ni derrière.",
+      "Redressez-vous en contractant les obliques du côté opposé."
+    ]
+  },
+  "plank_reach": {
+    "summary": "Variante de planche tendant un bras devant soi à tour de rôle pour renforcer l'anti-rotation.",
+    "cues": [
+      "Écartez légèrement les pieds et serrez abdos et fessiers pour figer le bassin.",
+      "Tendez un bras près de l'oreille sans laisser le buste tourner.",
+      "Replacez la main sous l'épaule avant de changer de côté."
+    ]
+  },
+  "reverse_crunch": {
+    "summary": "Relevé de bassin au sol enroulant hanches et genoux fléchis vers la poitrine pour le bas des abdos.",
+    "cues": [
+      "Démarrez genoux pliés et bas du dos posé sur le tapis.",
+      "Décollez doucement le bassin par les abdos sans lancer les jambes.",
+      "Redescendez lentement sans cambrer les lombaires."
+    ]
+  },
+  "copenhagen_plank": {
+    "summary": "Planche latérale intense jambe supérieure posée sur un banc ou une box pour adducteurs et obliques.",
+    "cues": [
+      "Alignez le coude sous l'épaule et gainez tout le flanc.",
+      "Pressez fermement la jambe supérieure sur l'appui en gardant le corps droit.",
+      "Posez le genou plutôt que le pied sur le banc pour alléger la charge."
+    ]
+  },
+  "back_extension": {
+    "summary": "Extension de la chaîne postérieure renforçant lombaires, fessiers et ischio-jambiers.",
+    "cues": [
+      "Gardez la nuque neutre et serrez les fessiers pour élever le buste.",
+      "Arrêtez-vous dans l'alignement naturel sans hyperextension.",
+      "Contrôlez chaque descente."
+    ]
+  },
+  "good_morning_bb": {
+    "summary": "Charnière de hanche barre sur le haut du dos bâtissant ischios puissants et solidité lombaire.",
+    "cues": [
+      "Genoux légèrement fléchis, barre calée fermement sur les trapèzes.",
+      "Poussez les hanches en arrière en gardant le dos parfaitement neutre.",
+      "Remontez par les hanches dès que l'étirement des ischios est bien senti."
+    ]
+  },
+  "weighted_situp": {
+    "summary": "Relevé de buste complet au sol tenant un haltère ou un disque pour progresser en force abdominale.",
+    "cues": [
+      "Tenez la charge contre la poitrine ou bras tendus vers le plafond.",
+      "Enroulez avec contrôle tout en gardant les pieds ancrés.",
+      "Déroulez vertèbre par vertèbre sans vous laisser tomber."
+    ]
+  },
+  "inchworm": {
+    "summary": "Déplacement dynamique penchant le buste pour avancer les mains en planche puis revenir.",
+    "cues": [
+      "Pliez aux hanches jambes quasi tendues pour poser les mains au sol.",
+      "Avancez les mains jusqu'à une planche gainée et solide.",
+      "Ramenez les mains aux pieds (ou pieds aux mains) puis redressez-vous."
+    ]
+  },
+  "tuck_jump": {
+    "summary": "Saut vertical explosif groupant les deux genoux haut vers la poitrine au sommet.",
+    "cues": [
+      "Fléchissez brièvement et bondissez droit vers le haut avec les bras.",
+      "Montez vite les genoux sans pencher le buste vers le bas.",
+      "Amortissez en silence sur le milieu du pied genoux souples."
+    ]
+  },
+  "butt_kicks": {
+    "summary": "Course rapide sur place talons-fesses pour échauffer les ischios et activer le cardio.",
+    "cues": [
+      "Gardez le buste grand et le tronc légèrement gainé.",
+      "Laissez les cuisses presque verticales en ramenant vite les talons.",
+      "Restez léger sur l'avant-pied avec un balancier de bras rythmé."
+    ]
+  },
+  "stair_climb": {
+    "summary": "Montée d'escaliers régulière développant endurance des jambes et capacité aérobie.",
+    "cues": [
+      "Poussez sur tout le pied à chaque marche, buste redressé.",
+      "Gardez les genoux alignés dans l'axe des pieds.",
+      "Adoptez une cadence régulière tenable sur tout l'intervalle."
+    ]
+  },
+  "row_sprint": {
+    "summary": "Intervalle anaérobie maximal sur rameur privilégiant poussée explosive et forte puissance.",
+    "cues": [
+      "Poussez au maximum avec les jambes dès l'attaque, dos bien gainé.",
+      "Tirez sec vers les côtes basses avec une finition compacte.",
+      "Contrôlez brièvement le retour pour recharger la propulsion suivante."
+    ]
+  },
+  "bike_sprint": {
+    "summary": "Sprint à plein régime sur air bike ou vélo stationnaire visant un pic de puissance anaérobie.",
+    "cues": [
+      "Gainez le tronc et poussez-tirez fort sur chaque rotation.",
+      "Maintenez une cadence élevée et constante tout au long du sprint.",
+      "Relâchez mâchoire et épaules pour économiser l'énergie."
+    ]
+  },
+  "ski_sprint": {
+    "summary": "Intervalle haute intensité sur SkiErg mêlant crunch rapide du tronc et tractions explosives.",
+    "cues": [
+      "Engagez le poids du corps dans chaque coup grâce aux dorsaux et abdos.",
+      "Conservez une amplitude efficace et une cadence rapide.",
+      "Remontez aussitôt grand pour enchaîner le tirage suivant."
+    ]
+  },
+  "sled_drag": {
+    "summary": "Conditionnement lourd à faible impact en tirant ou poussant un traîneau lesté.",
+    "cues": [
+      "Inclinez-vous face à la résistance avec un tronc gainé et neutre.",
+      "Faites des pas courts et puissants en poussant continûment dans le sol.",
+      "Maintenez les sangles tendues sans à-coups."
+    ]
+  },
+  "jumprope_crossover": {
+    "summary": "Variante technique de corde à sauter croisant les bras devant le buste au passage de la corde.",
+    "cues": [
+      "Croisez nettement les mains devant les hanches opposées en sautant droit.",
+      "Gardez des poignets souples pour conserver une boucle large.",
+      "Décroisez proprement au saut suivant pour garder le rythme."
+    ]
+  },
+  "pogo_jump": {
+    "summary": "Rebonds verticaux rapides jambes quasi tendues développant élasticité des mollets et réactivité.",
+    "cues": [
+      "Gardez les genoux presque droits et bondissez surtout depuis les chevilles.",
+      "Relevez légèrement les pointes en vol avant un contact bref au sol.",
+      "Visez des appuis courts, légers et silencieux."
+    ]
+  },
+  "wall_ball_target": {
+    "summary": "Lancer de précision de medball depuis un squat complet pour toucher systématiquement une cible.",
+    "cues": [
+      "Fixez la cible du regard du bas du squat jusqu'au lâcher.",
+      "Utilisez l'impulsion des jambes et hanches plutôt que les bras seuls.",
+      "Réceptionnez bras souples et enchaînez sans pause."
+    ]
+  },
+  "reverse_lunge": {
+    "summary": "Fente en pas arrière douce pour les genoux, idéale pour fessiers, quadriceps et stabilité.",
+    "cues": [
+      "Reculez en ligne droite et abaissez doucement le genou arrière.",
+      "Gardez le tibia avant vertical et le buste bien droit.",
+      "Poussez dans le talon avant pour revenir debout."
+    ]
+  },
+  "sumo_squat": {
+    "summary": "Squat large au poids du corps, pieds ouverts vers l'extérieur, ciblant adducteurs et fessiers.",
+    "cues": [
+      "Écartez les pieds plus large que les épaules, pointes ouvertes à ~45°.",
+      "Guidez les genoux dans l'axe des orteils pendant la descente.",
+      "Gardez la poitrine haute et serrez les fessiers en haut."
+    ]
+  },
+  "glute_bridge": {
+    "summary": "Pont fessier au sol élevant le bassin pour activer les fessiers et protéger le bas du dos.",
+    "cues": [
+      "Placez les talons près des fessiers et engagez les abdos avant de monter.",
+      "Poussez dans les talons pour aligner genoux, hanches et épaules.",
+      "Contractez fort les fessiers en haut sans cambrer les lombaires."
+    ]
+  },
+  "single_leg_glute_bridge": {
+    "summary": "Pont fessier sur une jambe développant force unilatérale des fessiers et contrôle pelvien.",
+    "cues": [
+      "Gardez la jambe libre repliée ou tendue, talon d'appui bien ancré.",
+      "Montez le bassin à niveau sans laisser chuter le côté libre.",
+      "Marquez une pause en haut puis redescendez sous contrôle."
+    ]
+  },
+  "good_morning_bw": {
+    "summary": "Charnière de hanche au poids du corps renforçant ischios, fessiers et posture dorsale neutre.",
+    "cues": [
+      "Posez doucement les doigts derrière les oreilles, genoux légèrement fléchis.",
+      "Poussez les hanches en arrière dos plat jusqu'à presque l'horizontale.",
+      "Serrez les fessiers pour vous redresser proprement."
+    ]
+  }
+}

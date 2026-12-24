@@ -75,6 +75,12 @@ data class Exercise(
 )
 
 @Serializable
+data class ExerciseGuideEntry(
+    val summary: String,
+    val cues: List<String> = emptyList()
+)
+
+@Serializable
 data class EquipmentConfig(
     val barbell: Boolean = true,
     val dumbbell: Boolean = true,

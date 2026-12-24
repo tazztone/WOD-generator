@@ -93,6 +93,8 @@ fun PreviewScreen(
     onRenameSaved: (String) -> Unit,
     onReroll: () -> Unit,
     onShowInfo: (String) -> Unit,
+    onShowStyleInfo: (String) -> Unit,
+    onShowExerciseInfo: (Exercise) -> Unit,
     onNotify: (String) -> Unit = {}
 ) {
     BackHandler { onBack() }
@@ -175,7 +177,7 @@ fun PreviewScreen(
                         border = BorderStroke(1.dp, WodColors.Line)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -194,11 +196,17 @@ fun PreviewScreen(
                                     }
                                 }
                             }
+                            InfoTipButton(
+                                contentDescription = "${EngineUtils.getExerciseName(ex, lang)} ${ui.infoTitle}",
+                                onClick = { onShowExerciseInfo(ex) }
+                            )
                             Icon(
                                 imageVector = Icons.Default.SwapHoriz,
                                 contentDescription = null,
                                 tint = WodColors.InkDim,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier
+                                    .padding(end = 8.dp)
+                                    .size(18.dp)
                             )
                         }
                     }
@@ -360,11 +368,23 @@ fun PreviewScreen(
                     )
                 }
 
-                Text(
-                    text = workout.title?.takeIf { it.isNotBlank() } ?: workout.template,
-                    style = MaterialTheme.typography.displayLarge,
-                    color = WodColors.Ink
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = workout.title?.takeIf { it.isNotBlank() } ?: workout.template,
+                        style = MaterialTheme.typography.displayLarge,
+                        color = WodColors.Ink,
+                        modifier = Modifier.weight(1f)
+                    )
+                    InfoTipButton(
+                        contentDescription = "${workout.template} ${ui.infoTitle}",
+                        onClick = { onShowStyleInfo(workout.template) },
+                        tint = WodColors.Volt
+                    )
+                }
                 Spacer(Modifier.height(6.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -414,6 +434,11 @@ fun PreviewScreen(
                                     color = WodColors.Ink,
                                     modifier = Modifier.weight(1f)
                                 )
+                                InfoTipButton(
+                                    contentDescription = "${EngineUtils.getExerciseName(buyIn.exercise, lang)} ${ui.infoTitle}",
+                                    onClick = { onShowExerciseInfo(buyIn.exercise) },
+                                    tint = WodColors.InkMuted
+                                )
                                 Text(
                                     text = ScalingEngine.formatReps(buyIn.reps, buyIn.exercise),
                                     fontFamily = MonoFont,
@@ -435,7 +460,7 @@ fun PreviewScreen(
                             .heightIn(min = 64.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .clickable { swapIndex = idx }
-                            .padding(vertical = 10.dp, horizontal = 4.dp),
+                            .padding(vertical = 8.dp, horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -470,8 +495,19 @@ fun PreviewScreen(
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
+                            IconButton(
+                                onClick = { onShowExerciseInfo(item.exercise) },
+                                modifier = Modifier.testTag("preview_exercise_info_${item.exercise.id}")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Info,
+                                    contentDescription = "${EngineUtils.getExerciseName(item.exercise, lang)} ${ui.infoTitle}",
+                                    tint = WodColors.InkDim,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                             Text(ui.swap, style = MaterialTheme.typography.labelSmall, color = WodColors.InkDim)
                             Icon(Icons.Default.SwapHoriz, contentDescription = ui.swap, tint = WodColors.InkDim, modifier = Modifier.size(16.dp))
                         }

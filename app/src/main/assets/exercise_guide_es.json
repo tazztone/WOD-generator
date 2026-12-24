@@ -1,0 +1,970 @@
+{
+  "dl_bb": {
+    "summary": "Levanta una barra cargada desde el suelo hasta la extensión completa mediante bisagra de cadera, fortaleciendo glúteos, isquios y espalda.",
+    "cues": [
+      "Coloca la barra sobre el mediopié y activa los dorsales antes de tirar.",
+      "Empuja el suelo con espalda neutra manteniendo la barra pegada a las piernas.",
+      "Extiende cadera y rodillas a la vez arriba sin hiperextender la zona lumbar."
+    ]
+  },
+  "sdlhp_kb": {
+    "summary": "Bisagra explosiva con postura amplia llevando una kettlebell del suelo hasta la clavícula mediante impulso de cadera.",
+    "cues": [
+      "Separa los pies más allá de los hombros con puntas ligeramente hacia fuera.",
+      "Extiende piernas y cadera con fuerza antes de tirar con los brazos.",
+      "Mantén los codos altos y por encima de las muñecas arriba."
+    ]
+  },
+  "clean_bb": {
+    "summary": "Levantamiento olímpico que lleva la barra desde el suelo para recibirla en una sentadilla frontal profunda antes de ponerse de pie.",
+    "cues": [
+      "Mantén el pecho alto y acerca la barra al cuerpo al pasar las rodillas.",
+      "Extiende la cadera con explosividad y mete los codos rápido bajo la barra.",
+      "Recibe en sentadilla frontal estable y sube con firmeza."
+    ]
+  },
+  "pwr_clean": {
+    "summary": "Tirón explosivo de barra desde el suelo recibido en un cuarto de sentadilla en posición frontal.",
+    "cues": [
+      "Conserva la espalda neutra al despegar y acelera al pasar las rodillas.",
+      "Extiende por completo la cadera antes de girar rápido los codos al frente.",
+      "Recibe con pies firmes y rodillas alineadas por encima del paralelo."
+    ]
+  },
+  "snatch_bb": {
+    "summary": "Levantamiento olímpico en un solo tiempo que lleva la barra con agarre ancho del suelo a una sentadilla sobre la cabeza.",
+    "cues": [
+      "Usa agarre ancho con los hombros ligeramente delante de la barra al iniciar.",
+      "Empuja con las piernas hasta extender la cadera manteniendo la barra cerca.",
+      "Entra rápido debajo en sentadilla profunda con codos bloqueados y hombros activos."
+    ]
+  },
+  "pwr_snatch": {
+    "summary": "Tirón explosivo de barra con agarre ancho del suelo hasta arriba de la cabeza, recibido en media sentadilla.",
+    "cues": [
+      "Mantén la trayectoria de la barra vertical y pegada a la cadera.",
+      "Desciende rápido a un cuarto de sentadilla mientras bloqueas arriba.",
+      "Estabiliza los brazos extendidos antes de erguirte por completo."
+    ]
+  },
+  "kb_swing": {
+    "summary": "Balanceo dinámico de cadera impulsando la kettlebell desde entre las piernas hasta el pecho o sobre la cabeza.",
+    "cues": [
+      "Haz bisagra de cadera en lugar de sentadilla; lleva la pesa alta entre los muslos.",
+      "Impulsa la cadera con fuerza apretando glúteos y abdomen arriba.",
+      "Deja que los brazos actúen como cuerdas guiando la pesa de vuelta."
+    ]
+  },
+  "snatch_db": {
+    "summary": "Arrancada alterna con una mancuerna llevándola del suelo hasta arriba de la cabeza en un solo impulso.",
+    "cues": [
+      "Inicia con espalda plana y pecho alto sobre la mancuerna.",
+      "Empuja fuerte desde la cadera manteniendo la mancuerna pegada al torso.",
+      "Bloquea el brazo recto arriba y cambia de mano suavemente al bajar."
+    ]
+  },
+  "db_clean": {
+    "summary": "Cargada explosiva llevando mancuernas del suelo o colgadas hasta los hombros en ligera flexión.",
+    "cues": [
+      "Mantén las mancuernas cerca del costado de los muslos.",
+      "Extiende la cadera con potencia antes de recibir suavemente en los hombros.",
+      "Ponte totalmente recto con el core firme para cerrar cada repetición."
+    ]
+  },
+  "db_dl": {
+    "summary": "Peso muerto con mancuernas a los costados para fortalecer isquiotibiales, glúteos y espalda baja.",
+    "cues": [
+      "Lleva la cadera atrás con rodillas suaves y columna neutra.",
+      "Toca suavemente el suelo con la parte delantera de las mancuernas junto a los pies.",
+      "Empuja la cadera al frente para subir sin encoger los hombros."
+    ]
+  },
+  "sl_deadlift": {
+    "summary": "Bisagra de cadera a una pierna que desarrolla fuerza de isquios, estabilidad glútea y equilibrio.",
+    "cues": [
+      "Mantén ligera flexión en la rodilla de apoyo y la cadera cuadrada al suelo.",
+      "Extiende la pierna libre atrás mientras inclinas el torso con espalda plana.",
+      "Vuelve arriba empujando desde el talón de apoyo."
+    ]
+  },
+  "devil_press": {
+    "summary": "Ejercicio completo que combina un burpee sobre mancuernas con una arrancada doble por encima de la cabeza.",
+    "cues": [
+      "Baja el pecho entre las mancuernas y salta con los pies abiertos.",
+      "Aplana la espalda y balancea ambas mancuernas entre las piernas.",
+      "Extiende la cadera con potencia y bloquea ambos brazos arriba."
+    ]
+  },
+  "bs_bb": {
+    "summary": "Sentadilla clásica con barra apoyada sobre la espalda alta para construir fuerza del tren inferior.",
+    "cues": [
+      "Activa el core y mantén el pecho erguido antes de descender.",
+      "Baja hasta romper el paralelo con los talones firmes en el suelo.",
+      "Empuja rodillas hacia fuera y sube hasta extender la cadera."
+    ]
+  },
+  "fs_bb": {
+    "summary": "Sentadilla con barra apoyada delante de los hombros, priorizando cuádriceps y torso vertical.",
+    "cues": [
+      "Apoya la barra en los deltoides con los codos bien altos todo el recorrido.",
+      "Mantén el torso lo más erguido posible al bajar por debajo del paralelo.",
+      "Inicia la subida elevando los codos y empujando desde el mediopié."
+    ]
+  },
+  "ohs_bb": {
+    "summary": "Sentadilla profunda de alta técnica sosteniendo una barra bloqueada sobre la cabeza con agarre ancho.",
+    "cues": [
+      "Empuja activamente hacia arriba contra la barra con los codos bloqueados.",
+      "Mantén la barra alineada sobre el mediopié durante toda la bajada.",
+      "Controla la profundidad sin perder estabilidad en hombros ni core."
+    ]
+  },
+  "thruster_bb": {
+    "summary": "Sentadilla frontal continua que enlaza directamente con un press explosivo sobre la cabeza.",
+    "cues": [
+      "Mantén los codos altos en el fondo de la sentadilla.",
+      "Acelera con fuerza al subir para que la cadera impulse la barra.",
+      "Bloquea los brazos arriba metiendo ligeramente la cabeza."
+    ]
+  },
+  "cluster": {
+    "summary": "Cargada en sentadilla profunda enlazada directamente con un thruster, combinando técnica y alta exigencia.",
+    "cues": [
+      "Tira con control del suelo y recibe abajo en sentadilla frontal firme.",
+      "Aprovecha el rebote de las piernas para lanzar la barra arriba.",
+      "Reajusta espalda y agarre al tocar el suelo entre repeticiones."
+    ]
+  },
+  "fs_db": {
+    "summary": "Sentadilla con dos mancuernas apoyadas en los hombros para fortalecer piernas y estabilidad de tronco.",
+    "cues": [
+      "Apoya un extremo de cada mancuerna en los hombros con codos al frente.",
+      "Mantén talones pegados al suelo y pecho alto al bajar profundo.",
+      "Empuja parejo con ambos pies hasta la extensión total."
+    ]
+  },
+  "goblet": {
+    "summary": "Sentadilla frontal accesible sosteniendo una mancuerna o kettlebell pegada al pecho.",
+    "cues": [
+      "Sujeta el peso pegado al esternón con los codos apuntando abajo.",
+      "Siéntate entre los talones alineando las rodillas con las puntas.",
+      "Sube por completo apretando glúteos arriba."
+    ]
+  },
+  "wall_ball": {
+    "summary": "Sentadilla profunda seguida de lanzamiento explosivo de balón medicinal hacia un objetivo alto.",
+    "cues": [
+      "Sostén el balón a la altura del pecho con codos recogidos debajo.",
+      "Baja a profundidad completa y lanza usando la extensión de cadera.",
+      "Amortigua la recepción entrando directo en la siguiente sentadilla."
+    ]
+  },
+  "air_squat": {
+    "summary": "Sentadilla con peso corporal que desarrolla resistencia de piernas, movilidad y técnica base.",
+    "cues": [
+      "Coloca pies al ancho de hombros con el peso equilibrado en el mediopié.",
+      "Lleva cadera atrás y abajo hasta pasar por debajo de las rodillas.",
+      "Extiende por completo cadera y rodillas al final de cada repetición."
+    ]
+  },
+  "pistol": {
+    "summary": "Sentadilla a una pierna que exige gran movilidad de tobillo, equilibrio y fuerza unilateral.",
+    "cues": [
+      "Extiende la pierna libre al frente y usa los brazos como contrapeso.",
+      "Controla la bajada manteniendo todo el talón de apoyo en el suelo.",
+      "Empuja arriba evitando que la rodilla se hunda hacia dentro."
+    ]
+  },
+  "wall_sit": {
+    "summary": "Sentadilla isométrica apoyada contra la pared para resistencia de cuádriceps y control mental.",
+    "cues": [
+      "Apoya espalda alta y baja firmemente contra la pared.",
+      "Coloca los muslos paralelos al suelo con las espinillas verticales.",
+      "Mantén las manos fuera de los muslos y respira de forma constante."
+    ]
+  },
+  "lunge_weighted": {
+    "summary": "Zancadas caminando con carga para trabajar fuerza unilateral de piernas, estabilidad y acondicionamiento.",
+    "cues": [
+      "Da un paso suficientemente largo para mantener vertical la espinilla delantera.",
+      "Toca suavemente el suelo con la rodilla trasera manteniendo el torso erguido.",
+      "Impúlsate desde el talón delantero hacia el siguiente paso."
+    ]
+  },
+  "oh_lunge_db": {
+    "summary": "Zancadas sosteniendo mancuernas bloqueadas arriba de la cabeza para desafiar hombros, core y piernas.",
+    "cues": [
+      "Mantén codos totalmente bloqueados, bíceps junto a las orejas y costillas abajo.",
+      "Alinea la rodilla delantera con el pie mientras la trasera toca suavemente.",
+      "Conserva la tensión activa sobre la cabeza en cada paso."
+    ]
+  },
+  "box_step_over": {
+    "summary": "Subida y cruce controlado sobre una caja pliométrica para acondicionamiento de piernas de bajo impacto.",
+    "cues": [
+      "Apoya todo el pie delantero sobre la caja antes de subir.",
+      "Controla el torso y baja suavemente al otro lado para cuidar articulaciones.",
+      "Alterna la pierna líder para equilibrar el esfuerzo."
+    ]
+  },
+  "box_step_up": {
+    "summary": "Subida controlada al cajón hasta extender por completo la cadera, enfocada en cuádriceps y glúteos.",
+    "cues": [
+      "Empuja con la pierna apoyada arriba en vez de impulsarte con la trasera.",
+      "Extiende por completo cadera y rodilla sobre la caja.",
+      "Desciende bajo control antes de cambiar de lado."
+    ]
+  },
+  "strict_press_bb": {
+    "summary": "Press militar de pie con barra usando fuerza pura de tren superior sin impulso de piernas.",
+    "cues": [
+      "Aprieta glúteos y abdomen para evitar arquear la zona lumbar.",
+      "Retrae ligeramente la barbilla para subir la barra en línea recta.",
+      "Bloquea codos arriba con la barra alineada sobre el mediopié."
+    ]
+  },
+  "push_press_bb": {
+    "summary": "Press sobre la cabeza con barra asistido por una pequeña flexión vertical y empuje explosivo de piernas.",
+    "cues": [
+      "Flexiona rodillas en vertical con el torso erguido y talones apoyados.",
+      "Extiende piernas y cadera con fuerza antes de empujar con los brazos.",
+      "Bloquea arriba pasando ligeramente la cabeza entre los brazos."
+    ]
+  },
+  "push_jerk_bb": {
+    "summary": "Empuje explosivo sobre la cabeza combinando impulso de piernas con un rápido descenso para recibir con brazos bloqueados.",
+    "cues": [
+      "Realiza una flexión corta y vertical lanzando la barra desde los hombros.",
+      "Métete rápido debajo en un cuarto de sentadilla bloqueando los codos.",
+      "Ponte de pie por completo antes de bajar la barra."
+    ]
+  },
+  "push_press_db": {
+    "summary": "Press de hombros con mancuernas ayudado por un breve impulso vertical de piernas y cadera.",
+    "cues": [
+      "Apoya las mancuernas sobre los hombros con los codos ligeramente delante.",
+      "Haz una flexión corta sin inclinar el pecho hacia delante.",
+      "Impulsa ambas mancuernas rectas hasta bloquear arriba."
+    ]
+  },
+  "bench_press": {
+    "summary": "Press horizontal con barra en banco para desarrollar fuerza de pecho, deltoides anterior y tríceps.",
+    "cues": [
+      "Planta los pies firmes y junta los omóplatos contra el banco.",
+      "Baja la barra con control al pecho inferior con codos a unos 45 grados.",
+      "Empuja de forma estable hasta extender por completo los codos."
+    ]
+  },
+  "pushup": {
+    "summary": "Flexión con peso corporal para fuerza de empuje horizontal y estabilidad de plancha.",
+    "cues": [
+      "Mantén una línea rígida de cabeza a talones con abdomen y glúteos activos.",
+      "Baja el pecho al suelo con codos en diagonal a unos 45 grados.",
+      "Empuja hasta extender los brazos sin hundir la cadera."
+    ]
+  },
+  "hspu": {
+    "summary": "Flexión vertical invertida haciendo el pino contra la pared para fuerza avanzada de hombros.",
+    "cues": [
+      "Coloca manos un poco más anchas que los hombros y mantén el core firme.",
+      "Desciende la cabeza con control formando un trípode delante de las manos.",
+      "Empuja hasta bloquear completamente los codos con talones en la pared."
+    ]
+  },
+  "hswalk": {
+    "summary": "Habilidad gimnástica avanzada caminando sobre las manos, exigiendo resistencia de hombros y equilibrio.",
+    "cues": [
+      "Empuja fuerte hacia el suelo alargando hombros y alineando cadera encima.",
+      "Traslada el peso suavemente dando pasos cortos y controlados.",
+      "Mantén el abdomen apretado y puntas juntas para evitar arquear demasiado."
+    ]
+  },
+  "wall_walk": {
+    "summary": "Subida exigente de hombros y core caminando pies por la pared y manos hacia la base hasta tocar con el pecho.",
+    "cues": [
+      "Empieza boca abajo con pies en la pared y sube primero a una plancha sólida.",
+      "Camina pies arriba y manos atrás en pasos cortos con abdomen firme.",
+      "Baja con el mismo control hasta la marca inicial."
+    ]
+  },
+  "ring_dip": {
+    "summary": "Fondos en anillas suspendidas que exigen gran estabilización de hombros y fuerza de tríceps.",
+    "cues": [
+      "Inicia en soporte bloqueado con las anillas pegadas al cuerpo.",
+      "Desciende bajo control hasta que los hombros bajen de los codos.",
+      "Empuja hasta bloquear por completo manteniendo las anillas estables."
+    ]
+  },
+  "dip_bar": {
+    "summary": "Empuje vertical con peso corporal en barras paralelas o fija para pecho, tríceps y hombros.",
+    "cues": [
+      "Aleja hombros de las orejas y mantén el core compacto arriba.",
+      "Baja con control hasta que los hombros queden debajo de los codos.",
+      "Vuelve arriba hasta estirar los brazos por completo."
+    ]
+  },
+  "burpee": {
+    "summary": "Clásico de acondicionamiento global combinando bajada al suelo, incorporación y salto con palmada arriba.",
+    "cues": [
+      "Baja pecho y muslos por completo al suelo con fluidez.",
+      "Acerca los pies planos cerca de las manos para proteger la espalda baja.",
+      "Salta abriendo la cadera y juntando las manos sobre la cabeza."
+    ]
+  },
+  "burpee_box_jump": {
+    "summary": "Combinación exigente de burpee en el suelo seguido de salto con ambos pies sobre una caja.",
+    "cues": [
+      "Trabaja de frente a la caja manteniendo un ritmo constante.",
+      "Salta con ambos pies aterrizando suave en ligera sentadilla.",
+      "Extiende la cadera arriba por completo antes de bajar caminando."
+    ]
+  },
+  "bbjo": {
+    "summary": "Burpee ágil seguido de salto sobre la caja y cruce hacia el lado opuesto.",
+    "cues": [
+      "Mantente bajo sobre la caja, gira fluido y baja al otro lado.",
+      "Desciende paso a paso para proteger gemelos y tendón de Aquiles.",
+      "Sincroniza la respiración con cada transición suelo-caja."
+    ]
+  },
+  "pullup": {
+    "summary": "Dominada vertical llevando la barbilla sobre la barra para fortalecer dorsales, espalda alta y agarre.",
+    "cues": [
+      "Inicia colgado con brazos totalmente estirados y hombros activos.",
+      "Tira llevando codos hacia las costillas hasta superar la barra con la barbilla.",
+      "Baja con control hasta la extensión total de brazos."
+    ]
+  },
+  "c2b": {
+    "summary": "Variante avanzada de dominada que exige tocar la barra con el pecho por debajo de la clavícula.",
+    "cues": [
+      "Usa un agarre ligeramente más ancho e inicia con fuerte tirón dorsal.",
+      "Lleva los codos hacia atrás del torso para acercar el pecho a la barra.",
+      "Conserva un ritmo hollow-arch limpio si realizas kipping."
+    ]
+  },
+  "bmu": {
+    "summary": "Habilidad gimnástica avanzada pasando de colgado bajo la barra a un soporte bloqueado encima de ella.",
+    "cues": [
+      "Construye un balanceo largo y paciente antes de tirar con explosividad.",
+      "Acerca la cadera a la barra y mete rápido hombros y cabeza encima.",
+      "Empuja hasta bloquear por completo los codos arriba."
+    ]
+  },
+  "rmu": {
+    "summary": "Movimiento gimnástico de alta técnica tirando en anillas, transitando a fondo profundo y bloqueando arriba.",
+    "cues": [
+      "Mantén las anillas pegadas al torso durante el tirón y la transición.",
+      "Incorpora rápido el torso sobre las anillas como un abdominal explosivo.",
+      "Empuja con limpieza hasta brazos bloqueados en soporte."
+    ]
+  },
+  "ring_row": {
+    "summary": "Remo horizontal escalable en anillas que fortalece la espalda alta y la mecánica de tracción.",
+    "cues": [
+      "Mantén el cuerpo recto y firme desde tobillos hasta hombros.",
+      "Tira de las anillas hacia los costados del pecho juntando escápulas.",
+      "Ajusta la inclinación de los pies para regular la dificultad."
+    ]
+  },
+  "rope_climb": {
+    "summary": "Ascenso vertical por cuerda combinando fuerza de agarre, abdomen y bloqueo seguro con los pies.",
+    "cues": [
+      "Alcanza alto, sube rodillas al pecho y fija firmemente la cuerda con los pies.",
+      "Ponte de pie empujando con las piernas antes de volver a subir las manos.",
+      "Desciende mano sobre mano frenando suavemente con los pies."
+    ]
+  },
+  "bent_row": {
+    "summary": "Remo inclinado con barra dirigido a dorsales, romboides y estabilidad de la cadena posterior.",
+    "cues": [
+      "Inclina el torso unos 45 grados manteniendo la espalda plana y firme.",
+      "Lleva la barra con control hacia las costillas bajas sin tirones.",
+      "Desciende suavemente manteniendo los hombros compactos."
+    ]
+  },
+  "db_row": {
+    "summary": "Remo inclinado con mancuernas para fortalecer espalda alta, dorsales y agarre sin rotar el tronco.",
+    "cues": [
+      "Haz bisagra de cadera con columna neutra y abdomen activo.",
+      "Dirige los codos hacia la cadera en lugar de abrirlos en exceso.",
+      "Haz una breve pausa arriba antes de bajar con control."
+    ]
+  },
+  "strict_pullup": {
+    "summary": "Dominada estricta desde brazos estirados sin impulso ni balanceo para fuerza pura de tracción.",
+    "cues": [
+      "Empieza en posición hollow firme con las piernas juntas.",
+      "Tira de forma uniforme hasta pasar claramente la barbilla sobre la barra.",
+      "Desciende despacio hasta estirar por completo los codos."
+    ]
+  },
+  "renegade": {
+    "summary": "Remo alterno con mancuernas en posición de plancha, uniendo tracción de espalda y anti-rotación.",
+    "cues": [
+      "Abre los pies más allá de la cadera para estabilizar la pelvis.",
+      "Empuja firme la mancuerna de apoyo mientras llevas la otra hacia la cadera.",
+      "Evita girar o hundir la cadera durante toda la serie."
+    ]
+  },
+  "box_jump": {
+    "summary": "Salto pliométrico explosivo a dos pies sobre un cajón para potencia de piernas y cardio.",
+    "cues": [
+      "Balancea brazos atrás, carga cadera y salta fuerte con ambos pies.",
+      "Aterriza suave con rodillas flexionadas y toda la planta sobre la caja.",
+      "Extiende por completo arriba y baja dando un paso por pie."
+    ]
+  },
+  "du": {
+    "summary": "Salto de cuerda avanzado haciendo pasar la cuerda dos veces bajo los pies en cada salto.",
+    "cues": [
+      "Salta un poco más alto con piernas rectas y cae suave en las puntas.",
+      "Mantén los codos pegados al cuerpo girando rápido desde las muñecas.",
+      "Conserva hombros relajados y un ritmo uniforme."
+    ]
+  },
+  "su": {
+    "summary": "Salto de cuerda clásico con un giro por salto para resistencia de gemelos y ritmo aeróbico.",
+    "cues": [
+      "Realiza saltos bajos, ligeros y elásticos sobre las puntas de los pies.",
+      "Mantén los codos cerca de los costados girando solo con las muñecas.",
+      "Mantén postura erguida con la mirada al frente."
+    ]
+  },
+  "run": {
+    "summary": "Intervalos cíclicos de carrera para mejorar capacidad aeróbica, anaeróbica y resistencia de piernas.",
+    "cues": [
+      "Corre erguido con ligera inclinación adelante desde los tobillos.",
+      "Aterriza suave debajo de la cadera con cadencia ligera y constante.",
+      "Balancea brazos relajados adelante y atrás sin cruzar el torso."
+    ]
+  },
+  "row": {
+    "summary": "Cardio global en ergómetro de remo enfocado en empuje de piernas, inclinación de cadera y tirón final.",
+    "cues": [
+      "Respeta el orden: piernas empujan, tronco inclina atrás, brazos tiran al pecho.",
+      "Invierte suave al recuperar: brazos, torso y al final rodillas.",
+      "Prioriza paladas potentes y recuperación controlada sin precipitarte."
+    ]
+  },
+  "bike": {
+    "summary": "Esfuerzo de bajo impacto y alta potencia en bicicleta estática o de aire para piernas y motor aeróbico.",
+    "cues": [
+      "Ajusta el sillín para conservar ligera flexión de rodilla abajo.",
+      "Coordina empuje y tirón de brazos si utilizas air bike.",
+      "Elige unas RPM sostenibles al inicio para no agotarte antes de tiempo."
+    ]
+  },
+  "ski": {
+    "summary": "Trabajo en ergómetro SkiErg de pie activando dorsales, tríceps, flexión de core y capacidad aeróbica.",
+    "cues": [
+      "Alárgate arriba e inicia el tirón contrayendo el abdomen hacia abajo.",
+      "Lleva las asas más allá de la cadera usando dorsales y peso corporal.",
+      "Vuelve erguido con fluidez entre cada palada potente."
+    ]
+  },
+  "ttb": {
+    "summary": "Ejercicio dinámico colgado llevando ambos pies al mismo tiempo a tocar la barra de dominadas.",
+    "cues": [
+      "Empuja la barra abajo con dorsales activos para generar un balanceo limpio.",
+      "Sube rápido rodillas o piernas rectas para tocar la barra con ambos pies.",
+      "Baja rápido las piernas atrás para enlazar la siguiente repetición."
+    ]
+  },
+  "ghd_situp": {
+    "summary": "Abdominal de gran recorrido en máquina GHD que fortalece intensamente abdomen y flexores de cadera.",
+    "cues": [
+      "Controla la bajada más allá de la horizontal manteniendo el core activo.",
+      "Extiende fuerte las rodillas para impulsar el torso arriba.",
+      "Toca las almohadillas de los pies y dosifica el volumen con prudencia."
+    ]
+  },
+  "situp": {
+    "summary": "Abdominal completo en el suelo (con o sin AbMat) para resistencia de la pared abdominal.",
+    "cues": [
+      "Junta las plantas de los pies en mariposa o apóyalos planos.",
+      "Toca el suelo detrás de la cabeza antes de incorporarte con fluidez.",
+      "Finaliza erguido con los hombros por delante de la cadera."
+    ]
+  },
+  "v_up": {
+    "summary": "Ejercicio explosivo de core plegando simultáneamente torso y piernas rectas en forma de V.",
+    "cues": [
+      "Empieza en posición hollow con la espalda baja pegada al suelo.",
+      "Sube manos y piernas estiradas a la vez para encontrarse sobre la cadera.",
+      "Baja con control sin dejar caer hombros ni talones de golpe."
+    ]
+  },
+  "tgu": {
+    "summary": "Transición lenta y técnica del suelo a de pie sosteniendo un peso bloqueado sobre la cabeza con un brazo.",
+    "cues": [
+      "Mantén la mirada en la pesa y el brazo vertical de principio a fin.",
+      "Completa cada fase con control: codo, mano, puente, rodilla y de pie.",
+      "Invierte exactamente la secuencia hasta volver al suelo."
+    ]
+  },
+  "farmers_walk": {
+    "summary": "Caminata cargada sosteniendo pesos firmes a los costados para agarre, trapecios y estabilidad de core.",
+    "cues": [
+      "Camina erguido con pecho abierto y hombros atrás y abajo.",
+      "Da pasos rápidos y estables evitando que los pesos oscilen.",
+      "Refuerza el core especialmente al girar."
+    ]
+  },
+  "hollow_rock": {
+    "summary": "Balanceo gimnástico suave adelante y atrás manteniendo una curva hollow rígida y compacta.",
+    "cues": [
+      "Presiona la zona lumbar contra el suelo con costillas recogidas.",
+      "Mantén brazos sobre la cabeza y piernas estiradas bien juntas.",
+      "Balancéate en bloque sin doblar la cadera."
+    ]
+  },
+  "l_sit": {
+    "summary": "Sujeción isométrica gimnástica suspendiendo el cuerpo con piernas estiradas paralelas al suelo.",
+    "cues": [
+      "Empuja los hombros lejos de las orejas (o cuelga con hombros activos).",
+      "Bloquea las rodillas y eleva las piernas al menos a 90 grados.",
+      "Respira con calma manteniendo tensión en abdomen y cuádriceps."
+    ]
+  },
+  "mtn_climber": {
+    "summary": "Ejercicio dinámico de plancha y cardio llevando rodillas alternas rápido hacia el pecho.",
+    "cues": [
+      "Alinea los hombros sobre las muñecas en una plancha firme.",
+      "Impulsa las rodillas rápido al frente manteniendo la cadera baja y nivelada.",
+      "Mantén apoyos ligeros y respiración constante."
+    ]
+  },
+  "jumping_lunge": {
+    "summary": "Zancada pliométrica explosiva cambiando de pierna en el aire para elevar pulso y potencia.",
+    "cues": [
+      "Baja la rodilla trasera suavemente con el torso recto.",
+      "Salta verticalmente y cambia de pierna con limpieza en el aire.",
+      "Aterriza suave sobre el mediopié directo en la siguiente repetición."
+    ]
+  },
+  "db_snatch_hang": {
+    "summary": "Arrancada de mancuerna a un brazo iniciada desde entre los muslos para un ciclado más rápido.",
+    "cues": [
+      "Inclina la cadera atrás con espalda plana cargando los isquiotibiales.",
+      "Extiende la cadera con fuerza manteniendo la mancuerna pegada al torso.",
+      "Bloquea arriba antes de regresar con control a la bisagra."
+    ]
+  },
+  "db_thruster": {
+    "summary": "Sentadilla frontal profunda con dos mancuernas enlazada a un press doble sobre la cabeza.",
+    "cues": [
+      "Apoya las mancuernas sobre los hombros con codos adelantados.",
+      "Alcanza profundidad completa y usa el empuje de piernas para lanzarlas.",
+      "Extiende ambos brazos arriba con bíceps junto a las orejas."
+    ]
+  },
+  "bear_crawl": {
+    "summary": "Desplazamiento cuadrúpedo coordinando mano y pie contrarios para core, hombros y acondicionamiento.",
+    "cues": [
+      "Mantén las rodillas flotando a pocos centímetros del suelo y espalda plana.",
+      "Avanza mano y pie opuestos con pasos cortos y controlados.",
+      "Evita balancear la cadera de lado a lado."
+    ]
+  },
+  "plank_shoulder_tap": {
+    "summary": "Plancha anti-rotación tocando alternativamente el hombro opuesto sin mover el tronco.",
+    "cues": [
+      "Separa los pies algo más que la cadera para una base firme.",
+      "Aprieta glúteos y abdomen para que la pelvis no rote.",
+      "Toca el hombro contrario con control y devuelve la mano suavemente."
+    ]
+  },
+  "broad_jump": {
+    "summary": "Salto horizontal a dos pies buscando distancia para potencia de cadera y tren inferior.",
+    "cues": [
+      "Carga la cadera atrás balanceando brazos antes de despegar al frente.",
+      "Extiende la cadera por completo y lleva las rodillas adelante.",
+      "Aterriza suave en media sentadilla absorbiendo el impacto."
+    ]
+  },
+  "flutter_kick": {
+    "summary": "Patadas verticales cortas y rápidas boca arriba cerca del suelo para resistencia abdominal.",
+    "cues": [
+      "Mantén la zona lumbar pegada al suelo durante toda la serie.",
+      "Estira las piernas con puntas tensas y abdomen activo.",
+      "Sube ligeramente las piernas si notas que la espalda se arquea."
+    ]
+  },
+  "russian_twist": {
+    "summary": "Rotación de torso sentado de lado a lado para trabajar intensamente los oblicuos.",
+    "cues": [
+      "Inclínate ligeramente atrás con pecho alto y abdomen firme.",
+      "Gira desde las costillas y los hombros, no solo moviendo las manos.",
+      "Deja talones en el suelo para control o elévalos para más reto."
+    ]
+  },
+  "plank": {
+    "summary": "Plancha isométrica sobre antebrazos para construir rigidez de core y resistencia de hombros.",
+    "cues": [
+      "Coloca codos justo bajo los hombros formando una línea recta total.",
+      "Mete ligeramente la pelvis apretando glúteos y abdomen.",
+      "No dejes caer la cadera ni hundas los hombros."
+    ]
+  },
+  "side_plank": {
+    "summary": "Plancha lateral isométrica enfocada en oblicuos, abductores de cadera y estabilidad de hombro.",
+    "cues": [
+      "Alinea el codo debajo del hombro con pies apilados o escalonados.",
+      "Eleva la cadera formando una diagonal recta de cabeza a tobillos.",
+      "Mantén el pecho abierto al frente sin rodar hacia el suelo."
+    ]
+  },
+  "knee_raise": {
+    "summary": "Elevación de rodillas colgado de la barra por encima de la cadera para abdomen y agarre.",
+    "cues": [
+      "Cuelga con hombros activos reduciendo al mínimo el balanceo.",
+      "Enrosca ligeramente la pelvis al subir las rodillas sobre la cadera.",
+      "Baja las piernas controladas hasta la extensión total."
+    ]
+  },
+  "superman": {
+    "summary": "Extensión de espalda boca abajo elevando pecho, brazos y piernas a la vez para la cadena posterior.",
+    "cues": [
+      "Acuéstate boca abajo con brazos estirados al frente y cuello neutro.",
+      "Contrae glúteos y espalda alta para despegar pecho y muslos.",
+      "Haz una breve pausa arriba y baja despacio."
+    ]
+  },
+  "dead_bug": {
+    "summary": "Ejercicio anti-extensión boca arriba estirando brazo y pierna opuestos con la espalda pegada al suelo.",
+    "cues": [
+      "Inicia con brazos al techo y rodillas a 90 grados sobre la cadera.",
+      "Exhala y presiona la lumbar al suelo mientras extiendes extremidades opuestas.",
+      "Muévete despacio y detente antes de que se arquee la espalda."
+    ]
+  },
+  "bicycle_crunch": {
+    "summary": "Crunch rotacional alterno llevando codo hacia la rodilla contraria en ritmo de pedaleo.",
+    "cues": [
+      "Apoya suave las manos detrás de la cabeza sin tirar del cuello.",
+      "Gira el hombro hacia la rodilla opuesta mientras estiras la otra pierna.",
+      "Prioriza un ritmo controlado en lugar de usar inercia."
+    ]
+  },
+  "jumping_jack": {
+    "summary": "Clásico ejercicio aeróbico global coordinando saltos de apertura con palmada sobre la cabeza.",
+    "cues": [
+      "Mantente ligero sobre las puntas con rodillas suaves al aterrizar.",
+      "Sube los brazos en arco completo hasta arriba de la cabeza.",
+      "Conserva una respiración ágil y constante."
+    ]
+  },
+  "high_knees": {
+    "summary": "Carrera rápida en el sitio elevando rodillas a la altura de la cadera para acelerar el pulso.",
+    "cues": [
+      "Mantén el torso erguido con el abdomen firme sin inclinarte atrás.",
+      "Sube rápido las rodillas a nivel de cadera braceando con energía.",
+      "Apoya ligero sobre la parte anterior del pie."
+    ]
+  },
+  "lateral_hop": {
+    "summary": "Saltos laterales a dos pies para elasticidad de tobillos, agilidad y acondicionamiento cardiovascular.",
+    "cues": [
+      "Mantén pies juntos y salta limpio de un lado a otro de una línea.",
+      "Aterriza suave en las puntas con ligera flexión de rodillas.",
+      "Sostén rebotes rápidos y rítmicos."
+    ]
+  },
+  "shuttle_run": {
+    "summary": "Sprints cortos de ida y vuelta que trabajan frenado, cambio de dirección y aceleración.",
+    "cues": [
+      "Baja el centro de gravedad al frenar antes de cada giro.",
+      "Toca más allá de la línea y apoya el pie exterior para impulsarte.",
+      "Acelera con decisión al salir de cada cambio de sentido."
+    ]
+  },
+  "burpee_broad_jump": {
+    "summary": "Combinación intensa de burpee completo seguido de un salto horizontal a dos pies hacia delante.",
+    "cues": [
+      "Lleva los pies cerca de las manos en una postura atlética cargada.",
+      "Balancea brazos y salta adelante aterrizando suave con rodillas flexionadas.",
+      "Entra de inmediato al siguiente burpee manteniendo el ritmo."
+    ]
+  },
+  "pendlay_row": {
+    "summary": "Remo estricto y explosivo con barra desde reposo total en el suelo con torso horizontal.",
+    "cues": [
+      "Coloca la espalda paralela al suelo con abdomen muy firme.",
+      "Tira explosivo hacia el pecho inferior sin levantar el tronco.",
+      "Apoya la barra por completo en el suelo antes de cada repetición."
+    ]
+  },
+  "upright_row": {
+    "summary": "Tirón vertical con barra pegada al torso para fortalecer trapecios y deltoides.",
+    "cues": [
+      "Agarra algo más ancho que los hombros para mayor comodidad articular.",
+      "Guía el tirón con los codos hasta la altura del pecho manteniendo la barra cerca.",
+      "Baja con control evitando encoger los hombros hacia delante."
+    ]
+  },
+  "leg_raise": {
+    "summary": "Elevación de piernas rectas boca arriba enfocada en el control del abdomen inferior.",
+    "cues": [
+      "Mantén la espalda baja pegada al suelo en todo el recorrido.",
+      "Sube las piernas estiradas a 90 grados sin balanceo.",
+      "Desciende lento y frena justo antes de que se arquee la lumbar."
+    ]
+  },
+  "windshield_wiper": {
+    "summary": "Ejercicio rotacional avanzado moviendo las piernas elevadas de lado a lado como limpiaparabrisas.",
+    "cues": [
+      "Fija espalda alta y brazos abiertos firmemente contra el suelo.",
+      "Baja las piernas controladas hacia un lado sin despegar el hombro opuesto.",
+      "Regresa al centro con los oblicuos; flexiona algo las rodillas si hace falta."
+    ]
+  },
+  "dragon_flag": {
+    "summary": "Palanca avanzada de core bajando todo el cuerpo rígido y recto desde los hombros.",
+    "cues": [
+      "Sujeta un soporte firme detrás de la cabeza presionando hombros abajo.",
+      "Mantén la cadera completamente recta sin doblarte ni arquearte.",
+      "Baja lento bajo tensión y sube en una sola línea firme."
+    ]
+  },
+  "cable_crunch": {
+    "summary": "Flexión espinal de rodillas con polea o banda para sobrecargar progresivamente los abdominales.",
+    "cues": [
+      "Inmoviliza la cadera y mantén las manos junto a las sienes.",
+      "Flexiona las costillas hacia la pelvis contrayendo fuerte el abdomen.",
+      "Vuelve arriba controlado sin sentarte sobre los talones."
+    ]
+  },
+  "pallof_press": {
+    "summary": "Press anti-rotación de pie resistiendo la tracción lateral de una polea o banda elástica.",
+    "cues": [
+      "Ponte de lado al anclaje en postura atlética con el core firme.",
+      "Empuja el agarre recto desde el centro del pecho sin girar el tronco.",
+      "Pausa breve con brazos estirados antes de volver controlado."
+    ]
+  },
+  "bird_dog": {
+    "summary": "Ejercicio de estabilidad en cuadrupedia estirando brazo y pierna contrarios para control espinal.",
+    "cues": [
+      "Alinea manos bajo hombros, rodillas bajo cadera y columna neutra.",
+      "Alarga brazo y talón opuestos sin rotar la pelvis ni hundir la lumbar.",
+      "Pausa un instante extendido y cambia con fluidez."
+    ]
+  },
+  "tuck_crunch": {
+    "summary": "Crunch abdominal controlado acercando a la vez hombros y rodillas flexionadas.",
+    "cues": [
+      "Exhala al juntar costillas y rodillas activando el abdomen.",
+      "Mantén la zona lumbar apoyada al volver a extender.",
+      "Evita tirar del cuello con las manos."
+    ]
+  },
+  "russian_kettlebell_swing": {
+    "summary": "Swing de kettlebell hasta la altura de los ojos enfocado en bloqueo explosivo de glúteos e isquios.",
+    "cues": [
+      "Haz una bisagra marcada llevando la pesa alta entre los muslos.",
+      "Extiende la cadera con potencia para flotar la pesa a altura de pecho u ojos.",
+      "Mantén hombros compactos y espera a que los brazos toquen costillas antes de bajar."
+    ]
+  },
+  "ab_rollout": {
+    "summary": "Extensión de alta tensión rodando una rueda abdominal o mancuerna al frente desde rodillas o pies.",
+    "cues": [
+      "Mete ligeramente la pelvis en posición hollow antes de rodar adelante.",
+      "Avanza solo hasta donde mantengas la espalda baja totalmente plana.",
+      "Regresa tirando a la vez con dorsales y abdomen."
+    ]
+  },
+  "medball_slam": {
+    "summary": "Ejercicio explosivo levantando un balón sobre la cabeza para estrellarlo con fuerza contra el suelo.",
+    "cues": [
+      "Extiéndete alto sobre las puntas de los pies arriba.",
+      "Flexiona cadera y abdomen con potencia lanzando el balón entre los pies.",
+      "Baja en sentadilla con espalda recta para recogerlo rápido."
+    ]
+  },
+  "side_bend_db": {
+    "summary": "Inclinación lateral de pie con una mancuerna a un lado para fortalecer los oblicuos.",
+    "cues": [
+      "Párate erguido con pies al ancho de cadera mirando al frente.",
+      "Inclínate estrictamente de lado sin ir hacia delante ni atrás.",
+      "Regresa arriba activando los oblicuos del lado contrario."
+    ]
+  },
+  "plank_reach": {
+    "summary": "Variante de plancha extendiendo un brazo al frente cada vez para mayor reto anti-rotación.",
+    "cues": [
+      "Abre ligeramente los pies apretando glúteos y abdomen para fijar la cadera.",
+      "Estira un brazo al frente junto a la oreja sin girar el torso.",
+      "Apoya la mano con control bajo el hombro antes de alternar."
+    ]
+  },
+  "reverse_crunch": {
+    "summary": "Abdominal en suelo enrollando cadera y rodillas flexionadas hacia el pecho para abdomen inferior.",
+    "cues": [
+      "Inicia con rodillas dobladas y zona lumbar apoyada en la colchoneta.",
+      "Despega suave la pelvis usando el abdomen en vez de balancear piernas.",
+      "Desciende lento sin arquear la espalda baja."
+    ]
+  },
+  "copenhagen_plank": {
+    "summary": "Plancha lateral exigente apoyando la pierna superior en un banco o caja para aductores y oblicuos.",
+    "cues": [
+      "Coloca el codo justo bajo el hombro activando todo el costado.",
+      "Presiona firme la pierna superior hacia abajo elevando la cadera en línea recta.",
+      "Apoya la rodilla en vez del pie sobre el banco para escalar la carga."
+    ]
+  },
+  "back_extension": {
+    "summary": "Extensión de cadena posterior que fortalece erectores espinales, glúteos e isquiotibiales.",
+    "cues": [
+      "Mantén el cuello neutro y activa los glúteos para elevar el torso.",
+      "Detente en una línea corporal neutra sin hiperextender.",
+      "Controla la bajada en cada repetición."
+    ]
+  },
+  "good_morning_bb": {
+    "summary": "Bisagra de cadera con barra sobre la espalda alta para desarrollar isquios y estabilidad lumbar.",
+    "cues": [
+      "Mantén rodillas ligeramente flexionadas y barra firme sobre los trapecios.",
+      "Empuja la cadera atrás conservando la columna completamente neutra.",
+      "Sube empujando la cadera al frente al sentir un buen estiramiento posterior."
+    ]
+  },
+  "weighted_situp": {
+    "summary": "Abdominal completo en suelo sosteniendo una mancuerna o disco para añadir resistencia progresiva.",
+    "cues": [
+      "Sujeta el peso pegado al pecho o estirado recto hacia el techo.",
+      "Sube de forma controlada manteniendo los pies firmes.",
+      "Baja vértebra a vértebra sin desplomarte."
+    ]
+  },
+  "inchworm": {
+    "summary": "Desplazamiento dinámico inclinando el torso para caminar con las manos a plancha y volver.",
+    "cues": [
+      "Haz bisagra de cadera con piernas casi rectas para apoyar las manos.",
+      "Camina al frente hasta una plancha firme con abdomen tenso.",
+      "Regresa manos a pies (o pies a manos) y ponte de pie por completo."
+    ]
+  },
+  "tuck_jump": {
+    "summary": "Salto vertical explosivo recogiendo ambas rodillas alto hacia el pecho en el punto máximo.",
+    "cues": [
+      "Flexiona breve y salta recto arriba ayudado por los brazos.",
+      "Sube rápido las rodillas sin doblar el pecho hacia abajo.",
+      "Aterriza suave sobre el mediopié amortiguando con rodillas."
+    ]
+  },
+  "butt_kicks": {
+    "summary": "Carrera ágil en el lugar llevando talones rápido a los glúteos para activar isquios y cardio.",
+    "cues": [
+      "Mantén postura alta con abdomen ligeramente activo.",
+      "Deja los muslos casi verticales llevando los talones rápido atrás.",
+      "Rebota ligero sobre las puntas acompañando con los brazos."
+    ]
+  },
+  "stair_climb": {
+    "summary": "Ascenso continuo de escaleras que desarrolla resistencia de piernas y motor aeróbico.",
+    "cues": [
+      "Empuja con todo el pie en cada escalón manteniendo torso erguido.",
+      "Alinea las rodillas con los dedos sin que se metan hacia dentro.",
+      "Mantén un ritmo sostenible durante todo el bloque."
+    ]
+  },
+  "row_sprint": {
+    "summary": "Intervalo anaeróbico a máxima intensidad en remo enfatizando empuje explosivo de piernas.",
+    "cues": [
+      "Empuja con fuerza máxima desde las piernas manteniendo espalda firme.",
+      "Tira limpio hacia las costillas bajas con final compacto.",
+      "Controla brevemente el regreso para cargar la siguiente palada."
+    ]
+  },
+  "bike_sprint": {
+    "summary": "Esprint máximo en bicicleta de aire o estática buscando potencia anaeróbica pico.",
+    "cues": [
+      "Activa el core y aplica fuerza tanto al empujar como al tirar.",
+      "Sostén una cadencia alta y constante durante todo el sprint.",
+      "Relaja mandíbula y hombros para no malgastar energía."
+    ]
+  },
+  "ski_sprint": {
+    "summary": "Intervalo intenso en SkiErg combinando contracción rápida de core y tirones explosivos.",
+    "cues": [
+      "Deja caer el peso del cuerpo en cada tirón con dorsales y abdomen.",
+      "Mantén recorridos eficientes y frecuencia alta durante el esfuerzo.",
+      "Vuelve rápido a posición alta para recargar la siguiente palada."
+    ]
+  },
+  "sled_drag": {
+    "summary": "Acondicionamiento pesado de bajo impacto arrastrando o empujando un trineo lastrado.",
+    "cues": [
+      "Inclínate contra la carga manteniendo tronco neutro y compacto.",
+      "Da pasos cortos y potentes empujando de forma continua el suelo.",
+      "Mantén tensión constante en las correas sin dar tirones."
+    ]
+  },
+  "jumprope_crossover": {
+    "summary": "Salto de cuerda avanzado cruzando los brazos frente al torso mientras pasa la cuerda.",
+    "cues": [
+      "Cruza las manos junto a las caderas opuestas manteniendo el salto recto.",
+      "Gira las muñecas con fluidez para conservar abierto el arco de la cuerda.",
+      "Descruza limpio en el siguiente salto para no perder el ritmo."
+    ]
+  },
+  "pogo_jump": {
+    "summary": "Rebotes verticales rápidos casi sin doblar rodillas para reactividad de gemelos y pies.",
+    "cues": [
+      "Mantén rodillas casi estiradas impulsándote principalmente desde tobillos.",
+      "Eleva ligeramente las puntas en el aire antes de cada contacto breve.",
+      "Busca tiempos de contacto mínimos y aterrizajes elásticos."
+    ]
+  },
+  "wall_ball_target": {
+    "summary": "Lanzamiento de precisión de balón medicinal desde sentadilla profunda a una diana marcada.",
+    "cues": [
+      "Fija la mirada en el objetivo desde el fondo de la sentadilla hasta soltar.",
+      "Usa el empuje de piernas y cadera, no solo los brazos, para alcanzar altura.",
+      "Recibe con codos suaves y fluye directo a la siguiente repetición."
+    ]
+  },
+  "reverse_lunge": {
+    "summary": "Zancada dando un paso atrás, amable con las rodillas, ideal para glúteos, cuádriceps y estabilidad.",
+    "cues": [
+      "Da un paso firme atrás bajando suavemente la rodilla trasera.",
+      "Conserva la espinilla delantera vertical y el torso erguido.",
+      "Empuja con el talón delantero para volver limpio a la vertical."
+    ]
+  },
+  "sumo_squat": {
+    "summary": "Sentadilla amplia con peso corporal y pies hacia fuera para enfatizar aductores y glúteos.",
+    "cues": [
+      "Separa los pies más allá de los hombros con puntas abiertas ~45 grados.",
+      "Sigue la línea de las puntas con las rodillas al descender profundo.",
+      "Mantén pecho abierto y aprieta glúteos arriba."
+    ]
+  },
+  "glute_bridge": {
+    "summary": "Elevación de cadera boca arriba para activar los glúteos y proteger la zona lumbar.",
+    "cues": [
+      "Coloca los talones cerca de los glúteos y activa el abdomen antes de subir.",
+      "Empuja desde los talones alineando rodillas, cadera y hombros.",
+      "Aprieta glúteos arriba sin arquear la espalda baja."
+    ]
+  },
+  "single_leg_glute_bridge": {
+    "summary": "Puente de glúteo a una pierna para fuerza unilateral de cadera y control pélvico.",
+    "cues": [
+      "Mantén la pierna libre recogida o extendida con el talón de apoyo firme.",
+      "Sube la cadera nivelada sin que caiga el lado sin apoyo.",
+      "Pausa breve arriba y baja bajo control."
+    ]
+  },
+  "good_morning_bw": {
+    "summary": "Bisagra de cadera con peso corporal que refuerza isquiotibiales, glúteos y espalda neutra.",
+    "cues": [
+      "Apoya suave los dedos tras las orejas con rodillas ligeramente dobladas.",
+      "Empuja la cadera atrás hasta casi paralelo manteniendo espalda plana.",
+      "Aprieta glúteos para volver erguido con limpieza."
+    ]
+  }
+}

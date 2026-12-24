@@ -1,0 +1,970 @@
+{
+  "dl_bb": {
+    "summary": "Levante uma barra carregada do chão até a extensão completa usando dobradiça de quadril, fortalecendo glúteos, posteriores e costas.",
+    "cues": [
+      "Posicione a barra sobre o meio do pé e ative os dorsais antes de puxar.",
+      "Empurre o chão com a coluna neutra mantendo a barra rente às pernas.",
+      "Estenda quadril e joelhos juntos no topo sem hiperestender a lombar."
+    ]
+  },
+  "sdlhp_kb": {
+    "summary": "Dobradiça explosiva em base ampla puxando um kettlebell do chão até a clavícula com forte impulso do quadril.",
+    "cues": [
+      "Afaste os pés além da largura dos ombros com pontas levemente para fora.",
+      "Estenda pernas e quadril com potência antes de puxar com os braços.",
+      "Mantenha os cotovelos altos e acima dos punhos no topo."
+    ]
+  },
+  "clean_bb": {
+    "summary": "Levantamento olímpico puxando a barra do chão de forma explosiva e recebendo em agachamento frontal completo.",
+    "cues": [
+      "Mantenha o peito alto e conduza a barra rente às pernas até estender o quadril.",
+      "Encolha os ombros e gire os cotovelos rápido para baixo da barra.",
+      "Receba em agachamento frontal estável e suba com firmeza."
+    ]
+  },
+  "pwr_clean": {
+    "summary": "Puxada explosiva de barra do chão recebida em um quarto de agachamento na posição frontal.",
+    "cues": [
+      "Mantenha as costas neutras ao tirar do chão e acelere após os joelhos.",
+      "Estenda o quadril por completo antes de girar os cotovelos rápido à frente.",
+      "Aterrisse firme com os pés inteiros acima da paralela."
+    ]
+  },
+  "snatch_bb": {
+    "summary": "Levantamento olímpico em um movimento levando a barra com pegada aberta do chão ao agachamento acima da cabeça.",
+    "cues": [
+      "Use pegada aberta com os ombros levemente à frente da barra no início.",
+      "Empurre com as pernas até estender o quadril mantendo a barra próxima.",
+      "Entre rápido em agachamento profundo com braços estendidos e ombros ativos."
+    ]
+  },
+  "pwr_snatch": {
+    "summary": "Arranco explosivo com pegada aberta do chão até acima da cabeça, recebido em agachamento parcial.",
+    "cues": [
+      "Mantenha a barra em trajetória vertical e rente ao quadril.",
+      "Desça rápido para um quarto de agachamento bloqueando os braços acima.",
+      "Estabilize os cotovelos travados antes de ficar totalmente em pé."
+    ]
+  },
+  "kb_swing": {
+    "summary": "Balanço dinâmico de quadril impulsionando o kettlebell de entre as pernas até o peito ou acima da cabeça.",
+    "cues": [
+      "Faça dobradiça de quadril em vez de agachar; leve a peça alto entre as coxas.",
+      "Estenda o quadril com vigor contraindo glúteos e abdômen no topo.",
+      "Deixe os braços soltos como cordas guiando o retorno."
+    ]
+  },
+  "snatch_db": {
+    "summary": "Arranco alternado com um halter levando a carga do chão até acima da cabeça em um único impulso.",
+    "cues": [
+      "Comece com costas retas e peito alto sobre o halter.",
+      "Impulsione forte com o quadril mantendo o halter próximo ao tronco.",
+      "Estenda totalmente o braço acima e troque de mão de forma fluida na descida."
+    ]
+  },
+  "db_clean": {
+    "summary": "Puxada explosiva levando halteres do chão ou suspensos até os ombros em leve flexão.",
+    "cues": [
+      "Mantenha os halteres rentes à lateral externa das coxas.",
+      "Estenda o quadril com força antes de receber suavemente nos ombros.",
+      "Fique totalmente ereto com o core firme para encerrar cada repetição."
+    ]
+  },
+  "db_dl": {
+    "summary": "Levantamento terra com halteres ao lado do corpo para fortalecer posteriores, glúteos e lombar.",
+    "cues": [
+      "Empurre o quadril para trás com joelhos levemente flexionados e coluna neutra.",
+      "Toque suavemente a ponta dos halteres ao lado dos pés.",
+      "Avance o quadril para subir sem encolher os ombros."
+    ]
+  },
+  "sl_deadlift": {
+    "summary": "Dobradiça unilateral em uma perna desenvolvendo força de posteriores, estabilidade glútea e equilíbrio.",
+    "cues": [
+      "Mantenha leve flexão no joelho de apoio e quadril alinhado ao chão.",
+      "Estenda a perna livre atrás enquanto inclina o tronco com costas retas.",
+      "Suba empurrando firmemente pelo calcanhar de apoio."
+    ]
+  },
+  "devil_press": {
+    "summary": "Exercício completo combinando um burpee sobre halteres com arranco duplo acima da cabeça.",
+    "cues": [
+      "Desça o peito entre os halteres e salte com os pés afastados.",
+      "Alinhe as costas e balance os dois halteres entre as pernas.",
+      "Estenda o quadril com potência e trave os dois braços acima da cabeça."
+    ]
+  },
+  "bs_bb": {
+    "summary": "Agachamento clássico com barra apoiada nas costas altas para construir força de membros inferiores.",
+    "cues": [
+      "Ative o core e mantenha o peito erguido antes de iniciar a descida.",
+      "Desça abaixo da paralela mantendo os calcanhares firmes no chão.",
+      "Empurre os joelhos para fora e suba até estender o quadril."
+    ]
+  },
+  "fs_bb": {
+    "summary": "Agachamento com barra apoiada na frente dos ombros, enfatizando quadríceps e tronco vertical.",
+    "cues": [
+      "Apoie a barra nos deltoides mantendo os cotovelos bem altos.",
+      "Preserve o tronco o mais vertical possível ao descer profundo.",
+      "Lidere a subida elevando os cotovelos e empurrando pelo meio do pé."
+    ]
+  },
+  "ohs_bb": {
+    "summary": "Agachamento profundo de alta técnica segurando a barra travada acima da cabeça com pegada aberta.",
+    "cues": [
+      "Empurre ativamente para cima contra a barra com cotovelos estendidos.",
+      "Mantenha a barra alinhada sobre o meio do pé durante toda a descida.",
+      "Controle a profundidade preservando ombros e core estáveis."
+    ]
+  },
+  "thruster_bb": {
+    "summary": "Agachamento frontal contínuo emendado diretamente em um desenvolvimento explosivo acima da cabeça.",
+    "cues": [
+      "Mantenha cotovelos altos até o fundo do agachamento.",
+      "Acelere forte na subida para o quadril impulsionar a barra.",
+      "Trave os braços acima encaixando levemente a cabeça."
+    ]
+  },
+  "cluster": {
+    "summary": "Agachamento clean completo direto em thruster, unindo levantamento olímpico e alta demanda metabólica.",
+    "cues": [
+      "Puxe com controle do chão e receba baixo em agachamento frontal sólido.",
+      "Use o impulso da subida para lançar a barra direto acima da cabeça.",
+      "Reajuste costas e pegada no chão entre as repetições."
+    ]
+  },
+  "fs_db": {
+    "summary": "Agachamento com dois halteres apoiados nos ombros para força de pernas e estabilidade de core.",
+    "cues": [
+      "Apoie uma ponta de cada halter nos ombros com cotovelos à frente.",
+      "Mantenha calcanhares no chão e peito alto abaixo da paralela.",
+      "Empurre igualmente com os dois pés até a extensão total."
+    ]
+  },
+  "goblet": {
+    "summary": "Agachamento frontal acessível segurando um halter ou kettlebell junto ao peito.",
+    "cues": [
+      "Segure a carga próxima ao esterno com cotovelos apontando para baixo.",
+      "Sente entre os calcanhares alinhando joelhos às pontas dos pés.",
+      "Suba completamente contraindo os glúteos no topo."
+    ]
+  },
+  "wall_ball": {
+    "summary": "Agachamento profundo seguido de arremesso explosivo de medicine ball em um alvo alto.",
+    "cues": [
+      "Segure a bola na altura do peito com cotovelos fechados abaixo.",
+      "Atinja profundidade total e lance usando a extensão do quadril.",
+      "Amorteça a recepção fluindo direto para o próximo agachamento."
+    ]
+  },
+  "air_squat": {
+    "summary": "Agachamento com peso corporal desenvolvendo resistência de pernas, mobilidade e mecânica base.",
+    "cues": [
+      "Pés na largura dos ombros com peso equilibrado no meio do pé.",
+      "Leve o quadril atrás e abaixo da linha dos joelhos.",
+      "Estenda totalmente quadril e joelhos em cada repetição."
+    ]
+  },
+  "pistol": {
+    "summary": "Agachamento unilateral exigindo alta mobilidade de tornozelo, equilíbrio e força em uma perna.",
+    "cues": [
+      "Estenda a perna livre à frente e use os braços como contrapeso.",
+      "Controle a descida com todo o calcanhar de apoio no chão.",
+      "Suba firme sem deixar o joelho cair para dentro."
+    ]
+  },
+  "wall_sit": {
+    "summary": "Agachamento isométrico encostado na parede para resistência de quadríceps e controle mental.",
+    "cues": [
+      "Apoie toda a coluna firmemente contra a parede.",
+      "Mantenha coxas paralelas ao chão e canelas verticais.",
+      "Deixe as mãos fora das coxas e respire de modo constante."
+    ]
+  },
+  "lunge_weighted": {
+    "summary": "Passadas caminhando com carga trabalhando força unilateral, estabilidade do quadril e condicionamento.",
+    "cues": [
+      "Dê um passo amplo o bastante para manter a canela da frente quase vertical.",
+      "Toque suavemente o joelho traseiro no chão com tronco ereto.",
+      "Empurre pelo calcanhar da frente para avançar ao próximo passo."
+    ]
+  },
+  "oh_lunge_db": {
+    "summary": "Passadas com halter(es) travado(s) acima da cabeça desafiando ombros, core e pernas.",
+    "cues": [
+      "Mantenha cotovelos travados, bíceps perto das orelhas e costelas fechadas.",
+      "Alinhe o joelho dianteiro com o pé enquanto o de trás toca o chão.",
+      "Sustente a tensão ativa acima da cabeça em cada passo."
+    ]
+  },
+  "box_step_over": {
+    "summary": "Subida e travessia sobre caixa pliométrica para condicionamento de pernas com baixo impacto.",
+    "cues": [
+      "Apoie o pé inteiro na caixa antes de impulsionar para cima.",
+      "Controle o tronco e desça suavemente do outro lado.",
+      "Alterne a perna líder para equilibrar o trabalho."
+    ]
+  },
+  "box_step_up": {
+    "summary": "Subida controlada na caixa até extensão completa com foco em quadríceps e glúteos.",
+    "cues": [
+      "Empurre pela perna de cima em vez de dar impulso com o pé de trás.",
+      "Estenda totalmente quadril e joelho sobre a caixa.",
+      "Desça sob controle antes de trocar de lado."
+    ]
+  },
+  "strict_press_bb": {
+    "summary": "Desenvolvimento militar em pé com barra usando força pura de tronco e ombros sem impulso das pernas.",
+    "cues": [
+      "Contraia glúteos e abdômen para evitar arquear a lombar.",
+      "Recue levemente o queixo para a barra subir em linha reta.",
+      "Trave os cotovelos acima com a barra alinhada ao meio do pé."
+    ]
+  },
+  "push_press_bb": {
+    "summary": "Desenvolvimento acima da cabeça com barra auxiliado por curta flexão vertical e impulso de pernas.",
+    "cues": [
+      "Flexione verticalmente mantendo tronco ereto e calcanhares firmes.",
+      "Estenda pernas e quadril com explosão antes de concluir com os braços.",
+      "Trave acima encaixando levemente a cabeça entre os braços."
+    ]
+  },
+  "push_jerk_bb": {
+    "summary": "Empurro explosivo acima da cabeça unindo impulso de pernas e rápida descida para receber braços travados.",
+    "cues": [
+      "Faça um mergulho curto e vertical lançando a barra dos ombros.",
+      "Entre rápido em quarto de agachamento travando os cotovelos.",
+      "Fique totalmente de pé antes de abaixar a barra."
+    ]
+  },
+  "push_press_db": {
+    "summary": "Desenvolvimento com halteres auxiliado por curto impulso vertical de pernas e quadril.",
+    "cues": [
+      "Apoie os halteres nos ombros com cotovelos levemente à frente.",
+      "Faça uma flexão curta sem inclinar o peito para frente.",
+      "Impulsione ambos os halteres retos até o bloqueio total acima."
+    ]
+  },
+  "bench_press": {
+    "summary": "Supino reto com barra no banco para desenvolver força de peitoral, ombros anteriores e tríceps.",
+    "cues": [
+      "Firme os pés no chão e retraia as escápulas contra o banco.",
+      "Desça a barra sob controle ao peito inferior com cotovelos a ~45°.",
+      "Empurre de forma firme até estender totalmente os cotovelos."
+    ]
+  },
+  "pushup": {
+    "summary": "Flexão com peso corporal construindo resistência de empurre horizontal e estabilidade de prancha.",
+    "cues": [
+      "Mantenha prancha rígida da cabeça aos calcanhares com core e glúteos firmes.",
+      "Desça o peito até o chão com cotovelos a cerca de 45° para trás.",
+      "Empurre até estender os braços sem deixar o quadril cair."
+    ]
+  },
+  "hspu": {
+    "summary": "Flexão vertical invertida em parada de mão contra a parede para força avançada de ombros.",
+    "cues": [
+      "Posicione as mãos um pouco mais abertas que os ombros com core ativo.",
+      "Desça a cabeça suavemente formando um tripé à frente das mãos.",
+      "Empurre até estender totalmente os cotovelos com calcanhares na parede."
+    ]
+  },
+  "hswalk": {
+    "summary": "Habilidade ginástica avançada caminhando nas mãos por distância, exigindo ombros e equilíbrio.",
+    "cues": [
+      "Empurre firme o chão alongando ombros com quadril empilhado acima.",
+      "Transfira o peso com controle dando passos curtos e deliberados.",
+      "Mantenha abdômen firme e pernas unidas para evitar hiperextensão."
+    ]
+  },
+  "wall_walk": {
+    "summary": "Subida intensa de ombros e core caminhando pés na parede e mãos atrás até o peito encostar.",
+    "cues": [
+      "Comece deitado de bruços com pés na parede e suba primeiro a uma prancha firme.",
+      "Suba pés e recue mãos em passos curtos mantendo costelas fechadas.",
+      "Desça sob controle até a marca inicial."
+    ]
+  },
+  "ring_dip": {
+    "summary": "Mergulho nas argolas suspensas exigindo alta estabilização de ombros e força de tríceps.",
+    "cues": [
+      "Inicie em suporte travado com as argolas próximas ao corpo.",
+      "Desça controlado até os ombros ficarem abaixo dos cotovelos.",
+      "Empurre até o bloqueio total mantendo as argolas estáveis."
+    ]
+  },
+  "dip_bar": {
+    "summary": "Empurro vertical com peso corporal em paralelas ou barra fixa para peito, tríceps e ombros.",
+    "cues": [
+      "Afaste os ombros das orelhas e firme o core no topo.",
+      "Desça com controle até ombros passarem abaixo dos cotovelos.",
+      "Retorne de modo firme até estender os braços."
+    ]
+  },
+  "burpee": {
+    "summary": "Clássico metabólico de corpo inteiro combinando descida ao chão, subida e salto com palma acima.",
+    "cues": [
+      "Desça peito e coxas totalmente ao chão com fluidez.",
+      "Traga os pés inteiros perto das mãos para proteger a lombar.",
+      "Salte abrindo o quadril e batendo as mãos acima da cabeça."
+    ]
+  },
+  "burpee_box_jump": {
+    "summary": "Combinação intensa de burpee no chão seguido de salto com os dois pés sobre a caixa.",
+    "cues": [
+      "Trabalhe de frente para a caixa mantendo ritmo sustentável.",
+      "Salte com ambos os pés aterrissando suave em leve agachamento.",
+      "Estenda totalmente o quadril no topo antes de descer."
+    ]
+  },
+  "bbjo": {
+    "summary": "Burpee ágil seguido de salto sobre a caixa e travessia para o lado oposto.",
+    "cues": [
+      "Permaneça baixo sobre a caixa, gire suave e desça do outro lado.",
+      "Desça um pé por vez para proteger panturrilhas e tendão de Aquiles.",
+      "Mantenha a respiração ritmada a cada transição."
+    ]
+  },
+  "pullup": {
+    "summary": "Puxada vertical levando o queixo acima da barra fixa, fortalecendo dorsais, costas e pegada.",
+    "cues": [
+      "Inicie pendurado de braços estendidos com ombros ativos.",
+      "Puxe os cotovelos em direção às costelas até o queixo passar a barra.",
+      "Desça sob controle até estender completamente os braços."
+    ]
+  },
+  "c2b": {
+    "summary": "Variação avançada de barra fixa exigindo tocar o peito abaixo da clavícula na barra.",
+    "cues": [
+      "Use pegada um pouco mais aberta e inicie com forte puxada dorsal.",
+      "Leve os cotovelos para trás do tronco aproximando o peito da barra.",
+      "Mantenha ritmo hollow-arch limpo se usar kipping."
+    ]
+  },
+  "bmu": {
+    "summary": "Movimento ginástico de elite passando de pendurado abaixo da barra ao suporte travado acima dela.",
+    "cues": [
+      "Construa um balanço longo e paciente antes de puxar com explosão.",
+      "Aproxime o quadril da barra e projete ombros e cabeça rápido por cima.",
+      "Empurre até travar totalmente os cotovelos no topo."
+    ]
+  },
+  "rmu": {
+    "summary": "Movimento técnico nas argolas unindo puxada, transição profunda e bloqueio em suporte superior.",
+    "cues": [
+      "Mantenha as argolas coladas ao tronco durante puxada e transição.",
+      "Projete o tronco com vigor sobre as argolas como um abdominal explosivo.",
+      "Empurre limpo até braços totalmente estendidos."
+    ]
+  },
+  "ring_row": {
+    "summary": "Remada horizontal escalável nas argolas para fortalecer costas altas e mecânica de puxada.",
+    "cues": [
+      "Mantenha o corpo reto e firme dos tornozelos aos ombros.",
+      "Puxe as argolas para as laterais do peito fechando as escápulas.",
+      "Ajuste a posição dos pés para controlar a dificuldade."
+    ]
+  },
+  "rope_climb": {
+    "summary": "Subida vertical em corda combinando força de pegada, abdômen e trava segura com os pés.",
+    "cues": [
+      "Alcance alto, puxe joelhos ao peito e trave firme a corda nos pés.",
+      "Fique em pé usando as pernas antes de avançar as mãos.",
+      "Desça mão sobre mão controlando o atrito com os pés."
+    ]
+  },
+  "bent_row": {
+    "summary": "Remada curvada com barra focada em dorsais, romboides e estabilidade da cadeia posterior.",
+    "cues": [
+      "Incline o tronco cerca de 45° mantendo costas retas e core firme.",
+      "Puxe a barra com controle em direção às costelas inferiores.",
+      "Desça suavemente mantendo os ombros encaixados."
+    ]
+  },
+  "db_row": {
+    "summary": "Remada inclinada com halteres fortalecendo costas altas, dorsais e pegada sem girar o tronco.",
+    "cues": [
+      "Faça dobradiça de quadril com coluna neutra e abdômen ativo.",
+      "Conduza os cotovelos na direção do quadril sem abrir demais.",
+      "Pause brevemente no topo antes de descer controlado."
+    ]
+  },
+  "strict_pullup": {
+    "summary": "Barra fixa estrita a partir de braços estendidos sem embalo para força pura de puxada.",
+    "cues": [
+      "Inicie em posição hollow firme com pernas juntas.",
+      "Puxe de modo contínuo até o queixo superar claramente a barra.",
+      "Desça devagar até extensão total dos cotovelos."
+    ]
+  },
+  "renegade": {
+    "summary": "Remada alternada com halteres em prancha combinando puxada dorsal e core anti-rotação.",
+    "cues": [
+      "Afaste os pés além do quadril para estabilizar a pelve.",
+      "Empurre firme o halter de apoio enquanto puxa o outro ao quadril.",
+      "Resista a girar ou abaixar o quadril durante toda a série."
+    ]
+  },
+  "box_jump": {
+    "summary": "Salto pliométrico explosivo com dois pés na caixa para potência de pernas e condicionamento.",
+    "cues": [
+      "Balance os braços atrás, carregue o quadril e salte firme com ambos os pés.",
+      "Aterrisse silencioso com joelhos flexionados e pés inteiros na caixa.",
+      "Estenda totalmente o quadril no topo e desça um pé de cada vez."
+    ]
+  },
+  "du": {
+    "summary": "Salto de corda técnico girando a corda duas vezes sob os pés a cada salto.",
+    "cues": [
+      "Salte um pouco mais alto com pernas estendidas e caia leve na ponta dos pés.",
+      "Mantenha cotovelos próximos às costelas girando rápido pelos punhos.",
+      "Conserve ombros relaxados e cadência uniforme."
+    ]
+  },
+  "su": {
+    "summary": "Salto de corda clássico com um giro por salto para resistência de panturrilha e ritmo aeróbico.",
+    "cues": [
+      "Faça saltos baixos, leves e elásticos sobre a parte anterior dos pés.",
+      "Mantenha cotovelos junto ao corpo girando apenas pelos punhos.",
+      "Preserve postura alta com olhar à frente."
+    ]
+  },
+  "run": {
+    "summary": "Intervalos cíclicos de corrida desenvolvendo capacidade aeróbia, anaeróbia e resistência de pernas.",
+    "cues": [
+      "Corra ereto com leve inclinação à frente a partir dos tornozelos.",
+      "Aterrisse leve sob o quadril com cadência rápida e suave.",
+      "Balance braços relaxados frente e trás sem cruzar o tronco."
+    ]
+  },
+  "row": {
+    "summary": "Cardio global no remo ergômetro destacando empurre de pernas, inclinação de quadril e finalização de braços.",
+    "cues": [
+      "Siga a ordem: pernas empurram, tronco inclina, braços puxam às costelas.",
+      "Inverta suave na recuperação: braços, tronco e depois joelhos.",
+      "Combine remadas potentes com retorno controlado."
+    ]
+  },
+  "bike": {
+    "summary": "Esforço de baixo impacto e alta potência em bike ergométrica ou air bike para pernas e fôlego.",
+    "cues": [
+      "Ajuste o banco mantendo leve flexão de joelho na parte baixa.",
+      "Coordene empurre e puxada de braços ao usar air bike.",
+      "Sustente RPM constante no início para não queimar cedo demais."
+    ]
+  },
+  "ski": {
+    "summary": "Exercício em pé no SkiErg trabalhando dorsais, tríceps, flexão de core e condicionamento.",
+    "cues": [
+      "Cresça no topo e inicie a puxada contraindo o abdômen para baixo.",
+      "Leve as alças além do quadril usando dorsais e peso do corpo.",
+      "Retorne ereto com fluidez entre cada puxada forte."
+    ]
+  },
+  "ttb": {
+    "summary": "Exercício dinâmico pendurado levando ambos os pés juntos para tocar a barra fixa.",
+    "cues": [
+      "Empurre a barra para baixo com dorsais ativos criando um balanço firme.",
+      "Eleve rápido joelhos ou pernas estendidas tocando a barra com os dois pés.",
+      "Desça rápido os pés atrás para emendar a próxima repetição."
+    ]
+  },
+  "ghd_situp": {
+    "summary": "Abdominal de grande amplitude no aparelho GHD fortalecendo intensamente abdômen e flexores do quadril.",
+    "cues": [
+      "Controle a descida além da horizontal com core bem firme.",
+      "Estenda os joelhos com força para lançar o tronco para frente.",
+      "Toque as almofadas dos pés e controle bem o volume."
+    ]
+  },
+  "situp": {
+    "summary": "Abdominal completo no solo (com ou sem AbMat) para resistência da musculatura abdominal.",
+    "cues": [
+      "Junte as solas dos pés em borboleta ou apoie os pés inteiros.",
+      "Toque as mãos atrás da cabeça no chão antes de subir.",
+      "Finalize ereto com ombros à frente da linha do quadril."
+    ]
+  },
+  "v_up": {
+    "summary": "Exercício abdominal explosivo dobrando simultaneamente tronco e pernas retas em formato de V.",
+    "cues": [
+      "Comece em posição hollow com a lombar pressionada no chão.",
+      "Suba mãos e pernas estendidas ao mesmo tempo acima do quadril.",
+      "Desça controlado sem deixar ombros ou calcanhares despencarem."
+    ]
+  },
+  "tgu": {
+    "summary": "Transição lenta e técnica do chão até em pé mantendo uma carga travada acima da cabeça com um braço.",
+    "cues": [
+      "Mantenha o olhar no peso e o braço totalmente vertical o tempo todo.",
+      "Execute cada etapa com calma: cotovelo, mão, ponte, joelho e em pé.",
+      "Inverta exatamente a sequência para retornar ao solo."
+    ]
+  },
+  "farmers_walk": {
+    "summary": "Caminhada carregada com cargas ao lado do corpo por distância para pegada, trapézios e core.",
+    "cues": [
+      "Caminhe ereto com peito aberto e ombros para trás e para baixo.",
+      "Dê passos firmes e rápidos evitando que as cargas balancem.",
+      "Trave o core especialmente nas curvas."
+    ]
+  },
+  "hollow_rock": {
+    "summary": "Balanço ginástico suave frente e trás mantendo o corpo rígido em curva hollow.",
+    "cues": [
+      "Pressione a lombar firmemente contra o chão e feche as costelas.",
+      "Mantenha braços acima da cabeça e pernas retas bem juntas.",
+      "Balance como uma peça única sem dobrar o quadril."
+    ]
+  },
+  "l_sit": {
+    "summary": "Sustentação isométrica ginástica suspendendo o corpo com pernas estendidas paralelas ao chão.",
+    "cues": [
+      "Empurre ombros para longe das orelhas (ou mantenha ombros ativos na barra).",
+      "Trave os joelhos e eleve as pernas ao menos a 90 graus.",
+      "Respire de forma constante mantendo abdômen e quadríceps ativos."
+    ]
+  },
+  "mtn_climber": {
+    "summary": "Exercício ágil de prancha e cardio levando joelhos alternados rápido em direção ao peito.",
+    "cues": [
+      "Alinhe ombros sobre os punhos em prancha alta estável.",
+      "Puxe os joelhos rápido à frente mantendo o quadril baixo e nivelado.",
+      "Conserve toques leves e respiração contínua."
+    ]
+  },
+  "jumping_lunge": {
+    "summary": "Afundo pliométrico explosivo trocando as pernas no ar para elevar pulso e potência.",
+    "cues": [
+      "Desça suavemente o joelho traseiro com o tronco alto.",
+      "Salte verticalmente invertendo as pernas de forma limpa no ar.",
+      "Aterrisse suave no meio do pé entrando direto na próxima repetição."
+    ]
+  },
+  "db_snatch_hang": {
+    "summary": "Arranco unilateral com halter iniciado entre as coxas para ciclos mais rápidos.",
+    "cues": [
+      "Incline o quadril atrás com costas retas carregando os posteriores.",
+      "Estenda o quadril com explosão mantendo o halter próximo ao tronco.",
+      "Trave acima antes de retornar controlado à dobradiça."
+    ]
+  },
+  "db_thruster": {
+    "summary": "Agachamento frontal completo com dois halteres seguido direto de desenvolvimento duplo acima.",
+    "cues": [
+      "Apoie os halteres nos ombros com cotovelos à frente.",
+      "Atinja profundidade total e use a força das pernas para lançar os halteres.",
+      "Estenda totalmente os dois braços com bíceps perto das orelhas."
+    ]
+  },
+  "bear_crawl": {
+    "summary": "Deslocamento em quatro apoios movendo mão e pé opostos para core, ombros e condicionamento.",
+    "cues": [
+      "Mantenha os joelhos pairando poucos centímetros acima do chão e costas retas.",
+      "Avance mão e pé contrários com passos curtos e firmes.",
+      "Evite balançar o quadril de um lado para o outro."
+    ]
+  },
+  "plank_shoulder_tap": {
+    "summary": "Prancha anti-rotação tocando alternadamente o ombro oposto mantendo o tronco imóvel.",
+    "cues": [
+      "Afaste os pés um pouco além do quadril para criar base firme.",
+      "Contraia glúteos e abdômen para não girar a pelve.",
+      "Toque o ombro oposto com calma e devolva a mão suavemente."
+    ]
+  },
+  "broad_jump": {
+    "summary": "Salto horizontal à distância com os dois pés para extensão explosiva de quadril e potência.",
+    "cues": [
+      "Carregue o quadril atrás balançando os braços antes de saltar à frente.",
+      "Estenda totalmente o quadril na saída e projete os joelhos.",
+      "Aterrisse suave em meio agachamento absorvendo o impacto."
+    ]
+  },
+  "flutter_kick": {
+    "summary": "Chutes verticais curtos e rápidos deitado de costas rente ao chão para resistência abdominal.",
+    "cues": [
+      "Mantenha a lombar pressionada no chão durante toda a série.",
+      "Estique as pernas com pontas firmes e abdômen contraído.",
+      "Eleve um pouco as pernas se a lombar começar a descolar."
+    ]
+  },
+  "russian_twist": {
+    "summary": "Rotação sentada do tronco de um lado ao outro para fortalecer os oblíquos.",
+    "cues": [
+      "Incline-se levemente atrás com peito aberto e abdômen firme.",
+      "Gire a partir das costelas e ombros, não apenas mexendo as mãos.",
+      "Apoie os calcanhares para controle ou eleve-os para maior desafio."
+    ]
+  },
+  "plank": {
+    "summary": "Prancha isométrica sobre antebraços desenvolvendo firmeza total do core e resistência de ombros.",
+    "cues": [
+      "Alinhe cotovelos sob ombros mantendo linha reta da cabeça aos calcanhares.",
+      "Encaixe levemente a pelve contraindo forte glúteos e abdômen.",
+      "Não deixe o quadril ceder nem os ombros afundarem."
+    ]
+  },
+  "side_plank": {
+    "summary": "Prancha lateral isométrica trabalhando oblíquos, abdutores de quadril e estabilidade de ombro.",
+    "cues": [
+      "Posicione o cotovelo exatamente abaixo do ombro com pés empilhados ou escalonados.",
+      "Eleve o quadril formando uma linha reta da cabeça aos tornozelos.",
+      "Mantenha o peito voltado à frente sem girar para o solo."
+    ]
+  },
+  "knee_raise": {
+    "summary": "Elevação de joelhos pendurado na barra acima da linha do quadril para abdômen e pegada.",
+    "cues": [
+      "Fique pendurado com ombros ativos reduzindo o balanço.",
+      "Enrole levemente a pelve ao subir os joelhos acima do quadril.",
+      "Desça as pernas sob controle até estender completamente."
+    ]
+  },
+  "superman": {
+    "summary": "Extensão lombar de barriga para baixo elevando peito, braços e pernas juntos para cadeia posterior.",
+    "cues": [
+      "Deite de bruços com braços estendidos à frente e pescoço neutro.",
+      "Contraia glúteos e costas altas para tirar peito e coxas do chão.",
+      "Pause brevemente no topo e desça controlado."
+    ]
+  },
+  "dead_bug": {
+    "summary": "Exercício anti-extensão deitado esticando braço e perna opostos com a lombar fixa no solo.",
+    "cues": [
+      "Braços retos ao teto e joelhos a 90° acima do quadril.",
+      "Expire e pressione a lombar ao chão enquanto estende membros opostos.",
+      "Movimente-se devagar e pare antes de a lombar arquear."
+    ]
+  },
+  "bicycle_crunch": {
+    "summary": "Abdominal rotativo alternado levando cotovelo ao joelho oposto em ritmo de pedalada.",
+    "cues": [
+      "Apoie levemente as mãos atrás da cabeça sem puxar o pescoço.",
+      "Gire o ombro em direção ao joelho oposto enquanto estende a outra perna.",
+      "Mantenha ritmo controlado em vez de usar embalo."
+    ]
+  },
+  "jumping_jack": {
+    "summary": "Polichinelo clássico para ativação aeróbia global coordenando saltos abertos e palmas acima.",
+    "cues": [
+      "Permaneça leve sobre a ponta dos pés com joelhos macios ao pousar.",
+      "Eleve os braços com amplitude total acima da cabeça.",
+      "Mantenha respiração ritmada e constante."
+    ]
+  },
+  "high_knees": {
+    "summary": "Corrida rápida no lugar elevando os joelhos à altura do quadril para acelerar o ritmo cardíaco.",
+    "cues": [
+      "Fique ereto com abdômen firme sem inclinar para trás.",
+      "Suba os joelhos com agilidade bombeando os braços dobrados.",
+      "Toque o chão de forma leve com a parte anterior do pé."
+    ]
+  },
+  "lateral_hop": {
+    "summary": "Saltos laterais com os dois pés desenvolvendo elasticidade de tornozelo, agilidade e cardio.",
+    "cues": [
+      "Mantenha pés próximos e salte limpo de um lado ao outro de uma linha.",
+      "Aterrisse suave na ponta dos pés com leve flexão de joelhos.",
+      "Sustente rebotes rápidos e ritmados."
+    ]
+  },
+  "shuttle_run": {
+    "summary": "Tiros curtos de ida e volta trabalhando frenagem, mudança de direção e aceleração.",
+    "cues": [
+      "Abaixe o centro de gravidade ao frear antes de cada curva.",
+      "Toque além da linha e firme o pé externo para impulsionar.",
+      "Acelere com decisão saindo de cada virada."
+    ]
+  },
+  "burpee_broad_jump": {
+    "summary": "Combinação intensa de burpee completo seguido de salto horizontal à frente com os dois pés.",
+    "cues": [
+      "Traga os pés perto das mãos em base atlética pronta para saltar.",
+      "Balance os braços e salte à frente pousando suave com joelhos macios.",
+      "Desça imediatamente ao próximo burpee mantendo o fluxo."
+    ]
+  },
+  "pendlay_row": {
+    "summary": "Remada estrita e explosiva com barra saindo do repouso total no chão com tronco horizontal.",
+    "cues": [
+      "Posicione as costas paralelas ao solo com abdômen muito firme.",
+      "Puxe a barra com explosão ao peito inferior sem elevar o tronco.",
+      "Apoie totalmente a barra no chão antes de cada repetição."
+    ]
+  },
+  "upright_row": {
+    "summary": "Remada alta em pé puxando a barra rente ao tronco para fortalecer trapézios e deltoides.",
+    "cues": [
+      "Segure um pouco mais aberto que os ombros para maior conforto.",
+      "Conduza a puxada pelos cotovelos até a altura do peito mantendo a barra próxima.",
+      "Desça sob controle sem projetar ombros à frente."
+    ]
+  },
+  "leg_raise": {
+    "summary": "Elevação de pernas estendidas deitado focada no controle do abdômen inferior.",
+    "cues": [
+      "Mantenha a lombar firme no chão em toda a repetição.",
+      "Suba as pernas retas até 90° sem embalo.",
+      "Desça devagar e pare logo antes de a lombar arquear."
+    ]
+  },
+  "windshield_wiper": {
+    "summary": "Exercício rotacional avançado movendo as pernas elevadas lado a lado como limpador de para-brisa.",
+    "cues": [
+      "Fixe costas altas e braços abertos firmemente contra o solo.",
+      "Desça as pernas para um lado sem tirar o ombro oposto do chão.",
+      "Retorne ao centro pelos oblíquos; flexione leve os joelhos se preciso."
+    ]
+  },
+  "dragon_flag": {
+    "summary": "Alavanca avançada de core descendo o corpo rígido e reto a partir dos ombros.",
+    "cues": [
+      "Segure um apoio firme atrás da cabeça pressionando os ombros.",
+      "Mantenha o quadril totalmente reto sem dobrar nem arquear.",
+      "Desça devagar sob tensão e suba como uma prancha única."
+    ]
+  },
+  "cable_crunch": {
+    "summary": "Flexão de tronco ajoelhado na polia ou elástico para sobrecarga progressiva do abdômen.",
+    "cues": [
+      "Mantenha o quadril fixo e as mãos ancoradas perto das têmporas.",
+      "Enrole as costelas em direção à pelve contraindo forte o abdômen.",
+      "Retorne controlado sem sentar sobre os calcanhares."
+    ]
+  },
+  "pallof_press": {
+    "summary": "Desenvolvimento anti-rotação em pé resistindo à tração lateral de polia ou elástico.",
+    "cues": [
+      "Fique de lado para a ancoragem em postura atlética com core travado.",
+      "Empurre a alça reto à frente do centro do peito sem girar.",
+      "Pause brevemente estendido antes de voltar controlado."
+    ]
+  },
+  "bird_dog": {
+    "summary": "Exercício de estabilidade em quatro apoios estendendo braço e perna opostos para controle espinhal.",
+    "cues": [
+      "Mãos sob ombros, joelhos sob quadril e coluna neutra.",
+      "Alongue braço e calcanhar contrários sem rodar a pelve ou ceder a lombar.",
+      "Pause um instante estendido antes de alternar."
+    ]
+  },
+  "tuck_crunch": {
+    "summary": "Abdominal controlado no solo aproximando simultaneamente ombros e joelhos dobrados.",
+    "cues": [
+      "Expire ao unir costelas e joelhos com forte contração abdominal.",
+      "Mantenha a lombar apoiada ao estender novamente.",
+      "Evite puxar a cabeça ou o pescoço com as mãos."
+    ]
+  },
+  "russian_kettlebell_swing": {
+    "summary": "Swing de kettlebell até a linha dos olhos focado em extensão explosiva de glúteos e posteriores.",
+    "cues": [
+      "Faça dobradiça marcada levando o peso alto entre as coxas.",
+      "Estenda o quadril com vigor para flutuar a peça na altura do peito/olhos.",
+      "Mantenha ombros encaixados e espere os braços tocarem costelas para descer."
+    ]
+  },
+  "ab_rollout": {
+    "summary": "Movimento anti-extensão de alta tensão rolando roda abdominal ou halter à frente dos joelhos ou pés.",
+    "cues": [
+      "Encaixe a pelve em posição hollow antes de rolar adiante.",
+      "Avance apenas até onde a lombar permanecer completamente plana.",
+      "Retorne puxando em conjunto com dorsais e abdômen."
+    ]
+  },
+  "medball_slam": {
+    "summary": "Exercício explosivo de corpo inteiro levantando a bola acima da cabeça para arremessá-la forte no chão.",
+    "cues": [
+      "Cresça alto até a ponta dos pés no topo do levantamento.",
+      "Flexione quadril e abdômen com força arremessando entre os pés.",
+      "Agache com costas retas para recolher rápido a próxima repetição."
+    ]
+  },
+  "side_bend_db": {
+    "summary": "Flexão lateral em pé segurando um halter de um lado para fortalecer os oblíquos.",
+    "cues": [
+      "Fique ereto com pés na largura do quadril alinhado à frente.",
+      "Incline estritamente para o lado sem ir à frente nem atrás.",
+      "Volte à vertical ativando os oblíquos do lado oposto."
+    ]
+  },
+  "plank_reach": {
+    "summary": "Variação de prancha estendendo um braço à frente de cada vez para maior desafio anti-rotação.",
+    "cues": [
+      "Afaste levemente os pés contraindo glúteos e abdômen para travar o quadril.",
+      "Estenda um braço alinhado à orelha sem girar o tronco.",
+      "Retorne a mão sob o ombro antes de alternar."
+    ]
+  },
+  "reverse_crunch": {
+    "summary": "Abdominal no solo enrolando quadril e joelhos dobrados ao peito para o abdômen inferior.",
+    "cues": [
+      "Comece com joelhos flexionados e lombar apoiada no colchonete.",
+      "Tire suavemente o quadril do chão usando o abdômen sem balançar pernas.",
+      "Desça devagar sem arquear a lombar."
+    ]
+  },
+  "copenhagen_plank": {
+    "summary": "Prancha lateral intensa com a perna superior apoiada em banco ou caixa para adutores e oblíquos.",
+    "cues": [
+      "Alinhe cotovelo abaixo do ombro e firme toda a lateral do corpo.",
+      "Pressione firme a perna superior no apoio elevando o quadril em linha reta.",
+      "Apoie o joelho em vez do pé no banco para reduzir a carga."
+    ]
+  },
+  "back_extension": {
+    "summary": "Extensão da cadeia posterior fortalecendo eretores da coluna, glúteos e posteriores.",
+    "cues": [
+      "Mantenha o pescoço neutro e ative glúteos para elevar o tronco.",
+      "Pare em linha corporal neutra sem hiperestender.",
+      "Controle a fase de descida em cada repetição."
+    ]
+  },
+  "good_morning_bb": {
+    "summary": "Dobradiça de quadril com barra nas costas altas desenvolvendo posteriores e estabilidade lombar.",
+    "cues": [
+      "Mantenha leve flexão de joelhos e barra firme sobre os trapézios.",
+      "Empurre o quadril atrás preservando a coluna totalmente neutra.",
+      "Suba estendendo o quadril assim que sentir forte alongamento posterior."
+    ]
+  },
+  "weighted_situp": {
+    "summary": "Abdominal completo no solo segurando halter ou anilha para sobrecarga progressiva do core.",
+    "cues": [
+      "Segure o peso junto ao peito ou estendido reto ao teto.",
+      "Suba sob controle mantendo os pés firmes.",
+      "Desça vértebra por vértebra sem desabar."
+    ]
+  },
+  "inchworm": {
+    "summary": "Deslocamento dinâmico inclinando o tronco para caminhar com as mãos até prancha e voltar.",
+    "cues": [
+      "Faça dobradiça com pernas quase estendidas para apoiar as mãos no chão.",
+      "Caminhe à frente até uma prancha alta firme com core travado.",
+      "Retorne mãos aos pés (ou pés às mãos) e fique totalmente em pé."
+    ]
+  },
+  "tuck_jump": {
+    "summary": "Salto vertical explosivo trazendo ambos os joelhos altos em direção ao peito no pico.",
+    "cues": [
+      "Flexione breve e salte reto para cima usando impulso dos braços.",
+      "Puxe rápido os joelhos sem inclinar o peito para baixo.",
+      "Aterrisse silencioso no meio do pé amortecendo com os joelhos."
+    ]
+  },
+  "butt_kicks": {
+    "summary": "Corrida ágil no lugar levando calcanhares aos glúteos para aquecer posteriores e ritmo cardio.",
+    "cues": [
+      "Mantenha postura alta com abdômen levemente contraído.",
+      "Conserve coxas quase verticais puxando calcanhares rápido atrás.",
+      "Permaneça leve na ponta dos pés com movimento ritmado de braços."
+    ]
+  },
+  "stair_climb": {
+    "summary": "Subida contínua de escadas desenvolvendo resistência de pernas e condicionamento aeróbico.",
+    "cues": [
+      "Empurre pelo pé inteiro em cada degrau com tronco ereto.",
+      "Mantenha joelhos alinhados aos pés sem ceder para dentro.",
+      "Estabeleça cadência sustentável ao longo do intervalo."
+    ]
+  },
+  "row_sprint": {
+    "summary": "Intervalo anaeróbico máximo no remo enfatizando empurre explosivo de pernas e alta potência.",
+    "cues": [
+      "Empurre com força máxima pelas pernas mantendo as costas travadas.",
+      "Puxe firme até as costelas baixas com final compacto.",
+      "Controle brevemente o retorno para carregar a próxima remada."
+    ]
+  },
+  "bike_sprint": {
+    "summary": "Sprint máximo em air bike ou ergométrica buscando pico de potência anaeróbica.",
+    "cues": [
+      "Trave o core e aplique força tanto ao empurrar quanto ao puxar.",
+      "Sustente cadência alta e constante durante todo o tiro.",
+      "Relaxe ombros e mandíbula para evitar desperdício de energia."
+    ]
+  },
+  "ski_sprint": {
+    "summary": "Intervalo de alta intensidade no SkiErg combinando contração rápida de core e puxadas explosivas.",
+    "cues": [
+      "Jogue o peso do corpo em cada puxada usando dorsais e abdômen.",
+      "Mantenha amplitude eficiente e ritmo veloz durante todo o sprint.",
+      "Volte rápido à postura alta para recarregar a próxima puxada."
+    ]
+  },
+  "sled_drag": {
+    "summary": "Condicionamento pesado de baixo impacto arrastando ou empurrando um trenó carregado.",
+    "cues": [
+      "Incline-se contra a carga mantendo tronco neutro e firme.",
+      "Dê passos curtos e potentes empurrando continuamente o solo.",
+      "Mantenha tensão constante nas alças sem trancos."
+    ]
+  },
+  "jumprope_crossover": {
+    "summary": "Variação avançada de corda cruzando os braços à frente do tronco durante a passagem.",
+    "cues": [
+      "Cruze as mãos junto aos quadris opostos mantendo o salto reto.",
+      "Gire os punhos com fluidez para manter o arco da corda aberto.",
+      "Descruze limpo no salto seguinte para sustentar o ritmo."
+    ]
+  },
+  "pogo_jump": {
+    "summary": "Rebotes verticais rápidos quase sem dobrar joelhos desenvolvendo elasticidade de panturrilha.",
+    "cues": [
+      "Mantenha joelhos quase estendidos saltando principalmente pelos tornozelos.",
+      "Eleve levemente as pontas no ar antes de cada contato curto.",
+      "Busque tempo mínimo no chão e aterrissagens leves."
+    ]
+  },
+  "wall_ball_target": {
+    "summary": "Arremesso de precisão de medicine ball a partir de agachamento profundo atingindo alvo marcado.",
+    "cues": [
+      "Fixe o olhar no alvo desde o fundo do agachamento até o lançamento.",
+      "Use o impulso das pernas e quadril, não só os braços, para atingir a altura.",
+      "Receba com cotovelos macios fluindo direto para a próxima repetição."
+    ]
+  },
+  "reverse_lunge": {
+    "summary": "Passada dando um passo atrás, amigável aos joelhos, ideal para glúteos, quadríceps e estabilidade.",
+    "cues": [
+      "Dê um passo firme para trás descendo suavemente o joelho traseiro.",
+      "Mantenha a canela dianteira vertical e o tronco ereto.",
+      "Empurre pelo calcanhar da frente para voltar limpo à posição em pé."
+    ]
+  },
+  "sumo_squat": {
+    "summary": "Agachamento amplo com peso corporal e pés apontados para fora destacando adutores e glúteos.",
+    "cues": [
+      "Afaste os pés além dos ombros com pontas abertas a ~45°.",
+      "Acompanhe a linha dos dedos com os joelhos ao descer profundo.",
+      "Mantenha peito alto e contraia os glúteos no topo."
+    ]
+  },
+  "glute_bridge": {
+    "summary": "Elevação de quadril deitado ativando glúteos e protegendo a região lombar.",
+    "cues": [
+      "Posicione os calcanhares perto dos glúteos e ative o abdômen antes de subir.",
+      "Empurre pelos calcanhares alinhando joelhos, quadril e ombros.",
+      "Contraia glúteos no topo sem arquear a lombar."
+    ]
+  },
+  "single_leg_glute_bridge": {
+    "summary": "Ponte de glúteo em uma perna desenvolvendo força unilateral de quadril e controle pélvico.",
+    "cues": [
+      "Mantenha a perna livre recolhida ou estendida com o calcanhar de apoio firme.",
+      "Suba o quadril nivelado sem deixar cair o lado sem apoio.",
+      "Pause brevemente no topo e desça controlado."
+    ]
+  },
+  "good_morning_bw": {
+    "summary": "Dobradiça de quadril com peso corporal reforçando posteriores, glúteos e postura neutra da coluna.",
+    "cues": [
+      "Apoie suave os dedos atrás das orelhas com joelhos levemente dobrados.",
+      "Empurre o quadril atrás mantendo as costas planas até quase paralelo.",
+      "Contraia glúteos para retornar ereto com limpeza."
+    ]
+  }
+}

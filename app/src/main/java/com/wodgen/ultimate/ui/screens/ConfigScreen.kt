@@ -78,7 +78,8 @@ fun ConfigScreen(
     onReset: () -> Unit,
     onResumeWorkout: (Workout) -> Unit,
     onDismissCheckpoint: () -> Unit,
-    onShowInfo: (String) -> Unit
+    onShowInfo: (String) -> Unit,
+    onShowStyleInfo: (String) -> Unit
 ) {
     val t = Locales.get(lang)
     val ui = LocalesUi.get(lang)
@@ -306,8 +307,17 @@ fun ConfigScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(t.style, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text(t.style, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
+                            InfoTipButton(
+                                contentDescription = "${t.style} ${ui.infoTitle}",
+                                onClick = { onShowStyleInfo(config.templateType) }
+                            )
+                        }
                         WodDropdown(
                             selected = config.templateType,
                             options = listOf(
@@ -327,12 +337,11 @@ fun ConfigScreen(
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.height(22.dp)
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text(t.focus, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
                             InfoTipButton(contentDescription = "${t.focus} ${ui.infoTitle}", onClick = { onShowInfo(t.ttFocus) })
                         }
-                        Spacer(Modifier.height(2.dp))
                         val focusKey = config.focus.lowercase().ifEmpty { "balanced" }
                         WodDropdown(
                             selected = focusKey,

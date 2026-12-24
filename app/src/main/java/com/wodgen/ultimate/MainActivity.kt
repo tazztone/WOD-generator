@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -79,10 +80,14 @@ import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.ui.Screen
 import com.wodgen.ultimate.ui.WodViewModel
+import com.wodgen.ultimate.ui.components.ExerciseDetailModal
 import com.wodgen.ultimate.ui.components.PreferencesDialog
+import com.wodgen.ultimate.ui.components.StyleInfoModal
 import com.wodgen.ultimate.ui.components.WodModal
 import com.wodgen.ultimate.ui.screens.ActiveTimerScreen
 import com.wodgen.ultimate.ui.screens.ConfigScreen
+import com.wodgen.ultimate.ui.screens.GuideScreen
+import com.wodgen.ultimate.ui.screens.GuideTab
 import com.wodgen.ultimate.ui.screens.HistoryScreen
 import com.wodgen.ultimate.ui.screens.OneRepMaxScreen
 import com.wodgen.ultimate.ui.screens.PreviewScreen
@@ -151,6 +156,22 @@ private fun WodGenApp(viewModel: WodViewModel) {
         )
     }
 
+    // Exercise detail modal
+    ExerciseDetailModal(
+        exercise = state.selectedExerciseInfo,
+        guideEntry = state.selectedExerciseInfo?.let { state.exerciseGuides[it.id] },
+        lang = state.lang,
+        onDismiss = viewModel::clearExerciseInfo
+    )
+
+    // Workout style info modal
+    StyleInfoModal(
+        styleId = state.selectedStyleInfoId,
+        lang = state.lang,
+        onDismiss = viewModel::clearStyleInfo,
+        onOpenStylesGuide = { viewModel.openGuide(GuideTab.STYLES) }
+    )
+
     // Preferences dialog
     PreferencesDialog(
         open = state.prefsOpen,
@@ -194,10 +215,12 @@ private fun WodGenApp(viewModel: WodViewModel) {
                 if (!isActiveTimer) {
                     WodBottomNav(
                         buildLabel = ui.navBuild,
+                        guideLabel = ui.navGuide,
                         logbookLabel = ui.navLogbook,
                         calcLabel = ui.navCalc,
                         current = state.screen,
                         onSelectBuild = viewModel::clearWorkoutToConfig,
+                        onSelectGuide = { viewModel.openGuide() },
                         onSelectHistory = { viewModel.navigate(Screen.History) },
                         onSelectCalc = { viewModel.navigate(Screen.Calculator) }
                     )
@@ -220,7 +243,8 @@ private fun WodGenApp(viewModel: WodViewModel) {
                         onReset = viewModel::resetConfig,
                         onResumeWorkout = { startWorkoutWithNotifPrompt(it, Screen.Config) },
                         onDismissCheckpoint = viewModel::dismissResumeCheckpoint,
-                        onShowInfo = viewModel::showInfo
+                        onShowInfo = viewModel::showInfo,
+                        onShowStyleInfo = viewModel::showStyleInfo
                     )
                 }
                 AnimatedContent(
@@ -251,12 +275,23 @@ private fun WodGenApp(viewModel: WodViewModel) {
                                     onRenameSaved = { title -> viewModel.renameSavedWorkout(w.id, title) },
                                     onReroll = viewModel::generateWorkout,
                                     onShowInfo = viewModel::showInfo,
+                                    onShowStyleInfo = viewModel::showStyleInfo,
+                                    onShowExerciseInfo = viewModel::showExerciseInfo,
                                     onNotify = viewModel::showNotice
                                 )
                             } else {
                                 renderConfig()
                             }
                         }
+                        Screen.Guide -> GuideScreen(
+                            exercises = viewModel.allExercises(),
+                            exerciseGuides = state.exerciseGuides,
+                            lang = state.lang,
+                            activeTab = state.guideTab,
+                            onSelectTab = viewModel::setGuideTab,
+                            onSelectExercise = viewModel::showExerciseInfo,
+                            onBack = { viewModel.navigate(Screen.Config) }
+                        )
                         Screen.ActiveTimer -> {
                             val w = state.workout
                             if (w != null) {
@@ -433,14 +468,17 @@ private fun WodTopBar(
 @Composable
 private fun WodBottomNav(
     buildLabel: String,
+    guideLabel: String,
     logbookLabel: String,
     calcLabel: String,
     current: Screen,
     onSelectBuild: () -> Unit,
+    onSelectGuide: () -> Unit,
     onSelectHistory: () -> Unit,
     onSelectCalc: () -> Unit
 ) {
     val isBuild = current == Screen.Config || current == Screen.Preview
+    val isGuide = current == Screen.Guide
     val isHistory = current == Screen.History
     val isCalc = current == Screen.Calculator
 
@@ -465,6 +503,15 @@ private fun WodBottomNav(
                     modifier = Modifier
                         .weight(1f)
                         .testTag("nav_build")
+                )
+                BottomNavItem(
+                    label = guideLabel,
+                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                    active = isGuide,
+                    onClick = onSelectGuide,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("nav_guide")
                 )
                 BottomNavItem(
                     label = logbookLabel,
