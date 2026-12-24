@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -59,6 +60,7 @@ import com.wodgen.ultimate.data.ExerciseGuideEntry
 import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.WorkoutGuide
 import com.wodgen.ultimate.engine.EngineUtils
+import com.wodgen.ultimate.engine.animation.ExerciseAnimationCatalog
 import com.wodgen.ultimate.ui.components.GuideBadge
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodButtonVariant
@@ -513,6 +515,23 @@ private fun ExerciseCatalogCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
+                    if (ExerciseAnimationCatalog.hasAnimation(exercise.id)) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = WodColors.VoltSoft,
+                            border = BorderStroke(1.dp, WodColors.VoltBorder),
+                            modifier = Modifier.testTag("guide_anim_indicator_${exercise.id}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PlayArrow,
+                                contentDescription = ui.animDemoBadge,
+                                tint = WodColors.Volt,
+                                modifier = Modifier
+                                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                                    .size(12.dp)
+                            )
+                        }
+                    }
                     if ("skill" in exercise.tags) {
                         Text(
                             text = ui.guideSkillBadge.uppercase(),

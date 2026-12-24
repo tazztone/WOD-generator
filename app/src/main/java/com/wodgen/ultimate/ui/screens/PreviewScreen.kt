@@ -67,6 +67,7 @@ import com.wodgen.ultimate.data.WorkoutConfigConstants
 import com.wodgen.ultimate.engine.EngineUtils
 import com.wodgen.ultimate.engine.Pipeline
 import com.wodgen.ultimate.engine.ScalingEngine
+import com.wodgen.ultimate.engine.animation.ExerciseAnimationCatalog
 import com.wodgen.ultimate.storage.WodStorage
 import com.wodgen.ultimate.ui.components.InfoTipButton
 import com.wodgen.ultimate.ui.components.WodButton
@@ -441,12 +442,37 @@ fun PreviewScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = EngineUtils.getExerciseName(buyIn.exercise, lang),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = WodColors.Ink,
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     modifier = Modifier.weight(1f)
-                                )
+                                ) {
+                                    Text(
+                                        text = EngineUtils.getExerciseName(buyIn.exercise, lang),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = WodColors.Ink,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    if (ExerciseAnimationCatalog.hasAnimation(buyIn.exercise.id)) {
+                                        Surface(
+                                            shape = RoundedCornerShape(5.dp),
+                                            color = WodColors.VoltSoft,
+                                            border = BorderStroke(1.dp, WodColors.VoltBorder),
+                                            modifier = Modifier.testTag("preview_anim_indicator_${buyIn.exercise.id}")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.PlayArrow,
+                                                contentDescription = ui.animDemoBadge,
+                                                tint = WodColors.Volt,
+                                                modifier = Modifier
+                                                    .padding(horizontal = 3.dp, vertical = 1.dp)
+                                                    .size(11.dp)
+                                            )
+                                        }
+                                    }
+                                }
                                 InfoTipButton(
                                     contentDescription = "${EngineUtils.getExerciseName(buyIn.exercise, lang)} ${ui.infoTitle}",
                                     onClick = { onShowExerciseInfo(buyIn.exercise) },
@@ -492,13 +518,36 @@ fun PreviewScreen(
                             )
                             Spacer(Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = EngineUtils.getExerciseName(item.exercise, lang),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = WodColors.Ink,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = EngineUtils.getExerciseName(item.exercise, lang),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = WodColors.Ink,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    if (ExerciseAnimationCatalog.hasAnimation(item.exercise.id)) {
+                                        Surface(
+                                            shape = RoundedCornerShape(5.dp),
+                                            color = WodColors.VoltSoft,
+                                            border = BorderStroke(1.dp, WodColors.VoltBorder),
+                                            modifier = Modifier.testTag("preview_anim_indicator_${item.exercise.id}")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.PlayArrow,
+                                                contentDescription = ui.animDemoBadge,
+                                                tint = WodColors.Volt,
+                                                modifier = Modifier
+                                                    .padding(horizontal = 3.dp, vertical = 1.dp)
+                                                    .size(11.dp)
+                                            )
+                                        }
+                                    }
+                                }
                                 Text(
                                     text = "${ui.patternNames[item.exercise.pattern] ?: item.exercise.pattern} · ${ui.equipmentNames[item.exercise.equipment] ?: item.exercise.equipment}",
                                     style = MaterialTheme.typography.bodySmall,

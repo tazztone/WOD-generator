@@ -34,6 +34,7 @@ import com.wodgen.ultimate.data.Locales
 import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.WorkoutGuide
 import com.wodgen.ultimate.engine.EngineUtils
+import com.wodgen.ultimate.engine.animation.ExerciseAnimationCatalog
 import com.wodgen.ultimate.ui.theme.MonoFont
 import com.wodgen.ultimate.ui.theme.WodColors
 
@@ -102,6 +103,16 @@ fun ExerciseDetailModal(
                     borderColor = WodColors.Line
                 )
             }
+        }
+
+        val animationSpec = ExerciseAnimationCatalog.get(exercise.id)
+        if (animationSpec != null) {
+            Spacer(Modifier.height(14.dp))
+            ExerciseAnimationStage(
+                spec = animationSpec,
+                exerciseName = displayName,
+                lang = lang
+            )
         }
 
         if (guideEntry != null) {

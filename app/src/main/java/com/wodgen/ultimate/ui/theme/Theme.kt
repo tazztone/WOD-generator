@@ -33,6 +33,10 @@ object WodColors {
     val Coral = Color(0xFFFF5B5B)
     val CoralSoft = Color(0x24FF5B5B)
     val CoralBorder = Color(0x61FF5B5B)
+    val FigureFar = Color(0xFF5E6F86)
+    val FigureJoint = Color(0xFF1A222D)
+    val StageFloor = Color(0x38FFFFFF)
+    val StageRig = Color(0xFF7B8CA3)
 }
 
 val DisplayFont = FontFamily(

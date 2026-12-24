@@ -132,7 +132,16 @@ data class UiStrings(
     val guideResetFilters: String,
     val guideSkillBadge: String,
     val guideExerciseInfoLabel: String,
-    val intensityNames: Map<String, String>
+    val intensityNames: Map<String, String>,
+    val animPlaying: String,
+    val animPaused: String,
+    val animPlay: String,
+    val animPause: String,
+    val animTeachingTempo: String,
+    val animDemoBadge: String,
+    val animDemoDescFmt: String,
+    val animStepPhaseHint: String,
+    val animPhaseLabels: Map<String, String>
 )
 
 object LocalesUi {
@@ -268,7 +277,32 @@ object LocalesUi {
         guideResetFilters = "Reset Filters",
         guideSkillBadge = "Skill",
         guideExerciseInfoLabel = "Exercise info",
-        intensityNames = mapOf("Low" to "Low", "Medium" to "Medium", "High" to "High", "VeryHigh" to "Very High")
+        intensityNames = mapOf("Low" to "Low", "Medium" to "Medium", "High" to "High", "VeryHigh" to "Very High"),
+        animPlaying = "Playing",
+        animPaused = "Paused",
+        animPlay = "Play animation",
+        animPause = "Pause animation",
+        animTeachingTempo = "Teaching tempo",
+        animDemoBadge = "Animated form demo available",
+        animDemoDescFmt = "%s form demonstration",
+        animStepPhaseHint = "Tap phase to step",
+        animPhaseLabels = mapOf(
+            "SET" to "Set",
+            "DESCEND" to "Descend",
+            "BOTTOM" to "Bottom",
+            "DRIVE_UP" to "Drive Up",
+            "PULL" to "Pull",
+            "SQUEEZE" to "Squeeze",
+            "LOWER" to "Lower",
+            "PUSH" to "Push",
+            "LOCKOUT" to "Lockout",
+            "CURL_UP" to "Curl Up",
+            "REACH" to "Reach",
+            "LOAD" to "Load",
+            "JUMP" to "Jump",
+            "LAND" to "Land",
+            "STEP_DOWN" to "Step Down"
+        )
     )
 
     private val de = en.copy(
@@ -400,7 +434,32 @@ object LocalesUi {
         guideResetFilters = "Filter zurücksetzen",
         guideSkillBadge = "Skill",
         guideExerciseInfoLabel = "Übungsinfo",
-        intensityNames = mapOf("Low" to "Leicht", "Medium" to "Mittel", "High" to "Hoch", "VeryHigh" to "Sehr hoch")
+        intensityNames = mapOf("Low" to "Leicht", "Medium" to "Mittel", "High" to "Hoch", "VeryHigh" to "Sehr hoch"),
+        animPlaying = "Läuft",
+        animPaused = "Pausiert",
+        animPlay = "Animation abspielen",
+        animPause = "Animation pausieren",
+        animTeachingTempo = "Lehrtempo",
+        animDemoBadge = "Animierte Übungsdemo verfügbar",
+        animDemoDescFmt = "%s Übungsdemonstration",
+        animStepPhaseHint = "Phase antippen für nächsten Schritt",
+        animPhaseLabels = mapOf(
+            "SET" to "Start",
+            "DESCEND" to "Runter",
+            "BOTTOM" to "Tief",
+            "DRIVE_UP" to "Hoch",
+            "PULL" to "Ziehen",
+            "SQUEEZE" to "Halten",
+            "LOWER" to "Senken",
+            "PUSH" to "Drücken",
+            "LOCKOUT" to "Strecken",
+            "CURL_UP" to "Aufrollen",
+            "REACH" to "Greifen",
+            "LOAD" to "Laden",
+            "JUMP" to "Sprung",
+            "LAND" to "Landen",
+            "STEP_DOWN" to "Absteigen"
+        )
     )
 
     private val es = en.copy(
@@ -531,7 +590,32 @@ object LocalesUi {
         guideResetFilters = "Restablecer Filtros",
         guideSkillBadge = "Técnica",
         guideExerciseInfoLabel = "Info del ejercicio",
-        intensityNames = mapOf("Low" to "Baja", "Medium" to "Media", "High" to "Alta", "VeryHigh" to "Muy alta")
+        intensityNames = mapOf("Low" to "Baja", "Medium" to "Media", "High" to "Alta", "VeryHigh" to "Muy alta"),
+        animPlaying = "Reproduciendo",
+        animPaused = "En pausa",
+        animPlay = "Reproducir animación",
+        animPause = "Pausar animación",
+        animTeachingTempo = "Ritmo guía",
+        animDemoBadge = "Demostración animada disponible",
+        animDemoDescFmt = "Demostración de %s",
+        animStepPhaseHint = "Toca la fase para avanzar",
+        animPhaseLabels = mapOf(
+            "SET" to "Inicio",
+            "DESCEND" to "Baja",
+            "BOTTOM" to "Abajo",
+            "DRIVE_UP" to "Sube",
+            "PULL" to "Tira",
+            "SQUEEZE" to "Aprieta",
+            "LOWER" to "Baja",
+            "PUSH" to "Empuja",
+            "LOCKOUT" to "Extensión",
+            "CURL_UP" to "Sube",
+            "REACH" to "Alcanza",
+            "LOAD" to "Carga",
+            "JUMP" to "Salta",
+            "LAND" to "Aterriza",
+            "STEP_DOWN" to "Baja paso"
+        )
     )
 
     private val fr = en.copy(
@@ -662,7 +746,32 @@ object LocalesUi {
         guideResetFilters = "Réinitialiser les filtres",
         guideSkillBadge = "Technique",
         guideExerciseInfoLabel = "Infos exercice",
-        intensityNames = mapOf("Low" to "Faible", "Medium" to "Moyenne", "High" to "Élevée", "VeryHigh" to "Très élevée")
+        intensityNames = mapOf("Low" to "Faible", "Medium" to "Moyenne", "High" to "Élevée", "VeryHigh" to "Très élevée"),
+        animPlaying = "Lecture",
+        animPaused = "En pause",
+        animPlay = "Lancer l'animation",
+        animPause = "Mettre en pause",
+        animTeachingTempo = "Tempo guidé",
+        animDemoBadge = "Démonstration animée disponible",
+        animDemoDescFmt = "Démonstration de %s",
+        animStepPhaseHint = "Appuyer sur la phase pour avancer",
+        animPhaseLabels = mapOf(
+            "SET" to "Départ",
+            "DESCEND" to "Descends",
+            "BOTTOM" to "En bas",
+            "DRIVE_UP" to "Remonte",
+            "PULL" to "Tire",
+            "SQUEEZE" to "Serre",
+            "LOWER" to "Descends",
+            "PUSH" to "Pousse",
+            "LOCKOUT" to "Verrouille",
+            "CURL_UP" to "Enroule",
+            "REACH" to "Tends",
+            "LOAD" to "Charge",
+            "JUMP" to "Saute",
+            "LAND" to "Réception",
+            "STEP_DOWN" to "Descends"
+        )
     )
 
     private val pt = en.copy(
@@ -793,7 +902,32 @@ object LocalesUi {
         guideResetFilters = "Limpar Filtros",
         guideSkillBadge = "Técnica",
         guideExerciseInfoLabel = "Info do exercício",
-        intensityNames = mapOf("Low" to "Baixa", "Medium" to "Média", "High" to "Alta", "VeryHigh" to "Muito alta")
+        intensityNames = mapOf("Low" to "Baixa", "Medium" to "Média", "High" to "Alta", "VeryHigh" to "Muito alta"),
+        animPlaying = "Reproduzindo",
+        animPaused = "Pausado",
+        animPlay = "Reproduzir animação",
+        animPause = "Pausar animação",
+        animTeachingTempo = "Ritmo guiado",
+        animDemoBadge = "Demonstração animada disponível",
+        animDemoDescFmt = "Demonstração de %s",
+        animStepPhaseHint = "Toque na fase para avançar",
+        animPhaseLabels = mapOf(
+            "SET" to "Início",
+            "DESCEND" to "Desce",
+            "BOTTOM" to "Fundo",
+            "DRIVE_UP" to "Sobe",
+            "PULL" to "Puxa",
+            "SQUEEZE" to "Segura",
+            "LOWER" to "Desce",
+            "PUSH" to "Empurra",
+            "LOCKOUT" to "Estende",
+            "CURL_UP" to "Sobe",
+            "REACH" to "Alcança",
+            "LOAD" to "Carga",
+            "JUMP" to "Salta",
+            "LAND" to "Aterrissa",
+            "STEP_DOWN" to "Desce"
+        )
     )
 
     fun get(lang: String): UiStrings = when (lang) {
