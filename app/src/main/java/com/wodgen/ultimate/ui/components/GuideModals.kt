@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -205,6 +206,12 @@ fun ExerciseDetailModal(
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = textColor,
                                         modifier = Modifier.weight(1f)
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Rounded.MyLocation,
+                                        contentDescription = null,
+                                        tint = if (isActive) WodColors.Volt else WodColors.InkDim.copy(alpha = 0.65f),
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
                             }

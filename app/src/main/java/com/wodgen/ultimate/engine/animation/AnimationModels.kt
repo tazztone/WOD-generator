@@ -68,8 +68,10 @@ enum class SegmentEasing {
 enum class Contact {
     FEET_FLAT,
     HEELS_PINNED,
+    TOES_PINNED,
     HANDS_PINNED,
     RINGS_GRIP,
+    BAR_GRIP,
     BAR_ON_FLOOR
 }
 
@@ -84,7 +86,25 @@ enum class AnchorMode {
      * Heels stay pinned at (anchorX, 0f); rigid leg+torso body pivots around ankle
      * along plankAngle, and arms solve 2-bone IK to the constant-length ring prop.
      */
-    HEEL_PIVOT_RING_IK
+    HEEL_PIVOT_RING_IK,
+
+    /**
+     * Toes stay pinned at (anchorX, 0f); rigid prone plank pivots around forefoot,
+     * and arms solve 2-bone IK to floor hands pinned at (handAnchorX, 0.02f).
+     */
+    TOE_PIVOT_HANDS_IK,
+
+    /**
+     * Hands stay locked to fixed overhead PullupBar via 2-bone arm IK while shoulder
+     * drives vertical ascent/descent at (anchorX, anchorY) and torso/legs hang cleanly below.
+     */
+    OVERHEAD_BAR_HANG_IK,
+
+    /**
+     * Pelvis stays anchored on the floor at (anchorX, anchorY) ahead of an AbMat while
+     * bent legs ground the feet and the multi-segment spine curls from supine to upright.
+     */
+    SEATED_HIP_ANCHOR
 }
 
 /**
@@ -94,8 +114,12 @@ enum class FormGuide {
     NONE,
     /** Horizontal knee-height parallel reference line during squat BOTTOM. */
     SQUAT_DEPTH_LINE,
-    /** Rigid ankle-to-shoulder plank alignment guide during ring row PULL/SQUEEZE/LOWER. */
-    PLANK_ALIGNMENT
+    /** Rigid ankle-to-shoulder plank alignment guide during ring row / push-up active phases. */
+    PLANK_ALIGNMENT,
+    /** Vertical midfoot plumb line for barbell deadlift / hinge bar-path tracking. */
+    BAR_PATH_LINE,
+    /** Horizontal chin-clearance bar line highlighted at pull-up peak. */
+    CHIN_OVER_BAR
 }
 
 /**
@@ -104,7 +128,20 @@ enum class FormGuide {
 enum class MotionPathTarget {
     NONE,
     HIP,
-    CHEST
+    CHEST,
+    HAND
+}
+
+/**
+ * Where a Barbell rests relative to the athlete in side profile.
+ */
+enum class BarbellMount {
+    /** Centered directly in the athlete's hands (deadlift, rows, overhead squat). */
+    HANDS,
+    /** Seated on the front deltoids / clavicle rack (front squat). */
+    FRONT_RACK,
+    /** Seated on the upper traps behind the neck (back squat, good morning). */
+    BACK_RACK
 }
 
 sealed interface EquipmentProp {
@@ -122,24 +159,57 @@ sealed interface EquipmentProp {
         val rigBeamY: Float = anchor.y + 0.06f
     ) : EquipmentProp
 
-    data class Barbell(val plateRadius: Float = 0.225f) : EquipmentProp
+    data class Barbell(
+        val plateRadius: Float = 0.225f,
+        val mount: BarbellMount = BarbellMount.HANDS
+    ) : EquipmentProp
+
+    data class Dumbbell(
+        val headRadius: Float = 0.072f,
+        val handleHalfLen: Float = 0.055f
+    ) : EquipmentProp
+
+    data class PullupBar(
+        val anchor: Vec2,
+        val rigBeamY: Float = anchor.y + 0.06f
+    ) : EquipmentProp
+
     data class PlyoBox(val x: Float, val width: Float, val height: Float) : EquipmentProp
     data class AbMat(val x: Float, val width: Float = 0.34f, val height: Float = 0.075f) : EquipmentProp
 }
+
+/**
+ * Pre-sampled motion-path points plus turnaround peak metadata for directional cues.
+ */
+data class MotionPathData(
+    val points: List<Vec2> = emptyList(),
+    /** Index of the peak excursion along the primary axis (e.g., squat bottom, pull peak). */
+    val peakIndex: Int = -1,
+    /** Normalized unit direction vector approaching [peakIndex] in world space (Y-UP). */
+    val approachDir: Vec2 = Vec2()
+)
 
 /**
  * Angles in degrees, right-handed world space (0 = +X right, 90 = +Y up, -90 = -Y down)
  * for primary root segments, and relative bends where noted.
  */
 data class PoseAngles(
-    /** Anchor X position on floor (meters). */
+    /** Primary anchor X position (meters): floor foot/hip X, or shoulder X in OVERHEAD_BAR_HANG_IK. */
     val anchorX: Float = 0f,
+    /** Optional vertical anchor Y (meters): shoulder height in OVERHEAD_BAR_HANG_IK, or hip height in SEATED_HIP_ANCHOR. */
+    val anchorY: Float = 0f,
+    /** Optional pinned floor hand X (meters) in TOE_PIVOT_HANDS_IK. */
+    val handAnchorX: Float = 0f,
     /**
-     * For FEET_PINNED_FK: shin angle from ankle -> knee (90 = vertical up).
-     * For HEEL_PIVOT_RING_IK: full body plank angle from ankle -> knee -> hip (e.g. 155 = leaning back facing up-right).
+     * For FEET_PINNED_FK / OVERHEAD_BAR_HANG_IK: shin angle from ankle -> knee (90 = vertical up).
+     * For HEEL_PIVOT_RING_IK / TOE_PIVOT_HANDS_IK: full body plank angle from ankle -> knee -> hip.
+     * For SEATED_HIP_ANCHOR: shin angle from knee -> ankle (negative = downward toward floor).
      */
     val shinAngle: Float,
-    /** Knee angle relative to shin (0 = straight leg, positive = knee bends thigh forward/CCW, negative = CW). */
+    /**
+     * Knee angle relative to shin (0 = straight leg, positive = knee bends thigh CCW, negative = CW).
+     * For SEATED_HIP_ANCHOR: world thigh angle from hip -> knee.
+     */
     val thighRelAngle: Float = 0f,
     /** Lower spine world angle from hip -> midSpine (90 = vertical upright). */
     val lumbarAngle: Float,
@@ -159,7 +229,7 @@ data class PoseAngles(
     val footAngle: Float = 0f,
     /** Ring strap swing angle in degrees relative to straight down (0 = plumb vertical, negative = tilted left). */
     val propSwingAngle: Float = 0f,
-    /** 2-bone IK bend direction for arms (+1 CCW, -1 CW). Used in ring IK mode. */
+    /** 2-bone IK bend direction for arms (+1 CCW, -1 CW). Used in ring/floor/bar IK modes. */
     val armBendDir: Float = -1f
 )
 
@@ -242,6 +312,7 @@ data class WorldPose(
     val ringAnchor: Vec2?,
     val ringStrapEnd: Vec2?,
     val ringGrip: Vec2?,
+    val barbellCenter: Vec2?,
     val activeContacts: Set<Contact>
 )
 
@@ -284,6 +355,8 @@ class MutableEvaluatedPose {
     val ringStrapEnd = MutableVec2()
     val ringGrip = MutableVec2()
     var hasRing: Boolean = false
+    val barbellCenter = MutableVec2()
+    var hasBarbell: Boolean = false
 
     fun toImmutable(spec: ExerciseAnimationSpec): EvaluatedPose = EvaluatedPose(
         t = t,
@@ -312,6 +385,7 @@ class MutableEvaluatedPose {
             ringAnchor = if (hasRing) ringAnchor.toVec2() else null,
             ringStrapEnd = if (hasRing) ringStrapEnd.toVec2() else null,
             ringGrip = if (hasRing) ringGrip.toVec2() else null,
+            barbellCenter = if (hasBarbell) barbellCenter.toVec2() else null,
             activeContacts = activeContacts
         )
     )
