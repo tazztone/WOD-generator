@@ -1,25 +1,25 @@
 # Animation Catalog Map, Rubric & Wave Queue
 
-## 14 Family Packs (113 Specs)
+## 14 Family Packs (128 Specs)
 
 All animation pack files live under `app/src/main/java/com/wodgen/ultimate/engine/animation/`:
 
 | Pack Key | File | Count | Status |
 |---|---|---:|---|
-| `lunge_box` | `LungeBoxSquatAnimations.kt` | 10 | Completed (`100.0/100`; 10/10 clean) |
-| `cardio_plyo` | `CardioPlyoAnimations.kt` | 2 | Completed (`100.0/100`; 2/2 clean) |
+| `lunge_box` | `LungeBoxSquatAnimations.kt` | 11 | Completed (`100.0/100`; 11/11 clean) |
+| `cardio_plyo` | `CardioPlyoAnimations.kt` | 3 | Completed (`100.0/100`; 3/3 clean) |
 | `core_floor` | `CoreFloorAnimations.kt` | 3 | Completed (`100.0/100`; 3/3 clean) |
-| `push_inverted` | `PushInvertedAnimations.kt` | 9 | Completed (`100.0/100`; 9/9 clean) |
-| `plank_iso` | `PlankIsometricAnimations.kt` | 11 | Completed (`99.6/100`; 10/11 clean, 0 WARN; `plank_reach` `0.039m` INFO from returning-hand pin-latch) |
+| `push_inverted` | `PushInvertedAnimations.kt` | 12 | Completed (`100.0/100`; 12/12 clean) |
+| `plank_iso` | `PlankIsometricAnimations.kt` | 11 | Completed (`100.0/100`; 11/11 clean) |
 | `locomotion` | `LocomotionJumpAnimations.kt` | 16 | Completed (`100.0/100`; 16/16 clean) |
-| `olympic` | `OlympicHingeAnimations.kt` | 12 | Completed (`100.0/100`; 12/12 clean) |
+| `olympic` | `OlympicHingeAnimations.kt` | 15 | Completed (`100.0/100`; 15/15 clean) |
 | `dynamic_core` | `DynamicCoreAnimations.kt` | 12 | Completed (`100.0/100`; 12/12 clean) |
 | `gymnastics_skills` | `GymnasticsSkillsAnimations.kt` | 5 | Completed (`100.0/100`; 5/5 clean) |
-| `hinge_row` | `HingeRowAnimations.kt` | 10 | Completed (`100.0/100`; 10/10 clean) |
-| `machine_cardio` | `MachineCardioAnimations.kt` | 4 | Completed (`100.0/100`; 4/4 clean) |
-| `squat` | `SquatAnimations.kt` | 7 | Completed (`100.0/100`; 7/7 clean) |
+| `hinge_row` | `HingeRowAnimations.kt` | 13 | Completed (`100.0/100`; 13/13 clean) |
+| `machine_cardio` | `MachineCardioAnimations.kt` | 5 | Completed (`100.0/100`; 5/5 clean) |
+| `squat` | `SquatAnimations.kt` | 8 | Completed (`100.0/100`; 8/8 clean) |
 | `pull_gymnastics` | `PullGymnasticsAnimations.kt` | 6 | Completed (`100.0/100`; 6/6 clean) |
-| `press_push` | `PressPushAnimations.kt` | 6 | Completed (`100.0/100`; 6/6 clean) |
+| `press_push` | `PressPushAnimations.kt` | 8 | Completed (`100.0/100`; 8/8 clean) |
 
 Shared core files:
 - `StageSceneRenderer3D.kt` — shared Compose + JVM 3D renderer (contacts, form guides, limbs, torso, head)
@@ -58,8 +58,8 @@ Evaluate every contact sheet (`sheets/<pack>/<id>.png`) across all 3 rows (`Side
 
 ---
 
-## Catalog Completion Status (14/14 Packs, 113/113 Specs Complete)
+## Catalog Completion Status (14/14 Packs, 128/128 Specs Complete)
 
-All **14 family packs (113/113 specs)** have been visually audited across Side (`0°`), 3/4, and Front (`86°`), polished, and verified against graduated CI quality gates:
-- **Catalog average**: `100.0 / 100` (`112/113` zero-finding clean, `0 WARN`, `0 CRITICAL`, `0 hard audit failures`; sole remaining `INFO` is `plank_reach` `0.039m` descending-hand latch).
+All **14 family packs (128/128 specs)** have been visually audited across Side (`0°`), 3/4, and Front (`86°`), polished, auto-fitted via `StageCamera3D.autoFitViewport()`, and verified against graduated CI quality gates:
+- **Catalog average**: `100.0 / 100` (`128/128` zero-finding clean, `0 INFO`, `0 WARN`, `0 CRITICAL`, `0 hard audit failures`).
 - **Maintenance workflow**: When adding a new exercise or editing any `*Animations.kt` or shared renderer file, run `./gradlew testDebugUnitTest` (enforcing the graduated CI gates) and `./scripts/inspect-animations.sh --ids <edited_ids> --report --sheets --mp4` to visually verify all 3 angles before committing.
