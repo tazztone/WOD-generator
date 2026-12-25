@@ -58,6 +58,15 @@ android {
         compose = true
     }
 
+    testOptions {
+        unitTests.all {
+            it.systemProperty("java.awt.headless", "true")
+            System.getProperties().stringPropertyNames()
+                .filter { name -> name.startsWith("anim.inspect.") }
+                .forEach { name -> it.systemProperty(name, System.getProperty(name)) }
+        }
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"

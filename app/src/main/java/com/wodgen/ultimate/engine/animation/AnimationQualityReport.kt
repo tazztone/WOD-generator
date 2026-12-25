@@ -1,0 +1,529 @@
+package com.wodgen.ultimate.engine.animation
+
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * Non-blocking biomechanical & visual quality analyzer used to triage all 113 specs
+ * and surface subtle flaws beyond [AnimationAudit]'s hard collision/floor invariants.
+ * Clean checks can be graduated into hard CI assertions as family packs are polished.
+ */
+object AnimationQualityScorer {
+
+    enum class Severity {
+        CRITICAL,
+        WARN,
+        INFO
+    }
+
+    data class QualityFinding(
+        val category: String,
+        val severity: Severity,
+        val t: Float,
+        val detail: String
+    )
+
+    data class QualityMetrics(
+        val hardFindingCount: Int,
+        val maxLoopJointGapMeters: Float,
+        val loopVelocitySeamMeters: Float,
+        val maxContactDriftMeters: Float,
+        val maxAccelJerkMeters: Float,
+        val maxSelfCollisionPenMeters: Float,
+        val maxPropWallBenchPenMeters: Float,
+        val bendFlipCount: Int,
+        val maxSpineKinkDeg: Float,
+        val maxNeckKinkDeg: Float,
+        val heightFillRatio: Float,
+        val minEdgeMarginRatio: Float
+    )
+
+    data class QualitySummary(
+        val exerciseId: String,
+        val packName: String,
+        val score: Int,
+        val metrics: QualityMetrics,
+        val findings: List<QualityFinding>
+    )
+
+    private const val RAD_TO_DEG = (180.0 / PI).toFloat()
+
+    fun evaluate(
+        spec: ExerciseAnimationSpec,
+        packName: String = "unknown",
+        sampleCount: Int = 120
+    ): QualitySummary {
+        val findings = mutableListOf<QualityFinding>()
+        val hardAudit = AnimationAudit.auditSpec(spec, sampleCount = max(sampleCount, 120))
+        if (!hardAudit.isClean) {
+            hardAudit.findings.groupBy { it.part }.forEach { (part, list) ->
+                val worst = list.maxBy { it.penetrationMeters }
+                findings += QualityFinding(
+                    category = "hard_audit_$part",
+                    severity = Severity.CRITICAL,
+                    t = worst.t,
+                    detail = "${worst.detail} (${list.size} frames)"
+                )
+            }
+        }
+
+        val sk = spec.skeleton
+        val cam = StageCamera3D()
+        val refW = 400f
+        val refH = 300f
+        cam.configure(spec.viewport, refW, refH, spec.lateral.defaultYawDeg, StageCamera3D.DEFAULT_PITCH_DEG)
+        val proj = ProjectedPoint3D()
+
+        // Pre-sample 3D joints and contacts across the unit cycle [0, 1).
+        val n = sampleCount.coerceAtLeast(24)
+        val poses2D = Array(n) { MutableEvaluatedPose() }
+        val poses3D = Array(n) { MutablePose3D() }
+        for (i in 0 until n) {
+            val t = i / n.toFloat()
+            KinematicsEvaluator.evaluateInto(spec, t, poses2D[i])
+            poses3D[i].liftFrom(poses2D[i], spec.lateral)
+        }
+
+        // 1. All-joint loop closure (t = 0 vs t = 0.9999) + velocity seam.
+        val endBuf = MutableEvaluatedPose()
+        val end3D = MutablePose3D()
+        KinematicsEvaluator.evaluateInto(spec, 0.9999f, endBuf)
+        end3D.liftFrom(endBuf, spec.lateral)
+        val start3D = poses3D[0]
+        val loopPairs = listOf(
+            "hip" to dist3D(start3D.hipCenter, end3D.hipCenter),
+            "shoulder" to dist3D(start3D.shoulderCenter, end3D.shoulderCenter),
+            "r_knee" to dist3D(start3D.rightKnee, end3D.rightKnee),
+            "l_knee" to dist3D(start3D.leftKnee, end3D.leftKnee),
+            "r_ankle" to dist3D(start3D.rightAnkle, end3D.rightAnkle),
+            "l_ankle" to dist3D(start3D.leftAnkle, end3D.leftAnkle),
+            "r_elbow" to dist3D(start3D.rightElbow, end3D.rightElbow),
+            "l_elbow" to dist3D(start3D.leftElbow, end3D.leftElbow),
+            "r_hand" to dist3D(start3D.rightHand, end3D.rightHand),
+            "l_hand" to dist3D(start3D.leftHand, end3D.leftHand)
+        )
+        val worstLoop = loopPairs.maxBy { it.second }
+        val maxLoopGap = worstLoop.second
+        if (maxLoopGap > 0.03f) {
+            findings += QualityFinding(
+                category = "loop_closure",
+                severity = if (maxLoopGap > 0.08f) Severity.CRITICAL else Severity.WARN,
+                t = 0.999f,
+                detail = "Loop seam gap on ${worstLoop.first}: ${fmt(maxLoopGap)}m"
+            )
+        }
+
+        // Velocity seam across t = (n-1)/n -> 0 -> 1/n.
+        val vSeam = maxOf(
+            velocitySeam(poses3D[n - 1].hipCenter, poses3D[0].hipCenter, poses3D[1].hipCenter),
+            velocitySeam(poses3D[n - 1].rightHand, poses3D[0].rightHand, poses3D[1].rightHand),
+            velocitySeam(poses3D[n - 1].leftHand, poses3D[0].leftHand, poses3D[1].leftHand),
+            velocitySeam(poses3D[n - 1].rightAnkle, poses3D[0].rightAnkle, poses3D[1].rightAnkle),
+            velocitySeam(poses3D[n - 1].leftAnkle, poses3D[0].leftAnkle, poses3D[1].leftAnkle)
+        )
+        if (vSeam > 0.09f) {
+            findings += QualityFinding(
+                category = "loop_velocity",
+                severity = Severity.WARN,
+                t = 0f,
+                detail = "Velocity kink across loop seam (${fmt(vSeam)}m/step)"
+            )
+        }
+
+        // 2. Contact / anchor drift, acceleration jerk, ROM/bend flips, self-collision, Wall/Bench clearance, framing.
+        var maxContactDrift = 0f
+        var worstContactT = 0f
+        var worstContactLabel = ""
+
+        var maxAccelJerk = 0f
+        var worstJerkT = 0f
+        var worstJerkJoint = ""
+
+        var maxSelfPen = 0f
+        var worstSelfT = 0f
+        var worstSelfDetail = ""
+
+        var maxWallBenchPen = 0f
+        var worstPropT = 0f
+        var worstPropDetail = ""
+
+        var bendFlips = 0
+        var firstFlipT = 0f
+        var firstFlipJoint = ""
+        var prevRElbowSign = 0
+        var prevLElbowSign = 0
+        var prevRKneeSign = 0
+        var prevLKneeSign = 0
+
+        var maxSpineKink = 0f
+        var maxSpineKinkT = 0f
+        var maxNeckKink = 0f
+        var maxNeckKinkT = 0f
+
+        var minScreenX = Float.POSITIVE_INFINITY
+        var maxScreenX = Float.NEGATIVE_INFINITY
+        var minScreenY = Float.POSITIVE_INFINITY
+        var maxScreenY = Float.NEGATIVE_INFINITY
+
+        val wallProp: EquipmentProp.Wall? = when (val p = spec.prop) {
+            is EquipmentProp.Wall -> p
+            is EquipmentProp.MedBall -> p.wall
+            else -> null
+        }
+        val benchProp: EquipmentProp.Bench? = when (val p = spec.prop) {
+            is EquipmentProp.Bench -> p
+            is EquipmentProp.Barbell -> p.bench
+            else -> null
+        }
+        // Determine which side of a Wall the athlete starts on (+1 or -1).
+        val wallSide = if (wallProp != null) {
+            if (poses3D[0].hipCenter.x >= wallProp.x) 1f else -1f
+        } else {
+            0f
+        }
+
+        // Track contiguous contact anchor reference points.
+        var feetRefX = 0f; var feetRefY = 0f; var feetActive = false
+        var handRefX = 0f; var handRefY = 0f; var handActive = false
+
+        for (i in 0 until n) {
+            val t = i / n.toFloat()
+            val p2 = poses2D[i]
+            val p3 = poses3D[i]
+            val contacts = p2.activeContacts
+
+            // Contact drift on pinned feet / hands / bar / rings.
+            val hasFootPin = Contact.FEET_FLAT in contacts || Contact.HEELS_PINNED in contacts || Contact.TOES_PINNED in contacts
+            if (hasFootPin) {
+                val fx = if (Contact.TOES_PINNED in contacts) p2.toe.x else p2.heel.x
+                val fy = if (Contact.TOES_PINNED in contacts) p2.toe.y else p2.heel.y
+                if (!feetActive) {
+                    feetRefX = fx; feetRefY = fy; feetActive = true
+                } else {
+                    val drift = hypot(fx - feetRefX, fy - feetRefY)
+                    if (drift > maxContactDrift) {
+                        maxContactDrift = drift; worstContactT = t; worstContactLabel = "foot_pin"
+                    }
+                }
+            } else {
+                feetActive = false
+            }
+
+            if (Contact.HANDS_PINNED in contacts) {
+                if (!handActive) {
+                    handRefX = p2.nearHand.x; handRefY = p2.nearHand.y; handActive = true
+                } else {
+                    val drift = hypot(p2.nearHand.x - handRefX, p2.nearHand.y - handRefY)
+                    if (drift > maxContactDrift) {
+                        maxContactDrift = drift; worstContactT = t; worstContactLabel = "hands_pin"
+                    }
+                }
+            } else {
+                handActive = false
+            }
+
+            if (Contact.BAR_GRIP in contacts && spec.prop is EquipmentProp.PullupBar) {
+                val bar = spec.prop.anchor
+                val drift = hypot(p2.nearHand.x - bar.x, p2.nearHand.y - bar.y)
+                if (drift > maxContactDrift) {
+                    maxContactDrift = drift; worstContactT = t; worstContactLabel = "bar_grip"
+                }
+            }
+            if (Contact.RINGS_GRIP in contacts && p2.hasRing) {
+                val drift = hypot(p2.nearHand.x - p2.ringGrip.x, p2.nearHand.y - p2.ringGrip.y)
+                if (drift > maxContactDrift) {
+                    maxContactDrift = drift; worstContactT = t; worstContactLabel = "rings_grip"
+                }
+            }
+
+            // Acceleration jerk (2nd difference over interior cycle samples).
+            if (i in 1 until n - 1) {
+                val prev = poses3D[i - 1]
+                val next = poses3D[i + 1]
+                val jerkPairs = arrayOf(
+                    "hip" to accelMag(prev.hipCenter, p3.hipCenter, next.hipCenter),
+                    "r_hand" to accelMag(prev.rightHand, p3.rightHand, next.rightHand),
+                    "l_hand" to accelMag(prev.leftHand, p3.leftHand, next.leftHand),
+                    "r_elbow" to accelMag(prev.rightElbow, p3.rightElbow, next.rightElbow),
+                    "r_knee" to accelMag(prev.rightKnee, p3.rightKnee, next.rightKnee),
+                    "r_ankle" to accelMag(prev.rightAnkle, p3.rightAnkle, next.rightAnkle)
+                )
+                for ((name, j) in jerkPairs) {
+                    if (j > maxAccelJerk) {
+                        maxAccelJerk = j; worstJerkT = t; worstJerkJoint = name
+                    }
+                }
+            }
+
+            // Bend-sign flips on bent elbows/knees (catches sudden IK bend inversions).
+            val rESign = bendSign2D(p2.shoulder, p2.nearElbow, p2.nearHand)
+            if (rESign != 0 && prevRElbowSign != 0 && rESign != prevRElbowSign) {
+                bendFlips++; if (firstFlipJoint.isEmpty()) { firstFlipT = t; firstFlipJoint = "right_elbow" }
+            }
+            if (rESign != 0) prevRElbowSign = rESign
+
+            val lESign = bendSign2D(p2.farShoulder, p2.farElbow, p2.farHand)
+            if (lESign != 0 && prevLElbowSign != 0 && lESign != prevLElbowSign) {
+                bendFlips++; if (firstFlipJoint.isEmpty()) { firstFlipT = t; firstFlipJoint = "left_elbow" }
+            }
+            if (lESign != 0) prevLElbowSign = lESign
+
+            val rKSign = bendSign2D(p2.hip, p2.knee, p2.ankle)
+            if (rKSign != 0 && prevRKneeSign != 0 && rKSign != prevRKneeSign) {
+                bendFlips++; if (firstFlipJoint.isEmpty()) { firstFlipT = t; firstFlipJoint = "right_knee" }
+            }
+            if (rKSign != 0) prevRKneeSign = rKSign
+
+            val lKSign = bendSign2D(p2.farHip, p2.farKnee, p2.farAnkle)
+            if (lKSign != 0 && prevLKneeSign != 0 && lKSign != prevLKneeSign) {
+                bendFlips++; if (firstFlipJoint.isEmpty()) { firstFlipT = t; firstFlipJoint = "left_knee" }
+            }
+            if (lKSign != 0) prevLKneeSign = lKSign
+
+            // Spine & neck kink angles.
+            val spineKink = angleBetween2D(
+                p2.midSpine.x - p2.hip.x, p2.midSpine.y - p2.hip.y,
+                p2.shoulder.x - p2.midSpine.x, p2.shoulder.y - p2.midSpine.y
+            )
+            if (spineKink > maxSpineKink) { maxSpineKink = spineKink; maxSpineKinkT = t }
+
+            val neckKink = angleBetween2D(
+                p2.shoulder.x - p2.midSpine.x, p2.shoulder.y - p2.midSpine.y,
+                p2.head.x - p2.shoulder.x, p2.head.y - p2.shoulder.y
+            )
+            if (neckKink > maxNeckKink) { maxNeckKink = neckKink; maxNeckKinkT = t }
+
+            // Self-collision: hands inside head sphere; knees deep inside upper torso.
+            val handHeadTol = sk.headRadius * 0.78f
+            val rHandHead = handHeadTol - dist3D(p3.rightHand, p3.head)
+            if (rHandHead > maxSelfPen) {
+                maxSelfPen = rHandHead; worstSelfT = t; worstSelfDetail = "Right hand clips head (${fmt(rHandHead)}m)"
+            }
+            val lHandHead = handHeadTol - dist3D(p3.leftHand, p3.head)
+            if (lHandHead > maxSelfPen) {
+                maxSelfPen = lHandHead; worstSelfT = t; worstSelfDetail = "Left hand clips head (${fmt(lHandHead)}m)"
+            }
+            val rKneeTorso = -distPointToSegment3D(p3.rightKnee, p3.midSpine, p3.shoulderCenter) + sk.chestDepth * 0.65f
+            if (rKneeTorso > maxSelfPen) {
+                maxSelfPen = rKneeTorso; worstSelfT = t; worstSelfDetail = "Right knee clips upper torso (${fmt(rKneeTorso)}m)"
+            }
+            val lKneeTorso = -distPointToSegment3D(p3.leftKnee, p3.midSpine, p3.shoulderCenter) + sk.chestDepth * 0.65f
+            if (lKneeTorso > maxSelfPen) {
+                maxSelfPen = lKneeTorso; worstSelfT = t; worstSelfDetail = "Left knee clips upper torso (${fmt(lKneeTorso)}m)"
+            }
+
+            // Extended prop clearance: Wall plane penetration.
+            if (wallProp != null && wallSide != 0f) {
+                val joints = arrayOf(
+                    "head" to p3.head, "shoulder" to p3.shoulderCenter, "hip" to p3.hipCenter,
+                    "r_knee" to p3.rightKnee, "r_toe" to p3.rightToe, "r_hand" to p3.rightHand
+                )
+                for ((label, pt) in joints) {
+                    val signedDist = (pt.x - wallProp.x) * wallSide
+                    val radius = if (label == "head") sk.headRadius * 0.8f else 0.02f
+                    val pen = radius - signedDist
+                    if (pen > 0.02f && pen > maxWallBenchPen) {
+                        maxWallBenchPen = pen
+                        worstPropT = t
+                        worstPropDetail = "$label penetrates Wall plane by ${fmt(pen)}m"
+                    }
+                }
+            }
+
+            // Extended prop clearance: Bench pad solid-volume interior check (feet/knees/elbows).
+            if (benchProp != null) {
+                val x0 = benchProp.x - benchProp.length * 0.5f + 0.02f
+                val x1 = benchProp.x + benchProp.length * 0.5f - 0.02f
+                val yTop = benchProp.height - 0.02f
+                val yBot = (benchProp.height - 0.065f).coerceAtLeast(0.05f) + 0.01f
+                val zHalf = benchProp.width * 0.5f - 0.02f
+                val checkPts = arrayOf("r_knee" to p3.rightKnee, "l_knee" to p3.leftKnee, "r_ankle" to p3.rightAnkle, "r_hand" to p3.rightHand)
+                for ((label, pt) in checkPts) {
+                    if (pt.x in x0..x1 && pt.y in yBot..yTop && abs(pt.z) <= zHalf) {
+                        val pen = min(yTop - pt.y, pt.y - yBot)
+                        if (pen > maxWallBenchPen) {
+                            maxWallBenchPen = pen
+                            worstPropT = t
+                            worstPropDetail = "$label clips inside Bench pad (${fmt(pen)}m)"
+                        }
+                    }
+                }
+            }
+
+            // Screen-space framing extent in default 3/4 view.
+            val framePts = arrayOf(
+                p3.head, p3.shoulderCenter, p3.hipCenter,
+                p3.rightHand, p3.leftHand, p3.rightToe, p3.leftToe, p3.rightHeel, p3.leftHeel
+            )
+            for (pt in framePts) {
+                cam.projectInto(pt.x, pt.y, pt.z, proj)
+                if (proj.x < minScreenX) minScreenX = proj.x
+                if (proj.x > maxScreenX) maxScreenX = proj.x
+                if (proj.y < minScreenY) minScreenY = proj.y
+                if (proj.y > maxScreenY) maxScreenY = proj.y
+            }
+        }
+
+        // Convert collected metrics to actionable findings.
+        if (maxContactDrift > 0.03f) {
+            findings += QualityFinding(
+                category = "contact_drift",
+                severity = if (maxContactDrift > 0.08f) Severity.WARN else Severity.INFO,
+                t = worstContactT,
+                detail = "Active $worstContactLabel drifts ${fmt(maxContactDrift)}m"
+            )
+        }
+        if (maxAccelJerk > 0.09f) {
+            findings += QualityFinding(
+                category = "motion_jerk",
+                severity = if (maxAccelJerk > 0.16f) Severity.WARN else Severity.INFO,
+                t = worstJerkT,
+                detail = "Acceleration spike on $worstJerkJoint (${fmt(maxAccelJerk)}m/step²)"
+            )
+        }
+        if (bendFlips > 0) {
+            findings += QualityFinding(
+                category = "joint_flip",
+                severity = Severity.WARN,
+                t = firstFlipT,
+                detail = "$bendFlips limb bend-sign inversion(s) (first: $firstFlipJoint)"
+            )
+        }
+        if (maxSelfPen > 0.02f) {
+            findings += QualityFinding(
+                category = "self_collision",
+                severity = if (maxSelfPen > 0.05f) Severity.WARN else Severity.INFO,
+                t = worstSelfT,
+                detail = worstSelfDetail
+            )
+        }
+        if (maxWallBenchPen > 0.02f) {
+            findings += QualityFinding(
+                category = "prop_clearance",
+                severity = if (maxWallBenchPen > 0.06f) Severity.WARN else Severity.INFO,
+                t = worstPropT,
+                detail = worstPropDetail
+            )
+        }
+        if (maxSpineKink > 48f) {
+            findings += QualityFinding(
+                category = "spine_rom",
+                severity = Severity.INFO,
+                t = maxSpineKinkT,
+                detail = "Sharp lumbar/thoracic bend (${maxSpineKink.toInt()}°)"
+            )
+        }
+        if (maxNeckKink > 55f) {
+            findings += QualityFinding(
+                category = "neck_rom",
+                severity = Severity.INFO,
+                t = maxNeckKinkT,
+                detail = "Sharp neck angle (${maxNeckKink.toInt()}°)"
+            )
+        }
+
+        val heightFill = if (maxScreenY > minScreenY) ((maxScreenY - minScreenY) / refH).coerceIn(0f, 1.5f) else 0f
+        val minEdgePx = minOf(minScreenX, refW - maxScreenX, minScreenY, refH - maxScreenY)
+        val minEdgeRatio = minEdgePx / min(refW, refH)
+        if (heightFill < 0.34f) {
+            findings += QualityFinding(
+                category = "framing",
+                severity = Severity.INFO,
+                t = spec.teachingFrameT,
+                detail = "Athlete looks small in viewport (${(heightFill * 100).toInt()}% height)"
+            )
+        } else if (minEdgeRatio < 0.02f) {
+            findings += QualityFinding(
+                category = "framing",
+                severity = Severity.WARN,
+                t = spec.teachingFrameT,
+                detail = "Athlete sits very close to/outside viewport edge (margin ${(minEdgeRatio * 100).toInt()}%)"
+            )
+        }
+
+        // Compute deterministic 0..100 triage score (lower = inspect sooner).
+        var score = 100
+        for (f in findings) {
+            score -= when (f.severity) {
+                Severity.CRITICAL -> 25
+                Severity.WARN -> 10
+                Severity.INFO -> 4
+            }
+        }
+        score = score.coerceIn(0, 100)
+
+        return QualitySummary(
+            exerciseId = spec.exerciseId,
+            packName = packName,
+            score = score,
+            metrics = QualityMetrics(
+                hardFindingCount = hardAudit.findings.size,
+                maxLoopJointGapMeters = maxLoopGap,
+                loopVelocitySeamMeters = vSeam,
+                maxContactDriftMeters = maxContactDrift,
+                maxAccelJerkMeters = maxAccelJerk,
+                maxSelfCollisionPenMeters = max(0f, maxSelfPen),
+                maxPropWallBenchPenMeters = max(0f, maxWallBenchPen),
+                bendFlipCount = bendFlips,
+                maxSpineKinkDeg = maxSpineKink,
+                maxNeckKinkDeg = maxNeckKink,
+                heightFillRatio = heightFill,
+                minEdgeMarginRatio = minEdgeRatio
+            ),
+            findings = findings.sortedBy { it.severity.ordinal }
+        )
+    }
+
+    private fun dist3D(a: MutableVec3, b: MutableVec3): Float =
+        hypot(hypot(a.x - b.x, a.y - b.y), a.z - b.z)
+
+    private fun velocitySeam(prev: MutableVec3, mid: MutableVec3, next: MutableVec3): Float {
+        val v1x = mid.x - prev.x; val v1y = mid.y - prev.y; val v1z = mid.z - prev.z
+        val v2x = next.x - mid.x; val v2y = next.y - mid.y; val v2z = next.z - mid.z
+        return hypot(hypot(v2x - v1x, v2y - v1y), v2z - v1z)
+    }
+
+    private fun accelMag(prev: MutableVec3, cur: MutableVec3, next: MutableVec3): Float {
+        val ax = next.x - 2f * cur.x + prev.x
+        val ay = next.y - 2f * cur.y + prev.y
+        val az = next.z - 2f * cur.z + prev.z
+        return hypot(hypot(ax, ay), az)
+    }
+
+    private fun bendSign2D(a: MutableVec2, b: MutableVec2, c: MutableVec2): Int {
+        val v1x = b.x - a.x; val v1y = b.y - a.y
+        val v2x = c.x - b.x; val v2y = c.y - b.y
+        val l1 = hypot(v1x, v1y); val l2 = hypot(v2x, v2y)
+        if (l1 < 1e-4f || l2 < 1e-4f) return 0
+        val cross = (v1x * v2y - v1y * v2x) / (l1 * l2)
+        // Ignore nearly straight limbs (< ~18 deg bend) where sign naturally transitions through 0.
+        return when {
+            cross > 0.30f -> 1
+            cross < -0.30f -> -1
+            else -> 0
+        }
+    }
+
+    private fun angleBetween2D(x1: Float, y1: Float, x2: Float, y2: Float): Float {
+        val l1 = hypot(x1, y1); val l2 = hypot(x2, y2)
+        if (l1 < 1e-4f || l2 < 1e-4f) return 0f
+        val dot = ((x1 * x2 + y1 * y2) / (l1 * l2)).coerceIn(-1f, 1f)
+        return acos(dot) * RAD_TO_DEG
+    }
+
+    private fun distPointToSegment3D(p: MutableVec3, a: MutableVec3, b: MutableVec3): Float {
+        val abx = b.x - a.x; val aby = b.y - a.y; val abz = b.z - a.z
+        val lenSq = abx * abx + aby * aby + abz * abz
+        val s = if (lenSq < 1e-6f) 0f else (
+            ((p.x - a.x) * abx + (p.y - a.y) * aby + (p.z - a.z) * abz) / lenSq
+            ).coerceIn(0f, 1f)
+        val cx = a.x + abx * s; val cy = a.y + aby * s; val cz = a.z + abz * s
+        return hypot(hypot(p.x - cx, p.y - cy), p.z - cz)
+    }
+
+    private fun fmt(v: Float): String = ((v * 1000f).toInt() / 1000f).toString()
+}

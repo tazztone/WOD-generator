@@ -56,7 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
@@ -79,7 +78,9 @@ import com.wodgen.ultimate.data.UiStrings
 import com.wodgen.ultimate.engine.animation.ExerciseAnimationSpec
 import com.wodgen.ultimate.engine.animation.KinematicsEvaluator
 import com.wodgen.ultimate.engine.animation.MutableEvaluatedPose
+import com.wodgen.ultimate.engine.animation.RenderPool3D
 import com.wodgen.ultimate.engine.animation.StageCamera3D
+import com.wodgen.ultimate.engine.animation.StageSceneRenderer3D
 import com.wodgen.ultimate.ui.theme.MonoFont
 import com.wodgen.ultimate.ui.theme.WodColors
 import kotlinx.coroutines.Job
@@ -171,7 +172,7 @@ fun ExerciseAnimationStage(
     // Reused 3D draw buffers keep the 60-120 Hz Canvas draw loop allocation-free.
     val poseBuffer = remember(spec.exerciseId) { MutableEvaluatedPose() }
     val renderPool = remember(spec.exerciseId) { RenderPool3D() }
-    val guideDashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(12f, 9f), 0f) }
+    val stageCanvas = remember { ComposeStageCanvas() }
     val motionPath = remember(spec.exerciseId) {
         KinematicsEvaluator.sampleMotionPathData(spec, sampleCount = 28)
     }
@@ -330,20 +331,18 @@ fun ExerciseAnimationStage(
                     val t = progressState.floatValue
                     val activeYaw = yawState.floatValue
                     val activePitch = pitchState.floatValue
-                    KinematicsEvaluator.evaluateInto(spec, t, poseBuffer)
-                    renderPool.pose3D.liftFrom(poseBuffer, spec.lateral)
-                    renderPool.camera.configure(
-                        viewport = spec.viewport,
-                        canvasWidth = size.width,
-                        canvasHeight = size.height,
-                        yawDeg = activeYaw,
-                        pitchDeg = activePitch
-                    )
-
-                    drawStageEnvironment3D(spec.viewport, spec.lateral, poseBuffer, renderPool)
-                    drawMotionPathArc3D(motionPath, spec.motionPathTarget, spec.prop, renderPool)
-                    drawPoseAndProps3D(spec.prop, poseBuffer, spec.skeleton, spec.lateral, renderPool)
-                    drawFormGuide3D(spec.formGuide, spec.prop, poseBuffer, spec.viewport, spec.lateral, renderPool, guideDashEffect)
+                    stageCanvas.withDrawScope(this) { canvas ->
+                        StageSceneRenderer3D.renderFrame(
+                            canvas = canvas,
+                            spec = spec,
+                            t = t,
+                            yawDeg = activeYaw,
+                            pitchDeg = activePitch,
+                            poseBuffer = poseBuffer,
+                            pool = renderPool,
+                            motionPath = motionPath
+                        )
+                    }
                     drawScrubTrack(t, spec.phases, isScrubbing, isPlaying)
                 }
 

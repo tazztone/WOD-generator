@@ -715,5 +715,102 @@ class ExerciseAnimationTest {
         val duMid = KinematicsEvaluator.evaluate(du, 0.50f).world
         assertApprox("DU mid-cycle completes first 360 deg revolution", 360f, duMid.ropePhaseDeg, 5f)
     }
+
+    @Test
+    fun stageSceneRenderer3DRendersAllSpecsAcrossAnglesWithoutOverflow() {
+        var drawCalls = 0
+        val countingCanvas = object : StageCanvas {
+            override val width: Float = 400f
+            override val height: Float = 300f
+            override fun dpToPx(dp: Float): Float = dp * 2.5f
+            override fun drawLine(x1: Float, y1: Float, x2: Float, y2: Float, argb: Int, strokePx: Float, roundCap: Boolean, dashed: Boolean) {
+                assertTrue("drawLine finite coords", x1.isFinite() && y1.isFinite() && x2.isFinite() && y2.isFinite())
+                drawCalls++
+            }
+            override fun fillCircle(cx: Float, cy: Float, radius: Float, argb: Int) {
+                assertTrue("fillCircle finite", cx.isFinite() && cy.isFinite() && radius.isFinite())
+                drawCalls++
+            }
+            override fun strokeCircle(cx: Float, cy: Float, radius: Float, argb: Int, strokePx: Float) {
+                assertTrue("strokeCircle finite", cx.isFinite() && cy.isFinite() && radius.isFinite())
+                drawCalls++
+            }
+            override fun fillPolygon(xs: FloatArray, ys: FloatArray, count: Int, argb: Int) {
+                assertTrue("fillPolygon count >= 3", count >= 3)
+                drawCalls++
+            }
+            override fun strokePolygon(xs: FloatArray, ys: FloatArray, count: Int, argb: Int, strokePx: Float, roundJoin: Boolean) {
+                assertTrue("strokePolygon count >= 3", count >= 3)
+                drawCalls++
+            }
+        }
+
+        val poseBuf = MutableEvaluatedPose()
+        val pool = RenderPool3D()
+        val yaws = floatArrayOf(
+            StageCamera3D.PRESET_SIDE_YAW,
+            StageCamera3D.PRESET_THREE_QUARTER_YAW,
+            StageCamera3D.PRESET_FRONT_YAW
+        )
+
+        for (spec in ExerciseAnimationCatalog.allSpecs()) {
+            val motionPath = KinematicsEvaluator.sampleMotionPathData(spec, sampleCount = 28)
+            for (yaw in yaws) {
+                for (t in floatArrayOf(0f, spec.teachingFrameT)) {
+                    drawCalls = 0
+                    StageSceneRenderer3D.renderFrame(
+                        canvas = countingCanvas,
+                        spec = spec,
+                        t = t,
+                        yawDeg = yaw,
+                        pitchDeg = StageCamera3D.DEFAULT_PITCH_DEG,
+                        poseBuffer = poseBuf,
+                        pool = pool,
+                        motionPath = motionPath
+                    )
+                    assertFalse("${spec.exerciseId} @yaw=$yaw t=$t overflowed MAX_PRIMITIVES ($MAX_PRIMITIVES)", pool.overflowed)
+                    assertTrue("${spec.exerciseId} @yaw=$yaw t=$t rendered primitives", pool.count > 0 && drawCalls > 0)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun animationQualityScorerEvaluatesAllSpecsAcrossAllFourteenPacks() {
+        assertEquals("Expected 14 family packs", 14, ExerciseAnimationCatalog.packs.size)
+        var evaluated = 0
+        for (pack in ExerciseAnimationCatalog.packs) {
+            assertTrue("Pack ${pack.key} non-empty", pack.specs.isNotEmpty())
+            for (spec in pack.specs) {
+                val summary = AnimationQualityScorer.evaluate(spec, packName = pack.key, sampleCount = 120)
+                assertTrue("${spec.exerciseId} score in 0..100", summary.score in 0..100)
+                assertEquals("${spec.exerciseId} hard findings clean", 0, summary.metrics.hardFindingCount)
+                assertTrue("${spec.exerciseId} finite height fill", summary.metrics.heightFillRatio.isFinite())
+                evaluated++
+            }
+        }
+        assertEquals("All 113 specs evaluated across packs", 113, evaluated)
+    }
+
+    @Test
+    fun engineAnimationPackageContainsZeroAndroidOrComposeImports() {
+        val dir = listOf(
+            java.io.File("src/main/java/com/wodgen/ultimate/engine/animation"),
+            java.io.File("app/src/main/java/com/wodgen/ultimate/engine/animation")
+        ).first { it.isDirectory }
+
+        val ktFiles = dir.listFiles { f -> f.isFile && f.extension == "kt" }.orEmpty()
+        assertTrue("Expected animation source files", ktFiles.size >= 15)
+        for (file in ktFiles) {
+            val forbidden = file.readLines().filter { line ->
+                val trimmed = line.trim()
+                trimmed.startsWith("import android.") || trimmed.startsWith("import androidx.")
+            }
+            assertTrue(
+                "${file.name} must remain pure Kotlin (found Android/Compose imports: $forbidden)",
+                forbidden.isEmpty()
+            )
+        }
+    }
 }
 
