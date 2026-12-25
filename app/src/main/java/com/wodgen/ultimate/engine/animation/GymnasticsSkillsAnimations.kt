@@ -20,7 +20,7 @@ internal object GymnasticsSkillsAnimations {
         )
         val explosivePull = PoseAngles(
             anchorX = -0.18f, anchorY = 1.94f,
-            shinAngle = 78f, thighRelAngle = -10f,
+            shinAngle = 78f, thighRelAngle = 4f,
             lumbarAngle = 72f, thoracicRelAngle = 0f, neckRelAngle = 4f,
             armBendDir = -1f, footAngle = -10f
         )
@@ -86,7 +86,7 @@ internal object GymnasticsSkillsAnimations {
         )
         val highPull = PoseAngles(
             anchorX = -0.18f, anchorY = 1.94f,
-            shinAngle = 78f, thighRelAngle = -8f,
+            shinAngle = 78f, thighRelAngle = 4f,
             lumbarAngle = 72f, thoracicRelAngle = 0f, neckRelAngle = 2f,
             propSwingAngle = -2f, armBendDir = -1f, footAngle = -10f
         )
@@ -154,7 +154,7 @@ internal object GymnasticsSkillsAnimations {
         )
         val kneeTuckClamp = PoseAngles(
             anchorX = -0.04f, anchorY = 1.62f,
-            shinAngle = 112f, thighRelAngle = -96f,
+            shinAngle = 65f, thighRelAngle = 110f,
             lumbarAngle = 82f, thoracicRelAngle = -4f, neckRelAngle = 8f,
             handTargetX = 0.12f, handTargetY = 1.98f, armBendDir = 1f,
             farHandTargetX = 0.12f, farHandTargetY = 1.82f, farArmBendDir = 1f
@@ -241,7 +241,7 @@ internal object GymnasticsSkillsAnimations {
                 orientation = DumbbellOrientation.INLINE_X,
                 attachment = HandAttachment.BOTH_HANDS
             ),
-            viewport = WorldRect(minX = -0.96f, minY = -0.10f, maxX = 0.96f, maxY = 1.15f),
+            viewport = WorldRect(minX = -0.96f, minY = -0.10f, maxX = 0.96f, maxY = 0.96f),
             teachingFrameT = 0.28f,
             formGuide = FormGuide.PLANK_ALIGNMENT,
             motionPathTarget = MotionPathTarget.HAND,
@@ -257,8 +257,8 @@ internal object GymnasticsSkillsAnimations {
                 Keyframe(0.24f, rowRight, SegmentEasing.HOLD, contacts),
                 Keyframe(0.34f, rowRight, SegmentEasing.EASE_IN_OUT, contacts),
                 Keyframe(0.50f, plankBase, SegmentEasing.EASE_IN_OUT, contacts),
-                Keyframe(0.68f, rowLeft, SegmentEasing.HOLD, contacts),
-                Keyframe(0.78f, rowLeft, SegmentEasing.EASE_IN_OUT, contacts),
+                Keyframe(0.66f, rowLeft, SegmentEasing.HOLD, contacts),
+                Keyframe(0.76f, rowLeft, SegmentEasing.EASE_IN_OUT, contacts),
                 Keyframe(0.92f, plankBase, SegmentEasing.HOLD, contacts),
                 Keyframe(1.00f, plankBase, SegmentEasing.HOLD, contacts)
             ),
@@ -272,20 +272,20 @@ internal object GymnasticsSkillsAnimations {
         )
     }
 
-    // 5. L-Sit (OVERHEAD_SUPPORT_IK on 3D DipBars with straight horizontal legs and depressed shoulders)
+    // 5. L-Sit (OVERHEAD_SUPPORT_IK on 3D parallettes / low DipBars with straight legs lifted at/above 90°)
     val lSit: ExerciseAnimationSpec = run {
-        // DipBars height = 1.20m; locked shoulders at 1.74m -> hip at 1.22m.
+        // Low DipBars / parallettes height = 0.50m; locked shoulders at 1.04m -> hip at 0.52m.
         // Legs extended horizontally forward: in OVERHEAD_SUPPORT_IK, knee = hip - thigh*(cos, sin) -> thighRad = 180 deg!
-        // Since thighAngle = shinAngle + thighRelAngle, shinAngle = 180f, thighRelAngle = 0f gives knee = hip + (+0.44, 0), ankle = knee + (+0.43, 0)!
+        // Since thighAngle = shinAngle + thighRelAngle, shinAngle = 180f holds parallel and 186f lifts straight legs +6° above parallel.
         val holdBase = PoseAngles(
-            anchorX = 0.00f, anchorY = 1.74f,
+            anchorX = 0.00f, anchorY = 1.04f,
             shinAngle = 180f, thighRelAngle = 0f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             armBendDir = -1f, footAngle = 72f
         )
         val holdLift = PoseAngles(
-            anchorX = 0.00f, anchorY = 1.77f,
-            shinAngle = 172f, thighRelAngle = 0f,
+            anchorX = 0.00f, anchorY = 1.07f,
+            shinAngle = 186f, thighRelAngle = 0f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             armBendDir = -1f, footAngle = 78f
         )
@@ -295,8 +295,8 @@ internal object GymnasticsSkillsAnimations {
             cycleDurationMs = 2800,
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.OVERHEAD_SUPPORT_IK,
-            prop = EquipmentProp.DipBars(x = 0f, height = 1.20f, halfWidth = 0.27f),
-            viewport = WorldRect(minX = -0.68f, minY = -0.10f, maxX = 1.18f, maxY = 2.24f),
+            prop = EquipmentProp.DipBars(x = 0f, height = 0.50f, halfWidth = 0.27f),
+            viewport = WorldRect(minX = -0.50f, minY = -0.06f, maxX = 1.12f, maxY = 1.56f),
             teachingFrameT = 0.48f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.FOOT,
