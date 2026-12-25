@@ -12,19 +12,19 @@ internal object PlankIsometricAnimations {
 
     private val plankContacts = setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)
 
-    // 1. Forearm / High Plank Hold (Rigid line with active core-brace breathing oscillation)
+    // 1. Forearm Plank Hold (Elbows stacked directly under shoulders, rigid line with subtle pelvic-tuck brace)
     val plankHold: ExerciseAnimationSpec = run {
         val base = PoseAngles(
-            anchorX = -0.78f, handAnchorX = 0.46f,
-            shinAngle = 20f, thighRelAngle = 0f,
-            lumbarAngle = 20f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.46f, handTargetY = 0.02f, armBendDir = -1f,
-            farHandTargetX = 0.46f, farHandTargetY = 0.02f, farArmBendDir = -1f,
-            footAngle = 72f
+            anchorX = -0.78f, handAnchorX = 0.89f,
+            shinAngle = 11f, thighRelAngle = 0f,
+            lumbarAngle = 11f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = 0.89f, handTargetY = 0.02f, armBendDir = -1f,
+            farHandTargetX = 0.89f, farHandTargetY = 0.02f, farArmBendDir = -1f,
+            footAngle = 82f
         )
         val braced = base.copy(
-            shinAngle = 23.0f,
-            lumbarAngle = 23.0f
+            shinAngle = 12.5f,
+            lumbarAngle = 9.5f
         )
         ExerciseAnimationSpec(
             exerciseId = "plank",
@@ -32,14 +32,14 @@ internal object PlankIsometricAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.TOE_PIVOT_HANDS_IK,
             prop = EquipmentProp.None,
-            viewport = WorldRect(minX = -0.96f, minY = -0.10f, maxX = 0.96f, maxY = 1.05f),
+            viewport = WorldRect(minX = -0.88f, minY = -0.06f, maxX = 0.98f, maxY = 0.88f),
             teachingFrameT = 0.48f,
             formGuide = FormGuide.PLANK_ALIGNMENT,
             motionPathTarget = MotionPathTarget.HIP,
             lateral = LateralProfile(
                 stanceHalfWidth = 0.14f,
-                gripHalfWidth = 0.22f,
-                elbowFlareZ = 0.03f,
+                gripHalfWidth = 0.21f,
+                elbowFlareZ = 0.02f,
                 defaultYawDeg = 28f
             ),
             keyframes = listOf(
@@ -56,25 +56,24 @@ internal object PlankIsometricAnimations {
         )
     }
 
-    // 2. Side Plank (True 90° 3D bodyRollDeg with supporting arm underneath & top arm skyward)
+    // 2. Side Plank (True 90° 3D bodyRollDeg with straight spine/legs, supporting arm tucked under shoulder & top arm on hip)
     val sidePlank: ExerciseAnimationSpec = run {
-        // With bodyRollDeg = -90f, world Y shifts by +Z around hipCenter.y.
-        // anchorY = 0.44f places left supporting arm downward (y=0.08 via farHandZOffset=-0.16f)
-        // and right top hand reaching skyward (y=0.88 via nearHandZOffset=+0.24f).
+        // Under bodyRollDeg = -90f, world Y shifts by +Z around hipCenter.y and local Y shifts into -Z.
+        // Keeping spine/legs at 180°/0° prevents horizontal Z bowing; top arm rests cleanly on top hip
+        // while farHandZOffset anchors the tucked bottom supporting hand directly under the shoulder at y = 0.02m.
         val holdLow = PoseAngles(
             anchorX = -0.04f, anchorY = 0.44f,
-            thighRelAngle = -172f, shinAngle = -172f, footAngle = 0f,
-            lumbarAngle = 8f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = -8f, elbowRelAngle = 0f,
-            farShoulderAngle = -10f, farElbowRelAngle = 0f,
+            thighRelAngle = 180f, shinAngle = 180f, footAngle = 0f,
+            lumbarAngle = 0f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            shoulderAngle = -155f, elbowRelAngle = -50f,
+            farShoulderAngle = -90f, farElbowRelAngle = 0f,
             bodyRollDeg = -90f,
-            nearHandZOffset = 0.24f,
-            farHandZOffset = -0.16f
+            nearHandZOffset = -0.09f,
+            farHandZOffset = -0.22f
         )
         val holdHigh = holdLow.copy(
-            anchorY = 0.50f,
-            lumbarAngle = 11f,
-            thighRelAngle = -169f, shinAngle = -169f
+            anchorY = 0.48f,
+            farHandZOffset = -0.26f
         )
         ExerciseAnimationSpec(
             exerciseId = "side_plank",
@@ -82,7 +81,7 @@ internal object PlankIsometricAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.None,
-            viewport = WorldRect(minX = -1.08f, minY = -0.10f, maxX = 0.96f, maxY = 1.28f),
+            viewport = WorldRect(minX = -1.16f, minY = -0.08f, maxX = 0.92f, maxY = 1.02f),
             teachingFrameT = 0.48f,
             formGuide = FormGuide.PLANK_ALIGNMENT,
             motionPathTarget = MotionPathTarget.HIP,
@@ -106,23 +105,23 @@ internal object PlankIsometricAnimations {
         )
     }
 
-    // 3. Copenhagen Plank (90° 3D Side Plank with top foot elevated on PlyoBox and bottom leg adductor lift)
+    // 3. Copenhagen Plank (90° 3D Side Plank with foot elevated on PlyoBox, supporting arm under shoulder & top arm on hip)
     val copenhagenPlank: ExerciseAnimationSpec = run {
         // PlyoBox under feet at x = -0.82f, width = 0.44f, height = 0.34f; athlete hips at y = 0.50f clear box cleanly.
         val holdBase = PoseAngles(
             anchorX = 0.04f, anchorY = 0.50f,
-            thighRelAngle = 179f, shinAngle = 179f, footAngle = 0f,
-            farThighRelAngle = 176f, farShinAngle = 176f, farFootAngle = 0f,
-            lumbarAngle = 1f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = 0f, elbowRelAngle = 0f,
-            farShoulderAngle = -6f, farElbowRelAngle = 0f,
+            thighRelAngle = 180f, shinAngle = 180f, footAngle = 0f,
+            farThighRelAngle = 180f, farShinAngle = 180f, farFootAngle = 0f,
+            lumbarAngle = 0f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            shoulderAngle = -155f, elbowRelAngle = -50f,
+            farShoulderAngle = -90f, farElbowRelAngle = 0f,
             bodyRollDeg = -90f,
-            nearHandZOffset = 0.22f,
-            farHandZOffset = -0.20f
+            nearHandZOffset = -0.09f,
+            farHandZOffset = -0.28f
         )
         val holdDrive = holdBase.copy(
-            anchorY = 0.56f,
-            lumbarAngle = 4f
+            anchorY = 0.53f,
+            farHandZOffset = -0.31f
         )
         ExerciseAnimationSpec(
             exerciseId = "copenhagen_plank",
@@ -130,7 +129,7 @@ internal object PlankIsometricAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.PlyoBox(x = -0.82f, width = 0.44f, height = 0.34f, depth = 0.48f),
-            viewport = WorldRect(minX = -1.16f, minY = -0.10f, maxX = 1.04f, maxY = 1.35f),
+            viewport = WorldRect(minX = -1.16f, minY = -0.08f, maxX = 0.96f, maxY = 1.06f),
             teachingFrameT = 0.48f,
             formGuide = FormGuide.PLANK_ALIGNMENT,
             motionPathTarget = MotionPathTarget.HIP,
@@ -158,8 +157,8 @@ internal object PlankIsometricAnimations {
     val plankShoulderTap: ExerciseAnimationSpec = run {
         val base = PoseAngles(
             anchorX = -0.78f, handAnchorX = 0.46f,
-            shinAngle = 21f, thighRelAngle = 0f,
-            lumbarAngle = 21f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            shinAngle = 20f, thighRelAngle = 0f,
+            lumbarAngle = 20f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.46f, handTargetY = 0.02f, armBendDir = -1f,
             farHandTargetX = 0.46f, farHandTargetY = 0.02f, farArmBendDir = -1f,
             footAngle = 72f
@@ -180,7 +179,7 @@ internal object PlankIsometricAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.TOE_PIVOT_HANDS_IK,
             prop = EquipmentProp.None,
-            viewport = WorldRect(minX = -0.96f, minY = -0.10f, maxX = 0.96f, maxY = 1.05f),
+            viewport = WorldRect(minX = -0.96f, minY = -0.08f, maxX = 0.96f, maxY = 0.94f),
             teachingFrameT = 0.26f,
             formGuide = FormGuide.PLANK_ALIGNMENT,
             motionPathTarget = MotionPathTarget.HAND,
@@ -211,21 +210,21 @@ internal object PlankIsometricAnimations {
         )
     }
 
-    // 5. Plank with Reach (High plank alternating full straight-arm forward extensions)
+    // 5. Plank with Reach (High plank alternating full straight-arm forward extensions in line with the ear)
     val plankReach: ExerciseAnimationSpec = run {
         val base = PoseAngles(
             anchorX = -0.78f, handAnchorX = 0.46f,
-            shinAngle = 21f, thighRelAngle = 0f,
-            lumbarAngle = 21f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            shinAngle = 20f, thighRelAngle = 0f,
+            lumbarAngle = 20f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.46f, handTargetY = 0.02f, armBendDir = -1f,
             farHandTargetX = 0.46f, farHandTargetY = 0.02f, farArmBendDir = -1f,
             footAngle = 72f
         )
         val reachRight = base.copy(
-            handTargetX = 1.00f, handTargetY = 0.54f, armBendDir = -1f
+            handTargetX = 1.12f, handTargetY = 0.73f, armBendDir = -1f
         )
         val reachLeft = base.copy(
-            farHandTargetX = 1.00f, farHandTargetY = 0.54f, farArmBendDir = -1f
+            farHandTargetX = 1.12f, farHandTargetY = 0.73f, farArmBendDir = -1f
         )
         ExerciseAnimationSpec(
             exerciseId = "plank_reach",
@@ -233,7 +232,7 @@ internal object PlankIsometricAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.TOE_PIVOT_HANDS_IK,
             prop = EquipmentProp.None,
-            viewport = WorldRect(minX = -0.96f, minY = -0.10f, maxX = 1.12f, maxY = 1.08f),
+            viewport = WorldRect(minX = -0.96f, minY = -0.08f, maxX = 1.24f, maxY = 1.02f),
             teachingFrameT = 0.28f,
             formGuide = FormGuide.PLANK_ALIGNMENT,
             motionPathTarget = MotionPathTarget.HAND,
@@ -323,7 +322,7 @@ internal object PlankIsometricAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.None,
-            viewport = WorldRect(minX = -1.16f, minY = -0.10f, maxX = 1.24f, maxY = 1.10f),
+            viewport = WorldRect(minX = -1.12f, minY = -0.06f, maxX = 1.14f, maxY = 0.94f),
             teachingFrameT = 0.50f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HAND,
@@ -454,14 +453,14 @@ internal object PlankIsometricAnimations {
     val flutterKick: ExerciseAnimationSpec = run {
         val rightUp = PoseAngles(
             anchorX = 0.04f, anchorY = 0.13f,
-            thighRelAngle = 36f, shinAngle = 36f, footAngle = 15f,
+            thighRelAngle = 42f, shinAngle = 42f, footAngle = 18f,
             farThighRelAngle = 8f, farShinAngle = 8f, farFootAngle = 10f,
             lumbarAngle = 172f, thoracicRelAngle = -14f, neckRelAngle = -12f,
             shoulderAngle = -8f, elbowRelAngle = 6f
         )
         val leftUp = rightUp.copy(
             thighRelAngle = 8f, shinAngle = 8f, footAngle = 10f,
-            farThighRelAngle = 36f, farShinAngle = 36f, farFootAngle = 15f
+            farThighRelAngle = 42f, farShinAngle = 42f, farFootAngle = 18f
         )
         ExerciseAnimationSpec(
             exerciseId = "flutter_kick",
@@ -469,7 +468,7 @@ internal object PlankIsometricAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.None,
-            viewport = WorldRect(minX = -0.98f, minY = -0.10f, maxX = 1.24f, maxY = 1.05f),
+            viewport = WorldRect(minX = -0.84f, minY = -0.06f, maxX = 1.16f, maxY = 0.90f),
             teachingFrameT = 0.25f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.FOOT,
