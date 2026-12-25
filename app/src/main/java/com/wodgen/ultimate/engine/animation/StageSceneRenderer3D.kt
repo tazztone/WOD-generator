@@ -33,6 +33,7 @@ enum class PrimKind {
     DUMBBELL,
     KETTLEBELL,
     MED_BALL,
+    CONTACT_RING,
     CONTACT_DOT
 }
 
@@ -399,6 +400,27 @@ class RenderPool3D {
         slot.sortDepth = pA.depth + 0.010f
     }
 
+    fun addContactRing(
+        x: Float,
+        y: Float,
+        z: Float,
+        dirX: Float,
+        dirZ: Float,
+        radiusFwd: Float,
+        radiusSide: Float,
+        alpha: Float,
+        cam: StageCamera3D
+    ) {
+        val slot = nextSlot() ?: return
+        slot.kind = PrimKind.CONTACT_RING
+        slot.ax = x; slot.ay = y; slot.az = z
+        slot.bx = dirX; slot.bz = dirZ
+        slot.rA = radiusFwd; slot.rB = radiusSide; slot.rC = alpha
+        cam.projectInto(x, y, z, pA)
+        // Sorts cleanly above PlyoBox/Bench top (-0.025f/-0.022f) and beneath sculpted feet/hands (0f/+0.002f).
+        slot.sortDepth = pA.depth - 0.014f
+    }
+
     fun addContactDot(x: Float, y: Float, z: Float, alpha: Float, cam: StageCamera3D) {
         val slot = nextSlot() ?: return
         slot.kind = PrimKind.CONTACT_DOT
@@ -458,7 +480,7 @@ object StageSceneRenderer3D {
         )
 
         drawStageEnvironment3D(canvas, spec.viewport, spec.lateral, poseBuffer, pool)
-        drawMotionPathArc3D(canvas, motionPath, spec.motionPathTarget, spec.prop, pool)
+        drawMotionPathArc3D(canvas, motionPath, spec.motionPathTarget, spec.prop, t, poseBuffer.phaseKey, pool)
         drawPoseAndProps3D(canvas, spec.prop, poseBuffer, spec.skeleton, spec.lateral, pool)
         drawFormGuide3D(canvas, spec.formGuide, spec.prop, poseBuffer, spec.viewport, spec.lateral, pool)
     }
@@ -566,6 +588,8 @@ object StageSceneRenderer3D {
         motionPath: MotionPathData,
         target: MotionPathTarget,
         prop: EquipmentProp,
+        t: Float = 0f,
+        phaseKey: PhaseKey = PhaseKey.SET,
         pool: RenderPool3D
     ) {
         val pts3D = motionPath.points3D
@@ -576,8 +600,6 @@ object StageSceneRenderer3D {
         val cam = pool.camera
         val pA = pool.pA
         val pB = pool.pB
-        val dotRadius = canvas.dpToPx(1.6f)
-        val dotColor = StagePalette.withAlpha(StagePalette.VOLT, 0.24f)
 
         for (i in 0 until count) {
             if (pts3D.isNotEmpty()) {
@@ -587,7 +609,12 @@ object StageSceneRenderer3D {
                 val pt = pts2D[i]
                 cam.projectInto(pt.x, pt.y, 0f, pA)
             }
-            canvas.fillCircle(pA.x, pA.y, dotRadius, dotColor)
+            val sampleT = i / count.toFloat()
+            val behind = KinematicsEvaluator.wrapUnit(t - sampleT)
+            val wake = if (behind <= 0.24f) 1f - (behind / 0.24f) else 0f
+            val dotAlpha = 0.15f + 0.57f * wake * wake
+            val dotRadius = canvas.dpToPx(1.3f + 0.85f * wake)
+            canvas.fillCircle(pA.x, pA.y, dotRadius, StagePalette.withAlpha(StagePalette.VOLT, dotAlpha))
         }
 
         val peakIdx = motionPath.peakIndex
@@ -626,8 +653,12 @@ object StageSceneRenderer3D {
         if (KinematicsEvaluator.readDriverJoint3DInto(target, pool.pose3D, prop, pool.scratchJoint3D)) {
             val j = pool.scratchJoint3D
             cam.projectInto(j.x, j.y, j.z, pA)
-            canvas.fillCircle(pA.x, pA.y, canvas.dpToPx(5.8f), StagePalette.withAlpha(StagePalette.VOLT, 0.28f))
-            canvas.fillCircle(pA.x, pA.y, canvas.dpToPx(2.7f), StagePalette.VOLT)
+            val isPeakPhase = phaseKey == PhaseKey.BOTTOM || phaseKey == PhaseKey.SQUEEZE || phaseKey == PhaseKey.LOCKOUT
+            val haloDp = if (isPeakPhase) 7.0f else 5.6f
+            val haloAlpha = if (isPeakPhase) 0.38f else 0.26f
+            val coreDp = if (isPeakPhase) 3.0f else 2.6f
+            canvas.fillCircle(pA.x, pA.y, canvas.dpToPx(haloDp), StagePalette.withAlpha(StagePalette.VOLT, haloAlpha))
+            canvas.fillCircle(pA.x, pA.y, canvas.dpToPx(coreDp), StagePalette.VOLT)
         }
     }
 
@@ -804,53 +835,31 @@ object StageSceneRenderer3D {
 
         StagePropsRenderer3D.submitHandheldProps(prop, p3, lateral, cam, pool)
         if (Contact.RINGS_GRIP in contacts || Contact.BAR_GRIP in contacts) {
-            pool.addContactDot(p3.rightHand.x, p3.rightHand.y, p3.rightHand.z, 0.95f, cam)
-            pool.addContactDot(p3.leftHand.x, p3.leftHand.y, p3.leftHand.z, 0.78f, cam)
+            pool.addContactDot(p3.rightHand.x, p3.rightHand.y, p3.rightHand.z, 0.90f, cam)
+            pool.addContactDot(p3.leftHand.x, p3.leftHand.y, p3.leftHand.z, 0.90f, cam)
         }
         if (Contact.HANDS_PINNED in contacts) {
-            if (isHandOnSupportSurface(p3.rightHand, prop)) {
-                pool.addContactDot(p3.rightHand.x, p3.rightHand.y, p3.rightHand.z, 0.95f, cam)
-            }
-            if (isHandOnSupportSurface(p3.leftHand, prop)) {
-                pool.addContactDot(p3.leftHand.x, p3.leftHand.y, p3.leftHand.z, 0.78f, cam)
-            }
+            submitHandContact(p3.rightHand, prop, cam, pool)
+            submitHandContact(p3.leftHand, prop, cam, pool)
         }
         if (Contact.HEELS_PINNED in contacts) {
-            if (isFootPointOnSurface(p3.rightHeel, prop)) {
-                pool.addContactDot(p3.rightHeel.x, p3.rightHeel.y, p3.rightHeel.z, 0.80f, cam)
-            }
-            if (isFootPointOnSurface(p3.leftHeel, prop)) {
-                pool.addContactDot(p3.leftHeel.x, p3.leftHeel.y, p3.leftHeel.z, 0.65f, cam)
-            }
+            submitPointFootContact(p3.rightHeel, prop, cam, pool)
+            submitPointFootContact(p3.leftHeel, prop, cam, pool)
         }
         if (Contact.TOES_PINNED in contacts) {
-            if (isFootPointOnSurface(p3.rightToe, prop)) {
-                pool.addContactDot(p3.rightToe.x, p3.rightToe.y, p3.rightToe.z, 0.84f, cam)
-            }
-            if (isFootPointOnSurface(p3.leftToe, prop)) {
-                pool.addContactDot(p3.leftToe.x, p3.leftToe.y, p3.leftToe.z, 0.68f, cam)
-            }
+            submitPointFootContact(p3.rightToe, prop, cam, pool)
+            submitPointFootContact(p3.leftToe, prop, cam, pool)
         }
         if (Contact.FEET_FLAT in contacts) {
-            if (isFootPointOnSurface(p3.rightHeel, prop)) {
-                pool.addContactDot(p3.rightHeel.x, p3.rightHeel.y, p3.rightHeel.z, 0.76f, cam)
-            }
-            if (isFootPointOnSurface(p3.rightToe, prop)) {
-                pool.addContactDot(p3.rightToe.x, p3.rightToe.y, p3.rightToe.z, 0.76f, cam)
-            }
-            if (isFootPointOnSurface(p3.leftHeel, prop)) {
-                pool.addContactDot(p3.leftHeel.x, p3.leftHeel.y, p3.leftHeel.z, 0.60f, cam)
-            }
-            if (isFootPointOnSurface(p3.leftToe, prop)) {
-                pool.addContactDot(p3.leftToe.x, p3.leftToe.y, p3.leftToe.z, 0.60f, cam)
-            }
+            submitFlatFootContact(p3.rightHeel, p3.rightToe, prop, cam, pool)
+            submitFlatFootContact(p3.leftHeel, p3.leftToe, prop, cam, pool)
         }
         if (Contact.BAR_ON_FLOOR in contacts && prop is EquipmentProp.Barbell && p3.hasBarbell &&
             p3.barbellCenter.y <= prop.plateRadius + 0.08f
         ) {
             val plateZ = maxOf(StagePropsRenderer3D.BARBELL_PLATE_Z, lateral.gripHalfWidth + 0.08f)
-            pool.addContactDot(p3.barbellCenter.x, 0f, plateZ, 0.85f, cam)
-            pool.addContactDot(p3.barbellCenter.x, 0f, -plateZ, 0.70f, cam)
+            pool.addContactRing(p3.barbellCenter.x, 0.005f, plateZ, 1f, 0f, 0.072f, 0.032f, 0.85f, cam)
+            pool.addContactRing(p3.barbellCenter.x, 0.005f, -plateZ, 1f, 0f, 0.072f, 0.032f, 0.85f, cam)
         }
 
         pool.sortBackToFront()
@@ -978,10 +987,12 @@ object StageSceneRenderer3D {
                     StagePropsRenderer3D.drawKettlebell3D(canvas, prim.ax, prim.ay, prim.az, prim.bx, prim.by, prim.rA, prim.rB, shade, cam, pool)
                 }
                 PrimKind.MED_BALL -> StagePropsRenderer3D.drawMedBall3D(canvas, prim.ax, prim.ay, prim.az, prim.rA, shade, cam, pA)
+                PrimKind.CONTACT_RING -> drawContactRing3D(canvas, prim, shade, cam, pool)
                 PrimKind.CONTACT_DOT -> {
                     cam.projectInto(prim.ax, prim.ay, prim.az, pA)
-                    canvas.fillCircle(pA.x, pA.y, canvas.dpToPx(4.2f), StagePalette.withAlpha(StagePalette.CANVAS, 0.65f * prim.rA))
-                    canvas.fillCircle(pA.x, pA.y, canvas.dpToPx(3f), StagePalette.withAlpha(StagePalette.VOLT, prim.rA))
+                    val symAlpha = (prim.rA * (0.68f + 0.32f * shade)).coerceIn(0f, 1f)
+                    canvas.fillCircle(pA.x, pA.y, canvas.dpToPx(3.6f), StagePalette.withAlpha(StagePalette.CANVAS, 0.68f * symAlpha))
+                    canvas.fillCircle(pA.x, pA.y, canvas.dpToPx(2.4f), StagePalette.withAlpha(StagePalette.VOLT, symAlpha))
                 }
             }
         }
@@ -1616,6 +1627,128 @@ object StageSceneRenderer3D {
                 canvas.fillCircle(ex, ey, r, StagePalette.withAlpha(StagePalette.FIGURE_JOINT, 0.72f * vis))
             }
         }
+    }
+
+    private fun resolveHorizontalContactY(pt: MutableVec3, prop: EquipmentProp, tol: Float = 0.09f): Float? {
+        if (pt.y <= tol) return 0.005f
+        return when (prop) {
+            is EquipmentProp.PlyoBox -> {
+                val halfW = prop.width * 0.5f + 0.10f
+                if (pt.x in (prop.x - halfW)..(prop.x + halfW) && abs(pt.y - prop.height) <= tol + 0.03f) {
+                    prop.height + 0.005f
+                } else null
+            }
+            is EquipmentProp.Bench -> {
+                val halfL = prop.length * 0.5f + 0.10f
+                if (pt.x in (prop.x - halfL)..(prop.x + halfL) && abs(pt.y - prop.height) <= tol + 0.03f) {
+                    prop.height + 0.005f
+                } else null
+            }
+            is EquipmentProp.Barbell -> {
+                val b = prop.bench ?: return null
+                val halfL = b.length * 0.5f + 0.10f
+                if (pt.x in (b.x - halfL)..(b.x + halfL) && abs(pt.y - b.height) <= tol + 0.03f) {
+                    b.height + 0.005f
+                } else null
+            }
+            else -> null
+        }
+    }
+
+    private fun submitHandContact(
+        hand: MutableVec3,
+        prop: EquipmentProp,
+        cam: StageCamera3D,
+        pool: RenderPool3D
+    ) {
+        if (!isHandOnSupportSurface(hand, prop)) return
+        val surfY = if (prop is EquipmentProp.Dumbbell) null else resolveHorizontalContactY(hand, prop, tol = 0.08f)
+        if (surfY != null) {
+            pool.addContactRing(hand.x, surfY, hand.z, 1f, 0f, 0.052f, 0.052f, 0.88f, cam)
+        } else {
+            pool.addContactDot(hand.x, hand.y, hand.z, 0.90f, cam)
+        }
+    }
+
+    private fun submitPointFootContact(
+        pt: MutableVec3,
+        prop: EquipmentProp,
+        cam: StageCamera3D,
+        pool: RenderPool3D
+    ) {
+        if (!isFootPointOnSurface(pt, prop)) return
+        val surfY = resolveHorizontalContactY(pt, prop)
+        if (surfY != null) {
+            pool.addContactRing(pt.x, surfY, pt.z, 1f, 0f, 0.052f, 0.052f, 0.86f, cam)
+        } else {
+            pool.addContactDot(pt.x, pt.y, pt.z, 0.84f, cam)
+        }
+    }
+
+    private fun submitFlatFootContact(
+        heel: MutableVec3,
+        toe: MutableVec3,
+        prop: EquipmentProp,
+        cam: StageCamera3D,
+        pool: RenderPool3D
+    ) {
+        val heelOn = isFootPointOnSurface(heel, prop)
+        val toeOn = isFootPointOnSurface(toe, prop)
+        if (!heelOn && !toeOn) return
+        val heelSurfY = if (heelOn) resolveHorizontalContactY(heel, prop) else null
+        val toeSurfY = if (toeOn) resolveHorizontalContactY(toe, prop) else null
+        when {
+            heelSurfY != null && toeSurfY != null && abs(heelSurfY - toeSurfY) < 0.05f -> {
+                val cx = (heel.x + toe.x) * 0.5f
+                val cz = (heel.z + toe.z) * 0.5f
+                val dx = toe.x - heel.x
+                val dz = toe.z - heel.z
+                val len = hypot(dx, dz).coerceAtLeast(1e-3f)
+                pool.addContactRing(cx, heelSurfY, cz, dx / len, dz / len, 0.145f, 0.058f, 0.84f, cam)
+            }
+            heelSurfY != null -> pool.addContactRing(heel.x, heelSurfY, heel.z, 1f, 0f, 0.054f, 0.054f, 0.84f, cam)
+            toeSurfY != null -> pool.addContactRing(toe.x, toeSurfY, toe.z, 1f, 0f, 0.054f, 0.054f, 0.84f, cam)
+            else -> {
+                if (heelOn) pool.addContactDot(heel.x, heel.y, heel.z, 0.80f, cam)
+                if (toeOn) pool.addContactDot(toe.x, toe.y, toe.z, 0.80f, cam)
+            }
+        }
+    }
+
+    private fun drawContactRing3D(
+        canvas: StageCanvas,
+        prim: Primitive3D,
+        shade: Float,
+        cam: StageCamera3D,
+        pool: RenderPool3D
+    ) {
+        val cx = prim.ax; val cy = prim.ay; val cz = prim.az
+        val dirX = prim.bx; val dirZ = prim.bz
+        val rx = prim.rA; val rz = prim.rB
+        val alpha = prim.rC * (0.65f + 0.35f * shade)
+        val xs = pool.polyX; val ys = pool.polyY
+        val scratch = pool.pA
+        val step = (2.0 * PI / SHADOW_SEGMENTS).toFloat()
+        for (i in 0 until SHADOW_SEGMENTS) {
+            val ang = i * step
+            val c = cos(ang) * rx
+            val s = sin(ang) * rz
+            cam.projectInto(
+                cx + c * dirX - s * dirZ,
+                cy,
+                cz + c * dirZ + s * dirX,
+                scratch
+            )
+            xs[i] = scratch.x
+            ys[i] = scratch.y
+        }
+        canvas.fillPolygon(xs, ys, SHADOW_SEGMENTS, StagePalette.withAlpha(StagePalette.VOLT, (0.14f * alpha).coerceIn(0f, 0.20f)))
+        canvas.strokePolygon(
+            xs, ys, SHADOW_SEGMENTS,
+            StagePalette.withAlpha(StagePalette.VOLT, (0.88f * alpha).coerceIn(0f, 0.95f)),
+            canvas.dpToPx(1.5f),
+            roundJoin = true
+        )
     }
 
     /**
