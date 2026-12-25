@@ -10,6 +10,9 @@ import kotlin.math.sin
 const val MAX_PRIMITIVES = 256
 private const val TORSO_RING_SEGMENTS = 16
 private const val SHADOW_SEGMENTS = 18
+private const val HAND_MODE_OPEN = 0
+private const val HAND_MODE_GRIP = 1
+private const val HAND_MODE_PLANTED = 2
 
 enum class PrimKind {
     QUAD_3D,
@@ -20,6 +23,7 @@ enum class PrimKind {
     ROPE_SEGMENT,
     CAPSULE,
     FOOT,
+    HAND,
     TORSO_SEGMENT,
     HEAD,
     BAR_SHAFT,
@@ -253,6 +257,29 @@ class RenderPool3D {
             pA
         )
         slot.sortDepth = pA.depth
+    }
+
+    fun addHand(
+        elbow: MutableVec3,
+        hand: MutableVec3,
+        palmDirX: Float,
+        palmDirY: Float,
+        palmDirZ: Float,
+        wristR: Float,
+        mode: Int,
+        isRight: Boolean,
+        cam: StageCamera3D
+    ) {
+        val slot = nextSlot() ?: return
+        slot.kind = PrimKind.HAND
+        slot.ax = elbow.x; slot.ay = elbow.y; slot.az = elbow.z
+        slot.bx = hand.x; slot.by = hand.y; slot.bz = hand.z
+        slot.cx = palmDirX; slot.cy = palmDirY; slot.cz = palmDirZ
+        slot.rA = wristR
+        slot.intTag = mode
+        slot.flag = isRight
+        cam.projectInto(hand.x, hand.y, hand.z, pA)
+        slot.sortDepth = pA.depth + if (mode == HAND_MODE_GRIP) 0.004f else 0.002f
     }
 
     fun addTorsoSegment(
@@ -745,15 +772,37 @@ object StageSceneRenderer3D {
         pool.addCapsule(p3.shoulderCenter, p3.neckTop, skeleton.neckRadius, skeleton.neckRadius * 0.88f, cam)
         pool.addHead(p3.neckTop, p3.head, skeleton.headRadius, cam)
 
-        // Arms (both sides, symmetric joint scales for 360-degree rotation).
+        // Arms & sculpted hands (both sides, symmetric joint scales for 360-degree rotation).
         pool.addCapsule(p3.leftShoulder, p3.leftElbow, 0.041f, 0.029f, cam, dotStart = 1.0f, dotEnd = 0.85f)
         pool.addCapsule(p3.leftElbow, p3.leftHand, 0.029f, 0.021f, cam, dotStart = 0.85f)
         pool.addCapsule(p3.rightShoulder, p3.rightElbow, 0.041f, 0.029f, cam, dotStart = 1.0f, dotEnd = 0.85f)
         pool.addCapsule(p3.rightElbow, p3.rightHand, 0.029f, 0.021f, cam, dotStart = 0.85f)
 
-        StagePropsRenderer3D.submitHandheldProps(prop, p3, lateral, cam, pool)
-
         val contacts = pose.activeContacts
+        val spineDx = p3.shoulderCenter.x - p3.hipCenter.x
+        val spineDz = p3.shoulderCenter.z - p3.hipCenter.z
+        val spineHorizLen = hypot(spineDx, spineDz)
+        val palmDirX: Float
+        val palmDirZ: Float
+        if (spineHorizLen > 0.08f) {
+            palmDirX = spineDx / spineHorizLen
+            palmDirZ = spineDz / spineHorizLen
+        } else {
+            val fwdHorizLen = hypot(p3.shoulderForward.x, p3.shoulderForward.z)
+            if (fwdHorizLen > 0.08f) {
+                palmDirX = p3.shoulderForward.x / fwdHorizLen
+                palmDirZ = p3.shoulderForward.z / fwdHorizLen
+            } else {
+                palmDirX = 1f
+                palmDirZ = 0f
+            }
+        }
+        val leftHandMode = resolveHandMode(p3.leftHand, isRight = false, prop = prop, contacts = contacts)
+        val rightHandMode = resolveHandMode(p3.rightHand, isRight = true, prop = prop, contacts = contacts)
+        pool.addHand(p3.leftElbow, p3.leftHand, palmDirX, 0f, palmDirZ, 0.021f, leftHandMode, isRight = false, cam = cam)
+        pool.addHand(p3.rightElbow, p3.rightHand, palmDirX, 0f, palmDirZ, 0.021f, rightHandMode, isRight = true, cam = cam)
+
+        StagePropsRenderer3D.submitHandheldProps(prop, p3, lateral, cam, pool)
         if (Contact.RINGS_GRIP in contacts || Contact.BAR_GRIP in contacts) {
             pool.addContactDot(p3.rightHand.x, p3.rightHand.y, p3.rightHand.z, 0.95f, cam)
             pool.addContactDot(p3.leftHand.x, p3.leftHand.y, p3.leftHand.z, 0.78f, cam)
@@ -874,6 +923,7 @@ object StageSceneRenderer3D {
                     )
                 }
                 PrimKind.FOOT -> drawFoot3D(canvas, prim, limbColor, shade, cam, pool)
+                PrimKind.HAND -> drawHand3D(canvas, prim, limbColor, shade, cam, pool)
                 PrimKind.TORSO_SEGMENT -> {
                     val torsoColor = StagePalette.lerpArgb(StagePalette.FIGURE_FAR, StagePalette.INK, (shade * 0.62f + 0.38f).coerceIn(0f, 1f))
                     drawTorsoSegment3D(canvas, prim, torsoColor, shade, cam, pool)
@@ -987,7 +1037,10 @@ object StageSceneRenderer3D {
         )
         val shadedFill = StagePalette.lerpArgb(StagePalette.FIGURE_FAR, color, (0.64f + 0.36f * lightMod).coerceIn(0f, 1f))
         val contourColor = StagePalette.withAlpha(StagePalette.CANVAS, 0.76f)
+        val waistContourColor = StagePalette.withAlpha(StagePalette.CANVAS, 0.50f)
         val contourPx = canvas.dpToPx(3f)
+        val bottomRingContour = if (prim.intTag == 1) waistContourColor else contourColor
+        val topRingContour = if (prim.intTag == 0) waistContourColor else contourColor
 
         if (hasHull) {
             val nx = -screenDy / screenLen
@@ -995,8 +1048,8 @@ object StageSceneRenderer3D {
             val extA = hypot(su1x * nx + su1y * ny, sv1x * nx + sv1y * ny)
             val extB = hypot(su2x * nx + su2y * ny, sv2x * nx + sv2y * ny)
 
-            canvas.strokePolygon(pool.polyX, pool.polyY, TORSO_RING_SEGMENTS, contourColor, contourPx, roundJoin = true)
-            canvas.strokePolygon(pool.polyBX, pool.polyBY, TORSO_RING_SEGMENTS, contourColor, contourPx, roundJoin = true)
+            canvas.strokePolygon(pool.polyX, pool.polyY, TORSO_RING_SEGMENTS, bottomRingContour, contourPx, roundJoin = true)
+            canvas.strokePolygon(pool.polyBX, pool.polyBY, TORSO_RING_SEGMENTS, topRingContour, contourPx, roundJoin = true)
 
             val hx = pool.hullX
             val hy = pool.hullY
@@ -1022,9 +1075,21 @@ object StageSceneRenderer3D {
                 strokePx = canvas.dpToPx(1.6f),
                 roundCap = true
             )
+            if (prim.intTag == 1) {
+                val chestGlow = (0.08f + 0.08f * lightMod) * (0.45f + 0.55f * shade)
+                canvas.drawLine(
+                    pA.x + (pB.x - pA.x) * 0.28f + nx * sideSign * extA * 0.32f,
+                    pA.y + (pB.y - pA.y) * 0.28f + ny * sideSign * extA * 0.32f,
+                    pA.x + (pB.x - pA.x) * 0.86f + nx * sideSign * extB * 0.36f,
+                    pA.y + (pB.y - pA.y) * 0.86f + ny * sideSign * extB * 0.36f,
+                    argb = StagePalette.withAlpha(StagePalette.WHITE, chestGlow.coerceIn(0f, 0.18f)),
+                    strokePx = canvas.dpToPx(2.4f),
+                    roundCap = true
+                )
+            }
         } else {
-            canvas.strokePolygon(pool.polyX, pool.polyY, TORSO_RING_SEGMENTS, contourColor, contourPx, roundJoin = true)
-            canvas.strokePolygon(pool.polyBX, pool.polyBY, TORSO_RING_SEGMENTS, contourColor, contourPx, roundJoin = true)
+            canvas.strokePolygon(pool.polyX, pool.polyY, TORSO_RING_SEGMENTS, bottomRingContour, contourPx, roundJoin = true)
+            canvas.strokePolygon(pool.polyBX, pool.polyBY, TORSO_RING_SEGMENTS, topRingContour, contourPx, roundJoin = true)
             canvas.fillPolygon(pool.polyX, pool.polyY, TORSO_RING_SEGMENTS, shadedFill)
             canvas.fillPolygon(pool.polyBX, pool.polyBY, TORSO_RING_SEGMENTS, shadedFill)
         }
@@ -1129,6 +1194,145 @@ object StageSceneRenderer3D {
             strokePx = (radius * 0.22f).coerceIn(canvas.dpToPx(1.6f), canvas.dpToPx(3f)),
             roundCap = true
         )
+    }
+
+    private fun resolveHandMode(
+        hand: MutableVec3,
+        isRight: Boolean,
+        prop: EquipmentProp,
+        contacts: Set<Contact>
+    ): Int {
+        if (Contact.BAR_GRIP in contacts || Contact.RINGS_GRIP in contacts) return HAND_MODE_GRIP
+        if (Contact.HANDS_PINNED in contacts && isHandOnSupportSurface(hand, prop)) {
+            return when (prop) {
+                is EquipmentProp.Dumbbell,
+                is EquipmentProp.DipBars,
+                is EquipmentProp.MachineRig,
+                is EquipmentProp.ClimbingRope -> HAND_MODE_GRIP
+                else -> HAND_MODE_PLANTED
+            }
+        }
+        return when (prop) {
+            is EquipmentProp.Barbell,
+            is EquipmentProp.JumpRope,
+            is EquipmentProp.ClimbingRope,
+            is EquipmentProp.DipBars,
+            is EquipmentProp.MachineRig -> HAND_MODE_GRIP
+            is EquipmentProp.Dumbbell -> when (prop.attachment) {
+                HandAttachment.RIGHT_ONLY -> if (isRight) HAND_MODE_GRIP else HAND_MODE_OPEN
+                HandAttachment.LEFT_ONLY -> if (!isRight) HAND_MODE_GRIP else HAND_MODE_OPEN
+                else -> HAND_MODE_GRIP
+            }
+            is EquipmentProp.Kettlebell -> when (prop.attachment) {
+                HandAttachment.RIGHT_ONLY -> if (isRight) HAND_MODE_GRIP else HAND_MODE_OPEN
+                HandAttachment.LEFT_ONLY -> if (!isRight) HAND_MODE_GRIP else HAND_MODE_OPEN
+                else -> HAND_MODE_GRIP
+            }
+            else -> HAND_MODE_OPEN
+        }
+    }
+
+    private fun drawHand3D(
+        canvas: StageCanvas,
+        prim: Primitive3D,
+        color: Int,
+        shade: Float,
+        cam: StageCamera3D,
+        pool: RenderPool3D
+    ) {
+        val ex = prim.ax; val ey = prim.ay; val ez = prim.az
+        val wx = prim.bx; val wy = prim.by; val wz = prim.bz
+        val fdx = wx - ex; val fdy = wy - ey; val fdz = wz - ez
+        val fLen = hypot(hypot(fdx, fdy), fdz).coerceAtLeast(1e-3f)
+        val fx = fdx / fLen; val fy = fdy / fLen; val fz = fdz / fLen
+
+        val contourColor = StagePalette.withAlpha(StagePalette.CANVAS, 0.80f)
+        val pA = pool.pA; val pB = pool.pB
+        val lx = pool.scratchLight2D.x; val ly = pool.scratchLight2D.y
+
+        when (prim.intTag) {
+            HAND_MODE_GRIP -> {
+                val kx = wx + fx * 0.012f
+                val ky = wy + fy * 0.012f
+                val kz = wz + fz * 0.012f
+                cam.projectInto(wx, wy, wz, pA)
+                cam.projectInto(kx, ky, kz, pB)
+                val fistR = (0.029f * pB.scale).coerceIn(canvas.dpToPx(2.3f), canvas.dpToPx(6.2f))
+                val pad = canvas.dpToPx(1.3f)
+                val fill = StagePalette.lerpArgb(StagePalette.FIGURE_FAR, color, (0.68f + 0.32f * shade).coerceIn(0f, 1f))
+                canvas.fillCircle(pB.x, pB.y, fistR + pad, contourColor)
+                canvas.fillCircle(pB.x, pB.y, fistR, fill)
+                // Knuckle highlight & subtle wrist cuff.
+                canvas.fillCircle(
+                    pB.x + lx * fistR * 0.28f,
+                    pB.y + ly * fistR * 0.28f,
+                    fistR * 0.38f,
+                    StagePalette.withAlpha(StagePalette.WHITE, (0.14f + 0.12f * shade).coerceIn(0f, 0.26f))
+                )
+                canvas.fillCircle(pA.x, pA.y, (fistR * 0.36f).coerceAtLeast(canvas.dpToPx(1.1f)), StagePalette.withAlpha(StagePalette.FIGURE_JOINT, 0.62f))
+            }
+
+            HAND_MODE_PLANTED -> {
+                val px = prim.cx; val pz = prim.cz
+                // Lateral width vector perpendicular to horizontal palm forward dir.
+                val sx = -pz
+                val sz = px
+                val baseY = (wy - 0.010f).coerceAtLeast(0.004f)
+                val topY = baseY + 0.014f
+                val xs = pool.polyX; val ys = pool.polyY
+
+                // 5-vertex flat palm wedge anchored under wrist extending forward along support surface.
+                cam.projectInto(wx - px * 0.016f - sx * 0.024f, topY, wz - pz * 0.016f - sz * 0.024f, pA); xs[0] = pA.x; ys[0] = pA.y
+                cam.projectInto(wx + px * 0.036f - sx * 0.030f, baseY + 0.008f, wz + pz * 0.036f - sz * 0.030f, pA); xs[1] = pA.x; ys[1] = pA.y
+                cam.projectInto(wx + px * 0.062f, baseY + 0.004f, wz + pz * 0.062f, pA); xs[2] = pA.x; ys[2] = pA.y
+                cam.projectInto(wx + px * 0.036f + sx * 0.030f, baseY + 0.008f, wz + pz * 0.036f + sz * 0.030f, pA); xs[3] = pA.x; ys[3] = pA.y
+                cam.projectInto(wx - px * 0.016f + sx * 0.024f, topY, wz - pz * 0.016f + sz * 0.024f, pA); xs[4] = pA.x; ys[4] = pA.y
+
+                val light = cam.faceLight(0f, 1f, 0f)
+                val fill = StagePalette.lerpArgb(StagePalette.FIGURE_FAR, color, (0.62f + 0.38f * light).coerceIn(0f, 1f))
+                canvas.strokePolygon(xs, ys, 5, contourColor, canvas.dpToPx(2.4f), roundJoin = true)
+                canvas.fillPolygon(xs, ys, 5, fill)
+                canvas.drawLine(
+                    (xs[0] + xs[4]) * 0.5f, (ys[0] + ys[4]) * 0.5f,
+                    (xs[1] + xs[3]) * 0.5f, (ys[1] + ys[3]) * 0.5f,
+                    argb = StagePalette.withAlpha(StagePalette.WHITE, (0.14f + 0.12f * shade).coerceIn(0f, 0.26f)),
+                    strokePx = canvas.dpToPx(1.2f),
+                    roundCap = true
+                )
+            }
+
+            else -> {
+                // HAND_MODE_OPEN: sleek tapered palm mitten extending along forearm axis.
+                val refX = if (abs(fy) < 0.88f) 0f else 1f
+                val refY = if (abs(fy) < 0.88f) 1f else 0f
+                var sx = fy * 0f - fz * refY
+                var sy = fz * refX - fx * 0f
+                var sz = fx * refY - fy * refX
+                val sLen = hypot(hypot(sx, sy), sz)
+                if (sLen > 1e-4f) {
+                    sx /= sLen; sy /= sLen; sz /= sLen
+                } else {
+                    sx = 0f; sy = 0f; sz = 1f
+                }
+
+                val xs = pool.polyX; val ys = pool.polyY
+                cam.projectInto(wx - sx * 0.019f, wy - sy * 0.019f, wz - sz * 0.019f, pA); xs[0] = pA.x; ys[0] = pA.y
+                cam.projectInto(wx + fx * 0.036f - sx * 0.026f, wy + fy * 0.036f - sy * 0.026f, wz + fz * 0.036f - sz * 0.026f, pA); xs[1] = pA.x; ys[1] = pA.y
+                cam.projectInto(wx + fx * 0.068f, wy + fy * 0.068f, wz + fz * 0.068f, pA); xs[2] = pA.x; ys[2] = pA.y
+                cam.projectInto(wx + fx * 0.036f + sx * 0.026f, wy + fy * 0.036f + sy * 0.026f, wz + fz * 0.036f + sz * 0.026f, pA); xs[3] = pA.x; ys[3] = pA.y
+                cam.projectInto(wx + sx * 0.019f, wy + sy * 0.019f, wz + sz * 0.019f, pA); xs[4] = pA.x; ys[4] = pA.y
+
+                val fill = StagePalette.lerpArgb(StagePalette.FIGURE_FAR, color, (0.64f + 0.36f * shade).coerceIn(0f, 1f))
+                canvas.strokePolygon(xs, ys, 5, contourColor, canvas.dpToPx(2.3f), roundJoin = true)
+                canvas.fillPolygon(xs, ys, 5, fill)
+                canvas.drawLine(
+                    xs[0], ys[0], xs[4], ys[4],
+                    argb = StagePalette.withAlpha(StagePalette.FIGURE_JOINT, 0.55f),
+                    strokePx = canvas.dpToPx(1.1f),
+                    roundCap = true
+                )
+            }
+        }
     }
 
     private fun drawFoot3D(

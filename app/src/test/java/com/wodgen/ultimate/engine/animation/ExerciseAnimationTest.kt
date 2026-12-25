@@ -832,7 +832,10 @@ class ExerciseAnimationTest {
 
         val poseBuf = MutableEvaluatedPose()
         val pool = RenderPool3D()
-        val representativeIds = listOf("air_squat", "plank", "ring_row", "hspu", "side_plank", "bulgarian_split_squat", "pwr_clean")
+        val representativeIds = listOf(
+            "air_squat", "plank", "pushup", "pullup", "ring_row",
+            "hspu", "side_plank", "bulgarian_split_squat", "pwr_clean", "kb_swing", "row"
+        )
         for (id in representativeIds) {
             val spec = ExerciseAnimationCatalog.get(id)!!
             val motionPath = KinematicsEvaluator.sampleMotionPathData(spec, sampleCount = 28)
