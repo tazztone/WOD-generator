@@ -621,25 +621,25 @@ internal object LungeBoxSquatAnimations {
         )
     }
 
-    // 11. Bulgarian Split Squat (Rear foot elevated on PlyoBox behind, front foot planted forward)
+    // 11. Bulgarian Split Squat (Rear foot laces-down on PlyoBox behind, front foot planted forward)
     val bulgarianSplitSquat: ExerciseAnimationSpec = run {
-        val box = EquipmentProp.PlyoBox(x = -0.68f, width = 0.32f, height = 0.42f, depth = 0.52f)
+        val box = EquipmentProp.PlyoBox(x = -0.70f, width = 0.36f, height = 0.42f, depth = 0.52f)
         val top = PoseAngles(
-            anchorX = 0.18f, shinAngle = 88f, thighRelAngle = 8f,
-            farAnchorX = -0.49f, farAnchorY = 0.42f, farLegBendDir = 1f, farFootAngle = -75f,
+            anchorX = 0.20f, shinAngle = 88f, thighRelAngle = 8f,
+            farAnchorX = -0.54f, farAnchorY = 0.50f, farLegBendDir = 1f, farFootAngle = -152f,
             lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             shoulderAngle = -84f, elbowRelAngle = 14f, footAngle = 0f
         )
         val mid = PoseAngles(
-            anchorX = 0.18f, shinAngle = 84f, thighRelAngle = 46f,
-            farAnchorX = -0.49f, farAnchorY = 0.42f, farLegBendDir = 1f, farFootAngle = -85f,
-            lumbarAngle = 80f, thoracicRelAngle = 1f, neckRelAngle = 2f,
+            anchorX = 0.20f, shinAngle = 81f, thighRelAngle = 52f,
+            farAnchorX = -0.54f, farAnchorY = 0.44f, farLegBendDir = 1f, farFootAngle = 178f,
+            lumbarAngle = 79f, thoracicRelAngle = 1f, neckRelAngle = 2f,
             shoulderAngle = -64f, elbowRelAngle = 36f, footAngle = 0f
         )
         val bottom = PoseAngles(
-            anchorX = 0.18f, shinAngle = 80f, thighRelAngle = 82f,
-            farAnchorX = -0.49f, farAnchorY = 0.42f, farLegBendDir = 1f, farFootAngle = -95f,
-            lumbarAngle = 76f, thoracicRelAngle = 2f, neckRelAngle = 4f,
+            anchorX = 0.20f, shinAngle = 74f, thighRelAngle = 96f,
+            farAnchorX = -0.54f, farAnchorY = 0.44f, farLegBendDir = 1f, farFootAngle = 172f,
+            lumbarAngle = 72f, thoracicRelAngle = 2f, neckRelAngle = 4f,
             shoulderAngle = -44f, elbowRelAngle = 62f, footAngle = 0f
         )
         val feet = setOf(Contact.FEET_FLAT)

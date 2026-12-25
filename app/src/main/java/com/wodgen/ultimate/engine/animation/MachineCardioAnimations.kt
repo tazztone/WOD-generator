@@ -247,29 +247,29 @@ internal object MachineCardioAnimations {
         )
     }
 
-    // 5. Sled Push (Athletic forward lean gripping upright poles of 3D Sled without drag straps)
+    // 5. Sled Push (Athletic ~42° forward lean with straight extended arms driving into 3D Sled uprights)
     val sledPush: ExerciseAnimationSpec = run {
-        // Sled sits at anchorX = 0.42f (push poles at x = 0.16f); athlete faces +X leaning forward from x = -0.36f gripping poles.
+        // Sled sits at anchorX = 0.42f (push poles at x = 0.16f); athlete leans forward from hips at x = -0.58f gripping uprights.
         val stepRight = PoseAngles(
-            anchorX = -0.36f, anchorY = 0.88f,
-            thighRelAngle = -56f, shinAngle = -104f, footAngle = 0f,
-            farThighRelAngle = -114f, farShinAngle = -132f, farFootAngle = 0f,
-            lumbarAngle = 58f, thoracicRelAngle = 0f, neckRelAngle = 6f,
-            handTargetX = 0.16f, handTargetY = 0.84f, armBendDir = -1f
+            anchorX = -0.58f, anchorY = 0.87f,
+            thighRelAngle = -48f, shinAngle = -104f, footAngle = 0f,
+            farThighRelAngle = -118f, farShinAngle = -138f, farFootAngle = 0f,
+            lumbarAngle = 42f, thoracicRelAngle = 0f, neckRelAngle = 6f,
+            handTargetX = 0.16f, handTargetY = 0.86f, armBendDir = -1f
         )
         val stepMid = PoseAngles(
-            anchorX = -0.36f, anchorY = 0.92f,
-            thighRelAngle = -86f, shinAngle = -106f, footAngle = 0f,
-            farThighRelAngle = -86f, farShinAngle = -106f, farFootAngle = 0f,
-            lumbarAngle = 60f, thoracicRelAngle = 0f, neckRelAngle = 6f,
-            handTargetX = 0.16f, handTargetY = 0.84f, armBendDir = -1f
+            anchorX = -0.58f, anchorY = 0.92f,
+            thighRelAngle = -78f, shinAngle = -108f, footAngle = 0f,
+            farThighRelAngle = -78f, farShinAngle = -108f, farFootAngle = 0f,
+            lumbarAngle = 42f, thoracicRelAngle = 0f, neckRelAngle = 6f,
+            handTargetX = 0.16f, handTargetY = 0.86f, armBendDir = -1f
         )
         val stepLeft = PoseAngles(
-            anchorX = -0.36f, anchorY = 0.88f,
-            thighRelAngle = -114f, shinAngle = -132f, footAngle = 0f,
-            farThighRelAngle = -56f, farShinAngle = -104f, farFootAngle = 0f,
-            lumbarAngle = 58f, thoracicRelAngle = 0f, neckRelAngle = 6f,
-            handTargetX = 0.16f, handTargetY = 0.84f, armBendDir = -1f
+            anchorX = -0.58f, anchorY = 0.87f,
+            thighRelAngle = -118f, shinAngle = -138f, footAngle = 0f,
+            farThighRelAngle = -48f, farShinAngle = -104f, farFootAngle = 0f,
+            lumbarAngle = 42f, thoracicRelAngle = 0f, neckRelAngle = 6f,
+            handTargetX = 0.16f, handTargetY = 0.86f, armBendDir = -1f
         )
         val feet = setOf(Contact.FEET_FLAT)
         ExerciseAnimationSpec(

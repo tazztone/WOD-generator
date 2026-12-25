@@ -119,24 +119,25 @@ object AnimationAudit {
                 )
             }
 
-            // PlyoBox solid-volume clearance for both feet (near & far heels/toes).
+            // PlyoBox 3D solid-volume clearance for both feet (near & far heels/toes).
             if (prop is EquipmentProp.PlyoBox) {
                 val x0 = prop.x - prop.width * 0.5f + 0.015f
                 val x1 = prop.x + prop.width * 0.5f - 0.015f
+                val zHalf = prop.depth * 0.5f - 0.015f
                 val topLimit = prop.height - 0.015f
                 val feetChecks = listOf(
-                    "near_heel" to poseBuf.heel,
-                    "near_toe" to poseBuf.toe,
-                    "far_heel" to poseBuf.farHeel,
-                    "far_toe" to poseBuf.farToe
+                    "near_heel" to pose3D.rightHeel,
+                    "near_toe" to pose3D.rightToe,
+                    "far_heel" to pose3D.leftHeel,
+                    "far_toe" to pose3D.leftToe
                 )
                 for ((label, pt) in feetChecks) {
-                    if (pt.x in x0..x1 && pt.y < topLimit) {
-                        val pen = min(topLimit - pt.y, min(pt.x - x0, x1 - pt.x))
+                    if (pt.x in x0..x1 && pt.y < topLimit && abs(pt.z) <= zHalf) {
+                        val pen = minOf(topLimit - pt.y, min(pt.x - x0, x1 - pt.x), zHalf - abs(pt.z))
                         if (-pen < minClearance) minClearance = -pen
                         findings += CollisionFinding(
                             spec.exerciseId, t, "plyobox_$label", pen,
-                            "Foot $label (${fmt(pt.x)}, ${fmt(pt.y)}) clips inside PlyoBox"
+                            "Foot $label (${fmt(pt.x)}, ${fmt(pt.y)}, ${fmt(pt.z)}) clips inside PlyoBox"
                         )
                     }
                 }

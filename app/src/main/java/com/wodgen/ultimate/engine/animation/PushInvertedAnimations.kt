@@ -565,20 +565,20 @@ internal object PushInvertedAnimations {
 
     // 10. Pike Push-Up (Inverted A-frame bodyweight overhead pressing progression toward HSPU)
     val pikePushup: ExerciseAnimationSpec = run {
-        // High hips form an A-frame tripod; hands sit under shoulders (+0.34) so elbows bend backward off the floor.
+        // High hips form an A-frame tripod; hands planted at (+0.34, 0.02) and toes anchored behind.
         val top = PoseAngles(
-            anchorX = -0.10f, anchorY = 0.94f,
-            thighRelAngle = -122f, shinAngle = -122f, footAngle = -32f,
+            anchorX = -0.06f, anchorY = 0.91f,
+            thighRelAngle = -124f, shinAngle = -124f, footAngle = -34f,
             lumbarAngle = -48f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.34f, handTargetY = 0.02f, armBendDir = -1f
         )
         val bottom = PoseAngles(
-            anchorX = 0.10f, anchorY = 0.87f,
-            thighRelAngle = -132f, shinAngle = -132f, footAngle = -42f,
-            lumbarAngle = -66f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            anchorX = 0.04f, anchorY = 0.86f,
+            thighRelAngle = -128f, shinAngle = -128f, footAngle = -38f,
+            lumbarAngle = -68f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.34f, handTargetY = 0.02f, armBendDir = -1f
         )
-        val contacts = setOf(Contact.HANDS_PINNED)
+        val contacts = setOf(Contact.HANDS_PINNED, Contact.TOES_PINNED)
         ExerciseAnimationSpec(
             exerciseId = "pike_pushup",
             cycleDurationMs = 2900,
@@ -587,7 +587,7 @@ internal object PushInvertedAnimations {
             prop = EquipmentProp.None,
             viewport = WorldRect(minX = -0.90f, minY = -0.10f, maxX = 0.90f, maxY = 1.40f),
             teachingFrameT = 0.49f,
-            formGuide = FormGuide.PLANK_ALIGNMENT,
+            formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.CHEST,
             lateral = LateralProfile(
                 stanceHalfWidth = 0.14f,
@@ -631,10 +631,10 @@ internal object PushInvertedAnimations {
             handTargetX = 0.165f, handTargetY = 1.72f, armBendDir = -1f, footAngle = 0f
         )
         val splitCatch = PoseAngles(
-            anchorX = 0.24f, shinAngle = 86f, thighRelAngle = 44f,
-            farAnchorX = -0.34f, farAnchorY = 0f, farLegBendDir = 1f,
-            lumbarAngle = 88f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.015f, handTargetY = 1.94f, armBendDir = -1f, footAngle = 0f
+            anchorX = 0.34f, shinAngle = 86f, thighRelAngle = 62f,
+            farAnchorX = -0.44f, farAnchorY = 0f, farLegBendDir = 1f, farFootAngle = -26f,
+            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = 0.020f, handTargetY = 1.80f, armBendDir = -1f, footAngle = 0f
         )
         val lockoutStand = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
@@ -670,7 +670,13 @@ internal object PushInvertedAnimations {
                 Keyframe(0.95f, rackStand, SegmentEasing.HOLD, feet),
                 Keyframe(1.00f, rackStand, SegmentEasing.HOLD, feet)
             ),
-            phases = pushJerkBb.phases
+            phases = listOf(
+                PhaseWindow(0.00f, 0.10f, PhaseKey.SET, 0.05f, cueIndex = 0),
+                PhaseWindow(0.10f, 0.28f, PhaseKey.LOAD, 0.20f, cueIndex = 0),
+                PhaseWindow(0.28f, 0.54f, PhaseKey.PUSH, 0.45f, cueIndex = 1),
+                PhaseWindow(0.54f, 0.76f, PhaseKey.LOCKOUT, 0.66f, cueIndex = 2),
+                PhaseWindow(0.76f, 1.00f, PhaseKey.LOWER, 0.86f, cueIndex = 0)
+            )
         )
     }
 

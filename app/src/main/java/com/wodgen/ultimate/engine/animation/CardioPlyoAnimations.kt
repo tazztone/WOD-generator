@@ -150,54 +150,39 @@ internal object CardioPlyoAnimations {
     }
 
     val boxJumpOver: ExerciseAnimationSpec = run {
-        // Out-and-back Box Jump-Over for physical loop closure with zero teleport seam.
-        val box = EquipmentProp.PlyoBox(x = 0.0f, width = 0.48f, height = 0.50f, depth = 0.56f)
-        val loadLeft = PoseAngles(
-            anchorX = -0.60f, anchorY = 0f,
+        // True Lateral Box Jump-Over (-Z -> box top -> +Z -> box top -> -Z) for seamless loop without backward jumping.
+        val box = EquipmentProp.PlyoBox(x = 0.0f, width = 0.52f, height = 0.50f, depth = 0.44f)
+        val loadNegZ = PoseAngles(
+            anchorX = 0.0f, anchorY = 0f, lateralOffsetZ = -0.58f,
             shinAngle = 70f, thighRelAngle = 80f,
             lumbarAngle = 56f, thoracicRelAngle = 2f, neckRelAngle = 6f,
             shoulderAngle = -88f, elbowRelAngle = 20f, footAngle = 0f
         )
-        val airLeftToBox = PoseAngles(
-            anchorX = -0.36f, anchorY = 0.68f,
-            shinAngle = 74f, thighRelAngle = 84f,
+        val airNegToBox = PoseAngles(
+            anchorX = 0.0f, anchorY = 0.68f, lateralOffsetZ = -0.36f,
+            shinAngle = 74f, thighRelAngle = 82f,
             lumbarAngle = 66f, thoracicRelAngle = 2f, neckRelAngle = 6f,
             shoulderAngle = -28f, elbowRelAngle = 32f, footAngle = -6f
         )
         val landBoxLow = PoseAngles(
-            anchorX = 0.0f, anchorY = 0.50f,
+            anchorX = 0.0f, anchorY = 0.50f, lateralOffsetZ = 0.0f,
             shinAngle = 70f, thighRelAngle = 78f,
             lumbarAngle = 58f, thoracicRelAngle = 2f, neckRelAngle = 6f,
             shoulderAngle = -36f, elbowRelAngle = 28f, footAngle = 0f
         )
-        val airBoxToRight = PoseAngles(
-            anchorX = 0.36f, anchorY = 0.58f,
+        val airBoxToPosZ = PoseAngles(
+            anchorX = 0.0f, anchorY = 0.60f, lateralOffsetZ = 0.42f,
             shinAngle = 74f, thighRelAngle = 56f,
             lumbarAngle = 70f, thoracicRelAngle = 1f, neckRelAngle = 4f,
             shoulderAngle = -64f, elbowRelAngle = 24f, footAngle = -6f
         )
-        val loadRight = PoseAngles(
-            anchorX = 0.60f, anchorY = 0f,
-            shinAngle = 70f, thighRelAngle = 80f,
-            lumbarAngle = 56f, thoracicRelAngle = 2f, neckRelAngle = 6f,
-            shoulderAngle = -88f, elbowRelAngle = 20f, footAngle = 0f
-        )
-        val airRightToBox = PoseAngles(
-            anchorX = 0.36f, anchorY = 0.68f,
-            shinAngle = 74f, thighRelAngle = 84f,
-            lumbarAngle = 66f, thoracicRelAngle = 2f, neckRelAngle = 6f,
-            shoulderAngle = -28f, elbowRelAngle = 32f, footAngle = -6f
-        )
-        val airBoxToLeft = PoseAngles(
-            anchorX = -0.36f, anchorY = 0.58f,
-            shinAngle = 74f, thighRelAngle = 56f,
-            lumbarAngle = 70f, thoracicRelAngle = 1f, neckRelAngle = 4f,
-            shoulderAngle = -64f, elbowRelAngle = 24f, footAngle = -6f
-        )
+        val loadPosZ = loadNegZ.copy(lateralOffsetZ = 0.58f)
+        val airPosToBox = airNegToBox.copy(lateralOffsetZ = 0.36f)
+        val airBoxToNegZ = airBoxToPosZ.copy(lateralOffsetZ = -0.42f)
         val feet = setOf(Contact.FEET_FLAT)
         ExerciseAnimationSpec(
             exerciseId = "box_jump_over",
-            cycleDurationMs = 4000,
+            cycleDurationMs = 3800,
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FEET_PINNED_FK,
             prop = box,
@@ -206,27 +191,27 @@ internal object CardioPlyoAnimations {
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HIP,
             lateral = LateralProfile(
-                stanceHalfWidth = 0.15f,
+                stanceHalfWidth = 0.14f,
                 kneeOutZ = 0.03f,
                 gripHalfWidth = 0.21f,
                 elbowFlareZ = 0.03f,
-                defaultYawDeg = 22f
+                defaultYawDeg = 56f
             ),
             keyframes = listOf(
-                Keyframe(0.00f, loadLeft, SegmentEasing.HOLD, feet),
-                Keyframe(0.03f, loadLeft, SegmentEasing.LINEAR, emptySet()),
-                Keyframe(0.18f, airLeftToBox, SegmentEasing.LINEAR, emptySet()),
+                Keyframe(0.00f, loadNegZ, SegmentEasing.HOLD, feet),
+                Keyframe(0.03f, loadNegZ, SegmentEasing.LINEAR, emptySet()),
+                Keyframe(0.18f, airNegToBox, SegmentEasing.LINEAR, emptySet()),
                 Keyframe(0.24f, landBoxLow, SegmentEasing.HOLD, feet),
                 Keyframe(0.28f, landBoxLow, SegmentEasing.LINEAR, emptySet()),
-                Keyframe(0.38f, airBoxToRight, SegmentEasing.LINEAR, emptySet()),
-                Keyframe(0.48f, loadRight, SegmentEasing.HOLD, feet),
-                Keyframe(0.53f, loadRight, SegmentEasing.LINEAR, emptySet()),
-                Keyframe(0.68f, airRightToBox, SegmentEasing.LINEAR, emptySet()),
+                Keyframe(0.38f, airBoxToPosZ, SegmentEasing.LINEAR, emptySet()),
+                Keyframe(0.48f, loadPosZ, SegmentEasing.HOLD, feet),
+                Keyframe(0.53f, loadPosZ, SegmentEasing.LINEAR, emptySet()),
+                Keyframe(0.68f, airPosToBox, SegmentEasing.LINEAR, emptySet()),
                 Keyframe(0.74f, landBoxLow, SegmentEasing.HOLD, feet),
                 Keyframe(0.78f, landBoxLow, SegmentEasing.LINEAR, emptySet()),
-                Keyframe(0.88f, airBoxToLeft, SegmentEasing.LINEAR, emptySet()),
-                Keyframe(0.98f, loadLeft, SegmentEasing.HOLD, feet),
-                Keyframe(1.00f, loadLeft, SegmentEasing.HOLD, feet)
+                Keyframe(0.88f, airBoxToNegZ, SegmentEasing.LINEAR, emptySet()),
+                Keyframe(0.98f, loadNegZ, SegmentEasing.HOLD, feet),
+                Keyframe(1.00f, loadNegZ, SegmentEasing.HOLD, feet)
             ),
             phases = listOf(
                 PhaseWindow(0.00f, 0.20f, PhaseKey.JUMP, 0.14f, cueIndex = 0),

@@ -530,18 +530,18 @@ internal object HingeRowAnimations {
         )
     }
 
-    // 13. Box-Elevated Hip Thrust (Upper back pivots at PlyoBox top edge, full horizontal lockout)
+    // 13. Box-Elevated Hip Thrust (Feet pinned stationary on floor, upper back pivots on PlyoBox edge)
     val hipThrust: ExerciseAnimationSpec = run {
-        val box = EquipmentProp.PlyoBox(x = -0.62f, width = 0.44f, height = 0.44f, depth = 0.56f)
+        val box = EquipmentProp.PlyoBox(x = -0.58f, width = 0.44f, height = 0.44f, depth = 0.56f)
         val bottom = PoseAngles(
-            anchorX = 0.02f, anchorY = 0.18f,
-            thighRelAngle = 42f, shinAngle = -48f, footAngle = 0f,
-            lumbarAngle = 142f, thoracicRelAngle = 0f, neckRelAngle = 16f,
+            anchorX = 0.50f, anchorY = 0f,
+            shinAngle = 108f, thighRelAngle = 122f, footAngle = 0f,
+            lumbarAngle = 138f, thoracicRelAngle = 0f, neckRelAngle = 18f,
             shoulderAngle = -14f, elbowRelAngle = 18f
         )
         val lockout = PoseAngles(
-            anchorX = 0.06f, anchorY = 0.50f,
-            thighRelAngle = 0f, shinAngle = -88f, footAngle = 0f,
+            anchorX = 0.50f, anchorY = 0f,
+            shinAngle = 92f, thighRelAngle = 88f, footAngle = 0f,
             lumbarAngle = 180f, thoracicRelAngle = 0f, neckRelAngle = -10f,
             shoulderAngle = -8f, elbowRelAngle = 16f
         )
@@ -550,7 +550,7 @@ internal object HingeRowAnimations {
             exerciseId = "hip_thrust",
             cycleDurationMs = 2800,
             skeleton = defaultSkeleton,
-            anchorMode = AnchorMode.FREE_ROOT_HIP,
+            anchorMode = AnchorMode.FEET_PINNED_FK,
             prop = box,
             viewport = WorldRect(minX = -1.04f, minY = -0.10f, maxX = 0.96f, maxY = 1.05f),
             teachingFrameT = 0.50f,

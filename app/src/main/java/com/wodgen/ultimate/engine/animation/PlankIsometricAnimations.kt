@@ -105,13 +105,13 @@ internal object PlankIsometricAnimations {
         )
     }
 
-    // 3. Copenhagen Plank (90° 3D Side Plank with foot elevated on PlyoBox, forearm stacked under shoulder & top arm on hip)
+    // 3. Copenhagen Plank (90° 3D Side Plank with TOP leg elevated on Bench pad & bottom leg hovering underneath)
     val copenhagenPlank: ExerciseAnimationSpec = run {
-        // PlyoBox under feet at x = -0.82f, width = 0.44f, height = 0.34f; athlete hips at y = 0.50f clear box cleanly.
+        // Bench pad at x = -0.82f, height = 0.54f (pad underside y ≈ 0.475f); top (right) leg rests on top (~0.58m), bottom (left) leg hovers cleanly underneath (~0.30m).
         val holdBase = PoseAngles(
-            anchorX = 0.04f, anchorY = 0.50f,
+            anchorX = 0.04f, anchorY = 0.45f,
             thighRelAngle = 180f, shinAngle = 180f, footAngle = -90f,
-            farThighRelAngle = 180f, farShinAngle = 180f, farFootAngle = -90f,
+            farThighRelAngle = 178f, farShinAngle = 166f, farFootAngle = -104f,
             lumbarAngle = 0f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             shoulderAngle = -175f, elbowRelAngle = 8f,
             farShoulderAngle = -90f, farElbowRelAngle = 0f,
@@ -119,14 +119,14 @@ internal object PlankIsometricAnimations {
             nearHandZOffset = -0.09f
         )
         val holdDrive = holdBase.copy(
-            anchorY = 0.515f
+            anchorY = 0.465f
         )
         ExerciseAnimationSpec(
             exerciseId = "copenhagen_plank",
             cycleDurationMs = 3000,
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
-            prop = EquipmentProp.PlyoBox(x = -0.82f, width = 0.44f, height = 0.34f, depth = 0.48f),
+            prop = EquipmentProp.Bench(x = -0.82f, length = 0.48f, height = 0.54f, width = 0.36f, hasRack = false),
             viewport = WorldRect(minX = -1.16f, minY = -0.08f, maxX = 0.96f, maxY = 1.06f),
             teachingFrameT = 0.48f,
             formGuide = FormGuide.PLANK_ALIGNMENT,

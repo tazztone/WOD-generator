@@ -301,7 +301,15 @@ internal object PressPushAnimations {
                 farElbowRelAngle = 12f
             )
         )
-    }
+    }.copy(
+        phases = listOf(
+            PhaseWindow(0.00f, 0.14f, PhaseKey.SET, 0.06f, cueIndex = 0),
+            PhaseWindow(0.14f, 0.44f, PhaseKey.PUSH, 0.28f, cueIndex = 1),
+            PhaseWindow(0.44f, 0.58f, PhaseKey.LOCKOUT, 0.50f, cueIndex = 1),
+            PhaseWindow(0.58f, 0.88f, PhaseKey.LOWER, 0.74f, cueIndex = 2),
+            PhaseWindow(0.88f, 1.00f, PhaseKey.SET, 0.94f, cueIndex = 0)
+        )
+    )
 
     val dbFloorPress: ExerciseAnimationSpec = run {
         // Supine floor press: hip pinned on floor (matching situp bent-knee angles), elbows kiss floor at bottom.
@@ -335,8 +343,8 @@ internal object PressPushAnimations {
             motionPathTarget = MotionPathTarget.HAND,
             lateral = LateralProfile(
                 stanceHalfWidth = 0.17f,
-                gripHalfWidth = 0.28f,
-                elbowFlareZ = 0.16f,
+                gripHalfWidth = 0.22f,
+                elbowFlareZ = 0.10f,
                 defaultYawDeg = 32f
             ),
             keyframes = listOf(
