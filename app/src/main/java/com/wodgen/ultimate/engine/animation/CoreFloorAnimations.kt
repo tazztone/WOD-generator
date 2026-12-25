@@ -20,8 +20,8 @@ internal object CoreFloorAnimations {
         val curlMid = PoseAngles(
             anchorX = 0.04f, anchorY = 0.085f,
             shinAngle = -36f, thighRelAngle = 34f,
-            lumbarAngle = 118f, thoracicRelAngle = -10f, neckRelAngle = -6f,
-            shoulderAngle = 24f, elbowRelAngle = 8f, footAngle = 0f
+            lumbarAngle = 120f, thoracicRelAngle = 2f, neckRelAngle = -7f,
+            shoulderAngle = 82f, elbowRelAngle = 8f, footAngle = 0f
         )
         val reachTop = PoseAngles(
             anchorX = 0.04f, anchorY = 0.085f,
@@ -37,7 +37,7 @@ internal object CoreFloorAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.SEATED_HIP_ANCHOR,
             prop = EquipmentProp.AbMat(x = -0.18f, width = 0.34f, height = 0.075f),
-            viewport = WorldRect(minX = -1.24f, minY = -0.10f, maxX = 1.06f, maxY = 1.12f),
+            viewport = WorldRect(minX = -1.24f, minY = -0.10f, maxX = 1.06f, maxY = 1.24f),
             teachingFrameT = 0.50f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.CHEST,
@@ -51,11 +51,11 @@ internal object CoreFloorAnimations {
             ),
             keyframes = listOf(
                 Keyframe(0.00f, supine, SegmentEasing.HOLD, floorTouch),
-                Keyframe(0.14f, supine, SegmentEasing.EASE_IN, floorTouch),
-                Keyframe(0.28f, curlMid, SegmentEasing.EASE_OUT, curlContacts),
+                Keyframe(0.14f, supine, SegmentEasing.EASE_IN, curlContacts),
+                Keyframe(0.29f, curlMid, SegmentEasing.EASE_OUT, curlContacts),
                 Keyframe(0.44f, reachTop, SegmentEasing.HOLD, curlContacts),
                 Keyframe(0.58f, reachTop, SegmentEasing.EASE_IN, curlContacts),
-                Keyframe(0.74f, curlMid, SegmentEasing.EASE_OUT, curlContacts),
+                Keyframe(0.73f, curlMid, SegmentEasing.EASE_OUT, curlContacts),
                 Keyframe(0.88f, supine, SegmentEasing.HOLD, floorTouch),
                 Keyframe(1.00f, supine, SegmentEasing.HOLD, floorTouch)
             ),

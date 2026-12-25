@@ -32,7 +32,7 @@ internal object CardioPlyoAnimations {
             anchorX = 0.48f, anchorY = 0.52f,
             shinAngle = 68f, thighRelAngle = 82f,
             lumbarAngle = 58f, thoracicRelAngle = 2f, neckRelAngle = 8f,
-            shoulderAngle = 8f, elbowRelAngle = 16f, footAngle = 0f
+            shoulderAngle = -14f, elbowRelAngle = 28f, footAngle = 0f
         )
         val standBox = PoseAngles(
             anchorX = 0.48f, anchorY = 0.52f,
@@ -67,12 +67,12 @@ internal object CardioPlyoAnimations {
             keyframes = listOf(
                 Keyframe(0.00f, standFloor, SegmentEasing.HOLD, feet),
                 Keyframe(0.06f, standFloor, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(0.18f, load, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.18f, load, SegmentEasing.EASE_IN_OUT, emptySet()),
                 Keyframe(0.34f, airPeak, SegmentEasing.EASE_IN, emptySet()),
                 Keyframe(0.42f, landBox, SegmentEasing.HOLD, feet),
                 Keyframe(0.50f, landBox, SegmentEasing.EASE_OUT, feet),
                 Keyframe(0.64f, standBox, SegmentEasing.HOLD, feet),
-                Keyframe(0.72f, standBox, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.72f, standBox, SegmentEasing.EASE_IN_OUT, emptySet()),
                 Keyframe(0.81f, stepOffClear, SegmentEasing.EASE_IN, emptySet()),
                 Keyframe(0.92f, standFloor, SegmentEasing.HOLD, feet),
                 Keyframe(1.00f, standFloor, SegmentEasing.HOLD, feet)
@@ -133,7 +133,7 @@ internal object CardioPlyoAnimations {
             keyframes = listOf(
                 Keyframe(0.00f, stand, SegmentEasing.HOLD, feet),
                 Keyframe(0.10f, stand, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(0.24f, dip, SegmentEasing.BALLISTIC, feet),
+                Keyframe(0.24f, dip, SegmentEasing.BALLISTIC, emptySet()),
                 Keyframe(0.44f, tuckAir, SegmentEasing.EASE_IN, emptySet()),
                 Keyframe(0.64f, land, SegmentEasing.HOLD, feet),
                 Keyframe(0.72f, land, SegmentEasing.EASE_OUT, feet),
