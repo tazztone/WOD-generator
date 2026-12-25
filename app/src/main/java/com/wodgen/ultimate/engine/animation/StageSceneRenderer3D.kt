@@ -29,7 +29,6 @@ enum class PrimKind {
     DUMBBELL,
     KETTLEBELL,
     MED_BALL,
-    JOINT_DOT,
     CONTACT_DOT
 }
 
@@ -72,6 +71,10 @@ class RenderPool3D {
     val polyBY = FloatArray(32)
     val hullX = FloatArray(4)
     val hullY = FloatArray(4)
+    val footFwd = FloatArray(7)
+    val footUp = FloatArray(7)
+    val footW = FloatArray(7)
+    val footEdgeVis = BooleanArray(7)
     val scratchJoint2D = MutableVec2()
     val scratchKbDir = MutableVec2()
     val scratchLight2D = MutableVec2()
@@ -211,23 +214,44 @@ class RenderPool3D {
         slot.sortDepth = pA.depth
     }
 
-    fun addCapsule(a: MutableVec3, b: MutableVec3, rA: Float, rB: Float, cam: StageCamera3D) {
+    fun addCapsule(
+        a: MutableVec3,
+        b: MutableVec3,
+        rA: Float,
+        rB: Float,
+        cam: StageCamera3D,
+        dotStart: Float = 0f,
+        dotEnd: Float = 0f
+    ) {
         val slot = nextSlot() ?: return
         slot.kind = PrimKind.CAPSULE
         slot.ax = a.x; slot.ay = a.y; slot.az = a.z
         slot.bx = b.x; slot.by = b.y; slot.bz = b.z
         slot.rA = rA; slot.rB = rB
+        slot.rC = dotStart; slot.rD = dotEnd
         cam.projectInto((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, (a.z + b.z) * 0.5f, pA)
         slot.sortDepth = pA.depth
     }
 
-    fun addFoot(heel: MutableVec3, toe: MutableVec3, heelR: Float, toeR: Float, cam: StageCamera3D) {
+    fun addFoot(
+        ankle: MutableVec3,
+        heel: MutableVec3,
+        toe: MutableVec3,
+        ankleR: Float,
+        cam: StageCamera3D
+    ) {
         val slot = nextSlot() ?: return
         slot.kind = PrimKind.FOOT
-        slot.ax = heel.x; slot.ay = heel.y; slot.az = heel.z
-        slot.bx = toe.x; slot.by = toe.y; slot.bz = toe.z
-        slot.rA = heelR; slot.rB = toeR
-        cam.projectInto((heel.x + toe.x) * 0.5f, (heel.y + toe.y) * 0.5f, (heel.z + toe.z) * 0.5f, pA)
+        slot.ax = ankle.x; slot.ay = ankle.y; slot.az = ankle.z
+        slot.bx = heel.x; slot.by = heel.y; slot.bz = heel.z
+        slot.cx = toe.x; slot.cy = toe.y; slot.cz = toe.z
+        slot.rA = ankleR
+        cam.projectInto(
+            (ankle.x + heel.x + toe.x) / 3f,
+            (ankle.y + heel.y + toe.y) / 3f,
+            (ankle.z + heel.z + toe.z) / 3f,
+            pA
+        )
         slot.sortDepth = pA.depth
     }
 
@@ -346,15 +370,6 @@ class RenderPool3D {
         slot.rA = radius
         cam.projectInto(cx, cy, cz, pA)
         slot.sortDepth = pA.depth + 0.010f
-    }
-
-    fun addJointDot(v: MutableVec3, radiusScale: Float, cam: StageCamera3D) {
-        val slot = nextSlot() ?: return
-        slot.kind = PrimKind.JOINT_DOT
-        slot.ax = v.x; slot.ay = v.y; slot.az = v.z
-        slot.rA = radiusScale
-        cam.projectInto(v.x, v.y, v.z, pA)
-        slot.sortDepth = pA.depth + 0.025f
     }
 
     fun addContactDot(x: Float, y: Float, z: Float, alpha: Float, cam: StageCamera3D) {
@@ -713,36 +728,28 @@ object StageSceneRenderer3D {
         StagePropsRenderer3D.submitEnvironmentProps(prop, p3, lateral, cam, pool)
 
         // Legs & feet using shared Skeleton dimensions for 1:1 parity with AnimationAudit.
-        pool.addCapsule(p3.leftHip, p3.leftKnee, skeleton.thighTopRadius, skeleton.kneeRadius, cam)
-        pool.addCapsule(p3.leftKnee, p3.leftAnkle, skeleton.kneeRadius, skeleton.ankleRadius, cam)
-        pool.addFoot(p3.leftHeel, p3.leftToe, skeleton.ankleRadius, 0.020f, cam)
+        // Joint pins attach directly to limb capsules so limbs never depth-fight or bury their own joints.
+        pool.addCapsule(p3.leftHip, p3.leftKnee, skeleton.thighTopRadius, skeleton.kneeRadius, cam, dotStart = 1.0f, dotEnd = 1.0f)
+        pool.addCapsule(p3.leftKnee, p3.leftAnkle, skeleton.kneeRadius, skeleton.ankleRadius, cam, dotStart = 1.0f)
+        pool.addFoot(p3.leftAnkle, p3.leftHeel, p3.leftToe, skeleton.ankleRadius, cam)
 
-        pool.addCapsule(p3.rightHip, p3.rightKnee, skeleton.thighTopRadius, skeleton.kneeRadius, cam)
-        pool.addCapsule(p3.rightKnee, p3.rightAnkle, skeleton.kneeRadius, skeleton.ankleRadius, cam)
-        pool.addFoot(p3.rightHeel, p3.rightToe, skeleton.ankleRadius, 0.020f, cam)
+        pool.addCapsule(p3.rightHip, p3.rightKnee, skeleton.thighTopRadius, skeleton.kneeRadius, cam, dotStart = 1.0f, dotEnd = 1.0f)
+        pool.addCapsule(p3.rightKnee, p3.rightAnkle, skeleton.kneeRadius, skeleton.ankleRadius, cam, dotStart = 1.0f)
+        pool.addFoot(p3.rightAnkle, p3.rightHeel, p3.rightToe, skeleton.ankleRadius, cam)
 
-        val hipW = lateral.hipHalfWidth
-        val waistW = lateral.hipHalfWidth * 0.92f
-        val chestW = lateral.shoulderHalfWidth * 0.96f
+        val hipW = lateral.hipHalfWidth * 0.90f
+        val waistW = lateral.hipHalfWidth * 0.86f
+        val chestW = lateral.shoulderHalfWidth * 0.85f
         pool.addTorsoSegment(p3.hipCenter, p3.midSpine, skeleton.hipDepth, hipW, skeleton.waistDepth, waistW, 0, cam)
         pool.addTorsoSegment(p3.midSpine, p3.shoulderCenter, skeleton.waistDepth, waistW, skeleton.chestDepth, chestW, 1, cam)
         pool.addCapsule(p3.shoulderCenter, p3.neckTop, skeleton.neckRadius, skeleton.neckRadius * 0.88f, cam)
         pool.addHead(p3.neckTop, p3.head, skeleton.headRadius, cam)
 
-        // Arms (both sides).
-        pool.addCapsule(p3.leftShoulder, p3.leftElbow, 0.041f, 0.029f, cam)
-        pool.addCapsule(p3.leftElbow, p3.leftHand, 0.029f, 0.021f, cam)
-        pool.addCapsule(p3.rightShoulder, p3.rightElbow, 0.041f, 0.029f, cam)
-        pool.addCapsule(p3.rightElbow, p3.rightHand, 0.029f, 0.021f, cam)
-
-        pool.addJointDot(p3.rightHip, 1.0f, cam)
-        pool.addJointDot(p3.leftHip, 0.9f, cam)
-        pool.addJointDot(p3.rightKnee, 1.0f, cam)
-        pool.addJointDot(p3.leftKnee, 0.9f, cam)
-        pool.addJointDot(p3.rightShoulder, 1.0f, cam)
-        pool.addJointDot(p3.leftShoulder, 0.9f, cam)
-        pool.addJointDot(p3.rightElbow, 0.85f, cam)
-        pool.addJointDot(p3.leftElbow, 0.85f, cam)
+        // Arms (both sides, symmetric joint scales for 360-degree rotation).
+        pool.addCapsule(p3.leftShoulder, p3.leftElbow, 0.041f, 0.029f, cam, dotStart = 1.0f, dotEnd = 0.85f)
+        pool.addCapsule(p3.leftElbow, p3.leftHand, 0.029f, 0.021f, cam, dotStart = 0.85f)
+        pool.addCapsule(p3.rightShoulder, p3.rightElbow, 0.041f, 0.029f, cam, dotStart = 1.0f, dotEnd = 0.85f)
+        pool.addCapsule(p3.rightElbow, p3.rightHand, 0.029f, 0.021f, cam, dotStart = 0.85f)
 
         StagePropsRenderer3D.submitHandheldProps(prop, p3, lateral, cam, pool)
 
@@ -857,15 +864,16 @@ object StageSceneRenderer3D {
                     cam.projectInto(prim.bx, prim.by, prim.bz, pB)
                     val rStart = (prim.rA * pA.scale).coerceIn(canvas.dpToPx(1.6f), canvas.dpToPx(10f))
                     val rEnd = (prim.rB * pB.scale).coerceIn(canvas.dpToPx(1.4f), canvas.dpToPx(9f))
-                    drawTaperedLimb(canvas, pA.x, pA.y, pB.x, pB.y, rStart, rEnd, limbColor, shade, pool)
+                    drawTaperedLimb(
+                        canvas = canvas,
+                        sx = pA.x, sy = pA.y, depthA = pA.depth, scaleA = pA.scale,
+                        ex = pB.x, ey = pB.y, depthB = pB.depth, scaleB = pB.scale,
+                        startRadius = rStart, endRadius = rEnd,
+                        dotStart = prim.rC, dotEnd = prim.rD,
+                        color = limbColor, shade = shade, pool = pool
+                    )
                 }
-                PrimKind.FOOT -> {
-                    cam.projectInto(prim.ax, prim.ay + prim.rA, prim.az, pA)
-                    cam.projectInto(prim.bx, prim.by + prim.rB, prim.bz, pB)
-                    val rStart = (prim.rA * pA.scale).coerceIn(canvas.dpToPx(1.5f), canvas.dpToPx(5f))
-                    val rEnd = (prim.rB * pB.scale).coerceIn(canvas.dpToPx(1.3f), canvas.dpToPx(4f))
-                    drawTaperedLimb(canvas, pA.x, pA.y, pB.x, pB.y, rStart, rEnd, limbColor, shade, pool)
-                }
+                PrimKind.FOOT -> drawFoot3D(canvas, prim, limbColor, shade, cam, pool)
                 PrimKind.TORSO_SEGMENT -> {
                     val torsoColor = StagePalette.lerpArgb(StagePalette.FIGURE_FAR, StagePalette.INK, (shade * 0.62f + 0.38f).coerceIn(0f, 1f))
                     drawTorsoSegment3D(canvas, prim, torsoColor, shade, cam, pool)
@@ -920,11 +928,6 @@ object StageSceneRenderer3D {
                     StagePropsRenderer3D.drawKettlebell3D(canvas, prim.ax, prim.ay, prim.az, prim.bx, prim.by, prim.rA, prim.rB, shade, cam, pool)
                 }
                 PrimKind.MED_BALL -> StagePropsRenderer3D.drawMedBall3D(canvas, prim.ax, prim.ay, prim.az, prim.rA, shade, cam, pA)
-                PrimKind.JOINT_DOT -> {
-                    cam.projectInto(prim.ax, prim.ay, prim.az, pA)
-                    val r = (0.016f * prim.rA * pA.scale).coerceIn(canvas.dpToPx(1.3f), canvas.dpToPx(2.8f))
-                    canvas.fillCircle(pA.x, pA.y, r, StagePalette.withAlpha(StagePalette.FIGURE_JOINT, 0.72f))
-                }
                 PrimKind.CONTACT_DOT -> {
                     cam.projectInto(prim.ax, prim.ay, prim.az, pA)
                     canvas.fillCircle(pA.x, pA.y, canvas.dpToPx(4.2f), StagePalette.withAlpha(StagePalette.CANVAS, 0.65f * prim.rA))
@@ -1128,14 +1131,206 @@ object StageSceneRenderer3D {
         )
     }
 
+    private fun drawFoot3D(
+        canvas: StageCanvas,
+        prim: Primitive3D,
+        color: Int,
+        shade: Float,
+        cam: StageCamera3D,
+        pool: RenderPool3D
+    ) {
+        val ax = prim.ax; val ay = prim.ay; val az = prim.az
+        val hx = prim.bx; val hy = prim.by; val hz = prim.bz
+        val tx = prim.cx; val ty = prim.cy; val tz = prim.cz
+        val ankleR = prim.rA
+
+        val sdx = tx - hx; val sdy = ty - hy; val sdz = tz - hz
+        val soleLen = hypot(hypot(sdx, sdy), sdz)
+        if (soleLen < 1e-3f) {
+            cam.projectInto(ax, ay, az, pool.pA)
+            val r = (ankleR * pool.pA.scale).coerceIn(canvas.dpToPx(2f), canvas.dpToPx(6f))
+            canvas.fillCircle(pool.pA.x, pool.pA.y, r + canvas.dpToPx(1.4f), StagePalette.withAlpha(StagePalette.CANVAS, 0.80f))
+            canvas.fillCircle(pool.pA.x, pool.pA.y, r, color)
+            return
+        }
+        val fx = sdx / soleLen; val fy = sdy / soleLen; val fz = sdz / soleLen
+
+        val vax = ax - hx; val vay = ay - hy; val vaz = az - hz
+        val alongAnkle = vax * fx + vay * fy + vaz * fz
+        var dux = vax - fx * alongAnkle
+        var duy = vay - fy * alongAnkle
+        var duz = vaz - fz * alongAnkle
+        var dorsalLen = hypot(hypot(dux, duy), duz)
+        if (dorsalLen < 0.01f) {
+            // Safe orthogonal fallback when ankle/heel/toe are nearly collinear.
+            val refX = if (abs(fy) < 0.9f) 0f else 1f
+            val refY = if (abs(fy) < 0.9f) 1f else 0f
+            val dot = refX * fx + refY * fy
+            dux = refX - fx * dot
+            duy = refY - fy * dot
+            duz = -fz * dot
+            dorsalLen = hypot(hypot(dux, duy), duz).coerceAtLeast(1e-4f)
+        }
+        val ux = dux / dorsalLen; val uy = duy / dorsalLen; val uz = duz / dorsalLen
+        val footH = dorsalLen.coerceIn(0.045f, 0.095f)
+
+        var sx = fy * uz - fz * uy
+        var sy = fz * ux - fx * uz
+        var sz = fx * uy - fy * ux
+        val sLen = hypot(hypot(sx, sy), sz).coerceAtLeast(1e-4f)
+        sx /= sLen; sy /= sLen; sz /= sLen
+
+        val distToToe = (soleLen - alongAnkle).coerceAtLeast(0.05f)
+        val ankleBackF = (alongAnkle - ankleR * 0.85f).coerceAtLeast(-0.004f)
+        val ankleFrontF = (alongAnkle + ankleR * 0.90f).coerceAtMost(soleLen - 0.020f)
+        val vampF = maxOf(
+            ankleFrontF + 0.008f,
+            soleLen - (distToToe * 0.36f).coerceIn(0.025f, 0.075f)
+        ).coerceAtMost(soleLen - 0.010f)
+        val ballF = (soleLen - 0.018f).coerceAtLeast(ankleFrontF + 0.010f)
+
+        val pf = pool.footFwd
+        val pu = pool.footUp
+        val pw = pool.footW
+        // CCW profile in (fwd, up) plane: heel bottom -> ball bottom -> toe tip -> vamp -> ankle front -> ankle back -> heel counter
+        pf[0] = 0.004f;           pu[0] = 0f;             pw[0] = 0.030f
+        pf[1] = ballF;            pu[1] = 0f;             pw[1] = 0.042f
+        pf[2] = soleLen + 0.004f; pu[2] = footH * 0.22f;  pw[2] = 0.029f
+        pf[3] = vampF;            pu[3] = footH * 0.44f;  pw[3] = 0.038f
+        pf[4] = ankleFrontF;      pu[4] = footH - 0.004f; pw[4] = ankleR * 1.04f
+        pf[5] = ankleBackF;       pu[5] = footH - 0.004f; pw[5] = ankleR * 1.04f
+        pf[6] = -0.008f;          pu[6] = footH * 0.42f;  pw[6] = 0.031f
+
+        val pPlusX = pool.polyX; val pPlusY = pool.polyY
+        val pMinusX = pool.polyBX; val pMinusY = pool.polyBY
+        val scratch = pool.pA
+        for (i in 0 until 7) {
+            val bx = hx + fx * pf[i] + ux * pu[i]
+            val by = hy + fy * pf[i] + uy * pu[i]
+            val bz = hz + fz * pf[i] + uz * pu[i]
+            val w = pw[i]
+            cam.projectInto(bx + sx * w, by + sy * w, bz + sz * w, scratch)
+            pPlusX[i] = scratch.x; pPlusY[i] = scratch.y
+            cam.projectInto(bx - sx * w, by - sy * w, bz - sz * w, scratch)
+            pMinusX[i] = scratch.x; pMinusY[i] = scratch.y
+        }
+
+        val midF = soleLen * 0.45f
+        val midU = footH * 0.40f
+        val cx = hx + fx * midF + ux * midU
+        val cy = hy + fy * midF + uy * midU
+        val cz = hz + fz * midF + uz * midU
+        val plusSideVis = cam.isFaceVisible(cx + sx * 0.034f, cy + sy * 0.034f, cz + sz * 0.034f, sx, sy, sz)
+        val minusSideVis = cam.isFaceVisible(cx - sx * 0.034f, cy - sy * 0.034f, cz - sz * 0.034f, -sx, -sy, -sz)
+
+        val edgeVis = pool.footEdgeVis
+        for (i in 0 until 7) {
+            val j = (i + 1) % 7
+            val df = pf[j] - pf[i]
+            val du = pu[j] - pu[i]
+            val eLen = hypot(df, du).coerceAtLeast(1e-4f)
+            val nf = du / eLen
+            val nu = -df / eLen
+            val nx = fx * nf + ux * nu
+            val ny = fy * nf + uy * nu
+            val nz = fz * nf + uz * nu
+            val mf = (pf[i] + pf[j]) * 0.5f
+            val mu = (pu[i] + pu[j]) * 0.5f
+            edgeVis[i] = cam.isFaceVisible(
+                hx + fx * mf + ux * mu,
+                hy + fy * mf + uy * mu,
+                hz + fz * mf + uz * mu,
+                nx, ny, nz
+            )
+        }
+
+        val contourColor = StagePalette.withAlpha(StagePalette.CANVAS, 0.80f)
+        val contourPx = canvas.dpToPx(2.6f)
+        val qx = pool.hullX; val qy = pool.hullY
+
+        // Pass 1: stroke all visible faces first for one clean outer silhouette with zero internal dark seams.
+        for (i in 0 until 7) {
+            if (!edgeVis[i]) continue
+            val j = (i + 1) % 7
+            qx[0] = pMinusX[i]; qy[0] = pMinusY[i]
+            qx[1] = pMinusX[j]; qy[1] = pMinusY[j]
+            qx[2] = pPlusX[j];  qy[2] = pPlusY[j]
+            qx[3] = pPlusX[i];  qy[3] = pPlusY[i]
+            canvas.strokePolygon(qx, qy, 4, contourColor, contourPx, roundJoin = true)
+        }
+        if (plusSideVis) canvas.strokePolygon(pPlusX, pPlusY, 7, contourColor, contourPx, roundJoin = true)
+        if (minusSideVis) canvas.strokePolygon(pMinusX, pMinusY, 7, contourColor, contourPx, roundJoin = true)
+
+        // Pass 2: fill shaded 3D perimeter faces and visible side profile.
+        val soleBase = StagePalette.lerpArgb(StagePalette.CANVAS_ELEVATED, StagePalette.FIGURE_FAR, (0.38f + 0.42f * shade).coerceIn(0f, 1f))
+        for (i in 0 until 7) {
+            if (!edgeVis[i]) continue
+            val j = (i + 1) % 7
+            val df = pf[j] - pf[i]
+            val du = pu[j] - pu[i]
+            val eLen = hypot(df, du).coerceAtLeast(1e-4f)
+            val nf = du / eLen
+            val nu = -df / eLen
+            val light = cam.faceLight(fx * nf + ux * nu, fy * nf + uy * nu, fz * nf + uz * nu)
+            val faceFill = if (i == 0) {
+                StagePalette.lerpArgb(StagePalette.CANVAS_ELEVATED, soleBase, (0.65f + 0.35f * light).coerceIn(0f, 1f))
+            } else {
+                StagePalette.lerpArgb(StagePalette.FIGURE_FAR, color, (0.58f + 0.42f * light).coerceIn(0f, 1f))
+            }
+            qx[0] = pMinusX[i]; qy[0] = pMinusY[i]
+            qx[1] = pMinusX[j]; qy[1] = pMinusY[j]
+            qx[2] = pPlusX[j];  qy[2] = pPlusY[j]
+            qx[3] = pPlusX[i];  qy[3] = pPlusY[i]
+            canvas.fillPolygon(qx, qy, 4, faceFill)
+        }
+
+        val outsoleColor = StagePalette.withAlpha(
+            StagePalette.lerpArgb(StagePalette.FIGURE_JOINT, StagePalette.STAGE_RIG, shade * 0.25f),
+            0.85f
+        )
+        val outsoleStroke = canvas.dpToPx(1.5f)
+        if (plusSideVis) {
+            val light = cam.faceLight(sx, sy, sz)
+            val sideFill = StagePalette.lerpArgb(StagePalette.FIGURE_FAR, color, (0.60f + 0.40f * light).coerceIn(0f, 1f))
+            canvas.fillPolygon(pPlusX, pPlusY, 7, sideFill)
+            canvas.drawLine(pPlusX[0], pPlusY[0], pPlusX[1], pPlusY[1], outsoleColor, outsoleStroke, roundCap = true)
+            canvas.drawLine(pPlusX[1], pPlusY[1], pPlusX[2], pPlusY[2], outsoleColor, outsoleStroke, roundCap = true)
+        }
+        if (minusSideVis) {
+            val light = cam.faceLight(-sx, -sy, -sz)
+            val sideFill = StagePalette.lerpArgb(StagePalette.FIGURE_FAR, color, (0.60f + 0.40f * light).coerceIn(0f, 1f))
+            canvas.fillPolygon(pMinusX, pMinusY, 7, sideFill)
+            canvas.drawLine(pMinusX[0], pMinusY[0], pMinusX[1], pMinusY[1], outsoleColor, outsoleStroke, roundCap = true)
+            canvas.drawLine(pMinusX[1], pMinusY[1], pMinusX[2], pMinusY[2], outsoleColor, outsoleStroke, roundCap = true)
+        }
+
+        // Subtle studio highlight along dorsal instep ridge when top vamp faces camera.
+        if (edgeVis[2] || edgeVis[3]) {
+            val rimAlpha = (0.14f + 0.14f * shade).coerceIn(0f, 0.28f)
+            canvas.drawLine(
+                (pMinusX[3] + pPlusX[3]) * 0.5f, (pMinusY[3] + pPlusY[3]) * 0.5f,
+                (pMinusX[4] + pPlusX[4]) * 0.5f, (pMinusY[4] + pPlusY[4]) * 0.5f,
+                argb = StagePalette.withAlpha(StagePalette.WHITE, rimAlpha),
+                strokePx = canvas.dpToPx(1.2f),
+                roundCap = true
+            )
+        }
+    }
+
     private fun drawTaperedLimb(
         canvas: StageCanvas,
         sx: Float,
         sy: Float,
+        depthA: Float,
+        scaleA: Float,
         ex: Float,
         ey: Float,
+        depthB: Float,
+        scaleB: Float,
         startRadius: Float,
         endRadius: Float,
+        dotStart: Float,
+        dotEnd: Float,
         color: Int,
         shade: Float,
         pool: RenderPool3D
@@ -1148,6 +1343,13 @@ object StageSceneRenderer3D {
         if (len < 1e-3f) {
             canvas.fillCircle(sx, sy, startRadius + contourPad, contourColor)
             canvas.fillCircle(sx, sy, startRadius, color)
+            if (depthA >= depthB && dotStart > 0f) {
+                val r = (0.016f * dotStart * scaleA).coerceIn(canvas.dpToPx(1.3f), canvas.dpToPx(2.8f))
+                canvas.fillCircle(sx, sy, r, StagePalette.withAlpha(StagePalette.FIGURE_JOINT, 0.72f))
+            } else if (depthB > depthA && dotEnd > 0f) {
+                val r = (0.016f * dotEnd * scaleB).coerceIn(canvas.dpToPx(1.3f), canvas.dpToPx(2.8f))
+                canvas.fillCircle(ex, ey, r, StagePalette.withAlpha(StagePalette.FIGURE_JOINT, 0.72f))
+            }
             return
         }
         val nx = -dy / len
@@ -1185,6 +1387,30 @@ object StageSceneRenderer3D {
                 strokePx = (minOf(startRadius, endRadius) * 0.36f).coerceIn(canvas.dpToPx(1f), canvas.dpToPx(2.2f)),
                 roundCap = true
             )
+        }
+
+        // Attached joint pins fade smoothly only when the opposite end is nearer and eclipses this joint on screen.
+        if (dotStart > 0f) {
+            val vis = if (depthB > depthA + 0.03f) {
+                ((len - endRadius * 0.45f) / (endRadius * 0.95f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+            } else {
+                1f
+            }
+            if (vis > 0.05f) {
+                val r = (0.016f * dotStart * scaleA).coerceIn(canvas.dpToPx(1.3f), canvas.dpToPx(2.8f))
+                canvas.fillCircle(sx, sy, r, StagePalette.withAlpha(StagePalette.FIGURE_JOINT, 0.72f * vis))
+            }
+        }
+        if (dotEnd > 0f) {
+            val vis = if (depthA > depthB + 0.03f) {
+                ((len - startRadius * 0.45f) / (startRadius * 0.95f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+            } else {
+                1f
+            }
+            if (vis > 0.05f) {
+                val r = (0.016f * dotEnd * scaleB).coerceIn(canvas.dpToPx(1.3f), canvas.dpToPx(2.8f))
+                canvas.fillCircle(ex, ey, r, StagePalette.withAlpha(StagePalette.FIGURE_JOINT, 0.72f * vis))
+            }
         }
     }
 

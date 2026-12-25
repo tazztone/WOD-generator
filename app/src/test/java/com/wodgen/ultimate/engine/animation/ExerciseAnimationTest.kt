@@ -800,6 +800,61 @@ class ExerciseAnimationTest {
     }
 
     @Test
+    fun stageSceneRenderer3DRendersFull360OrbitCleanlyAcrossAnchorModes() {
+        var drawCalls = 0
+        val validatingCanvas = object : StageCanvas {
+            override val width: Float = 400f
+            override val height: Float = 300f
+            override fun dpToPx(dp: Float): Float = dp * 2.5f
+            override fun drawLine(x1: Float, y1: Float, x2: Float, y2: Float, argb: Int, strokePx: Float, roundCap: Boolean, dashed: Boolean) {
+                assertTrue(x1.isFinite() && y1.isFinite() && x2.isFinite() && y2.isFinite() && strokePx.isFinite())
+                drawCalls++
+            }
+            override fun fillCircle(cx: Float, cy: Float, radius: Float, argb: Int) {
+                assertTrue(cx.isFinite() && cy.isFinite() && radius.isFinite() && radius >= 0f)
+                drawCalls++
+            }
+            override fun strokeCircle(cx: Float, cy: Float, radius: Float, argb: Int, strokePx: Float) {
+                assertTrue(cx.isFinite() && cy.isFinite() && radius.isFinite() && strokePx.isFinite())
+                drawCalls++
+            }
+            override fun fillPolygon(xs: FloatArray, ys: FloatArray, count: Int, argb: Int) {
+                assertTrue(count >= 3)
+                for (i in 0 until count) assertTrue(xs[i].isFinite() && ys[i].isFinite())
+                drawCalls++
+            }
+            override fun strokePolygon(xs: FloatArray, ys: FloatArray, count: Int, argb: Int, strokePx: Float, roundJoin: Boolean) {
+                assertTrue(count >= 3 && strokePx.isFinite())
+                for (i in 0 until count) assertTrue(xs[i].isFinite() && ys[i].isFinite())
+                drawCalls++
+            }
+        }
+
+        val poseBuf = MutableEvaluatedPose()
+        val pool = RenderPool3D()
+        val representativeIds = listOf("air_squat", "plank", "ring_row", "hspu", "side_plank", "bulgarian_split_squat", "pwr_clean")
+        for (id in representativeIds) {
+            val spec = ExerciseAnimationCatalog.get(id)!!
+            val motionPath = KinematicsEvaluator.sampleMotionPathData(spec, sampleCount = 28)
+            for (yawDeg in 0 until 360 step 15) {
+                drawCalls = 0
+                StageSceneRenderer3D.renderFrame(
+                    canvas = validatingCanvas,
+                    spec = spec,
+                    t = spec.teachingFrameT,
+                    yawDeg = yawDeg.toFloat(),
+                    pitchDeg = StageCamera3D.DEFAULT_PITCH_DEG,
+                    poseBuffer = poseBuf,
+                    pool = pool,
+                    motionPath = motionPath
+                )
+                assertFalse("$id @yaw=$yawDeg overflowed MAX_PRIMITIVES", pool.overflowed)
+                assertTrue("$id @yaw=$yawDeg rendered primitives", pool.count > 0 && drawCalls > 0)
+            }
+        }
+    }
+
+    @Test
     fun animationQualityScorerEvaluatesAllSpecsAcrossAllFourteenPacks() {
         assertEquals("Expected 14 family packs", 14, ExerciseAnimationCatalog.packs.size)
         var evaluated = 0
