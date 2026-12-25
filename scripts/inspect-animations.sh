@@ -15,6 +15,7 @@ ALL="false"
 MODES=()
 FPS="24"
 DEBUG_HUD="false"
+BACK_ANGLE="false"
 OUT_DIR="$REPO_ROOT/captures/anim-inspect"
 
 usage() {
@@ -22,7 +23,7 @@ usage() {
 Usage: ./scripts/inspect-animations.sh [SELECTION] [MODES] [OPTIONS]
 
 Selection (pick one; defaults to --all):
-  --all                 Export all 113 animations across 14 packs
+  --all                 Export all 128 animations across 14 packs
   --pack <csv>          One or more pack keys (e.g. squat,pull_gymnastics,olympic)
   --ids <csv>           Specific exercise IDs (e.g. air_squat,dl_bb,clean_bb)
 
@@ -33,10 +34,12 @@ Modes (combine any; defaults to --report --sheets):
   --snapshot            Save contact sheets into baseline/ for later --diff comparison
   --diff                Generate stacked BEFORE vs AFTER sheets into diffs/<id>_diff.png
   --mp4                 Generate synced 3-angle H.264 MP4 loops into clips/<id>.mp4 (via ffmpeg)
+  --turntable           Generate 360-degree rotating H.264 MP4 loops into clips/<id>_turntable.mp4
 
 Options:
   --fps <n>             MP4 framerate (default: 24)
   --debug-hud           Overlay hip/knee/head Y coordinates on contact sheet tiles
+  --back-angle          Include a 4th BACK 3/4 (-135 deg) row on contact sheets
   --out-dir <path>      Output directory (default: captures/anim-inspect)
   -h, --help            Show this help
 
@@ -58,8 +61,10 @@ while [[ $# -gt 0 ]]; do
     --snapshot) MODES+=("snapshot"); shift ;;
     --diff) MODES+=("diff"); shift ;;
     --mp4) MODES+=("mp4"); shift ;;
+    --turntable) MODES+=("turntable"); shift ;;
     --fps) FPS="$2"; shift 2 ;;
     --debug-hud) DEBUG_HUD="true"; shift ;;
+    --back-angle) BACK_ANGLE="true"; shift ;;
     --out-dir) OUT_DIR="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; usage; exit 2 ;;
@@ -80,6 +85,7 @@ GRADLE_ARGS=(
   "-Danim.inspect.modes=$MODES_CSV"
   "-Danim.inspect.fps=$FPS"
   "-Danim.inspect.debugHud=$DEBUG_HUD"
+  "-Danim.inspect.backAngle=$BACK_ANGLE"
 )
 
 if [[ -n "$IDS" ]]; then

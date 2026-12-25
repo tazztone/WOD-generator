@@ -1313,34 +1313,27 @@ object StageSceneRenderer3D {
             }
 
             else -> {
-                // HAND_MODE_OPEN: sleek tapered palm mitten extending along forearm axis.
-                val refX = if (abs(fy) < 0.88f) 0f else 1f
-                val refY = if (abs(fy) < 0.88f) 1f else 0f
-                var sx = fy * 0f - fz * refY
-                var sy = fz * refX - fx * 0f
-                var sz = fx * refY - fy * refX
-                val sLen = hypot(hypot(sx, sy), sz)
-                if (sLen > 1e-4f) {
-                    sx /= sLen; sy /= sLen; sz /= sLen
-                } else {
-                    sx = 0f; sy = 0f; sz = 1f
-                }
-
-                val xs = pool.polyX; val ys = pool.polyY
-                cam.projectInto(wx - sx * 0.019f, wy - sy * 0.019f, wz - sz * 0.019f, pA); xs[0] = pA.x; ys[0] = pA.y
-                cam.projectInto(wx + fx * 0.036f - sx * 0.026f, wy + fy * 0.036f - sy * 0.026f, wz + fz * 0.036f - sz * 0.026f, pA); xs[1] = pA.x; ys[1] = pA.y
-                cam.projectInto(wx + fx * 0.068f, wy + fy * 0.068f, wz + fz * 0.068f, pA); xs[2] = pA.x; ys[2] = pA.y
-                cam.projectInto(wx + fx * 0.036f + sx * 0.026f, wy + fy * 0.036f + sy * 0.026f, wz + fz * 0.036f + sz * 0.026f, pA); xs[3] = pA.x; ys[3] = pA.y
-                cam.projectInto(wx + sx * 0.019f, wy + sy * 0.019f, wz + sz * 0.019f, pA); xs[4] = pA.x; ys[4] = pA.y
-
-                val fill = StagePalette.lerpArgb(StagePalette.FIGURE_FAR, color, (0.64f + 0.36f * shade).coerceIn(0f, 1f))
-                canvas.strokePolygon(xs, ys, 5, contourColor, canvas.dpToPx(2.3f), roundJoin = true)
-                canvas.fillPolygon(xs, ys, 5, fill)
-                canvas.drawLine(
-                    xs[0], ys[0], xs[4], ys[4],
-                    argb = StagePalette.withAlpha(StagePalette.FIGURE_JOINT, 0.55f),
-                    strokePx = canvas.dpToPx(1.1f),
-                    roundCap = true
+                // HAND_MODE_OPEN: sleek rounded palm mitten extending along forearm axis (reads cleanly even edge-on).
+                val tipX = wx + fx * 0.056f
+                val tipY = wy + fy * 0.056f
+                val tipZ = wz + fz * 0.056f
+                cam.projectInto(wx, wy, wz, pA)
+                cam.projectInto(tipX, tipY, tipZ, pB)
+                val rWrist = (0.022f * pA.scale).coerceIn(canvas.dpToPx(1.8f), canvas.dpToPx(4.8f))
+                val rTip = (0.018f * pB.scale).coerceIn(canvas.dpToPx(1.5f), canvas.dpToPx(4.0f))
+                val fill = StagePalette.lerpArgb(StagePalette.FIGURE_FAR, color, (0.66f + 0.34f * shade).coerceIn(0f, 1f))
+                drawTaperedLimb(
+                    canvas = canvas,
+                    sx = pA.x, sy = pA.y, depthA = pA.depth, scaleA = pA.scale,
+                    ex = pB.x, ey = pB.y, depthB = pB.depth, scaleB = pB.scale,
+                    startRadius = rWrist, endRadius = rTip,
+                    dotStart = 0f, dotEnd = 0f,
+                    color = fill, shade = shade, pool = pool
+                )
+                canvas.fillCircle(
+                    pA.x, pA.y,
+                    (rWrist * 0.42f).coerceAtLeast(canvas.dpToPx(1.0f)),
+                    StagePalette.withAlpha(StagePalette.FIGURE_JOINT, 0.52f)
                 )
             }
         }
@@ -1670,6 +1663,26 @@ object StageSceneRenderer3D {
         }
     }
 
+    private fun clampRingXToSurface(x: Float, surfY: Float, radius: Float, prop: EquipmentProp): Float {
+        if (surfY <= 0.02f) return x
+        return when (prop) {
+            is EquipmentProp.PlyoBox -> {
+                val halfW = (prop.width * 0.5f - radius).coerceAtLeast(0f)
+                x.coerceIn(prop.x - halfW, prop.x + halfW)
+            }
+            is EquipmentProp.Bench -> {
+                val halfL = (prop.length * 0.5f - radius).coerceAtLeast(0f)
+                x.coerceIn(prop.x - halfL, prop.x + halfL)
+            }
+            is EquipmentProp.Barbell -> {
+                val b = prop.bench ?: return x
+                val halfL = (b.length * 0.5f - radius).coerceAtLeast(0f)
+                x.coerceIn(b.x - halfL, b.x + halfL)
+            }
+            else -> x
+        }
+    }
+
     private fun submitPointFootContact(
         pt: MutableVec3,
         prop: EquipmentProp,
@@ -1679,7 +1692,9 @@ object StageSceneRenderer3D {
         if (!isFootPointOnSurface(pt, prop)) return
         val surfY = resolveHorizontalContactY(pt, prop)
         if (surfY != null) {
-            pool.addContactRing(pt.x, surfY, pt.z, 1f, 0f, 0.052f, 0.052f, 0.86f, cam)
+            val r = if (surfY > 0.02f) 0.042f else 0.052f
+            val rx = clampRingXToSurface(pt.x, surfY, r, prop)
+            pool.addContactRing(rx, surfY, pt.z, 1f, 0f, r, r, 0.86f, cam)
         } else {
             pool.addContactDot(pt.x, pt.y, pt.z, 0.84f, cam)
         }
@@ -1699,15 +1714,23 @@ object StageSceneRenderer3D {
         val toeSurfY = if (toeOn) resolveHorizontalContactY(toe, prop) else null
         when {
             heelSurfY != null && toeSurfY != null && abs(heelSurfY - toeSurfY) < 0.05f -> {
-                val cx = (heel.x + toe.x) * 0.5f
+                val cx = clampRingXToSurface((heel.x + toe.x) * 0.5f, heelSurfY, 0.145f, prop)
                 val cz = (heel.z + toe.z) * 0.5f
                 val dx = toe.x - heel.x
                 val dz = toe.z - heel.z
                 val len = hypot(dx, dz).coerceAtLeast(1e-3f)
                 pool.addContactRing(cx, heelSurfY, cz, dx / len, dz / len, 0.145f, 0.058f, 0.84f, cam)
             }
-            heelSurfY != null -> pool.addContactRing(heel.x, heelSurfY, heel.z, 1f, 0f, 0.054f, 0.054f, 0.84f, cam)
-            toeSurfY != null -> pool.addContactRing(toe.x, toeSurfY, toe.z, 1f, 0f, 0.054f, 0.054f, 0.84f, cam)
+            heelSurfY != null -> {
+                val r = if (heelSurfY > 0.02f) 0.042f else 0.054f
+                val cx = clampRingXToSurface(heel.x, heelSurfY, r, prop)
+                pool.addContactRing(cx, heelSurfY, heel.z, 1f, 0f, r, r, 0.84f, cam)
+            }
+            toeSurfY != null -> {
+                val r = if (toeSurfY > 0.02f) 0.042f else 0.054f
+                val cx = clampRingXToSurface(toe.x, toeSurfY, r, prop)
+                pool.addContactRing(cx, toeSurfY, toe.z, 1f, 0f, r, r, 0.84f, cam)
+            }
             else -> {
                 if (heelOn) pool.addContactDot(heel.x, heel.y, heel.z, 0.80f, cam)
                 if (toeOn) pool.addContactDot(toe.x, toe.y, toe.z, 0.80f, cam)

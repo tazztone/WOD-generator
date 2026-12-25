@@ -532,6 +532,12 @@ internal object StagePropsRenderer3D {
         pool: RenderPool3D
     ) {
         val pA = pool.pA; val pB = pool.pB; val pC = pool.pC; val pD = pool.pD
+        // Smoothly attenuate wall tint when the camera orbits behind the wall so the athlete stays legible.
+        cam.projectInto(pool.pose3D.hipCenter.x, pool.pose3D.hipCenter.y, pool.pose3D.hipCenter.z, pA)
+        val cameraSideFactor = ((prim.sortDepth - pA.depth) / 0.30f).coerceIn(0f, 1f)
+        val fillAlpha = 0.30f - 0.19f * cameraSideFactor
+        val strokeAlpha = 0.65f - 0.32f * cameraSideFactor
+
         cam.projectInto(prim.ax, prim.ay, prim.az, pA)
         cam.projectInto(prim.bx, prim.by, prim.bz, pB)
         cam.projectInto(prim.cx, prim.cy, prim.cz, pC)
@@ -543,8 +549,8 @@ internal object StagePropsRenderer3D {
         xs[2] = pC.x; ys[2] = pC.y
         xs[3] = pD.x; ys[3] = pD.y
 
-        canvas.fillPolygon(xs, ys, 4, StagePalette.withAlpha(StagePalette.PANEL_HOVER, 0.30f))
-        canvas.strokePolygon(xs, ys, 4, StagePalette.withAlpha(StagePalette.LINE_STRONG, 0.65f), canvas.dpToPx(1.4f), roundJoin = false)
+        canvas.fillPolygon(xs, ys, 4, StagePalette.withAlpha(StagePalette.PANEL_HOVER, fillAlpha))
+        canvas.strokePolygon(xs, ys, 4, StagePalette.withAlpha(StagePalette.LINE_STRONG, strokeAlpha), canvas.dpToPx(1.4f), roundJoin = false)
     }
 
     fun drawBarbellPlate3D(

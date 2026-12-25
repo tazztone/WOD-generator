@@ -38,7 +38,8 @@ object AnimationInspectionExporter {
         val selectAll: Boolean = false,
         val modes: Set<String> = setOf("report", "sheets"),
         val fps: Int = 24,
-        val debugHud: Boolean = false
+        val debugHud: Boolean = false,
+        val includeBackAngle: Boolean = false
     )
 
     data class ExerciseMeta(
@@ -134,7 +135,8 @@ object AnimationInspectionExporter {
                     packKey = pack.key,
                     meta = metaMap[spec.exerciseId],
                     summary = summaryById[spec.exerciseId]!!,
-                    debugHud = config.debugHud
+                    debugHud = config.debugHud,
+                    includeBackAngle = config.includeBackAngle
                 )
                 ImageIO.write(img, "png", outFile)
 
@@ -154,18 +156,29 @@ object AnimationInspectionExporter {
             }
         }
 
-        if ("mp4" in config.modes) {
+        if ("mp4" in config.modes || "turntable" in config.modes) {
             val clipsDir = File(config.outDir, "clips").apply { mkdirs() }
             if (!isFfmpegAvailable()) {
                 println("WARN: ffmpeg not found on PATH; skipping MP4 generation.")
             } else {
+                val safeFps = config.fps.coerceIn(12, 60)
                 for ((_, spec) in selectedSpecs) {
-                    exportSyncedThreeAngleMp4(
-                        spec = spec,
-                        meta = metaMap[spec.exerciseId],
-                        outFile = File(clipsDir, "${spec.exerciseId}.mp4"),
-                        fps = config.fps.coerceIn(12, 60)
-                    )
+                    if ("mp4" in config.modes) {
+                        exportSyncedThreeAngleMp4(
+                            spec = spec,
+                            meta = metaMap[spec.exerciseId],
+                            outFile = File(clipsDir, "${spec.exerciseId}.mp4"),
+                            fps = safeFps
+                        )
+                    }
+                    if ("turntable" in config.modes) {
+                        exportTurntable360Mp4(
+                            spec = spec,
+                            meta = metaMap[spec.exerciseId],
+                            outFile = File(clipsDir, "${spec.exerciseId}_turntable.mp4"),
+                            fps = safeFps
+                        )
+                    }
                 }
             }
         }
@@ -406,14 +419,16 @@ object AnimationInspectionExporter {
         packKey: String,
         meta: ExerciseMeta?,
         summary: AnimationQualityScorer.QualitySummary,
-        debugHud: Boolean
+        debugHud: Boolean,
+        includeBackAngle: Boolean = false
     ): BufferedImage {
         val sampleTs = selectContactSheetTimestamps(spec)
-        val angles = listOf(
-            "SIDE" to StageCamera3D.PRESET_SIDE_YAW,
-            "3/4" to spec.lateral.defaultYawDeg,
-            "FRONT" to StageCamera3D.PRESET_FRONT_YAW
-        )
+        val angles = buildList {
+            add("SIDE" to StageCamera3D.PRESET_SIDE_YAW)
+            add("3/4" to spec.lateral.defaultYawDeg)
+            add("FRONT" to StageCamera3D.PRESET_FRONT_YAW)
+            if (includeBackAngle) add("BACK" to -135f)
+        }
 
         val headerH = 114
         val colHeaderH = 38
@@ -746,6 +761,101 @@ object AnimationInspectionExporter {
         val exitCode = proc.waitFor()
         if (exitCode != 0) {
             error("ffmpeg failed (exit=$exitCode) for ${spec.exerciseId}: $errOut")
+        }
+    }
+
+    private fun exportTurntable360Mp4(
+        spec: ExerciseAnimationSpec,
+        meta: ExerciseMeta?,
+        outFile: File,
+        fps: Int
+    ) {
+        val panelW = 560
+        val panelH = 420
+        val hudH = 56
+        val totalW = panelW
+        val totalH = hudH + panelH
+        val loopCount = 2
+        val cycleSec = (spec.cycleDurationMs / 1000.0).coerceIn(1.5, 6.0)
+        val totalFrames = (cycleSec * loopCount * fps).roundToInt().coerceIn(72, 300)
+
+        val pb = ProcessBuilder(
+            "ffmpeg", "-y", "-loglevel", "error",
+            "-f", "rawvideo",
+            "-pix_fmt", "argb",
+            "-s", "${totalW}x${totalH}",
+            "-r", fps.toString(),
+            "-i", "pipe:0",
+            "-c:v", "libx264",
+            "-pix_fmt", "yuv420p",
+            "-crf", "20",
+            "-movflags", "+faststart",
+            outFile.absolutePath
+        )
+        pb.redirectErrorStream(true)
+        val proc = pb.start()
+
+        val frameImg = BufferedImage(totalW, totalH, BufferedImage.TYPE_INT_ARGB)
+        val pixels = (frameImg.raster.dataBuffer as DataBufferInt).data
+        val rawBytes = ByteArray(pixels.size * 4)
+
+        val poseBuf = MutableEvaluatedPose()
+        val pool = RenderPool3D()
+        val motionPath = KinematicsEvaluator.sampleMotionPathData(spec, sampleCount = 28)
+
+        BufferedOutputStream(proc.outputStream, 1 shl 18).use { out ->
+            for (frame in 0 until totalFrames) {
+                val frac = frame.toFloat() / totalFrames.toFloat()
+                val t = ((frame.toDouble() / (totalFrames.toDouble() / loopCount)) % 1.0).toFloat()
+                val yawDeg = StageCamera3D.normalizeYawDeg(spec.lateral.defaultYawDeg + frac * 360f)
+                val g = frameImg.createGraphics()
+                configureTextHints(g)
+
+                g.color = Color(StagePalette.PANEL, true)
+                g.fillRect(0, 0, totalW, hudH)
+                val phase = spec.phases[KinematicsEvaluator.resolvePhaseIndex(spec.phases, t)]
+
+                g.font = FONT_TITLE
+                g.color = Color(StagePalette.INK, true)
+                g.drawString("${meta?.name ?: spec.exerciseId} (360°)", 14, 24)
+
+                g.font = FONT_MONO_BOLD
+                g.color = Color(StagePalette.VOLT, true)
+                g.drawString("yaw=${yawDeg.roundToInt()}° · ${phase.phaseKey.name} · t=${"%.2f".format(t)}", 14, 44)
+
+                AwtStageCanvas.paintStageBackdrop(g, 0, hudH, panelW, panelH)
+                val subG = g.create(0, hudH, panelW, panelH) as Graphics2D
+                StageSceneRenderer3D.renderFrame(
+                    canvas = AwtStageCanvas(subG, panelW.toFloat(), panelH.toFloat(), density = 2.6f),
+                    spec = spec,
+                    t = t,
+                    yawDeg = yawDeg,
+                    pitchDeg = StageCamera3D.DEFAULT_PITCH_DEG,
+                    poseBuffer = poseBuf,
+                    pool = pool,
+                    motionPath = motionPath
+                )
+                subG.dispose()
+
+                AwtStageCanvas.paintScrubBar(g, 0, hudH, panelW, panelH, t, spec.phases)
+                g.dispose()
+
+                var bi = 0
+                for (p in pixels) {
+                    rawBytes[bi++] = (p ushr 24).toByte()
+                    rawBytes[bi++] = (p ushr 16).toByte()
+                    rawBytes[bi++] = (p ushr 8).toByte()
+                    rawBytes[bi++] = p.toByte()
+                }
+                out.write(rawBytes)
+            }
+            out.flush()
+        }
+
+        val errOut = proc.inputStream.bufferedReader().readText()
+        val exitCode = proc.waitFor()
+        if (exitCode != 0) {
+            error("ffmpeg failed (exit=$exitCode) for ${spec.exerciseId} turntable: $errOut")
         }
     }
 

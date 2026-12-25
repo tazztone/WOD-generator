@@ -54,6 +54,7 @@ class AnimationInspectionExporterTest {
 
         val fps = System.getProperty("anim.inspect.fps")?.toIntOrNull() ?: 24
         val debugHud = System.getProperty("anim.inspect.debugHud") == "true"
+        val includeBackAngle = System.getProperty("anim.inspect.backAngle") == "true"
 
         AnimationInspectionExporter.run(
             AnimationInspectionExporter.Config(
@@ -63,7 +64,8 @@ class AnimationInspectionExporterTest {
                 selectAll = selectAll,
                 modes = modes,
                 fps = fps,
-                debugHud = debugHud
+                debugHud = debugHud,
+                includeBackAngle = includeBackAngle
             )
         )
     }
