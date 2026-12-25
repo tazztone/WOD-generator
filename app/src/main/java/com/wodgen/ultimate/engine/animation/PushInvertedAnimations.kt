@@ -145,7 +145,7 @@ internal object PushInvertedAnimations {
             armBendDir = -1f, footAngle = 0f
         )
         val bottom = PoseAngles(
-            anchorX = -0.02f, anchorY = 0.34f, handAnchorX = 0.04f,
+            anchorX = -0.02f, anchorY = 0.34f, handAnchorX = 0.02f,
             shinAngle = 92f, thighRelAngle = 0f,
             lumbarAngle = 92f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             armBendDir = -1f, footAngle = 0f
@@ -189,7 +189,7 @@ internal object PushInvertedAnimations {
     val handstandWalk: ExerciseAnimationSpec = run {
         val stepRightLift = PoseAngles(
             anchorX = 0.00f, anchorY = 0.56f, handAnchorX = 0.00f,
-            handTargetX = 0.14f, handTargetY = 0.10f,
+            handTargetX = 0.14f, handTargetY = 0.16f,
             farHandTargetX = -0.10f, farHandTargetY = 0.02f,
             shinAngle = 86f, thighRelAngle = 0f,
             farThighRelAngle = 98f, farShinAngle = 96f,
@@ -208,7 +208,7 @@ internal object PushInvertedAnimations {
         val stepLeftLift = PoseAngles(
             anchorX = 0.00f, anchorY = 0.56f, handAnchorX = 0.00f,
             handTargetX = -0.10f, handTargetY = 0.02f,
-            farHandTargetX = 0.14f, farHandTargetY = 0.10f,
+            farHandTargetX = 0.14f, farHandTargetY = 0.16f,
             shinAngle = 96f, thighRelAngle = 0f,
             farThighRelAngle = 86f, farShinAngle = 84f,
             lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 0f,
@@ -251,22 +251,22 @@ internal object PushInvertedAnimations {
         // Wall on left at x = -0.82f.
         // Start: prone plank on floor, toes near wall (-0.72), hands at +0.62.
         val plankStart = PoseAngles(
-            anchorX = 0.12f, anchorY = 0.42f,
-            thighRelAngle = -165f, shinAngle = -165f, footAngle = -65f,
-            lumbarAngle = 15f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.60f, handTargetY = 0.02f, armBendDir = 1f
+            anchorX = 0.14f, anchorY = 0.44f,
+            thighRelAngle = -163f, shinAngle = -163f, footAngle = -65f,
+            lumbarAngle = 14f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = 0.62f, handTargetY = 0.02f, armBendDir = 1f
         )
         val climbMid = PoseAngles(
-            anchorX = -0.10f, anchorY = 0.88f,
-            thighRelAngle = 148f, shinAngle = 148f, footAngle = -35f,
-            lumbarAngle = -32f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.26f, handTargetY = 0.02f, armBendDir = 1f
+            anchorX = 0.00f, anchorY = 0.82f,
+            thighRelAngle = 142f, shinAngle = 142f, footAngle = -35f,
+            lumbarAngle = -30f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = 0.34f, handTargetY = 0.02f, armBendDir = 1f
         )
         val wallHandstand = PoseAngles(
-            anchorX = -0.60f, anchorY = 1.08f,
+            anchorX = -0.56f, anchorY = 1.08f,
             thighRelAngle = 98f, shinAngle = 96f, footAngle = -10f,
             lumbarAngle = -86f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = -0.54f, handTargetY = 0.02f, armBendDir = 1f
+            handTargetX = -0.50f, handTargetY = 0.02f, armBendDir = 1f
         )
         val hands = setOf(Contact.HANDS_PINNED)
         ExerciseAnimationSpec(
@@ -409,25 +409,25 @@ internal object PushInvertedAnimations {
             handTargetX = 0.06f, handTargetY = 0.90f, armBendDir = -1f
         )
         val squatHands = PoseAngles(
-            anchorX = -0.18f, anchorY = 0.80f,
-            thighRelAngle = -22f, shinAngle = -126f, footAngle = 0f,
-            lumbarAngle = 10f, thoracicRelAngle = 0f, neckRelAngle = 4f,
+            anchorX = -0.22f, anchorY = 0.86f,
+            thighRelAngle = -56f, shinAngle = -126f, footAngle = 0f,
+            lumbarAngle = -39f, thoracicRelAngle = 0f, neckRelAngle = 16f,
             handTargetX = 0.34f, handTargetY = 0.02f, armBendDir = -1f
         )
         val kickBack = PoseAngles(
-            anchorX = -0.26f, anchorY = 0.72f,
-            thighRelAngle = -92f, shinAngle = -168f, footAngle = 0f,
-            lumbarAngle = 12f, thoracicRelAngle = 0f, neckRelAngle = 4f,
-            handTargetX = 0.30f, handTargetY = 0.02f, armBendDir = -1f
+            anchorX = -0.30f, anchorY = 0.72f,
+            thighRelAngle = -150f, shinAngle = -176f, footAngle = -16f,
+            lumbarAngle = -24f, thoracicRelAngle = 0f, neckRelAngle = 14f,
+            handTargetX = 0.28f, handTargetY = 0.02f, armBendDir = -1f
         )
         val chestFloor = PoseAngles(
-            anchorX = -0.34f, anchorY = 0.20f,
-            thighRelAngle = -176f, shinAngle = -176f, footAngle = 0f,
+            anchorX = -0.34f, anchorY = 0.16f,
+            thighRelAngle = -173f, shinAngle = -175f, footAngle = -16f,
             lumbarAngle = 4f, thoracicRelAngle = 4f, neckRelAngle = 6f,
             handTargetX = 0.24f, handTargetY = 0.02f, armBendDir = -1f
         )
         val launchDrive = PoseAngles(
-            anchorX = -0.04f, anchorY = 0.96f,
+            anchorX = -0.04f, anchorY = 0.94f,
             thighRelAngle = -78f, shinAngle = -96f, footAngle = 0f,
             lumbarAngle = 82f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.34f, handTargetY = 1.24f, armBendDir = -1f
@@ -444,21 +444,21 @@ internal object PushInvertedAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.None,
-            viewport = WorldRect(minX = -1.30f, minY = -0.10f, maxX = 0.92f, maxY = 2.42f),
+            viewport = WorldRect(minX = -1.48f, minY = -0.10f, maxX = 0.92f, maxY = 2.42f),
             teachingFrameT = 0.78f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HIP,
             lateral = LateralProfile(stanceHalfWidth = 0.16f, gripHalfWidth = 0.22f, defaultYawDeg = 26f),
             keyframes = listOf(
                 Keyframe(0.00f, stand, SegmentEasing.HOLD, feet),
-                Keyframe(0.04f, stand, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(0.15f, squatHands, SegmentEasing.EASE_IN_OUT, setOf(Contact.FEET_FLAT, Contact.HANDS_PINNED)),
+                Keyframe(0.02f, stand, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.16f, squatHands, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
                 Keyframe(0.24f, kickBack, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
                 Keyframe(0.33f, chestFloor, SegmentEasing.HOLD, setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)),
-                Keyframe(0.40f, chestFloor, SegmentEasing.EASE_IN_OUT, setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)),
+                Keyframe(0.40f, chestFloor, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
                 Keyframe(0.49f, kickBack, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
                 Keyframe(0.58f, squatHands, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(0.68f, launchDrive, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.68f, launchDrive, SegmentEasing.EASE_OUT, emptySet()),
                 Keyframe(0.78f, jumpClap, SegmentEasing.EASE_IN_OUT, emptySet()),
                 Keyframe(0.89f, launchDrive, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.97f, stand, SegmentEasing.HOLD, feet),
@@ -484,37 +484,37 @@ internal object PushInvertedAnimations {
             shoulderAngle = -85f, elbowRelAngle = 10f
         )
         val squatHands = PoseAngles(
-            anchorX = -0.28f, anchorY = 0.80f,
-            thighRelAngle = -22f, shinAngle = -126f, footAngle = 0f,
-            lumbarAngle = 10f, thoracicRelAngle = 0f, neckRelAngle = 4f,
-            handTargetX = 0.22f, handTargetY = 0.02f, armBendDir = -1f
+            anchorX = -0.32f, anchorY = 0.86f,
+            thighRelAngle = -56f, shinAngle = -126f, footAngle = 0f,
+            lumbarAngle = -39f, thoracicRelAngle = 0f, neckRelAngle = 16f,
+            handTargetX = 0.24f, handTargetY = 0.02f, armBendDir = -1f
         )
         val kickBack = PoseAngles(
-            anchorX = -0.36f, anchorY = 0.72f,
-            thighRelAngle = -92f, shinAngle = -168f, footAngle = 0f,
-            lumbarAngle = 12f, thoracicRelAngle = 0f, neckRelAngle = 4f,
+            anchorX = -0.40f, anchorY = 0.72f,
+            thighRelAngle = -150f, shinAngle = -176f, footAngle = -16f,
+            lumbarAngle = -24f, thoracicRelAngle = 0f, neckRelAngle = 14f,
             handTargetX = 0.18f, handTargetY = 0.02f, armBendDir = -1f
         )
         val burpeeFloor = PoseAngles(
-            anchorX = -0.44f, anchorY = 0.20f,
-            thighRelAngle = -176f, shinAngle = -176f, footAngle = 0f,
+            anchorX = -0.44f, anchorY = 0.16f,
+            thighRelAngle = -173f, shinAngle = -175f, footAngle = -16f,
             lumbarAngle = 4f, thoracicRelAngle = 4f, neckRelAngle = 6f,
-            handTargetX = 0.12f, handTargetY = 0.02f, armBendDir = -1f
+            handTargetX = 0.14f, handTargetY = 0.02f, armBendDir = -1f
         )
         val loadJump = PoseAngles(
-            anchorX = -0.26f, anchorY = 0.76f,
+            anchorX = -0.26f, anchorY = 0.65f,
             thighRelAngle = -24f, shinAngle = -118f, footAngle = 0f,
             lumbarAngle = 56f, thoracicRelAngle = 0f, neckRelAngle = 4f,
-            shoulderAngle = -132f, elbowRelAngle = 15f
+            shoulderAngle = -100f, elbowRelAngle = 20f
         )
         val apexClear = PoseAngles(
-            anchorX = 0.24f, anchorY = 1.54f,
+            anchorX = 0.24f, anchorY = 1.44f,
             thighRelAngle = -16f, shinAngle = -132f, footAngle = 8f,
             lumbarAngle = 72f, thoracicRelAngle = 0f, neckRelAngle = 4f,
-            shoulderAngle = -18f, elbowRelAngle = 30f
+            shoulderAngle = -40f, elbowRelAngle = 28f
         )
         val landBox = PoseAngles(
-            anchorX = 0.58f, anchorY = 1.38f,
+            anchorX = 0.42f, anchorY = 1.26f,
             thighRelAngle = -44f, shinAngle = -104f, footAngle = 0f,
             lumbarAngle = 74f, thoracicRelAngle = 0f, neckRelAngle = 4f,
             shoulderAngle = -36f, elbowRelAngle = 22f
@@ -531,24 +531,25 @@ internal object PushInvertedAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.PlyoBox(x = 0.60f, width = 0.46f, height = 0.46f),
-            viewport = WorldRect(minX = -1.36f, minY = -0.10f, maxX = 1.18f, maxY = 2.52f),
+            viewport = WorldRect(minX = -1.58f, minY = -0.10f, maxX = 1.18f, maxY = 2.52f),
             teachingFrameT = 0.68f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HIP,
             lateral = LateralProfile(stanceHalfWidth = 0.16f, gripHalfWidth = 0.22f, defaultYawDeg = 26f),
             keyframes = listOf(
                 Keyframe(0.00f, faceBox, SegmentEasing.HOLD, feet),
-                Keyframe(0.05f, faceBox, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(0.12f, squatHands, SegmentEasing.EASE_IN_OUT, setOf(Contact.FEET_FLAT, Contact.HANDS_PINNED)),
+                Keyframe(0.03f, faceBox, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.12f, squatHands, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
                 Keyframe(0.19f, kickBack, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
-                Keyframe(0.26f, burpeeFloor, SegmentEasing.HOLD, setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)),
-                Keyframe(0.32f, burpeeFloor, SegmentEasing.BALLISTIC, setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)),
-                Keyframe(0.39f, kickBack, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
-                Keyframe(0.47f, loadJump, SegmentEasing.BALLISTIC, feet),
-                Keyframe(0.58f, apexClear, SegmentEasing.EASE_IN, emptySet()),
-                Keyframe(0.68f, landBox, SegmentEasing.HOLD, feet),
-                Keyframe(0.75f, landBox, SegmentEasing.BALLISTIC, feet),
-                Keyframe(0.85f, stepBackApex, SegmentEasing.EASE_IN, emptySet()),
+                Keyframe(0.24f, burpeeFloor, SegmentEasing.HOLD, setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)),
+                Keyframe(0.29f, burpeeFloor, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
+                Keyframe(0.35f, kickBack, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
+                Keyframe(0.43f, squatHands, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.50f, loadJump, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.60f, apexClear, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.675f, landBox, SegmentEasing.HOLD, feet),
+                Keyframe(0.75f, landBox, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.85f, stepBackApex, SegmentEasing.EASE_IN_OUT, emptySet()),
                 Keyframe(0.94f, faceBox, SegmentEasing.HOLD, feet),
                 Keyframe(1.00f, faceBox, SegmentEasing.HOLD, feet)
             ),
