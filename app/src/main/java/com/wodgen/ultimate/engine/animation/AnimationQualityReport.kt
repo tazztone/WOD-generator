@@ -155,6 +155,10 @@ object AnimationQualityScorer {
         var worstPropT = 0f
         var worstPropDetail = ""
 
+        var maxIkOverreach = 0f
+        var worstIkT = 0f
+        var worstIkLabel = ""
+
         var bendFlips = 0
         var firstFlipT = 0f
         var firstFlipJoint = ""
@@ -203,6 +207,20 @@ object AnimationQualityScorer {
         var feetRefX = 0f; var feetRefY = 0f; var feetActive = false
         var rHandRefX = 0f; var rHandRefY = 0f; var rHandActive = false
         var lHandRefX = 0f; var lHandRefY = 0f; var lHandActive = false
+
+        // Check every authored keyframe for unreachable explicit/pinned arm IK targets.
+        val kfBuf = MutableEvaluatedPose()
+        for (kf in spec.keyframes) {
+            val evalT = if (kf.t >= 0.9999f) 0.9999f else (kf.t + 1e-4f).coerceAtMost(0.9999f)
+            KinematicsEvaluator.evaluateInto(spec, evalT, kfBuf)
+            checkKeyframeIkOverreach(spec, kf.pose, kfBuf, sk.upperArm + sk.forearm) { label, overreach ->
+                if (overreach > maxIkOverreach) {
+                    maxIkOverreach = overreach
+                    worstIkT = kf.t
+                    worstIkLabel = label
+                }
+            }
+        }
 
         for (i in 0 until n) {
             val t = i / n.toFloat()
@@ -423,6 +441,17 @@ object AnimationQualityScorer {
                 }
             }
 
+            // 2-bone arm IK overreach check during active HANDS_PINNED intervals (catches mid-segment floor-hand lift).
+            if (Contact.HANDS_PINNED in contacts) {
+                checkIkHandOverreach(spec, t, p2, sk.upperArm + sk.forearm) { label, overreach ->
+                    if (overreach > maxIkOverreach) {
+                        maxIkOverreach = overreach
+                        worstIkT = t
+                        worstIkLabel = label
+                    }
+                }
+            }
+
             // Screen-space framing extent in default 3/4 view.
             val framePts = arrayOf(
                 p3.head, p3.shoulderCenter, p3.hipCenter,
@@ -484,6 +513,14 @@ object AnimationQualityScorer {
                 severity = if (maxWallBenchPen > 0.06f) Severity.WARN else Severity.INFO,
                 t = worstPropT,
                 detail = worstPropDetail
+            )
+        }
+        if (maxIkOverreach > 0.02f) {
+            findings += QualityFinding(
+                category = "ik_reach_clamp",
+                severity = if (maxIkOverreach > 0.05f) Severity.WARN else Severity.INFO,
+                t = worstIkT,
+                detail = "$worstIkLabel IK target exceeds arm reach by ${fmt(maxIkOverreach)}m"
             )
         }
         if (maxSpineKink > 48f) {
@@ -602,6 +639,119 @@ object AnimationQualityScorer {
             ).coerceIn(0f, 1f)
         val cx = a.x + abx * s; val cy = a.y + aby * s; val cz = a.z + abz * s
         return hypot(hypot(p.x - cx, p.y - cy), p.z - cz)
+    }
+
+    private fun checkKeyframeIkOverreach(
+        spec: ExerciseAnimationSpec,
+        pose: PoseAngles,
+        p2: MutableEvaluatedPose,
+        maxReach: Float,
+        onOverreach: (label: String, overreachMeters: Float) -> Unit
+    ) {
+        val prop = spec.prop
+        val isRackBar = prop is EquipmentProp.Barbell && prop.mount != BarbellMount.HANDS
+        val isFixedOverheadProp = (prop is EquipmentProp.Rings &&
+            (spec.anchorMode == AnchorMode.HEEL_PIVOT_RING_IK || spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK)) ||
+            (prop is EquipmentProp.PullupBar &&
+                (spec.anchorMode == AnchorMode.OVERHEAD_BAR_HANG_IK || spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK)) ||
+            (prop is EquipmentProp.DipBars && spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK)
+        if (isRackBar || isFixedOverheadProp) return
+
+        if (spec.anchorMode == AnchorMode.TOE_PIVOT_HANDS_IK || spec.anchorMode == AnchorMode.HANDS_PINNED_INVERTED) {
+            val nearTx = pose.handTargetX ?: pose.handAnchorX
+            val nearTy = pose.handTargetY ?: 0.02f
+            val nearOver = hypot(nearTx - p2.shoulder.x, nearTy - p2.shoulder.y) - maxReach
+            if (nearOver > 0f) onOverreach("r_hand", nearOver)
+
+            val farTx = pose.farHandTargetX ?: pose.handAnchorX
+            val farTy = pose.farHandTargetY ?: 0.02f
+            val farOver = hypot(farTx - p2.farShoulder.x, farTy - p2.farShoulder.y) - maxReach
+            if (farOver > 0f) onOverreach("l_hand", farOver)
+            return
+        }
+
+        if (pose.handTargetX != null && pose.handTargetY != null) {
+            val over = hypot(pose.handTargetX - p2.shoulder.x, pose.handTargetY - p2.shoulder.y) - maxReach
+            if (over > 0f) onOverreach("r_hand", over)
+        }
+        if (pose.farHandTargetX != null && pose.farHandTargetY != null) {
+            val over = hypot(pose.farHandTargetX - p2.farShoulder.x, pose.farHandTargetY - p2.farShoulder.y) - maxReach
+            if (over > 0f) onOverreach("l_hand", over)
+        }
+    }
+
+    private fun checkIkHandOverreach(
+        spec: ExerciseAnimationSpec,
+        t: Float,
+        p2: MutableEvaluatedPose,
+        maxReach: Float,
+        onOverreach: (label: String, overreachMeters: Float) -> Unit
+    ) {
+        val prop = spec.prop
+        val isRackBar = prop is EquipmentProp.Barbell && prop.mount != BarbellMount.HANDS
+        val isFixedOverheadProp = (prop is EquipmentProp.Rings &&
+            (spec.anchorMode == AnchorMode.HEEL_PIVOT_RING_IK || spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK)) ||
+            (prop is EquipmentProp.PullupBar &&
+                (spec.anchorMode == AnchorMode.OVERHEAD_BAR_HANG_IK || spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK)) ||
+            (prop is EquipmentProp.DipBars && spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK)
+        if (isRackBar || isFixedOverheadProp) return
+
+        val kfs = spec.keyframes
+        var idxA = 0
+        for (i in 0 until kfs.size - 1) {
+            if (t >= kfs[i].t && t <= kfs[i + 1].t) {
+                idxA = i
+                break
+            }
+        }
+        val kfA = kfs[idxA]
+        val kfB = kfs[idxA + 1]
+        val span = (kfB.t - kfA.t).coerceAtLeast(1e-5f)
+        val u = ((t - kfA.t) / span).coerceIn(0f, 1f)
+        val easedU = when (kfA.easing) {
+            SegmentEasing.LINEAR -> u
+            SegmentEasing.HOLD -> 0f
+            SegmentEasing.EASE_IN -> u * u
+            SegmentEasing.EASE_OUT, SegmentEasing.BALLISTIC -> 1f - (1f - u) * (1f - u)
+            SegmentEasing.EASE_IN_OUT ->
+                if (u < 0.5f) 2f * u * u else 1f - (-2f * u + 2f) * (-2f * u + 2f) / 2f
+        }
+        val a = kfA.pose
+        val b = kfB.pose
+
+        if (spec.anchorMode == AnchorMode.TOE_PIVOT_HANDS_IK || spec.anchorMode == AnchorMode.HANDS_PINNED_INVERTED) {
+            val handAnchorX = a.handAnchorX + (b.handAnchorX - a.handAnchorX) * easedU
+            val nearTx = (a.handTargetX ?: handAnchorX) + ((b.handTargetX ?: handAnchorX) - (a.handTargetX ?: handAnchorX)) * easedU
+            val nearTy = (a.handTargetY ?: 0.02f) + ((b.handTargetY ?: 0.02f) - (a.handTargetY ?: 0.02f)) * easedU
+            val nearOver = hypot(nearTx - p2.shoulder.x, nearTy - p2.shoulder.y) - maxReach
+            if (nearOver > 0f) onOverreach("r_hand", nearOver)
+
+            val farTx = (a.farHandTargetX ?: handAnchorX) + ((b.farHandTargetX ?: handAnchorX) - (a.farHandTargetX ?: handAnchorX)) * easedU
+            val farTy = (a.farHandTargetY ?: 0.02f) + ((b.farHandTargetY ?: 0.02f) - (a.farHandTargetY ?: 0.02f)) * easedU
+            val farOver = hypot(farTx - p2.farShoulder.x, farTy - p2.farShoulder.y) - maxReach
+            if (farOver > 0f) onOverreach("l_hand", farOver)
+            return
+        }
+
+        if (a.handTargetX != null && a.handTargetY != null && b.handTargetX != null && b.handTargetY != null) {
+            val tx = a.handTargetX + (b.handTargetX - a.handTargetX) * easedU
+            val ty = a.handTargetY + (b.handTargetY - a.handTargetY) * easedU
+            val over = hypot(tx - p2.shoulder.x, ty - p2.shoulder.y) - maxReach
+            if (over > 0f) onOverreach("r_hand", over)
+        } else if (a.handTargetX != null && a.handTargetY != null && u <= 0.05f) {
+            val over = hypot(a.handTargetX - p2.shoulder.x, a.handTargetY - p2.shoulder.y) - maxReach
+            if (over > 0f) onOverreach("r_hand", over)
+        }
+
+        if (a.farHandTargetX != null && a.farHandTargetY != null && b.farHandTargetX != null && b.farHandTargetY != null) {
+            val tx = a.farHandTargetX + (b.farHandTargetX - a.farHandTargetX) * easedU
+            val ty = a.farHandTargetY + (b.farHandTargetY - a.farHandTargetY) * easedU
+            val over = hypot(tx - p2.farShoulder.x, ty - p2.farShoulder.y) - maxReach
+            if (over > 0f) onOverreach("l_hand", over)
+        } else if (a.farHandTargetX != null && a.farHandTargetY != null && u <= 0.05f) {
+            val over = hypot(a.farHandTargetX - p2.farShoulder.x, a.farHandTargetY - p2.farShoulder.y) - maxReach
+            if (over > 0f) onOverreach("l_hand", over)
+        }
     }
 
     private fun fmt(v: Float): String = ((v * 1000f).toInt() / 1000f).toString()

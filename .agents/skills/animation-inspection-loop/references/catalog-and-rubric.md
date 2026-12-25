@@ -6,20 +6,20 @@ All animation pack files live under `app/src/main/java/com/wodgen/ultimate/engin
 
 | Pack Key | File | Count | Status |
 |---|---|---:|---|
-| `lunge_box` | `LungeBoxSquatAnimations.kt` | 10 | Completed (`99.6/100`; minor `cluster` `0.091` lowering INFO optional) |
+| `lunge_box` | `LungeBoxSquatAnimations.kt` | 10 | Completed (`99.2/100`; `cluster` `0.091` jerk + `0.029m` `ik_reach_clamp` INFO) |
 | `cardio_plyo` | `CardioPlyoAnimations.kt` | 2 | Completed (`100.0/100`; 2/2 clean) |
 | `core_floor` | `CoreFloorAnimations.kt` | 3 | Completed (`100.0/100`; 3/3 clean) |
 | `push_inverted` | `PushInvertedAnimations.kt` | 9 | Completed (`100.0/100`; 9/9 clean) |
 | `plank_iso` | `PlankIsometricAnimations.kt` | 11 | Completed (`99.6/100`; 10/11 clean, 0 WARN; `plank_reach` `0.039m` INFO) |
-| `locomotion` | `LocomotionJumpAnimations.kt` | 16 | Remaining — Wave 1 (`94.3/100`) |
-| `olympic` | `OlympicHingeAnimations.kt` | 12 | Remaining — Wave 2 (`93.7/100`) |
-| `dynamic_core` | `DynamicCoreAnimations.kt` | 12 | Remaining — Wave 2 (`98.8/100`) |
-| `gymnastics_skills` | `GymnasticsSkillsAnimations.kt` | 5 | Remaining — Wave 2 (`98.4/100`) |
-| `hinge_row` | `HingeRowAnimations.kt` | 10 | Remaining — Wave 3 (`97.0/100`) |
-| `machine_cardio` | `MachineCardioAnimations.kt` | 4 | Remaining — Wave 3 (`99.0/100`) |
-| `squat` | `SquatAnimations.kt` | 7 | Remaining — Wave 3 (`100.0/100`; visual/cue sweep) |
-| `pull_gymnastics` | `PullGymnasticsAnimations.kt` | 6 | Remaining — Wave 3 (`100.0/100`; visual/cue sweep) |
-| `press_push` | `PressPushAnimations.kt` | 6 | Remaining — Wave 3 (`100.0/100`; visual/cue sweep) |
+| `locomotion` | `LocomotionJumpAnimations.kt` | 16 | Completed (`100.0/100`; 16/16 clean) |
+| `olympic` | `OlympicHingeAnimations.kt` | 12 | Completed (`98.5/100`; new `ik_reach_clamp`: `sl_deadlift` `0.081m` WARN, `clean_bb`/`pwr_clean` `0.029m` INFO) |
+| `dynamic_core` | `DynamicCoreAnimations.kt` | 12 | Completed (`99.7/100`; new `ik_reach_clamp`: `medball_slam` `0.024m` INFO) |
+| `gymnastics_skills` | `GymnasticsSkillsAnimations.kt` | 5 | Remaining — Batch 3 (`98.4/100`) |
+| `hinge_row` | `HingeRowAnimations.kt` | 10 | Remaining — Batch 3 (`97.0/100`) |
+| `machine_cardio` | `MachineCardioAnimations.kt` | 4 | Remaining — Batch 3 (`95.5/100`) |
+| `squat` | `SquatAnimations.kt` | 7 | Remaining — Batch 3 (`100.0/100`; visual/cue sweep) |
+| `pull_gymnastics` | `PullGymnasticsAnimations.kt` | 6 | Remaining — Batch 3 (`100.0/100`; visual/cue sweep) |
+| `press_push` | `PressPushAnimations.kt` | 6 | Remaining — Batch 3 (`100.0/100`; visual/cue sweep) |
 
 Shared core files:
 - `StageSceneRenderer3D.kt` — shared Compose + JVM 3D renderer (contacts, form guides, limbs, torso, head)
@@ -58,29 +58,13 @@ Evaluate every contact sheet (`sheets/<pack>/<id>.png`) across all 3 rows (`Side
 
 ---
 
-## Recommended Remaining Wave Queue (9 Packs, 78 Specs)
+## Recommended Remaining Wave Queue (6 Packs, 38 Specs)
 
-Completed so far: `lunge_box` (10), `cardio_plyo` (2), `core_floor` (3), `push_inverted` (9), `plank_iso` (11) = **5 packs / 35 specs**.
-Run `captures/anim-inspect/report.md` before each wave to confirm exact live scores.
+Completed so far: `lunge_box` (10), `cardio_plyo` (2), `core_floor` (3), `push_inverted` (9), `plank_iso` (11), `locomotion` (16), `olympic` (12), `dynamic_core` (12) = **8 packs / 75 specs**.
+Run `captures/anim-inspect/report.md` before Batch 3 to confirm exact live scores (including `ik_reach_clamp`).
 
-### Wave 1 — `locomotion` (16 specs)
-- `jumping_jack`: loop-seam velocity kink (`0.122m/step @ t=0.00`), hand jerk (`0.118`).
-- `broad_jump`, `burpee_broad_jump`, `lateral_hop`, `pogo_jump`, `inchworm`, `run`, `shuttle_run`: airborne `FEET_FLAT` contact tags + takeoff/landing jerk (`0.111–0.154`).
-- Visually audit `du`, `su`, `jumprope_crossover`, `high_knees`, `butt_kicks`, `stair_climb`, `bear_crawl`, `mtn_climber`.
-
-### Wave 2 — `olympic`, `dynamic_core`, `gymnastics_skills` (29 specs)
-- `clean_bb`, `pwr_clean`, `snatch_bb`, `pwr_snatch`: remove `BAR_ON_FLOOR` from pull-off keyframe; smooth `snatch_bb` (`0.143`), `snatch_db` (`0.148`), `db_clean` (`0.094`), `db_snatch_hang` (`0.099`) elbow jerk.
-- `devil_press`: airborne `FEET_FLAT` (48 frames) + `r_elbow` jerk (`0.167 @ t=0.53`).
-- `tgu`: clear `HANDS_PINNED` on standing/overhead keyframes (65 frames).
-- `l_sit` (`30%` height): tighten `viewport` height fill; visually check `glute_bridge` & `back_extension` framing as well.
-- `ghd_situp`: smooth `r_hand` jerk (`0.159 @ t=0.26`).
-- `ab_rollout`: verify whether `FormGuide.PLANK_ALIGNMENT` cutting across bent knees should switch to `FormGuide.NONE`.
-- `renegade`: minor `l_hand_pin` INFO (`0.031m @ t=0.53`), visually verify row trajectory & dumbbell clearance.
-- Visually audit remaining specs (`sl_deadlift`, `single_leg_glute_bridge`, `leg_raise`, `reverse_crunch`, `tuck_crunch`, `russian_twist`, `windshield_wiper`, `dragon_flag`, `side_bend_db`, `medball_slam`, `farmers_walk`, `bmu`, `rmu`, `rope_climb`).
-
-### Wave 3 — `hinge_row`, `machine_cardio`, `squat`, `pull_gymnastics`, `press_push` (33 specs)
-- `sdlhp_kb`: fix elbow IK singularity spike (`0.276m/step² @ t=0.30`).
-- `dl_bb` & `pendlay_row`: remove `BAR_ON_FLOOR` from pull-off keyframe.
-- `ski`: smooth `r_elbow` jerk (`0.156 @ t=0.10`).
-- Optional 1-line tweak on `cluster` (`LungeBoxSquatAnimations.kt`) lowering `r_elbow` jerk from `0.091` below `0.090`.
-- Full 3-angle visual sweep of `squat` (7), `pull_gymnastics` (6), `press_push` (6), `hinge_row` (10), `machine_cardio` (4) for visual/cue polish beyond math scores.
+### Final Batch 3 — `hinge_row`, `gymnastics_skills`, `machine_cardio`, `squat`, `pull_gymnastics`, `press_push` (38 specs)
+- `hinge_row` (10): `sdlhp_kb` elbow IK singularity spike (`0.276m/step² @ t=0.30`); `dl_bb` & `pendlay_row` `BAR_ON_FLOOR` active on pull-off keyframe; full 3-angle visual audit of all 10 specs.
+- `gymnastics_skills` (5): `l_sit` (`30%` height) framing; `renegade` minor `l_hand_pin` INFO (`0.031m @ t=0.53`); visually audit `bmu`, `rmu`, `rope_climb`.
+- `machine_cardio` (4): `row` `r_hand` `ik_reach_clamp` (`0.050m @ t=0.28` WARN), `sled_drag` `ik_reach_clamp` (`0.044m @ t=0.00` INFO), `ski` `r_elbow` jerk (`0.156 @ t=0.10` INFO); visually audit `bike` too.
+- `squat` (7), `pull_gymnastics` (6), `press_push` (6): full 3-angle visual/cue sweep beyond math scores (and optional 1-line tweak on `cluster` in `LungeBoxSquatAnimations.kt` lowering `0.091` jerk below `0.090`).

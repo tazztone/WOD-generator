@@ -47,7 +47,14 @@ polar degrees** (`0° = +X forward`, `-90° = straight down`, `-180° = -X backw
   `hypot(handTargetX - shoulderX, handTargetY - shoulderY) <= 0.58f`
   (`upperArm 0.30m + forearm 0.28m`, ideally `<= 0.54m`). If `anchorY` is too
   high or the torso too upright, 2-bone IK silently clamps the hand short of
-  the floor, causing floating hands/feet and elbow snap jerk.
+  the floor, causing floating hands/feet and elbow snap jerk (flagged by
+  `AnimationQualityScorer`'s `ik_reach_clamp` check).
+- **Linear-knee-interpolation midpoint floor dip**: In `FREE_ROOT_HIP`,
+  linearly interpolating between straight legs (`-90/-90`) and bent knees
+  (`-26/-124`) alongside linear `anchorY` creates a `~0.07m` midpoint foot dip
+  below the floor (`broad_jump`, `burpee_broad_jump`, `shuttle_run`,
+  `devil_press`). Insert a midpoint keyframe with a slightly higher `anchorY`
+  (e.g., `+0.06–0.08m`) to keep feet cleanly above `y = 0`.
 
 ## 3. Eliminating Acceleration Jerk Spikes (`> 0.09–0.16 m/step²`)
 
@@ -74,10 +81,21 @@ Three primary causes:
      transitions, or add an intermediate keyframe with consistent `armBendDir`.
 3. **Unreachable floor-hand targets**: See `FREE_ROOT_HIP` floor-reach check
    above (`<= 0.54–0.58m` from shoulder to hand).
+4. **`lerpAngle` shortest-arc wraparound on overhead swings**: `KinematicsEvaluator`
+   interpolates angles along the shortest signed delta (`[-180°, +180°]`). Jumping
+   directly from `-160°` to `+8°` (e.g., `ghd_situp`) wraps `+168°` downward
+   under the torso instead of overhead! Insert an intermediate overhead waypoint
+   (e.g., `+70°`) so the swing passes cleanly through `+90°`.
 
-## 4. `bodyRollDeg = -90°` (Side Plank / Copenhagen Plank)
+## 4. 3D Lateral & Rolled Poses (`bodyRollDeg`, `lateralAbduction`)
 
-In `StageCamera3D.kt` (`MutablePose3D.liftFrom`), `bodyRollDeg` performs a rigid
+- **`lateralAbduction` widens BOTH legs and arms**: In `StageCamera3D.kt`,
+  `stanceZ = stanceHalfWidth + abd * 0.24f` and `gripZ = gripHalfWidth + abd * 0.30f`.
+  For supine poses that need wide anchored arms with legs glued together (e.g.,
+  `windshield_wiper`), keep `lateralAbduction = 0f` and set `gripHalfWidth`
+  and `stanceHalfWidth` directly in `LateralProfile`.
+- **`bodyRollDeg = -90°` (Side Plank / Copenhagen Plank)**:
+  In `StageCamera3D.kt` (`MutablePose3D.liftFrom`), `bodyRollDeg` performs a rigid
 3D roll (`rollAroundAxisXY`) around the spine's longitudinal X-Y axis
 (`hipCenter -> shoulderCenter`) rather than strictly horizontal world X:
 - Local transverse `+Z` rotates upward into the body's normal `n = (-uy, ux)`
@@ -123,3 +141,14 @@ Already implemented in Phase 1:
 - `FormGuide.BAR_PATH_LINE` anchors over the barbell/chest on benched barbells
   and respects `viewport.maxY` on bent-over rows.
 - `FormGuide.PLANK_ALIGNMENT` fades out automatically at Front (`86°`) yaw.
+
+## 7. Tooling & Report Schema Notes
+
+- `captures/anim-inspect/report.json` has a **top-level JSON array** of
+  summaries (not `{ "exercises": [...] }`) with flat metric keys
+  (`maxAccelJerkM`, `loopGapM`, etc.).
+- In fresh git worktrees (which lack gitignored `local.properties`),
+  `./scripts/inspect-animations.sh` auto-exports
+  `ANDROID_HOME=/home/tazztone/Android/Sdk`, while standalone
+  `./gradlew assembleDebug` / `./gradlew testDebugUnitTest` still needs
+  `ANDROID_HOME=/home/tazztone/Android/Sdk` exported (or `local.properties`).
