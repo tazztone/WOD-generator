@@ -44,6 +44,11 @@ on:
         type: boolean
         default: false
         required: false
+      include_aab:
+        description: 'Also build and attach Play Store .aab bundle (slower)'
+        type: boolean
+        default: false
+        required: false
 
 jobs:
   build-and-release:
@@ -183,17 +188,25 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           BUILD_NUMBER: ${{ github.run_number }}
+          INCLUDE_AAB: ${{ github.event.inputs.include_aab }}
         run: |
           KEYSTORE_PATH="${RUNNER_TEMP}/release-key.keystore"
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
-          ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH" ./gradlew bundleRelease assembleRelease
+          if [ "$INCLUDE_AAB" == "true" ]; then
+            ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH" ./gradlew bundleRelease assembleRelease
+          else
+            ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH" ./gradlew assembleRelease
+          fi
 
       - name: Stage Release Artifacts
         env:
           VAR_TAG: ${{ steps.vars.outputs.tag }}
+          INCLUDE_AAB: ${{ github.event.inputs.include_aab }}
         run: |
           mkdir -p release-artifacts
-          cp app/build/outputs/bundle/release/app-release.aab "release-artifacts/wod-gen-${VAR_TAG}.aab"
+          if [ "$INCLUDE_AAB" == "true" ]; then
+            cp app/build/outputs/bundle/release/app-release.aab "release-artifacts/wod-gen-${VAR_TAG}.aab"
+          fi
           cp app/build/outputs/apk/release/app-release.apk "release-artifacts/wod-gen-${VAR_TAG}.apk"
           cp app/build/outputs/mapping/release/mapping.txt "release-artifacts/mapping-${VAR_TAG}.txt"
 
@@ -220,9 +233,7 @@ jobs:
           draft: ${{ steps.vars.outputs.draft == 'true' }}
           prerelease: ${{ steps.vars.outputs.prerelease == 'true' }}
           files: |
-            release-artifacts/wod-gen-${{ steps.vars.outputs.tag }}.aab
-            release-artifacts/wod-gen-${{ steps.vars.outputs.tag }}.apk
-            release-artifacts/mapping-${{ steps.vars.outputs.tag }}.txt
+            release-artifacts/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
