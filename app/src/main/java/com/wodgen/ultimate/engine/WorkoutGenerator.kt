@@ -343,7 +343,7 @@ object WorkoutGenerator {
                                 slot.copy(reps = RepValue.Label("${scaled}m"))
                             } else slot
                         }
-                        ex.id == "sled_drag" && text.endsWith("m") -> {
+                        ex.id in WorkoutConfigConstants.NON_CALORIE_MACHINE_IDS && text.endsWith("m") -> {
                             val dist = text.removeSuffix("m").toIntOrNull()
                             if (dist != null && dist > 15) {
                                 val scaled = (floor((dist * ratio) / 5.0).toInt() * 5).coerceIn(15, dist)

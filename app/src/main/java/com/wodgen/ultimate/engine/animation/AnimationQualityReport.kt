@@ -9,7 +9,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Non-blocking biomechanical & visual quality analyzer used to triage all 113 specs
+ * Non-blocking biomechanical & visual quality analyzer used to triage all 123 specs
  * and surface subtle flaws beyond [AnimationAudit]'s hard collision/floor invariants.
  * Clean checks can be graduated into hard CI assertions as family packs are polished.
  */

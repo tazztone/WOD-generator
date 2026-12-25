@@ -902,5 +902,85 @@
       "Empurre o quadril atrás mantendo as costas planas até quase paralelo.",
       "Contraia glúteos para retornar ereto com limpeza."
     ]
+  },
+  "kb_goblet": {
+    "summary": "Agachamento profundo segurando o kettlebell firme no peito para postura ereta e força nas pernas.",
+    "cues": [
+      "Mantenha o kettlebell encostado ao esterno com cotovelos fechados.",
+      "Desça abaixo da paralela preservando os calcanhares no chão.",
+      "Suba empurrando uniformemente pelo médio-pé sem inclinar o tronco."
+    ]
+  },
+  "kb_row": {
+    "summary": "Remada unilateral em dobradiça de quadril para costas superiores e estabilidade do core.",
+    "cues": [
+      "Incline o tronco reto mantendo o quadril alinhado ao chão.",
+      "Puxe o cotovelo na direção do quadril sem encolher o ombro.",
+      "Desça com controle total até alongar o braço novamente."
+    ]
+  },
+  "kb_clean": {
+    "summary": "Arremesso explosivo unilateral levando o kettlebell da suspensão para a posição de rack frontal.",
+    "cues": [
+      "Traga a alça perto do quadril e estenda com potência.",
+      "Cotovelo próximo ao corpo girando a mão suavemente ao redor da alça.",
+      "Receba o peso apoiado no antebraço e ombro sem impacto no pulso."
+    ]
+  },
+  "kb_press": {
+    "summary": "Desenvolvimento estrito unilateral acima da cabeça saindo do rack com core e pernas firmes.",
+    "cues": [
+      "Comece com punho neutro, dorsal ativo e glúteos contraídos.",
+      "Empurre na vertical até alinhar o bíceps junto à orelha.",
+      "Retorne suavemente ao rack sem arquear a lombar."
+    ]
+  },
+  "db_floor_press": {
+    "summary": "Supino horizontal com halteres no chão fortalecendo peito e tríceps com menos estresse no ombro.",
+    "cues": [
+      "Escápulas firmes no chão, joelhos dobrados e pés plantados.",
+      "Desça os cotovelos a 45 graus até tocar suavemente o solo.",
+      "Empurre os halteres igualmente até travar sobre os ombros."
+    ]
+  },
+  "box_jump_over": {
+    "summary": "Salto pliométrico dinâmico subindo na caixa e cruzando imediatamente para o lado oposto.",
+    "cues": [
+      "Carregue o quadril e balance os braços para aterrissar no centro.",
+      "Amorteça com joelhos flexionados e passe rápido para o outro lado.",
+      "Gire ágil mantendo ritmo constante de respiração."
+    ]
+  },
+  "hang_pwr_clean": {
+    "summary": "Clean de potência com barra saindo acima dos joelhos até um quarto de agachamento frontal.",
+    "cues": [
+      "Desça em dobradiça logo acima dos joelhos com ombros à frente.",
+      "Estenda quadril e pernas com explosão antes de encolher os ombros.",
+      "Passe os cotovelos rápido sob a barra aterrissando com pés inteiros."
+    ]
+  },
+  "rdl_bb": {
+    "summary": "Dobradiça de quadril controlada com barra até o meio da canela para posteriores e glúteos.",
+    "cues": [
+      "Joelhos levemente flexionados e empurre o quadril para trás.",
+      "Deslize a barra colada nas coxas e canelas com coluna neutra.",
+      "Pare ao alongar posteriores e estenda o quadril até ficar ereto."
+    ]
+  },
+  "pike_pushup": {
+    "summary": "Empurrada vertical corporal em V invertido construindo força para flexões na parada de mãos.",
+    "cues": [
+      "Eleve bem o quadril formando um V com abdômen firme.",
+      "Desça o topo da cabeça à frente das pontas dos dedos.",
+      "Empurre forte o chão trazendo a cabeça entre os braços."
+    ]
+  },
+  "sled_push": {
+    "summary": "Empurrão intenso de trenó carregado para força de pernas, firmeza do tronco e fôlego.",
+    "cues": [
+      "Segure os apoios com braços estendidos em inclinação frontal.",
+      "Impulsione cada passo pelo médio-pé com pressão constante.",
+      "Mantenha quadril e coluna alinhados evitando oscilar."
+    ]
   }
 }

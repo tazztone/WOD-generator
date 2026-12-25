@@ -33,7 +33,7 @@ class ExerciseAnimationTest {
         val assetIds = idRegex.findAll(raw).map { it.groupValues[1] }.toSet()
         val catalogIds = ExerciseAnimationCatalog.allSpecs().map { it.exerciseId }.toSet()
 
-        assertEquals("Expected 113 exercises in exercises.json", 113, assetIds.size)
+        assertEquals("Expected 123 exercises in exercises.json", 123, assetIds.size)
         val missing = assetIds - catalogIds
         val extra = catalogIds - assetIds
         assertTrue("Missing animations for exercises.json IDs: $missing", missing.isEmpty())
@@ -789,7 +789,7 @@ class ExerciseAnimationTest {
                 assertEquals("$id hard findings clean", 0, m.hardFindingCount)
                 assertTrue("$id finite height fill", m.heightFillRatio.isFinite())
 
-                // Phase 4 graduated deterministic CI quality gates across all 113 specs.
+                // Phase 4 graduated deterministic CI quality gates across all 123 specs.
                 assertTrue(
                     "$id loop joint gap ${m.maxLoopJointGapMeters}m >= 0.03m",
                     m.maxLoopJointGapMeters < 0.03f
@@ -855,7 +855,7 @@ class ExerciseAnimationTest {
                 evaluated++
             }
         }
-        assertEquals("All 113 specs evaluated across packs", 113, evaluated)
+        assertEquals("All 123 specs evaluated across packs", 123, evaluated)
     }
 
     @Test

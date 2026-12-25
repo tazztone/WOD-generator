@@ -475,7 +475,7 @@ internal object StagePropsRenderer3D {
                 pool.addRigStrut(ax + 0.56f, 0.03f, 0.20f, ax + 0.56f, 0.78f, 0.20f, 3.5f, 0.85f, cam)
                 pool.addRigStrut(ax + 0.56f, 0.64f, -0.24f, ax + 0.56f, 0.64f, 0.24f, 4f, 0.95f, cam)
             }
-            MachineType.SLED -> {
+            MachineType.SLED, MachineType.SLED_PUSH -> {
                 val x0 = ax - 0.34f
                 val x1 = ax + 0.34f
                 pool.addRigStrut(x0 - 0.08f, 0.02f, -0.24f, x1 + 0.08f, 0.02f, -0.24f, 4f, 0.95f, cam)
@@ -486,8 +486,10 @@ internal object StagePropsRenderer3D {
                 )
                 pool.addRigStrut(x0 + 0.08f, 0.15f, -0.20f, x0 + 0.08f, 0.96f, -0.20f, 3.4f, 0.9f, cam)
                 pool.addRigStrut(x0 + 0.08f, 0.15f, 0.20f, x0 + 0.08f, 0.96f, 0.20f, 3.4f, 0.9f, cam)
-                pool.addVoltLine(x1, 0.12f, -0.18f, p3.leftHand.x, p3.leftHand.y, p3.leftHand.z, 2.0f, 0.78f, cam)
-                pool.addVoltLine(x1, 0.12f, 0.18f, p3.rightHand.x, p3.rightHand.y, p3.rightHand.z, 2.0f, 0.84f, cam)
+                if (prop.type == MachineType.SLED) {
+                    pool.addVoltLine(x1, 0.12f, -0.18f, p3.leftHand.x, p3.leftHand.y, p3.leftHand.z, 2.0f, 0.78f, cam)
+                    pool.addVoltLine(x1, 0.12f, 0.18f, p3.rightHand.x, p3.rightHand.y, p3.rightHand.z, 2.0f, 0.84f, cam)
+                }
             }
         }
     }

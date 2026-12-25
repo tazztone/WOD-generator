@@ -43,18 +43,18 @@ class WorkoutSanityEvalTest {
     private val heavyImplements = setOf("Barbell", "Dumbbell", "Kettlebell", "Machine")
     // Independent oracle (not shared with the engine): moves prescribed by distance, time, calories, or a fixed low count.
     private val fixedPrescriptionIds = setOf(
-        "run", "shuttle_run", "sled_drag", "hswalk", "farmers_walk", "bear_crawl",
+        "run", "shuttle_run", "sled_drag", "sled_push", "hswalk", "farmers_walk", "bear_crawl",
         "plank", "side_plank", "plank_shoulder_tap", "plank_reach", "copenhagen_plank", "wall_sit", "l_sit", "stair_climb",
         "row", "bike", "ski",
         "rope_climb", "wall_walk", "tgu"
     )
-    private val buyInMonostructuralIds = setOf("run", "shuttle_run", "sled_drag", "row", "bike", "ski")
+    private val buyInMonostructuralIds = setOf("run", "shuttle_run", "sled_drag", "sled_push", "row", "bike", "ski")
     private val buyInExcludedIds = setOf(
-        "inchworm", "bear_crawl", "broad_jump", "box_jump", "tuck_jump", "pogo_jump", "high_knees",
+        "inchworm", "bear_crawl", "broad_jump", "box_jump", "box_jump_over", "tuck_jump", "pogo_jump", "high_knees",
         "ghd_situp", "ttb", "v_up", "ab_rollout", "windshield_wiper", "dragon_flag", "medball_slam",
         "stair_climb", "burpee_broad_jump"
     )
-    private val distanceIds = setOf("run", "shuttle_run", "sled_drag", "hswalk", "farmers_walk", "bear_crawl")
+    private val distanceIds = setOf("run", "shuttle_run", "sled_drag", "sled_push", "hswalk", "farmers_walk", "bear_crawl")
     private val jumpRopeIds = setOf("du", "su", "jumprope_crossover")
     // Independent oracle of FlowRules strength candidate equipment & tags.
     private val strengthOracle: Map<String, Pair<String, List<String>>> = mapOf(
@@ -317,7 +317,7 @@ class WorkoutSanityEvalTest {
 
     @Test
     fun machineCaloriesNeverShrinkAsDurationGrows() {
-        val machines = db.filter { it.equipment == "Machine" && it.pattern == "Cardio" && it.id != "sled_drag" }
+        val machines = db.filter { it.equipment == "Machine" && it.pattern == "Cardio" && it.id !in setOf("sled_drag", "sled_push") }
         val bad = mutableListOf<String>()
         for (t in templates.dropLast(1)) for (d in difficulties) for (ex in machines) {
             var prev = 0

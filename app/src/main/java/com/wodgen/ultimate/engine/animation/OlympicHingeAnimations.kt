@@ -643,14 +643,67 @@ internal object OlympicHingeAnimations {
         )
     }
 
+    // 13. Hang Power Clean (Barbell starting above knees -> explosive triple ext -> quarter-squat rack catch)
+    val hangPowerCleanBb: ExerciseAnimationSpec = powerCleanBb.derive(
+        exerciseId = "hang_pwr_clean",
+        cycleDurationMs = 2600,
+        teachingFrameT = 0.44f
+    ) { kf ->
+        when {
+            kf.t <= 0.12f || kf.t >= 0.92f -> kf.copy(
+                contacts = feet,
+                pose = PoseAngles(
+                    anchorX = 0f, shinAngle = 86f, thighRelAngle = 48f,
+                    lumbarAngle = 52f, thoracicRelAngle = 1f, neckRelAngle = 0f,
+                    handTargetX = 0.125f, handTargetY = 0.66f, armBendDir = -1f, footAngle = 0f
+                )
+            )
+            else -> kf
+        }
+    }
+
+    // 14. Single-Arm KB Clean (Hang hike -> explosive hip drive -> tight front-rack catch)
+    val kbClean: ExerciseAnimationSpec = dbClean.derive(
+        exerciseId = "kb_clean",
+        cycleDurationMs = 2700,
+        prop = EquipmentProp.Kettlebell(
+            bodyRadius = 0.086f,
+            handleHeight = 0.082f,
+            attachment = HandAttachment.RIGHT_ONLY
+        ),
+        lateral = dbClean.lateral.copy(gripHalfWidth = 0.22f, elbowFlareZ = 0.06f, defaultYawDeg = 30f)
+    ) { kf ->
+        val p = kf.pose
+        when {
+            kf.t <= 0.14f || kf.t >= 0.88f -> kf.copy(
+                pose = PoseAngles(
+                    anchorX = 0f, shinAngle = 84f, thighRelAngle = 52f,
+                    lumbarAngle = 48f, thoracicRelAngle = 1f, neckRelAngle = 2f,
+                    handTargetX = 0.12f, handTargetY = 0.62f, armBendDir = -1f,
+                    farShoulderAngle = -118f, farElbowRelAngle = 18f,
+                    torsoTwistDeg = -6f, footAngle = 0f
+                )
+            )
+            else -> kf.copy(
+                pose = p.copy(
+                    farShoulderAngle = -102f,
+                    farElbowRelAngle = 14f,
+                    torsoTwistDeg = 0f
+                )
+            )
+        }
+    }
+
     val all: List<ExerciseAnimationSpec> = listOf(
         cleanBb,
         powerCleanBb,
+        hangPowerCleanBb,
         snatchBb,
         powerSnatchBb,
         snatchDb,
         dbSnatchHang,
         dbClean,
+        kbClean,
         devilPress,
         singleLegDeadlift,
         gluteBridge,

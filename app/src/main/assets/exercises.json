@@ -111,5 +111,15 @@
     { "id": "sumo_squat", "name": "Sumo Squat", "name_de": "Sumo-Kniebeuge", "pattern": "Squat", "equipment": "Bodyweight", "intensity": "Low", "tags": ["knees", "adductor", "legs"] },
     { "id": "glute_bridge", "name": "Glute Bridge", "name_de": "Beckenheben", "pattern": "Hinge", "equipment": "Bodyweight", "intensity": "Low", "tags": ["glutes", "core", "legs"] },
     { "id": "single_leg_glute_bridge", "name": "Single-Leg Glute Bridge", "name_de": "Einbeiniges Beckenheben", "pattern": "Hinge", "equipment": "Bodyweight", "intensity": "Medium", "tags": ["glutes", "core", "balance", "legs"] },
-    { "id": "good_morning_bw", "name": "Good Morning (BW)", "name_de": "Good Mornings (BW)", "pattern": "Hinge", "equipment": "Bodyweight", "intensity": "Low", "tags": ["back", "hinge"] }
+    { "id": "good_morning_bw", "name": "Good Morning (BW)", "name_de": "Good Mornings (BW)", "pattern": "Hinge", "equipment": "Bodyweight", "intensity": "Low", "tags": ["back", "hinge"] },
+    { "id": "kb_goblet", "name": "KB Goblet Squat", "name_de": "KB Goblet Squat", "pattern": "Squat", "equipment": "Kettlebell", "intensity": "Low", "tags": ["knees", "legs"] },
+    { "id": "kb_row", "name": "KB Row", "name_de": "KB Rudern", "pattern": "Pull", "equipment": "Kettlebell", "intensity": "Medium", "tags": ["back", "grip"] },
+    { "id": "kb_clean", "name": "KB Clean", "name_de": "KB Umsetzen", "pattern": "Hinge", "equipment": "Kettlebell", "intensity": "High", "tags": ["back", "shoulders", "grip"] },
+    { "id": "kb_press", "name": "KB Strict Press", "name_de": "KB Schulterdrücken", "pattern": "Push", "equipment": "Kettlebell", "intensity": "Medium", "tags": ["shoulders", "overhead"] },
+    { "id": "db_floor_press", "name": "DB Floor Press", "name_de": "KH Bodendrücken", "pattern": "Push", "equipment": "Dumbbell", "intensity": "Medium", "tags": ["shoulders", "chest"] },
+    { "id": "box_jump_over", "name": "Box Jump-Over", "name_de": "Box Jump-Over", "pattern": "Cardio", "equipment": "Box", "intensity": "High", "tags": ["knees", "impact", "legs"] },
+    { "id": "hang_pwr_clean", "name": "Hang Power Clean", "name_de": "Hang Power Clean", "pattern": "Hinge", "equipment": "Barbell", "intensity": "High", "tags": ["back", "shoulders", "impact", "grip", "legs"] },
+    { "id": "rdl_bb", "name": "Romanian Deadlift", "name_de": "Rumänisches Kreuzheben", "pattern": "Hinge", "equipment": "Barbell", "intensity": "Medium", "tags": ["back", "heavy", "grip", "legs"] },
+    { "id": "pike_pushup", "name": "Pike Push-Up", "name_de": "Pike Liegestütz", "pattern": "Push", "equipment": "Bodyweight", "intensity": "Medium", "tags": ["shoulders", "overhead"] },
+    { "id": "sled_push", "name": "Sled Push", "name_de": "Schlittenschieben", "pattern": "Cardio", "equipment": "Machine", "intensity": "High", "tags": ["legs", "shoulders"] }
 ]

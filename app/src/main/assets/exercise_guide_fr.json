@@ -902,5 +902,85 @@
       "Poussez les hanches en arrière dos plat jusqu'à presque l'horizontale.",
       "Serrez les fessiers pour vous redresser proprement."
     ]
+  },
+  "kb_goblet": {
+    "summary": "Squat profond en tenant une kettlebell contre la poitrine pour renforcer la posture droite et les jambes.",
+    "cues": [
+      "Maintenez la kettlebell collée au sternum avec les coudes rentrés.",
+      "Descendez sous la parallèle en gardant les talons ancrés au sol.",
+      "Poussez uniformément par le médio-pied pour remonter droit."
+    ]
+  },
+  "kb_row": {
+    "summary": "Tirage unilatéral penché pour renforcer le haut du dos et le gainage anti-rotation.",
+    "cues": [
+      "Gardez le buste plat et les hanches parallèles au sol.",
+      "Tirez le coude vers la hanche sans hausser l'épaule.",
+      "Redescendez la kettlebell sous contrôle jusqu'à extension."
+    ]
+  },
+  "kb_clean": {
+    "summary": "Épaulé explosif à un bras guidant la kettlebell de la hanche au rack frontal.",
+    "cues": [
+      "Amenez la charge près des hanches puis ouvrez la hanche avec puissance.",
+      "Gardez le coude près du corps et passez la main souplement autour de la poignée.",
+      "Réceptionnez en douceur sur l'avant-bras et l'épaule sans choc au poignet."
+    ]
+  },
+  "kb_press": {
+    "summary": "Développé strict unilatéral au-dessus de la tête depuis le rack avec jambes et abdos gainés.",
+    "cues": [
+      "Poignet droit, grand dorsal engagé et fessiers serrés au départ.",
+      "Poussez verticalement jusqu'à aligner le biceps près de l'oreille.",
+      "Redescendez lentement en rack sans cambrer le dos."
+    ]
+  },
+  "db_floor_press": {
+    "summary": "Développé horizontal aux haltères au sol ciblant pectoraux et triceps en protégeant les épaules.",
+    "cues": [
+      "Omoplates collées au sol, genoux fléchis et pieds à plat.",
+      "Descendez les coudes à 45 degrés jusqu'à effleurer le sol.",
+      "Poussez les deux haltères symétriquement à la verticale des épaules."
+    ]
+  },
+  "box_jump_over": {
+    "summary": "Enchaînement rapide de sauts par-dessus la box sans extension complète de hanche au sommet.",
+    "cues": [
+      "Fléchissez les hanches et balancez les bras pour atterrir au centre.",
+      "Amortissez genoux fléchis puis basculez aussitôt de l'autre côté.",
+      "Pivotez vite en gardant une respiration régulière."
+    ]
+  },
+  "hang_pwr_clean": {
+    "summary": "Épaulé puissance à la barre partant au-dessus des genoux vers un quart de squat frontal.",
+    "cues": [
+      "Descendez en charnière juste au-dessus des genoux, épaules devant la barre.",
+      "Frôle le haut des cuisses lors de l'extension explosive puis hausse les épaules.",
+      "Engagez vite les coudes sous la barre avec pieds ancrés à plat."
+    ]
+  },
+  "rdl_bb": {
+    "summary": "Charnière de hanche contrôlée à la barre jusqu'à mi-tibia pour ischio-jambiers et fessiers.",
+    "cues": [
+      "Genoux souples, poussez les hanches loin vers l'arrière.",
+      "Faites glisser la barre près des cuisses et tibias dos neutre.",
+      "Arrêtez à la tension des ischios puis ramenez les hanches en extension."
+    ]
+  },
+  "pike_pushup": {
+    "summary": "Poussée verticale au poids du corps en V inversé préparant aux pompes en équilibre.",
+    "cues": [
+      "Montez les hanches très haut en V avec le tronc gainé.",
+      "Descendez le sommet de la tête devant vos doigts en trépied.",
+      "Repoussez fort le sol en replaçant la tête entre les bras."
+    ]
+  },
+  "sled_push": {
+    "summary": "Poussée de traîneau chargé développant puissance des jambes, gainage et endurance.",
+    "cues": [
+      "Saisissez les barres bras tendus avec une inclinaison avant franche.",
+      "Poussez en cadence par le médio-pied avec des appuis puissants.",
+      "Gardez hanches et dos alignés sans rebondir verticalement."
+    ]
   }
 }

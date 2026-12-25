@@ -902,5 +902,85 @@
       "Hüfte mit flachem Rücken nach hinten schieben bis fast zur Waagerechten.",
       "Über kräftige Gesäßspannung wieder sauber aufrichten."
     ]
+  },
+  "kb_goblet": {
+    "summary": "Tiefe Kniebeuge mit nah an der Brust gehaltener Kettlebell für aufrechte Haltung und starke Beine.",
+    "cues": [
+      "Halte die Kettlebell eng am Brustbein mit angezogenen Ellbogen.",
+      "Setze die Hüfte unter Parallelität ab und halte beide Fersen am Boden.",
+      "Drücke dich gleichmäßig über den Mittelfuß nach oben."
+    ]
+  },
+  "kb_row": {
+    "summary": "Einarmiges Rudern aus der Hüftbeuge für den oberen Rücken und stabile Antirotation.",
+    "cues": [
+      "Neige den geraden Oberkörper vor und halte die Hüfte parallel zum Boden.",
+      "Ziehe den Ellbogen kontrolliert Richtung Hüftbeuge ohne Hochziehen der Schulter.",
+      "Lasse die Kettlebell langsam wieder vollständig ab."
+    ]
+  },
+  "kb_clean": {
+    "summary": "Explosive einarmige Hüftstreckung, die die Kettlebell aus dem Hang sauber in die Rack-Position führt.",
+    "cues": [
+      "Führe die Kugel nah an der Hüfte vorbei und strecke kraftvoll nach oben.",
+      "Halte den Ellbogen eng und gleite weich mit der Hand um den Griff.",
+      "Fange die Kettlebell sanft an Unterarm und Schulter ohne Handgelenksschlag ab."
+    ]
+  },
+  "kb_press": {
+    "summary": "Striktes einarmiges Überkopfdrücken aus der Rack-Position mit angespanntem Rumpf und Beinen.",
+    "cues": [
+      "Starte mit geradem Handgelenk, aktivem Lat und festem Gesäß.",
+      "Drücke senkrecht nach oben, bis der Oberarm neben dem Ohr steht.",
+      "Senke kontrolliert in die Rack-Position ohne ins Hohlkreuz zu fallen."
+    ]
+  },
+  "db_floor_press": {
+    "summary": "Horizontales Kurzhanteldrücken in Rückenlage für Brust und Trizeps bei reduzierter Schulterbelastung.",
+    "cues": [
+      "Fixiere die Schulterblätter am Boden bei aufgestellten Füßen.",
+      "Senke die Ellbogen im 45-Grad-Winkel, bis die Oberarme sanft den Boden berühren.",
+      "Drücke beide Hanteln gleichmäßig über den Schultern in die Streckung."
+    ]
+  },
+  "box_jump_over": {
+    "summary": "Dynamische Box-Übung mit Sprung auf die Box und direktem Wechsel auf die gegenüberliegende Seite.",
+    "cues": [
+      "Lade die Hüfte kurz und springe kraftvoll mit Armschwung mittig auf die Box.",
+      "Lande weich in leichter Hocke und steige oder springe direkt auf die andere Seite.",
+      "Drehe zügig um und halte einen gleichmäßigen Atemrhythmus."
+    ]
+  },
+  "hang_pwr_clean": {
+    "summary": "Explosives Umsetzen der Langhantel ab oberhalb der Knie in eine Viertelkniebeuge im Front Rack.",
+    "cues": [
+      "Senke die Stange kontrolliert bis knapp über die Knie bei geradem Rücken.",
+      "Strecke Hüfte und Beine explosiv, bevor du die Schultern hochziehst.",
+      "Klappe die Ellbogen schnell unter die Stange und lande flach über Parallelität."
+    ]
+  },
+  "rdl_bb": {
+    "summary": "Kontrollierte Hüftbeuge mit der Langhantel bis zur Schienbeinmitte für Hamstrings und Gesäß.",
+    "cues": [
+      "Halte die Knie leicht gebeugt und schiebe die Hüfte weit nach hinten.",
+      "Führe die Stange eng an Oberschenkeln und Schienbeinen bei neutraler Wirbelsäule.",
+      "Stoppe bei klarer Dehnung auf Schienbeinhöhe und richte dich kraftvoll auf."
+    ]
+  },
+  "pike_pushup": {
+    "summary": "Eigengewichtsübung in umgekehrter V-Position als Vorstufe zum Handstand-Liegestütz.",
+    "cues": [
+      "Schiebe die Hüfte hoch in ein stabiles V mit angespanntem Rumpf.",
+      "Senke den Kopf leicht vor die Fingerspitzen in ein stabiles Dreieck.",
+      "Drücke dich aktiv heraus und schiebe den Kopf zwischen die Arme."
+    ]
+  },
+  "sled_push": {
+    "summary": "Intensives Schieben eines beladenen Schlittens für Beinkraft, Rumpfspannung und Ausdauer.",
+    "cues": [
+      "Greife die Stangen fest und halte die Arme in Vorlage stabil gestreckt.",
+      "Schiebe mit kräftigen, gleichmäßigen Schritten über den Mittelfuß.",
+      "Halte Hüfte und Rücken stabil auf einer Linie ohne starkes Auf und Ab."
+    ]
   }
 }

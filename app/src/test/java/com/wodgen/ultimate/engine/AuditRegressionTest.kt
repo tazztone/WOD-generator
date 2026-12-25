@@ -1,6 +1,7 @@
 package com.wodgen.ultimate.engine
 
 import com.wodgen.ultimate.data.BackupPayload
+import com.wodgen.ultimate.data.EquipmentConfig
 import com.wodgen.ultimate.data.Exercise
 import com.wodgen.ultimate.data.HistoryEntry
 import com.wodgen.ultimate.data.LiftPR
@@ -256,5 +257,25 @@ class AuditRegressionTest {
             HistoryEntry(id = "2", date = "2026-12-21T04:00:00Z", timestamp = "2026-12-21T04:00:00Z")
         )
         assertEquals(2, computeStreakDays(entries, nowMillis = now, timeZone = la))
+    }
+
+    @Test
+    fun phase1NewExercisesRespectSubstitutionsAndSledPushDistanceScaling() {
+        val file = listOf(File("src/main/assets/exercises.json"), File("app/src/main/assets/exercises.json")).first { it.exists() }
+        val db = json.decodeFromString<List<Exercise>>(file.readText())
+        val map = db.associateBy { it.id }
+
+        val gymScaled = WorkoutConfig(difficulty = "Scaled", focus = "Gymnastics", equipment = EquipmentConfig(barbell = false, dumbbell = false, kettlebell = false, pullupBar = false, rings = false, box = false, jumpRope = false, machine = false))
+        assertEquals("pike_pushup", ScalingEngine.resolveExercise(map.getValue("hspu"), "Scaled", map, gymScaled).id)
+
+        val kbOnly = WorkoutConfig(difficulty = "Beginner", equipment = EquipmentConfig(barbell = false, dumbbell = false, kettlebell = true, pullupBar = false, rings = false, box = false, jumpRope = false, machine = false))
+        assertEquals("kb_goblet", ScalingEngine.resolveExercise(map.getValue("thruster_bb"), "Beginner", map, kbOnly).id)
+
+        val sledPush = map.getValue("sled_push")
+        assertTrue(ScalingEngine.usesFixedPrescription(sledPush))
+        assertEquals(RepValue.Label("20m"), ScalingEngine.getReps(sledPush, "Rx", "EMOM", 20))
+        assertEquals(RepValue.Label("15m"), ScalingEngine.getReps(sledPush, "Beginner", "EMOM", 20))
+        assertEquals(RepValue.Label("40m"), ScalingEngine.getReps(sledPush, "Rx", "Chipper", 20))
+        assertTrue(ScalingEngine.estimateWorkSeconds(sledPush, RepValue.Label("20m"), "Rx") <= 40.0)
     }
 }

@@ -1,6 +1,7 @@
 package com.wodgen.ultimate.engine.animation
 
 import com.wodgen.ultimate.engine.animation.AnimationAuthoringHelpers.defaultSkeleton
+import com.wodgen.ultimate.engine.animation.AnimationAuthoringHelpers.derive
 
 /**
  * Push, Overhead Press & Thruster movement family pack (6 specs; ready for push jerk, bench press, HSPU, dips, burpees).
@@ -278,11 +279,91 @@ internal object PressPushAnimations {
         )
     )
 
+    val kbPress: ExerciseAnimationSpec = strictPressBb.derive(
+        exerciseId = "kb_press",
+        cycleDurationMs = 2800,
+        prop = EquipmentProp.Kettlebell(
+            bodyRadius = 0.086f,
+            handleHeight = 0.082f,
+            attachment = HandAttachment.RIGHT_ONLY
+        ),
+        formGuide = FormGuide.NONE,
+        lateral = LateralProfile(
+            stanceHalfWidth = 0.155f,
+            gripHalfWidth = 0.22f,
+            elbowFlareZ = 0.05f,
+            defaultYawDeg = 30f
+        )
+    ) { kf ->
+        kf.copy(
+            pose = kf.pose.copy(
+                farShoulderAngle = -94f,
+                farElbowRelAngle = 12f
+            )
+        )
+    }
+
+    val dbFloorPress: ExerciseAnimationSpec = run {
+        // Supine floor press: hip pinned on floor (matching situp bent-knee angles), elbows kiss floor at bottom.
+        val lockout = PoseAngles(
+            anchorX = 0.04f, anchorY = 0.09f,
+            shinAngle = -36f, thighRelAngle = 34f, footAngle = 0f,
+            lumbarAngle = 178f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = -0.44f, handTargetY = 0.64f, armBendDir = -1f
+        )
+        val bottom = PoseAngles(
+            anchorX = 0.04f, anchorY = 0.09f,
+            shinAngle = -36f, thighRelAngle = 34f, footAngle = 0f,
+            lumbarAngle = 178f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = -0.38f, handTargetY = 0.34f, armBendDir = -1f
+        )
+        val feet = setOf(Contact.FEET_FLAT)
+        ExerciseAnimationSpec(
+            exerciseId = "db_floor_press",
+            cycleDurationMs = 2900,
+            skeleton = defaultSkeleton,
+            anchorMode = AnchorMode.SEATED_HIP_ANCHOR,
+            prop = EquipmentProp.Dumbbell(
+                headRadius = 0.066f,
+                handleHalfLen = 0.055f,
+                orientation = DumbbellOrientation.LATERAL_Z,
+                attachment = HandAttachment.BOTH_HANDS
+            ),
+            viewport = WorldRect(minX = -1.04f, minY = -0.10f, maxX = 0.96f, maxY = 1.02f),
+            teachingFrameT = 0.49f,
+            formGuide = FormGuide.NONE,
+            motionPathTarget = MotionPathTarget.HAND,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.17f,
+                gripHalfWidth = 0.28f,
+                elbowFlareZ = 0.16f,
+                defaultYawDeg = 32f
+            ),
+            keyframes = listOf(
+                Keyframe(0.00f, lockout, SegmentEasing.HOLD, feet),
+                Keyframe(0.14f, lockout, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.42f, bottom, SegmentEasing.HOLD, feet),
+                Keyframe(0.56f, bottom, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.84f, lockout, SegmentEasing.HOLD, feet),
+                Keyframe(1.00f, lockout, SegmentEasing.HOLD, feet)
+            ),
+            phases = listOf(
+                PhaseWindow(0.00f, 0.14f, PhaseKey.SET, 0.06f, cueIndex = 0),
+                PhaseWindow(0.14f, 0.42f, PhaseKey.DESCEND, 0.28f, cueIndex = 1),
+                PhaseWindow(0.42f, 0.56f, PhaseKey.BOTTOM, 0.49f, cueIndex = 1),
+                PhaseWindow(0.56f, 0.84f, PhaseKey.PUSH, 0.70f, cueIndex = 2),
+                PhaseWindow(0.84f, 1.00f, PhaseKey.LOCKOUT, 0.92f, cueIndex = 2)
+            )
+        )
+    }
+
     val all: List<ExerciseAnimationSpec> = listOf(
         pushup,
         strictPressBb,
         pushPressBb,
         pushPressDb,
+        kbPress,
+        dbFloorPress,
         thrusterBb,
         dbThruster
     )

@@ -102,7 +102,7 @@ object EmomStrategy : WorkoutStrategy {
                     val dist = leadingDigits.find(baseReps.text)?.groupValues?.get(1)?.toIntOrNull() ?: maxDist
                     RepValue.Label("${minOf(dist, maxDist)}m")
                 }
-                "sled_drag" -> RepValue.Label(if (difficulty == "Beginner") "15m" else "20m")
+                "sled_drag", "sled_push" -> RepValue.Label(if (difficulty == "Beginner") "15m" else "20m")
                 "farmers_walk" -> RepValue.Label(if (difficulty == "Beginner") "20m" else "30m")
                 "bear_crawl" -> RepValue.Label(if (difficulty == "Beginner") "10m" else "15m")
                 "hswalk" -> RepValue.Label("25ft")
@@ -194,7 +194,7 @@ object ChipperStrategy : WorkoutStrategy {
                         else -> "1000m"
                     }
                 )
-                "sled_drag" -> RepValue.Label(
+                "sled_drag", "sled_push" -> RepValue.Label(
                     when {
                         isBeginner -> when {
                             duration < 15 -> "20m"
@@ -348,7 +348,7 @@ object LadderStrategy : WorkoutStrategy {
                     else -> "200m"
                 }
             )
-            ex.id == "sled_drag" -> RepValue.Label(if (isBeginner || isManyRounds) "15m" else "20m")
+            ex.id == "sled_drag" || ex.id == "sled_push" -> RepValue.Label(if (isBeginner || isManyRounds) "15m" else "20m")
             ex.id == "farmers_walk" -> RepValue.Label(if (isBeginner || isManyRounds) "20m" else "30m")
             ex.id == "bear_crawl" -> RepValue.Label(if (isBeginner || isManyRounds) "10m" else "15m")
             ex.id == "hswalk" -> RepValue.Label("25ft")

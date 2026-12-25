@@ -74,7 +74,7 @@ object ScalingEngine {
                     text.endsWith("m") && num != null -> {
                         val perMeter = when (ex.id) {
                             "run", "shuttle_run" -> 0.28
-                            "sled_drag" -> 1.1
+                            "sled_drag", "sled_push" -> 1.1
                             "farmers_walk" -> 0.7
                             "bear_crawl" -> 1.4
                             else -> 0.5

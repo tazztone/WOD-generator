@@ -289,10 +289,15 @@ class StageCamera3D {
                             HandAttachment.LEFT_ONLY -> p3.leftHand.y
                             else -> (p3.rightHand.y + p3.leftHand.y) * 0.5f
                         }
+                        val hz = when (prop.attachment) {
+                            HandAttachment.RIGHT_ONLY -> p3.rightHand.z
+                            HandAttachment.LEFT_ONLY -> p3.leftHand.z
+                            else -> (p3.rightHand.z + p3.leftHand.z) * 0.5f
+                        }
                         KinematicsEvaluator.computeKettlebellDirInto(p3.shoulderCenter.x, p3.shoulderCenter.y, hx, hy, kbDir)
                         val bx = hx + kbDir.x * (prop.handleHeight + prop.bodyRadius * 0.72f)
                         val by = hy + kbDir.y * (prop.handleHeight + prop.bodyRadius * 0.72f)
-                        includePoint(bx, by, 0f, prop.bodyRadius, prop.bodyRadius, prop.bodyRadius)
+                        includePoint(bx, by, hz, prop.bodyRadius, prop.bodyRadius, prop.bodyRadius)
                     }
                     is EquipmentProp.MedBall -> {
                         val bx = if (p3.hasPropTarget) p3.propTarget.x else (p3.rightHand.x + p3.leftHand.x) * 0.5f
@@ -377,7 +382,7 @@ class StageCamera3D {
                             includePoint(ax - 0.48f, 0f, 0f)
                             includePoint(ax + 0.65f, 0.90f, 0f, rz = 0.24f)
                         }
-                        MachineType.SLED -> {
+                        MachineType.SLED, MachineType.SLED_PUSH -> {
                             includePoint(ax - 0.42f, 0f, 0f)
                             includePoint(ax + 0.42f, 0.96f, 0f, rz = 0.24f)
                         }

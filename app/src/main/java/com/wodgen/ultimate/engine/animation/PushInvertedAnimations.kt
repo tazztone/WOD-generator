@@ -563,10 +563,61 @@ internal object PushInvertedAnimations {
         )
     }
 
+    // 10. Pike Push-Up (Inverted A-frame bodyweight overhead pressing progression toward HSPU)
+    val pikePushup: ExerciseAnimationSpec = run {
+        // High hips at (-0.10, 0.92) -> toes on floor near -0.56, hands pinned ahead at +0.52 (arm reach within 0.58m).
+        val top = PoseAngles(
+            anchorX = -0.10f, anchorY = 0.92f,
+            thighRelAngle = -124f, shinAngle = -124f, footAngle = -35f,
+            lumbarAngle = -56f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = 0.48f, handTargetY = 0.02f, armBendDir = -1f
+        )
+        val bottom = PoseAngles(
+            anchorX = -0.10f, anchorY = 0.78f,
+            thighRelAngle = -134f, shinAngle = -134f, footAngle = -42f,
+            lumbarAngle = -68f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = 0.48f, handTargetY = 0.02f, armBendDir = -1f
+        )
+        val contacts = setOf(Contact.HANDS_PINNED)
+        ExerciseAnimationSpec(
+            exerciseId = "pike_pushup",
+            cycleDurationMs = 2900,
+            skeleton = defaultSkeleton,
+            anchorMode = AnchorMode.FREE_ROOT_HIP,
+            prop = EquipmentProp.None,
+            viewport = WorldRect(minX = -0.90f, minY = -0.10f, maxX = 0.90f, maxY = 1.40f),
+            teachingFrameT = 0.49f,
+            formGuide = FormGuide.PLANK_ALIGNMENT,
+            motionPathTarget = MotionPathTarget.CHEST,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.14f,
+                gripHalfWidth = 0.28f,
+                elbowFlareZ = 0.12f,
+                defaultYawDeg = 30f
+            ),
+            keyframes = listOf(
+                Keyframe(0.00f, top, SegmentEasing.HOLD, contacts),
+                Keyframe(0.14f, top, SegmentEasing.EASE_IN_OUT, contacts),
+                Keyframe(0.42f, bottom, SegmentEasing.HOLD, contacts),
+                Keyframe(0.56f, bottom, SegmentEasing.EASE_IN_OUT, contacts),
+                Keyframe(0.86f, top, SegmentEasing.HOLD, contacts),
+                Keyframe(1.00f, top, SegmentEasing.HOLD, contacts)
+            ),
+            phases = listOf(
+                PhaseWindow(0.00f, 0.14f, PhaseKey.SET, 0.06f, cueIndex = 0),
+                PhaseWindow(0.14f, 0.42f, PhaseKey.DESCEND, 0.28f, cueIndex = 1),
+                PhaseWindow(0.42f, 0.56f, PhaseKey.BOTTOM, 0.49f, cueIndex = 1),
+                PhaseWindow(0.56f, 0.86f, PhaseKey.PUSH, 0.71f, cueIndex = 2),
+                PhaseWindow(0.86f, 1.00f, PhaseKey.LOCKOUT, 0.93f, cueIndex = 2)
+            )
+        )
+    }
+
     val all: List<ExerciseAnimationSpec> = listOf(
         pushJerkBb,
         benchPress,
         hspu,
+        pikePushup,
         handstandWalk,
         wallWalk,
         ringDip,

@@ -235,7 +235,8 @@ enum class MachineType {
     BIKE,
     SKIERG,
     GHD,
-    SLED
+    SLED,
+    SLED_PUSH
 }
 
 sealed interface EquipmentProp {

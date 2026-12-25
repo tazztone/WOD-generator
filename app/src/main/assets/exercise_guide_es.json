@@ -902,5 +902,85 @@
       "Empuja la cadera atrás hasta casi paralelo manteniendo espalda plana.",
       "Aprieta glúteos para volver erguido con limpieza."
     ]
+  },
+  "kb_goblet": {
+    "summary": "Sentadilla profunda sosteniendo una kettlebell pegada al pecho para reforzar la postura erguida y las piernas.",
+    "cues": [
+      "Sujeta la kettlebell firme contra el esternón con los codos hacia dentro.",
+      "Baja la cadera por debajo de las rodillas manteniendo los talones apoyados.",
+      "Empuja de forma uniforme con el mediopié sin inclinar el torso hacia delante."
+    ]
+  },
+  "kb_row": {
+    "summary": "Remo unilateral en bisagra de cadera para fortalecer la espalda alta y estabilizar el core.",
+    "cues": [
+      "Inclina el torso con espalda plana y cadera cuadrada hacia el suelo.",
+      "Lleva el codo hacia la cadera sin encoger el hombro.",
+      "Desciende la pesa rusa con control hasta extender el brazo."
+    ]
+  },
+  "kb_clean": {
+    "summary": "Cargada explosiva a un brazo desde suspensión hasta la posición de rack frontal con la kettlebell.",
+    "cues": [
+      "Mantén la kettlebell pegada a la cadera y extiende con potencia.",
+      "Codo pegado al cuerpo mientras la mano gira suavemente alrededor del asa.",
+      "Recibe la bola apoyada en antebrazo y hombro sin golpear la muñeca."
+    ]
+  },
+  "kb_press": {
+    "summary": "Press estricto a un brazo sobre la cabeza desde rack con piernas y core firmes.",
+    "cues": [
+      "Inicia con muñeca neutra, dorsal activo y glúteos apretados.",
+      "Empuja en vertical hasta alinear el bíceps junto a la oreja.",
+      "Baja con control al rack sin arquear la zona lumbar."
+    ]
+  },
+  "db_floor_press": {
+    "summary": "Press horizontal con mancuernas tumbado en el suelo para pecho y tríceps protegiendo los hombros.",
+    "cues": [
+      "Apoya escápulas en el suelo con rodillas flexionadas y pies firmes.",
+      "Desciende los codos a unos 45 grados hasta rozar el suelo con los tríceps.",
+      "Empuja ambas mancuernas de forma simétrica sobre los hombros."
+    ]
+  },
+  "box_jump_over": {
+    "summary": "Salto pliométrico rápido sobre el cajón pasando al lado opuesto sin extender la cadera arriba.",
+    "cues": [
+      "Carga la cadera y usa los brazos para aterrizar centrado en el cajón.",
+      "Recepciona suave con rodillas flexionadas y cruza de inmediato al otro lado.",
+      "Gira ágil y mantén un ritmo de respiración constante."
+    ]
+  },
+  "hang_pwr_clean": {
+    "summary": "Cargada de potencia olímpica desde encima de las rodillas hasta media sentadilla frontal.",
+    "cues": [
+      "Baja la barra en bisagra justo por encima de las rodillas con hombros delante.",
+      "Extiende caderas y piernas de golpe antes de encoger los trapecios.",
+      "Mete rápido los codos bajo la barra aterrizando con pies planos."
+    ]
+  },
+  "rdl_bb": {
+    "summary": "Bisagra de cadera controlada con barra hasta media espinilla enfocada en isquiotibiales y glúteos.",
+    "cues": [
+      "Mantén rodillas semidesbloqueadas y lleva la cadera bien atrás.",
+      "Desliza la barra pegada a muslos y espinillas con columna neutra.",
+      "Detente al notar tensión en isquios y empuja caderas al frente."
+    ]
+  },
+  "pike_pushup": {
+    "summary": "Empuje vertical con peso corporal en V invertida para progresar hacia flexiones de pino.",
+    "cues": [
+      "Eleva las caderas formando una V cerrada con abdomen firme.",
+      "Baja la cabeza por delante de los dedos dibujando un triángulo.",
+      "Empuja fuerte el suelo metiendo la cabeza entre los brazos."
+    ]
+  },
+  "sled_push": {
+    "summary": "Empuje continuo de trineo cargado para potencia de piernas, rigidez de tronco y capacidad anaeróbica.",
+    "cues": [
+      "Agarra los postes con brazos bloqueados e inclinación delantera constante.",
+      "Impulsa cada zancada desde el mediopié con empuje continuo.",
+      "Mantén cadera y columna alineadas evitando rebotar."
+    ]
   }
 }

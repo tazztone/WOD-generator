@@ -247,10 +247,67 @@ internal object MachineCardioAnimations {
         )
     }
 
+    // 5. Sled Push (Athletic forward lean gripping upright poles of 3D Sled without drag straps)
+    val sledPush: ExerciseAnimationSpec = run {
+        // Sled sits at anchorX = 0.42f (push poles at x = 0.16f); athlete faces +X leaning forward from x = -0.36f gripping poles.
+        val stepRight = PoseAngles(
+            anchorX = -0.36f, anchorY = 0.88f,
+            thighRelAngle = -56f, shinAngle = -104f, footAngle = 0f,
+            farThighRelAngle = -114f, farShinAngle = -132f, farFootAngle = 0f,
+            lumbarAngle = 58f, thoracicRelAngle = 0f, neckRelAngle = 6f,
+            handTargetX = 0.16f, handTargetY = 0.84f, armBendDir = -1f
+        )
+        val stepMid = PoseAngles(
+            anchorX = -0.36f, anchorY = 0.92f,
+            thighRelAngle = -86f, shinAngle = -106f, footAngle = 0f,
+            farThighRelAngle = -86f, farShinAngle = -106f, farFootAngle = 0f,
+            lumbarAngle = 60f, thoracicRelAngle = 0f, neckRelAngle = 6f,
+            handTargetX = 0.16f, handTargetY = 0.84f, armBendDir = -1f
+        )
+        val stepLeft = PoseAngles(
+            anchorX = -0.36f, anchorY = 0.88f,
+            thighRelAngle = -114f, shinAngle = -132f, footAngle = 0f,
+            farThighRelAngle = -56f, farShinAngle = -104f, farFootAngle = 0f,
+            lumbarAngle = 58f, thoracicRelAngle = 0f, neckRelAngle = 6f,
+            handTargetX = 0.16f, handTargetY = 0.84f, armBendDir = -1f
+        )
+        val feet = setOf(Contact.FEET_FLAT)
+        ExerciseAnimationSpec(
+            exerciseId = "sled_push",
+            cycleDurationMs = 1500,
+            skeleton = defaultSkeleton,
+            anchorMode = AnchorMode.FREE_ROOT_HIP,
+            prop = EquipmentProp.MachineRig(type = MachineType.SLED_PUSH, anchorX = 0.42f),
+            viewport = WorldRect(minX = -1.10f, minY = -0.10f, maxX = 1.00f, maxY = 1.78f),
+            teachingFrameT = 0.00f,
+            formGuide = FormGuide.NONE,
+            motionPathTarget = MotionPathTarget.FOOT,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.16f,
+                gripHalfWidth = 0.20f,
+                elbowFlareZ = 0.04f,
+                defaultYawDeg = 28f
+            ),
+            keyframes = listOf(
+                Keyframe(0.00f, stepRight, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.25f, stepMid, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.50f, stepLeft, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.75f, stepMid, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(1.00f, stepRight, SegmentEasing.EASE_IN_OUT, feet)
+            ),
+            phases = listOf(
+                PhaseWindow(0.00f, 0.34f, PhaseKey.DRIVE_UP, 0.06f, cueIndex = 0),
+                PhaseWindow(0.34f, 0.68f, PhaseKey.PUSH, 0.50f, cueIndex = 1),
+                PhaseWindow(0.68f, 1.00f, PhaseKey.DRIVE_UP, 0.78f, cueIndex = 2)
+            )
+        )
+    }
+
     val all: List<ExerciseAnimationSpec> = listOf(
         rower,
         airBike,
         skiErg,
-        sledDrag
+        sledDrag,
+        sledPush
     )
 }

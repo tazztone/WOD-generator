@@ -7,7 +7,7 @@ data class AnimationPack(
 )
 
 /**
- * Unified registry of all 113 authored 3D exercise form animations (100% coverage of exercises.json),
+ * Unified registry of all 123 authored 3D exercise form animations (100% coverage of exercises.json),
  * organized cleanly across 14 modular movement-family packs.
  */
 object ExerciseAnimationCatalog {

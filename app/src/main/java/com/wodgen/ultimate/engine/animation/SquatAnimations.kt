@@ -218,12 +218,22 @@ internal object SquatAnimations {
         )
     }
 
+    val kbGobletSquat: ExerciseAnimationSpec = gobletSquat.copy(
+        exerciseId = "kb_goblet",
+        prop = EquipmentProp.Kettlebell(
+            bodyRadius = 0.088f,
+            handleHeight = 0.085f,
+            attachment = HandAttachment.CENTERED_BOTH
+        )
+    )
+
     val all: List<ExerciseAnimationSpec> = listOf(
         airSquat,
         backSquat,
         frontSquat,
         overheadSquat,
         gobletSquat,
+        kbGobletSquat,
         dbFrontSquat,
         sumoSquat
     )

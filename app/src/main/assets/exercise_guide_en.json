@@ -902,5 +902,85 @@
       "Push hips back until torso is nearly parallel with a flat back.",
       "Squeeze glutes to hinge cleanly back upright."
     ]
+  },
+  "kb_goblet": {
+    "summary": "Deep squat holding a kettlebell tight against the chest by the horns to reinforce upright posture and leg strength.",
+    "cues": [
+      "Hold the kettlebell snug against your sternum with elbows tucked.",
+      "Sit hips between knees below parallel while keeping heels grounded.",
+      "Drive evenly through midfoot to stand tall without leaning forward."
+    ]
+  },
+  "kb_row": {
+    "summary": "Single-arm hip-hinged row pulling a kettlebell to the hip to build upper-back strength and anti-rotation core control.",
+    "cues": [
+      "Hinge to a flat torso and keep hips square to the floor.",
+      "Pull elbow smoothly toward your hip crease without shrugging.",
+      "Lower under full control until the shoulder stretches forward."
+    ]
+  },
+  "kb_clean": {
+    "summary": "Explosive single-arm hip hinge guiding a kettlebell from the hang to a tight front-rack position.",
+    "cues": [
+      "Hike the bell close to the hips and snap into full hip extension.",
+      "Keep your elbow tucked and punch the hand softly around the handle.",
+      "Receive the bell gently against forearm and shoulder with zero wrist bang."
+    ]
+  },
+  "kb_press": {
+    "summary": "Strict single-arm overhead press from the kettlebell rack position with braced legs and core.",
+    "cues": [
+      "Start with a straight wrist, tight lat, and glutes squeezed.",
+      "Press vertically until biceps sits alongside your ear with ribs down.",
+      "Lower smoothly back into the rack without leaning backward."
+    ]
+  },
+  "db_floor_press": {
+    "summary": "Horizontal dumbbell press performed lying on the floor, building chest and triceps strength while protecting shoulders.",
+    "cues": [
+      "Set shoulders back against the floor with knees bent and feet planted.",
+      "Lower elbows at roughly 45 degrees until triceps gently kiss the floor.",
+      "Press dumbbells evenly upward until arms lock directly over shoulders."
+    ]
+  },
+  "box_jump_over": {
+    "summary": "Fast-paced plyometric box movement jumping up and clearing to the opposite side without full hip extension on top.",
+    "cues": [
+      "Load hips quickly and swing arms to launch onto the box center.",
+      "Land softly with bent knees, then immediately step or hop to the other side.",
+      "Turn briskly and keep a rhythmic breathing pace across reps."
+    ]
+  },
+  "hang_pwr_clean": {
+    "summary": "Barbell Olympic pull starting from above the knees and caught cleanly in a front-rack quarter squat.",
+    "cues": [
+      "Hinge from standing to just above the knees with shoulders over the bar.",
+      "Brush the upper thighs on explosive extension before shrugging straight up.",
+      "Snap elbows fast under the bar and land flat-footed above parallel."
+    ]
+  },
+  "rdl_bb": {
+    "summary": "Controlled barbell hip hinge from standing to mid-shin emphasizing hamstrings, glutes, and spinal bracing.",
+    "cues": [
+      "Keep knees softly bent and push hips straight back behind you.",
+      "Slide the barbell close down thighs and shins with a neutral spine.",
+      "Stop at mid-shin hamstring tension and drive hips tall to finish."
+    ]
+  },
+  "pike_pushup": {
+    "summary": "Bodyweight vertical pressing progression performed in an inverted A-frame to build overhead strength toward handstand push-ups.",
+    "cues": [
+      "Raise hips high into a tight V-shape with heels light and core braced.",
+      "Lower head diagonally ahead of your fingertips to form a tripod.",
+      "Press firmly through the floor and push head back between your arms."
+    ]
+  },
+  "sled_push": {
+    "summary": "High-output loaded sled drive across turf or floor building leg power, trunk stiffness, and anaerobic capacity.",
+    "cues": [
+      "Grip the uprights firmly and lock arms straight at a forward lean.",
+      "Drive knees forward with powerful, steady midfoot pushes.",
+      "Keep hips aligned and spine braced—avoid bobbing up and down."
+    ]
   }
 }

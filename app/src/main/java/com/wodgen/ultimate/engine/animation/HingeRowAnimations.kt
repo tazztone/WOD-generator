@@ -466,12 +466,78 @@ internal object HingeRowAnimations {
         )
     }
 
+    val kbRow: ExerciseAnimationSpec = bentRow.derive(
+        exerciseId = "kb_row",
+        cycleDurationMs = 2800,
+        prop = EquipmentProp.Kettlebell(
+            bodyRadius = 0.086f,
+            handleHeight = 0.082f,
+            attachment = HandAttachment.RIGHT_ONLY
+        ),
+        lateral = bentRow.lateral.copy(gripHalfWidth = 0.24f, elbowFlareZ = 0.05f, defaultYawDeg = 28f)
+    ) { kf ->
+        val p = kf.pose
+        // Keep free left arm softly hanging/braced while right hand pulls single-arm KB.
+        kf.copy(pose = p.copy(farShoulderAngle = -126f, farElbowRelAngle = 22f))
+    }
+
+    val rdlBb: ExerciseAnimationSpec = run {
+        // Romanian Deadlift: standing top -> slow hinge to mid-shin (bar never touches floor) -> hip drive.
+        val lockout = PoseAngles(
+            anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
+            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = 0.110f, handTargetY = 0.905f, armBendDir = -1f, footAngle = 0f
+        )
+        val midHinge = PoseAngles(
+            anchorX = 0f, shinAngle = 88f, thighRelAngle = 32f,
+            lumbarAngle = 58f, thoracicRelAngle = 1f, neckRelAngle = 0f,
+            handTargetX = 0.115f, handTargetY = 0.760f, armBendDir = -1f, footAngle = 0f
+        )
+        val bottomShin = PoseAngles(
+            anchorX = 0f, shinAngle = 86f, thighRelAngle = 56f,
+            lumbarAngle = 30f, thoracicRelAngle = 1f, neckRelAngle = 0f,
+            handTargetX = 0.120f, handTargetY = 0.480f, armBendDir = -1f, footAngle = 0f
+        )
+        val feet = setOf(Contact.FEET_FLAT)
+        ExerciseAnimationSpec(
+            exerciseId = "rdl_bb",
+            cycleDurationMs = 3200,
+            skeleton = defaultSkeleton,
+            anchorMode = AnchorMode.FEET_PINNED_FK,
+            prop = EquipmentProp.Barbell(plateRadius = 0.215f, mount = BarbellMount.HANDS),
+            viewport = WorldRect(minX = -0.82f, minY = -0.10f, maxX = 0.88f, maxY = 1.92f),
+            teachingFrameT = 0.49f,
+            formGuide = FormGuide.BAR_PATH_LINE,
+            motionPathTarget = MotionPathTarget.HAND,
+            lateral = deadlift.lateral.copy(defaultYawDeg = 24f),
+            keyframes = listOf(
+                Keyframe(0.00f, lockout, SegmentEasing.HOLD, feet),
+                Keyframe(0.14f, lockout, SegmentEasing.EASE_IN, feet),
+                Keyframe(0.28f, midHinge, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.42f, bottomShin, SegmentEasing.HOLD, feet),
+                Keyframe(0.56f, bottomShin, SegmentEasing.EASE_IN, feet),
+                Keyframe(0.72f, midHinge, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.86f, lockout, SegmentEasing.HOLD, feet),
+                Keyframe(1.00f, lockout, SegmentEasing.HOLD, feet)
+            ),
+            phases = listOf(
+                PhaseWindow(0.00f, 0.14f, PhaseKey.SET, 0.06f, cueIndex = 0),
+                PhaseWindow(0.14f, 0.42f, PhaseKey.DESCEND, 0.28f, cueIndex = 1),
+                PhaseWindow(0.42f, 0.56f, PhaseKey.BOTTOM, 0.49f, cueIndex = 2),
+                PhaseWindow(0.56f, 0.86f, PhaseKey.DRIVE_UP, 0.72f, cueIndex = 2),
+                PhaseWindow(0.86f, 1.00f, PhaseKey.LOCKOUT, 0.94f, cueIndex = 0)
+            )
+        )
+    }
+
     val all: List<ExerciseAnimationSpec> = listOf(
         deadlift,
         dbDeadlift,
+        rdlBb,
         bentRow,
         pendlayRow,
         dbRow,
+        kbRow,
         goodMorningBb,
         goodMorningBw,
         kbSwing,
