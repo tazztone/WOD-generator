@@ -48,7 +48,7 @@ internal object HingeRowAnimations {
             ),
             keyframes = listOf(
                 Keyframe(0.00f, floorSetup, SegmentEasing.HOLD, onFloor),
-                Keyframe(0.16f, floorSetup, SegmentEasing.EASE_IN, onFloor),
+                Keyframe(0.16f, floorSetup, SegmentEasing.EASE_IN, lifting),
                 Keyframe(0.30f, passKnee, SegmentEasing.EASE_OUT, lifting),
                 Keyframe(0.45f, lockout, SegmentEasing.HOLD, lifting),
                 Keyframe(0.60f, lockout, SegmentEasing.EASE_IN, lifting),
@@ -164,14 +164,14 @@ internal object HingeRowAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FEET_PINNED_FK,
             prop = EquipmentProp.Barbell(plateRadius = 0.225f, mount = BarbellMount.HANDS),
-            viewport = WorldRect(minX = -0.84f, minY = -0.10f, maxX = 0.92f, maxY = 1.50f),
+            viewport = WorldRect(minX = -0.82f, minY = -0.10f, maxX = 0.88f, maxY = 1.24f),
             teachingFrameT = 0.49f,
             formGuide = FormGuide.BAR_PATH_LINE,
             motionPathTarget = MotionPathTarget.HAND,
             lateral = bentRow.lateral.copy(defaultYawDeg = 26f),
             keyframes = listOf(
                 Keyframe(0.00f, floorDeadStop, SegmentEasing.HOLD, onFloor),
-                Keyframe(0.14f, floorDeadStop, SegmentEasing.BALLISTIC, onFloor),
+                Keyframe(0.14f, floorDeadStop, SegmentEasing.BALLISTIC, rowing),
                 Keyframe(0.42f, topPull, SegmentEasing.HOLD, rowing),
                 Keyframe(0.56f, topPull, SegmentEasing.EASE_IN_OUT, rowing),
                 Keyframe(0.86f, floorDeadStop, SegmentEasing.HOLD, onFloor),
@@ -190,7 +190,7 @@ internal object HingeRowAnimations {
             orientation = DumbbellOrientation.INLINE_X,
             attachment = HandAttachment.BOTH_HANDS
         ),
-        lateral = bentRow.lateral.copy(gripHalfWidth = 0.265f)
+        lateral = bentRow.lateral.copy(gripHalfWidth = 0.265f, elbowFlareZ = 0.045f)
     ) { it }
 
     val goodMorningBb: ExerciseAnimationSpec = run {
@@ -248,20 +248,21 @@ internal object HingeRowAnimations {
     }
 
     val goodMorningBw: ExerciseAnimationSpec = run {
+        // World-space Hand IK keeps fingertips lightly behind the ears with flared elbows throughout the hinge.
         val tall = PoseAngles(
             anchorX = 0f, shinAngle = 88f, thighRelAngle = 6f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = -105f, elbowRelAngle = -145f, footAngle = 0f
+            handTargetX = -0.056f, handTargetY = 1.659f, armBendDir = 1f, footAngle = 0f
         )
         val mid = PoseAngles(
             anchorX = 0f, shinAngle = 87f, thighRelAngle = 36f,
             lumbarAngle = 52f, thoracicRelAngle = 1f, neckRelAngle = 0f,
-            shoulderAngle = -142f, elbowRelAngle = -145f, footAngle = 0f
+            handTargetX = 0.182f, handTargetY = 1.467f, armBendDir = 1f, footAngle = 0f
         )
         val bottom = PoseAngles(
             anchorX = 0f, shinAngle = 87f, thighRelAngle = 64f,
             lumbarAngle = 18f, thoracicRelAngle = 1f, neckRelAngle = 0f,
-            shoulderAngle = -176f, elbowRelAngle = -145f, footAngle = 0f
+            handTargetX = 0.297f, handTargetY = 0.988f, armBendDir = 1f, footAngle = 0f
         )
         val feet = setOf(Contact.FEET_FLAT)
         ExerciseAnimationSpec(
@@ -360,17 +361,22 @@ internal object HingeRowAnimations {
         val sumoBottom = PoseAngles(
             anchorX = 0f, shinAngle = 78f, thighRelAngle = 84f,
             lumbarAngle = 40f, thoracicRelAngle = 2f, neckRelAngle = 4f,
-            handTargetX = 0.165f, handTargetY = 0.420f, armBendDir = 1f, footAngle = 0f
+            handTargetX = 0.165f, handTargetY = 0.430f, armBendDir = 1f, footAngle = 0f
+        )
+        val passKnee = PoseAngles(
+            anchorX = 0f, shinAngle = 86f, thighRelAngle = 36f,
+            lumbarAngle = 66f, thoracicRelAngle = 1f, neckRelAngle = 2f,
+            handTargetX = 0.175f, handTargetY = 0.860f, armBendDir = 1f, footAngle = 0f
         )
         val hipExtend = PoseAngles(
             anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.180f, handTargetY = 0.920f, armBendDir = 1f, footAngle = 0f
+            handTargetX = 0.180f, handTargetY = 0.960f, armBendDir = 1f, footAngle = 0f
         )
         val highPull = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.185f, handTargetY = 1.470f, armBendDir = 1f, footAngle = 0f
+            handTargetX = 0.185f, handTargetY = 1.340f, armBendDir = 1f, footAngle = 0f
         )
         val feet = setOf(Contact.FEET_FLAT)
         ExerciseAnimationSpec(
@@ -393,12 +399,14 @@ internal object HingeRowAnimations {
             ),
             keyframes = listOf(
                 Keyframe(0.00f, sumoBottom, SegmentEasing.HOLD, feet),
-                Keyframe(0.14f, sumoBottom, SegmentEasing.BALLISTIC, feet),
-                Keyframe(0.30f, hipExtend, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.14f, sumoBottom, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.22f, passKnee, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.30f, hipExtend, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.46f, highPull, SegmentEasing.HOLD, feet),
                 Keyframe(0.58f, highPull, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(0.74f, hipExtend, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(0.88f, sumoBottom, SegmentEasing.HOLD, feet),
+                Keyframe(0.73f, hipExtend, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.81f, passKnee, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.89f, sumoBottom, SegmentEasing.HOLD, feet),
                 Keyframe(1.00f, sumoBottom, SegmentEasing.HOLD, feet)
             ),
             phases = listOf(
@@ -421,7 +429,7 @@ internal object HingeRowAnimations {
         val topPull = PoseAngles(
             anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.135f, handTargetY = 1.450f, armBendDir = 1f, footAngle = 0f
+            handTargetX = 0.135f, handTargetY = 1.320f, armBendDir = 1f, footAngle = 0f
         )
         val feet = setOf(Contact.FEET_FLAT)
         ExerciseAnimationSpec(
