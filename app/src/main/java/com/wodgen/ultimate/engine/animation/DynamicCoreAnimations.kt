@@ -149,13 +149,13 @@ internal object DynamicCoreAnimations {
         )
         val twistRight = center.copy(
             torsoTwistDeg = 42f,
-            nearHandZOffset = 0.14f,
+            nearHandZOffset = 0.12f,
             farHandZOffset = 0.28f
         )
         val twistLeft = center.copy(
             torsoTwistDeg = -42f,
             nearHandZOffset = -0.28f,
-            farHandZOffset = -0.14f
+            farHandZOffset = -0.12f
         )
         ExerciseAnimationSpec(
             exerciseId = "russian_twist",
@@ -163,7 +163,7 @@ internal object DynamicCoreAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.None,
-            viewport = WorldRect(minX = -0.88f, minY = -0.10f, maxX = 0.96f, maxY = 1.12f),
+            viewport = WorldRect(minX = -0.82f, minY = -0.10f, maxX = 0.90f, maxY = 1.02f),
             teachingFrameT = 0.25f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HAND,
@@ -195,7 +195,6 @@ internal object DynamicCoreAnimations {
             thighRelAngle = 90f, shinAngle = 90f, footAngle = 72f,
             lumbarAngle = 179f, thoracicRelAngle = 0f, neckRelAngle = -4f,
             shoulderAngle = -14f, elbowRelAngle = 0f,
-            lateralAbduction = 0.95f,
             legSweepZDeg = 0f
         )
         val sweepRight = center.copy(legSweepZDeg = 46f)
@@ -206,13 +205,13 @@ internal object DynamicCoreAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.None,
-            viewport = WorldRect(minX = -0.96f, minY = -0.10f, maxX = 0.96f, maxY = 1.28f),
+            viewport = WorldRect(minX = -0.96f, minY = -0.10f, maxX = 0.96f, maxY = 1.36f),
             teachingFrameT = 0.25f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.FOOT,
             lateral = LateralProfile(
-                stanceHalfWidth = 0.08f,
-                gripHalfWidth = 0.22f,
+                stanceHalfWidth = 0.07f,
+                gripHalfWidth = 0.44f,
                 defaultYawDeg = 48f
             ),
             keyframes = listOf(
@@ -286,22 +285,22 @@ internal object DynamicCoreAnimations {
     // 7. Ab Rollout (Kneeling rollout with centered horizontal Dumbbell roller)
     val abRollout: ExerciseAnimationSpec = run {
         val kneelStart = PoseAngles(
-            anchorX = -0.44f, anchorY = 0.56f,
+            anchorX = -0.42f, anchorY = 0.56f,
             thighRelAngle = -90f, shinAngle = 178f, footAngle = 0f,
             lumbarAngle = 12f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.08f, handTargetY = 0.09f, armBendDir = -1f
+            handTargetX = 0.05f, handTargetY = 0.09f, armBendDir = -1f
         )
         val midRoll = PoseAngles(
-            anchorX = -0.22f, anchorY = 0.48f,
-            thighRelAngle = -124f, shinAngle = 178f, footAngle = 0f,
-            lumbarAngle = -14f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.46f, handTargetY = 0.09f, armBendDir = -1f
+            anchorX = -0.15f, anchorY = 0.47f,
+            thighRelAngle = -128f, shinAngle = 178f, footAngle = 0f,
+            lumbarAngle = 12f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = 0.50f, handTargetY = 0.09f, armBendDir = -1f
         )
         val fullExtend = PoseAngles(
-            anchorX = -0.06f, anchorY = 0.38f,
-            thighRelAngle = -144f, shinAngle = 178f, footAngle = 0f,
-            lumbarAngle = -12f, thoracicRelAngle = 2f, neckRelAngle = 0f,
-            handTargetX = 0.80f, handTargetY = 0.09f, armBendDir = -1f
+            anchorX = -0.01f, anchorY = 0.285f,
+            thighRelAngle = -158f, shinAngle = 178f, footAngle = 0f,
+            lumbarAngle = 12f, thoracicRelAngle = 2f, neckRelAngle = -2f,
+            handTargetX = 0.88f, handTargetY = 0.09f, armBendDir = -1f
         )
         ExerciseAnimationSpec(
             exerciseId = "ab_rollout",
@@ -314,9 +313,9 @@ internal object DynamicCoreAnimations {
                 orientation = DumbbellOrientation.LATERAL_Z,
                 attachment = HandAttachment.CENTERED_BOTH
             ),
-            viewport = WorldRect(minX = -1.06f, minY = -0.10f, maxX = 1.04f, maxY = 1.05f),
+            viewport = WorldRect(minX = -1.14f, minY = -0.10f, maxX = 1.12f, maxY = 1.05f),
             teachingFrameT = 0.48f,
-            formGuide = FormGuide.PLANK_ALIGNMENT,
+            formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HAND,
             lateral = LateralProfile(stanceHalfWidth = 0.13f, gripHalfWidth = 0.09f, defaultYawDeg = 28f),
             keyframes = listOf(
@@ -461,7 +460,7 @@ internal object DynamicCoreAnimations {
                 PhaseWindow(0.00f, 0.12f, PhaseKey.SET, 0.04f, cueIndex = 0),
                 PhaseWindow(0.12f, 0.40f, PhaseKey.REACH, 0.34f, cueIndex = 0),
                 PhaseWindow(0.40f, 0.68f, PhaseKey.DRIVE_UP, 0.62f, cueIndex = 1),
-                PhaseWindow(0.68f, 1.00f, PhaseKey.LOAD, 0.84f, cueIndex = 2)
+                PhaseWindow(0.68f, 1.00f, PhaseKey.LOAD, 0.72f, cueIndex = 2)
             )
         )
     }
@@ -525,54 +524,62 @@ internal object DynamicCoreAnimations {
         )
     }
 
-    // 11. Turkish Get-Up (Single-arm overhead locked DB: supine -> elbow/hand post -> lunge -> stand -> reverse)
+    // 11. Turkish Get-Up (Single-arm overhead locked DB: supine -> elbow/hand post -> bridge -> sweep -> kneel -> stand -> reverse)
     val turkishGetUp: ExerciseAnimationSpec = run {
         val supinePress = PoseAngles(
             anchorX = 0.04f, anchorY = 0.14f,
             thighRelAngle = 42f, shinAngle = -48f, footAngle = 0f,
             farThighRelAngle = 0f, farShinAngle = 0f, farFootAngle = 70f,
             lumbarAngle = 178f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = -0.44f, handTargetY = 0.72f, armBendDir = -1f,
-            farHandTargetX = -0.26f, farHandTargetY = 0.06f, farArmBendDir = 1f
+            handTargetX = -0.48f, handTargetY = 0.72f, armBendDir = -1f,
+            farHandTargetX = -0.26f, farHandTargetY = 0.04f, farArmBendDir = 1f
         )
         val handPost = PoseAngles(
-            anchorX = 0.04f, anchorY = 0.16f,
+            anchorX = 0.04f, anchorY = 0.15f,
             thighRelAngle = 42f, shinAngle = -48f, footAngle = 0f,
             farThighRelAngle = 0f, farShinAngle = 0f, farFootAngle = 70f,
-            lumbarAngle = 128f, thoracicRelAngle = 0f, neckRelAngle = 6f,
-            handTargetX = -0.28f, handTargetY = 1.14f, armBendDir = -1f,
-            farHandTargetX = -0.58f, farHandTargetY = 0.04f, farArmBendDir = 1f
+            lumbarAngle = 140f, thoracicRelAngle = 0f, neckRelAngle = 6f,
+            handTargetX = -0.36f, handTargetY = 1.04f, armBendDir = -1f,
+            farHandTargetX = -0.48f, farHandTargetY = 0.03f, farArmBendDir = 1f
         )
         val hipBridge = PoseAngles(
-            anchorX = 0.02f, anchorY = 0.58f,
-            thighRelAngle = 12f, shinAngle = -78f, footAngle = 0f,
-            farThighRelAngle = 4f, farShinAngle = -18f, farFootAngle = 15f,
-            lumbarAngle = 112f, thoracicRelAngle = 0f, neckRelAngle = 6f,
-            handTargetX = -0.14f, handTargetY = 1.58f, armBendDir = -1f,
-            farHandTargetX = -0.50f, farHandTargetY = 0.04f, farArmBendDir = 1f
+            anchorX = 0.04f, anchorY = 0.30f,
+            thighRelAngle = 22f, shinAngle = -60f, footAngle = 0f,
+            farThighRelAngle = -12f, farShinAngle = -12f, farFootAngle = 12f,
+            lumbarAngle = 152f, thoracicRelAngle = 0f, neckRelAngle = 6f,
+            handTargetX = -0.42f, handTargetY = 1.09f, armBendDir = -1f,
+            farHandTargetX = -0.50f, farHandTargetY = 0.03f, farArmBendDir = 1f
+        )
+        val kneeTuck = PoseAngles(
+            anchorX = 0.04f, anchorY = 0.33f,
+            thighRelAngle = 16f, shinAngle = -62f, footAngle = 0f,
+            farThighRelAngle = 42f, farShinAngle = -84f, farFootAngle = 0f,
+            lumbarAngle = 156f, thoracicRelAngle = 0f, neckRelAngle = 5f,
+            handTargetX = -0.44f, handTargetY = 1.09f, armBendDir = -1f,
+            farHandTargetX = -0.50f, farHandTargetY = 0.03f, farArmBendDir = 1f
         )
         val legSweep = PoseAngles(
-            anchorX = 0.01f, anchorY = 0.62f,
-            thighRelAngle = 4f, shinAngle = -86f, footAngle = 0f,
-            farThighRelAngle = 2f, farShinAngle = -114f, farFootAngle = 0f,
-            lumbarAngle = 102f, thoracicRelAngle = 0f, neckRelAngle = 5f,
-            handTargetX = -0.06f, handTargetY = 1.66f, armBendDir = -1f,
-            farHandTargetX = -0.32f, farHandTargetY = 0.16f, farArmBendDir = 1f
+            anchorX = 0.04f, anchorY = 0.35f,
+            thighRelAngle = 14f, shinAngle = -62f, footAngle = 0f,
+            farThighRelAngle = -26f, farShinAngle = -172f, farFootAngle = 0f,
+            lumbarAngle = 158f, thoracicRelAngle = 0f, neckRelAngle = 5f,
+            handTargetX = -0.44f, handTargetY = 1.09f, armBendDir = -1f,
+            farHandTargetX = -0.48f, farHandTargetY = 0.03f, farArmBendDir = 1f
         )
         val halfKneel = PoseAngles(
-            anchorX = 0.00f, anchorY = 0.58f,
-            thighRelAngle = -4f, shinAngle = -90f, footAngle = 0f,
-            farThighRelAngle = -76f, farShinAngle = -174f, farFootAngle = 0f,
+            anchorX = 0.00f, anchorY = 0.52f,
+            thighRelAngle = -2f, shinAngle = -90f, footAngle = 0f,
+            farThighRelAngle = -84f, farShinAngle = -180f, farFootAngle = 0f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 4f,
-            handTargetX = 0.02f, handTargetY = 1.67f, armBendDir = -1f,
-            farHandTargetX = -0.10f, farHandTargetY = 0.58f, farArmBendDir = 1f
+            handTargetX = 0.00f, handTargetY = 1.59f, armBendDir = -1f,
+            farHandTargetX = -0.10f, farHandTargetY = 0.52f, farArmBendDir = 1f
         )
         val lungeStandMid = PoseAngles(
             anchorX = 0.00f, anchorY = 0.88f,
             thighRelAngle = -52f, shinAngle = -92f, footAngle = 0f,
             farThighRelAngle = -102f, farShinAngle = -134f, farFootAngle = 0f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 2f,
-            handTargetX = 0.02f, handTargetY = 1.96f, armBendDir = -1f,
+            handTargetX = 0.00f, handTargetY = 1.96f, armBendDir = -1f,
             farHandTargetX = -0.06f, farHandTargetY = 0.86f, farArmBendDir = 1f
         )
         val standTall = PoseAngles(
@@ -580,9 +587,10 @@ internal object DynamicCoreAnimations {
             thighRelAngle = -90f, shinAngle = -90f, footAngle = 0f,
             farThighRelAngle = -90f, farShinAngle = -90f, farFootAngle = 0f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.02f, handTargetY = 2.04f, armBendDir = -1f,
+            handTargetX = 0.00f, handTargetY = 2.04f, armBendDir = -1f,
             farHandTargetX = -0.04f, farHandTargetY = 0.92f, farArmBendDir = 1f
         )
+        val feetAndPostHand = setOf(Contact.FEET_FLAT, Contact.HANDS_PINNED)
         ExerciseAnimationSpec(
             exerciseId = "tgu",
             cycleDurationMs = 5200,
@@ -607,27 +615,29 @@ internal object DynamicCoreAnimations {
             keyframes = listOf(
                 Keyframe(0.00f, supinePress, SegmentEasing.HOLD, feet),
                 Keyframe(0.04f, supinePress, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(0.12f, handPost, SegmentEasing.EASE_IN_OUT, setOf(Contact.FEET_FLAT, Contact.HANDS_PINNED)),
-                Keyframe(0.20f, hipBridge, SegmentEasing.EASE_IN_OUT, setOf(Contact.FEET_FLAT, Contact.HANDS_PINNED)),
-                Keyframe(0.29f, legSweep, SegmentEasing.EASE_IN_OUT, setOf(Contact.FEET_FLAT, Contact.HANDS_PINNED)),
+                Keyframe(0.11f, handPost, SegmentEasing.EASE_IN_OUT, feetAndPostHand),
+                Keyframe(0.18f, hipBridge, SegmentEasing.EASE_IN_OUT, feetAndPostHand),
+                Keyframe(0.24f, kneeTuck, SegmentEasing.EASE_IN_OUT, feetAndPostHand),
+                Keyframe(0.29f, legSweep, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.36f, halfKneel, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.42f, lungeStandMid, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.48f, standTall, SegmentEasing.HOLD, feet),
                 Keyframe(0.54f, standTall, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.60f, lungeStandMid, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.66f, halfKneel, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(0.73f, legSweep, SegmentEasing.EASE_IN_OUT, setOf(Contact.FEET_FLAT, Contact.HANDS_PINNED)),
-                Keyframe(0.82f, hipBridge, SegmentEasing.EASE_IN_OUT, setOf(Contact.FEET_FLAT, Contact.HANDS_PINNED)),
-                Keyframe(0.90f, handPost, SegmentEasing.EASE_IN_OUT, setOf(Contact.FEET_FLAT, Contact.HANDS_PINNED)),
+                Keyframe(0.73f, legSweep, SegmentEasing.EASE_IN_OUT, feetAndPostHand),
+                Keyframe(0.78f, kneeTuck, SegmentEasing.EASE_IN_OUT, feetAndPostHand),
+                Keyframe(0.84f, hipBridge, SegmentEasing.EASE_IN_OUT, feetAndPostHand),
+                Keyframe(0.90f, handPost, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.96f, supinePress, SegmentEasing.HOLD, feet),
                 Keyframe(1.00f, supinePress, SegmentEasing.HOLD, feet)
             ),
             phases = listOf(
-                PhaseWindow(0.00f, 0.14f, PhaseKey.SET, 0.05f, cueIndex = 0),
-                PhaseWindow(0.14f, 0.42f, PhaseKey.DRIVE_UP, 0.30f, cueIndex = 1),
+                PhaseWindow(0.00f, 0.12f, PhaseKey.SET, 0.04f, cueIndex = 0),
+                PhaseWindow(0.12f, 0.42f, PhaseKey.DRIVE_UP, 0.18f, cueIndex = 1),
                 PhaseWindow(0.42f, 0.58f, PhaseKey.LOCKOUT, 0.50f, cueIndex = 2),
-                PhaseWindow(0.58f, 0.90f, PhaseKey.LOWER, 0.75f, cueIndex = 1),
-                PhaseWindow(0.90f, 1.00f, PhaseKey.SET, 0.95f, cueIndex = 0)
+                PhaseWindow(0.58f, 0.90f, PhaseKey.LOWER, 0.66f, cueIndex = 1),
+                PhaseWindow(0.90f, 1.00f, PhaseKey.SET, 0.96f, cueIndex = 0)
             )
         )
     }
@@ -641,11 +651,11 @@ internal object DynamicCoreAnimations {
             lumbarAngle = 104f, thoracicRelAngle = 14f, neckRelAngle = 4f,
             shoulderAngle = -160f, elbowRelAngle = -8f
         )
-        val parallel = PoseAngles(
+        val overheadMid = PoseAngles(
             anchorX = 0.14f, anchorY = 0.94f,
             thighRelAngle = -168f, shinAngle = -146f, footAngle = -72f,
-            lumbarAngle = 4f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = 8f, elbowRelAngle = 0f
+            lumbarAngle = 31f, thoracicRelAngle = 1f, neckRelAngle = 0f,
+            shoulderAngle = 70f, elbowRelAngle = -4f
         )
         val deepExtend = PoseAngles(
             anchorX = 0.16f, anchorY = 0.94f,
@@ -659,7 +669,7 @@ internal object DynamicCoreAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.MachineRig(type = MachineType.GHD, anchorX = 0f),
-            viewport = WorldRect(minX = -0.92f, minY = -0.10f, maxX = 1.34f, maxY = 1.92f),
+            viewport = WorldRect(minX = -0.92f, minY = -0.10f, maxX = 1.38f, maxY = 2.16f),
             teachingFrameT = 0.48f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HAND,
@@ -667,16 +677,16 @@ internal object DynamicCoreAnimations {
             keyframes = listOf(
                 Keyframe(0.00f, uprightTouch, SegmentEasing.HOLD, emptySet()),
                 Keyframe(0.10f, uprightTouch, SegmentEasing.EASE_IN, emptySet()),
-                Keyframe(0.26f, parallel, SegmentEasing.EASE_OUT, emptySet()),
+                Keyframe(0.26f, overheadMid, SegmentEasing.EASE_OUT, emptySet()),
                 Keyframe(0.42f, deepExtend, SegmentEasing.HOLD, emptySet()),
-                Keyframe(0.54f, deepExtend, SegmentEasing.BALLISTIC, emptySet()),
-                Keyframe(0.70f, parallel, SegmentEasing.EASE_OUT, emptySet()),
-                Keyframe(0.88f, uprightTouch, SegmentEasing.HOLD, emptySet()),
+                Keyframe(0.54f, deepExtend, SegmentEasing.EASE_IN, emptySet()),
+                Keyframe(0.70f, overheadMid, SegmentEasing.EASE_OUT, emptySet()),
+                Keyframe(0.86f, uprightTouch, SegmentEasing.HOLD, emptySet()),
                 Keyframe(1.00f, uprightTouch, SegmentEasing.HOLD, emptySet())
             ),
             phases = listOf(
                 PhaseWindow(0.00f, 0.12f, PhaseKey.SET, 0.05f, cueIndex = 0),
-                PhaseWindow(0.12f, 0.42f, PhaseKey.LOWER, 0.26f, cueIndex = 1),
+                PhaseWindow(0.12f, 0.42f, PhaseKey.LOWER, 0.31f, cueIndex = 1),
                 PhaseWindow(0.42f, 0.56f, PhaseKey.BOTTOM, 0.48f, cueIndex = 1),
                 PhaseWindow(0.56f, 0.88f, PhaseKey.CURL_UP, 0.70f, cueIndex = 2),
                 PhaseWindow(0.88f, 1.00f, PhaseKey.REACH, 0.94f, cueIndex = 2)
