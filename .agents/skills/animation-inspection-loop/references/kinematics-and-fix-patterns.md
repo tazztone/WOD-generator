@@ -19,6 +19,13 @@ In `KinematicsEvaluator.evaluateInto(...)`, `pose.activeContacts` comes from the
 - Same rule applies to jump takeoffs (`emptySet()` on takeoff keyframe) and
   `situp` (`curlContacts` on `t = 0.14f`, leaving `HANDS_PINNED` only on `[0.00, 0.14)`
   and `[0.88, 1.00)` supine holds).
+- **Exact keyframe boundary behavior**: `KinematicsEvaluator.evaluateInto` scans
+  `for (i in 0 until kfs.size - 1)` with `if (t >= kfs[i].t && t <= kfs[i + 1].t)`,
+  so an exact boundary timestamp `t == kfs[i + 1].t` selects the **preceding**
+  interval `i` (and its `kfs[i].contacts`!). If a `PhaseWindow.inspectT` or
+  `teachingFrameT` lands exactly on a landing keyframe `t` (e.g., `bbjo` `LAND`
+  at `0.68f`), shift the keyframe slightly earlier (e.g., `0.675f`) so the
+  inspected frame reads the landed interval's contacts.
 
 ## 2. `FREE_ROOT_HIP` Leg Angles & Anatomical Knee-Bend Rule
 
@@ -35,47 +42,77 @@ polar degrees** (`0° = +X forward`, `-90° = straight down`, `-180° = -X backw
   `PlyoBox(x0..x1, height = h)`, ensure intermediate keyframe sweeps keep
   `ankle.y > h + 0.03f` until `heel.x` is horizontally past `x1 + 0.06f` (or
   before `x0 - 0.06f`), otherwise `AnimationAudit` fails `[plyobox_*_heel]`.
+- **Floor-reach check (`dist(shoulder, hand) <= 0.58m`)**: In hinged
+  floor-hand poses (`squatHands`, `kickBack` on `burpee`/`bbjo`), verify
+  `hypot(handTargetX - shoulderX, handTargetY - shoulderY) <= 0.58f`
+  (`upperArm 0.30m + forearm 0.28m`, ideally `<= 0.54m`). If `anchorY` is too
+  high or the torso too upright, 2-bone IK silently clamps the hand short of
+  the floor, causing floating hands/feet and elbow snap jerk.
 
 ## 3. Eliminating Acceleration Jerk Spikes (`> 0.09–0.16 m/step²`)
 
-Two primary causes:
-1. **`HOLD -> BALLISTIC` cliff**: `SegmentEasing.BALLISTIC` starts with very high
-   initial slope right after zero velocity (`HOLD`), producing a single-frame
-   acceleration spike at the keyframe boundary (seen on `cluster`, `wall_ball`,
-   `jumping_jack`, `burpee`, `bbjo`).
-   - **Fix**: Replace `BALLISTIC` with `EASE_IN_OUT` or `EASE_OUT` (or insert a
-     short ramp keyframe), and for loop-seam velocity kinks (`jumping_jack`
-     `EASE_IN -> BALLISTIC` across `t = 0.00`), ensure both sides of `t = 0.00`
-     decelerate/accelerate smoothly with a brief landing absorption window.
+Three primary causes:
+1. **Easing velocity discontinuities at keyframe boundaries**:
+   - Note that in `KinematicsEvaluator.kt`, `SegmentEasing.BALLISTIC` is
+     identical to `SegmentEasing.EASE_OUT` (`1f - (1f - u) * (1f - u)`), which
+     starts with `2x` initial slope right after zero velocity (`HOLD`) — causing
+     single-frame takeoff cliffs (`cluster`, `wall_ball`, `jumping_jack`,
+     `burpee`, `bbjo`).
+   - Similarly, `EASE_IN` (`u * u`) running straight into `HOLD` arrives at `2x`
+     slope and stops dead, causing landing acceleration spikes (`burpee` `0.104`,
+     `bbjo` `0.151`/`0.098`). Replace with `EASE_IN_OUT` on the descent.
+   - `EASE_IN -> EASE_OUT` across a midpoint is only C1-continuous when **both**
+     angle delta and segment duration are balanced across the midpoint (exact
+     cause of `situp`'s `0.113` hand jerk).
+   - For loop-seam velocity kinks (`jumping_jack` `EASE_IN -> BALLISTIC` across
+     `t = 0.00`), ensure both sides of `t = 0.00` decelerate/accelerate smoothly
+     with a brief landing absorption window.
 2. **Near-straight-arm 2-bone IK singularity**: When `dist(shoulder, handTarget)`
    approaches `upperArm + forearm` (`~0.58m`), tiny hand-target changes snap the
    elbow laterally (`sdlhp_kb` `0.276m/step²`, `devil_press`, `snatch_*`).
    - **Fix**: Keep hand targets `>= 3–5cm` inside max arm reach during fast
      transitions, or add an intermediate keyframe with consistent `armBendDir`.
+3. **Unreachable floor-hand targets**: See `FREE_ROOT_HIP` floor-reach check
+   above (`<= 0.54–0.58m` from shoulder to hand).
 
 ## 4. `bodyRollDeg = -90°` (Side Plank / Copenhagen Plank)
 
-In `StageCamera3D.kt` (`MutablePose3D.liftFrom`), `bodyRollDeg` rotates `(Y, Z)`
-around the world X axis centered on `hipCenter.y`:
-- With `bodyRollDeg = -90f`, local `+Z` rotates into world `+Y` (skyward), and
-  local `-Z` rotates into world `-Y` (downward toward floor).
-- **Pitfall**: Setting 2D `shoulderAngle = -8°` puts the hand `0.58m` ahead of
-  the shoulder along `+X` (past the top of the head!), and then adding
-  `nearHandZOffset` / `farHandZOffset` stretches the arms diagonally past the head.
-- **Fix**: Keep the 2D arm positions near `shoulder.x` (e.g., via hand targets
-  or vertical 2D angles whose rotated `Y`/`Z` places the supporting arm straight
-  underneath the shoulder at floor `y ≈ 0.04m` and the top arm cleanly upward or
-  resting on the top hip). Use `--debug-hud` to inspect exact world coordinates.
+In `StageCamera3D.kt` (`MutablePose3D.liftFrom`), `bodyRollDeg` performs a rigid
+3D roll (`rollAroundAxisXY`) around the spine's longitudinal X-Y axis
+(`hipCenter -> shoulderCenter`) rather than strictly horizontal world X:
+- Local transverse `+Z` rotates upward into the body's normal `n = (-uy, ux)`
+  (skyward), and local 2D perpendicular `dn` rotates into `-worldZ` (so belly,
+  head visor, and feet with `footAngle = lumbarAngle - 90°` face forward `+Z`
+  toward the viewer).
+- Because the roll follows the spine axis, setting a diagonal 2D line (e.g.,
+  `lumbarAngle = 15.5f`, `thighRelAngle = shinAngle = -164.5f` on `side_plank`)
+  keeps the rolled body straight in X-Y while grounding the bottom foot near
+  `y = 0.02m`.
+- When `abs(bodyRollDeg) > 45f` and `Contact.HANDS_PINNED` is active,
+  `StageCamera3D.kt` automatically stacks the bottom supporting elbow directly
+  beneath the bottom shoulder on the floor (`y >= 0.025m`) with the forearm
+  resting flat forward along `+Z`, preserving exact `upperArm`/`forearm` lengths
+  across Side `0°`, 3/4, and Front `86°` (keep `farHandZOffset = 0f` and bottom
+  shoulder `y <= 0.325m` so the elbow stays planted).
+- For `copenhagen_plank`, note that `AnimationAudit` checks `PlyoBox` clearance
+  in 2D `poseBuf`, so keep `anchorY >= box.height + 0.14f` with horizontal legs.
 
 ## 5. Viewport Framing (`heightFillRatio < 0.34`)
 
 Floor and low-profile exercises (`back_extension`, `glute_bridge`, `flutter_kick`,
 `superman`, `l_sit`) often look small because `viewport.maxY` is much taller than
 the athlete's peak Y.
+- `AnimationQualityScorer` flags small framing only when **both**
+  `heightFill < 0.34f` AND `widthFill < 0.58f`, so true 4:1 horizontal holds
+  like forearm `plank` aren't falsely penalized.
 - Tighten `viewport = WorldRect(minX, minY, maxX, maxY)` so `maxY` leaves
   `~0.25–0.35m` headroom above the highest joint/prop, targeting `45–60%` height
-  fill while keeping `minEdgeMarginRatio >= 0.02` (checked automatically by
-  `allSpecsFitViewportIncludingEquipmentExtents`).
+  fill while keeping `minEdgeMarginRatio >= 0.02`.
+- Always check **both** framing unit tests in `ExerciseAnimationTest.kt`:
+  - `allSpecsFitViewportIncludingEquipmentExtents`
+  - `motionPathDataHasValidPointsPeakAndDirectionWithinViewport` (tightening
+    `viewport.maxX` can clip `toe`/`hand` motion-path bounds before
+    `minEdgeMarginRatio` triggers).
 
 ## 6. Surface-Aware Contact Dots & Form Guides (`StageSceneRenderer3D.kt`)
 

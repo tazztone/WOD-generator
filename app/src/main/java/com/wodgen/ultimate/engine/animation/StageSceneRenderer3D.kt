@@ -1225,7 +1225,7 @@ object StageSceneRenderer3D {
     internal fun isHandOnSupportSurface(
         hand: MutableVec3,
         prop: EquipmentProp,
-        tol: Float = 0.12f
+        tol: Float = 0.08f
     ): Boolean {
         if (hand.y <= tol) return true
         return when (prop) {

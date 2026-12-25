@@ -266,7 +266,7 @@ object AnimationQualityScorer {
             }
 
             if (Contact.HANDS_PINNED in contacts && isStationaryHandSpec) {
-                if (StageSceneRenderer3D.isHandOnSupportSurface(p3.rightHand, spec.prop, tol = 0.16f)) {
+                if (StageSceneRenderer3D.isHandOnSupportSurface(p3.rightHand, spec.prop, tol = 0.05f)) {
                     if (!rHandActive) {
                         rHandRefX = p2.nearHand.x; rHandRefY = p2.nearHand.y; rHandActive = true
                     } else {
@@ -278,7 +278,7 @@ object AnimationQualityScorer {
                 } else {
                     rHandActive = false
                 }
-                if (StageSceneRenderer3D.isHandOnSupportSurface(p3.leftHand, spec.prop, tol = 0.16f)) {
+                if (StageSceneRenderer3D.isHandOnSupportSurface(p3.leftHand, spec.prop, tol = 0.05f)) {
                     if (!lHandActive) {
                         lHandRefX = p2.farHand.x; lHandRefY = p2.farHand.y; lHandActive = true
                     } else {
@@ -504,9 +504,10 @@ object AnimationQualityScorer {
         }
 
         val heightFill = if (maxScreenY > minScreenY) ((maxScreenY - minScreenY) / refH).coerceIn(0f, 1.5f) else 0f
+        val widthFill = if (maxScreenX > minScreenX) ((maxScreenX - minScreenX) / refW).coerceIn(0f, 1.5f) else 0f
         val minEdgePx = minOf(minScreenX, refW - maxScreenX, minScreenY, refH - maxScreenY)
         val minEdgeRatio = minEdgePx / min(refW, refH)
-        if (heightFill < 0.34f) {
+        if (heightFill < 0.34f && widthFill < 0.58f) {
             findings += QualityFinding(
                 category = "framing",
                 severity = Severity.INFO,

@@ -5,6 +5,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT"
 
+if [[ ! -f "$REPO_ROOT/local.properties" && -z "${ANDROID_HOME:-}" && -z "${ANDROID_SDK_ROOT:-}" && -d "/home/tazztone/Android/Sdk" ]]; then
+  export ANDROID_HOME="/home/tazztone/Android/Sdk"
+fi
+
 IDS=""
 PACK=""
 ALL="false"

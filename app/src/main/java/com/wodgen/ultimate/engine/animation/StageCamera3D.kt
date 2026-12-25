@@ -6,6 +6,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Pure-Kotlin 3D camera + perspective projector for [ExerciseAnimationSpec].
@@ -415,43 +416,66 @@ class MutablePose3D {
             rotateDirXZ(headRight, ct, st)
         }
 
-        // Optional 3D body roll around world X axis centered on pelvis height (e.g., side plank, Copenhagen plank).
+        // Optional 3D body roll around the spine's longitudinal X-Y axis centered on hipCenter (e.g., side plank, Copenhagen plank).
         if (abs(pose.bodyRollDeg) > 0.05f) {
             val rollRad = pose.bodyRollDeg * (PI / 180.0).toFloat()
             val cr = cos(rollRad)
             val sr = sin(rollRad)
+            val px = hipCenter.x
             val py = hipCenter.y
-            rollYZAround(rightHeel, py, cr, sr)
-            rollYZAround(rightAnkle, py, cr, sr)
-            rollYZAround(rightToe, py, cr, sr)
-            rollYZAround(rightKnee, py, cr, sr)
-            rollYZAround(rightHip, py, cr, sr)
-            rollYZAround(rightShoulder, py, cr, sr)
-            rollYZAround(rightElbow, py, cr, sr)
-            rollYZAround(rightHand, py, cr, sr)
-            rollYZAround(leftHeel, py, cr, sr)
-            rollYZAround(leftAnkle, py, cr, sr)
-            rollYZAround(leftToe, py, cr, sr)
-            rollYZAround(leftKnee, py, cr, sr)
-            rollYZAround(leftHip, py, cr, sr)
-            rollYZAround(leftShoulder, py, cr, sr)
-            rollYZAround(leftElbow, py, cr, sr)
-            rollYZAround(leftHand, py, cr, sr)
-            rollYZAround(hipCenter, py, cr, sr)
-            rollYZAround(midSpine, py, cr, sr)
-            rollYZAround(shoulderCenter, py, cr, sr)
-            rollYZAround(neckTop, py, cr, sr)
-            rollYZAround(head, py, cr, sr)
+            val sdx = shoulderCenter.x - px
+            val sdy = shoulderCenter.y - py
+            val sLen = hypot(sdx, sdy)
+            val ux = if (sLen > 1e-3f) sdx / sLen else 1f
+            val uy = if (sLen > 1e-3f) sdy / sLen else 0f
 
-            rollDirYZ(hipForward, cr, sr)
-            rollDirYZ(hipRight, cr, sr)
-            rollDirYZ(midSpineForward, cr, sr)
-            rollDirYZ(midSpineRight, cr, sr)
-            rollDirYZ(shoulderForward, cr, sr)
-            rollDirYZ(shoulderRight, cr, sr)
-            rollDirYZ(headForward, cr, sr)
-            rollDirYZ(headRight, cr, sr)
-            rollDirYZ(headUp, cr, sr)
+            rollAroundAxisXY(rightHeel, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(rightAnkle, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(rightToe, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(rightKnee, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(rightHip, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(rightShoulder, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(rightElbow, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(rightHand, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(leftHeel, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(leftAnkle, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(leftToe, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(leftKnee, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(leftHip, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(leftShoulder, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(leftElbow, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(leftHand, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(hipCenter, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(midSpine, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(shoulderCenter, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(neckTop, px, py, ux, uy, cr, sr)
+            rollAroundAxisXY(head, px, py, ux, uy, cr, sr)
+
+            rollDirAroundAxisXY(hipForward, ux, uy, cr, sr)
+            rollDirAroundAxisXY(hipRight, ux, uy, cr, sr)
+            rollDirAroundAxisXY(midSpineForward, ux, uy, cr, sr)
+            rollDirAroundAxisXY(midSpineRight, ux, uy, cr, sr)
+            rollDirAroundAxisXY(shoulderForward, ux, uy, cr, sr)
+            rollDirAroundAxisXY(shoulderRight, ux, uy, cr, sr)
+            rollDirAroundAxisXY(headForward, ux, uy, cr, sr)
+            rollDirAroundAxisXY(headRight, ux, uy, cr, sr)
+            rollDirAroundAxisXY(headUp, ux, uy, cr, sr)
+
+            // Stack the bottom supporting forearm directly beneath the bottom shoulder on the floor.
+            if (abs(pose.bodyRollDeg) > 45f && Contact.HANDS_PINNED in pose.activeContacts) {
+                val bottomIsLeft = pose.bodyRollDeg < 0f
+                val sh = if (bottomIsLeft) leftShoulder else rightShoulder
+                val el = if (bottomIsLeft) leftElbow else rightElbow
+                val ha = if (bottomIsLeft) leftHand else rightHand
+                val upperLen = hypot(hypot(el.x - sh.x, el.y - sh.y), el.z - sh.z).coerceIn(0.24f, 0.34f)
+                val foreLen = hypot(hypot(ha.x - el.x, ha.y - el.y), ha.z - el.z).coerceIn(0.22f, 0.32f)
+                val fwdSign = if (shoulderForward.z >= 0f) 1f else -1f
+                val targetElY = (sh.y - upperLen).coerceAtLeast(0.025f)
+                val dy = targetElY - sh.y
+                val dz = sqrt((upperLen * upperLen - dy * dy).coerceAtLeast(0f)) * fwdSign
+                el.set(sh.x, targetElY, sh.z + dz)
+                ha.set(el.x, targetElY, el.z + foreLen * fwdSign)
+            }
         }
 
         // Apply optional world Z lateral shift (e.g., lateral hops).
@@ -518,6 +542,42 @@ class MutablePose3D {
         val z = v.z
         v.x = x * c - z * s
         v.z = x * s + z * c
+    }
+
+    private fun rollAroundAxisXY(
+        v: MutableVec3,
+        pivotX: Float,
+        pivotY: Float,
+        ux: Float,
+        uy: Float,
+        c: Float,
+        s: Float
+    ) {
+        val nx = -uy
+        val ny = ux
+        val rx = v.x - pivotX
+        val ry = v.y - pivotY
+        val along = rx * ux + ry * uy
+        val dn = rx * nx + ry * ny
+        val dz = v.z
+        val newN = dn * c - dz * s
+        val newZ = dn * s + dz * c
+        v.x = pivotX + along * ux + newN * nx
+        v.y = pivotY + along * uy + newN * ny
+        v.z = newZ
+    }
+
+    private fun rollDirAroundAxisXY(v: MutableVec3, ux: Float, uy: Float, c: Float, s: Float) {
+        val nx = -uy
+        val ny = ux
+        val along = v.x * ux + v.y * uy
+        val dn = v.x * nx + v.y * ny
+        val dz = v.z
+        val newN = dn * c - dz * s
+        val newZ = dn * s + dz * c
+        v.x = along * ux + newN * nx
+        v.y = along * uy + newN * ny
+        v.z = newZ
     }
 
     private fun rollYZAround(v: MutableVec3, pivotY: Float, c: Float, s: Float) {

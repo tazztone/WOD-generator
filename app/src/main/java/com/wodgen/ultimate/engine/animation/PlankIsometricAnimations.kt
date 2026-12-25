@@ -56,24 +56,24 @@ internal object PlankIsometricAnimations {
         )
     }
 
-    // 2. Side Plank (True 90° 3D bodyRollDeg with straight spine/legs, supporting arm tucked under shoulder & top arm on hip)
+    // 2. Side Plank (True 90° 3D bodyRollDeg around diagonal spine axis with grounded feet, forearm stacked under shoulder & top arm on hip)
     val sidePlank: ExerciseAnimationSpec = run {
-        // Under bodyRollDeg = -90f, world Y shifts by +Z around hipCenter.y and local Y shifts into -Z.
-        // Keeping spine/legs at 180°/0° prevents horizontal Z bowing; top arm rests cleanly on top hip
-        // while farHandZOffset anchors the tucked bottom supporting hand directly under the shoulder at y = 0.02m.
+        // Under spine-axis bodyRollDeg = -90f, the 15.5° diagonal line grounds the bottom foot near y = 0.02m,
+        // stacks the bottom elbow directly under the bottom shoulder on the floor, and rests the top arm on the hip.
         val holdLow = PoseAngles(
-            anchorX = -0.04f, anchorY = 0.44f,
-            thighRelAngle = 180f, shinAngle = 180f, footAngle = 0f,
-            lumbarAngle = 0f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = -155f, elbowRelAngle = -50f,
+            anchorX = -0.04f, anchorY = 0.34f,
+            thighRelAngle = -164.5f, shinAngle = -164.5f, footAngle = -74.5f,
+            lumbarAngle = 15.5f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            shoulderAngle = -140f, elbowRelAngle = -50f,
             farShoulderAngle = -90f, farElbowRelAngle = 0f,
             bodyRollDeg = -90f,
-            nearHandZOffset = -0.09f,
-            farHandZOffset = -0.22f
+            nearHandZOffset = -0.08f
         )
         val holdHigh = holdLow.copy(
-            anchorY = 0.48f,
-            farHandZOffset = -0.26f
+            anchorY = 0.365f,
+            thighRelAngle = -163.5f,
+            shinAngle = -163.5f,
+            footAngle = -73.5f
         )
         ExerciseAnimationSpec(
             exerciseId = "side_plank",
@@ -86,7 +86,7 @@ internal object PlankIsometricAnimations {
             formGuide = FormGuide.PLANK_ALIGNMENT,
             motionPathTarget = MotionPathTarget.HIP,
             lateral = LateralProfile(
-                stanceHalfWidth = 0.11f,
+                stanceHalfWidth = 0.06f,
                 gripHalfWidth = 0.20f,
                 elbowFlareZ = 0.02f,
                 defaultYawDeg = 22f
@@ -105,23 +105,21 @@ internal object PlankIsometricAnimations {
         )
     }
 
-    // 3. Copenhagen Plank (90° 3D Side Plank with foot elevated on PlyoBox, supporting arm under shoulder & top arm on hip)
+    // 3. Copenhagen Plank (90° 3D Side Plank with foot elevated on PlyoBox, forearm stacked under shoulder & top arm on hip)
     val copenhagenPlank: ExerciseAnimationSpec = run {
         // PlyoBox under feet at x = -0.82f, width = 0.44f, height = 0.34f; athlete hips at y = 0.50f clear box cleanly.
         val holdBase = PoseAngles(
             anchorX = 0.04f, anchorY = 0.50f,
-            thighRelAngle = 180f, shinAngle = 180f, footAngle = 0f,
-            farThighRelAngle = 180f, farShinAngle = 180f, farFootAngle = 0f,
+            thighRelAngle = 180f, shinAngle = 180f, footAngle = -90f,
+            farThighRelAngle = 180f, farShinAngle = 180f, farFootAngle = -90f,
             lumbarAngle = 0f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             shoulderAngle = -155f, elbowRelAngle = -50f,
             farShoulderAngle = -90f, farElbowRelAngle = 0f,
             bodyRollDeg = -90f,
-            nearHandZOffset = -0.09f,
-            farHandZOffset = -0.28f
+            nearHandZOffset = -0.09f
         )
         val holdDrive = holdBase.copy(
-            anchorY = 0.53f,
-            farHandZOffset = -0.31f
+            anchorY = 0.515f
         )
         ExerciseAnimationSpec(
             exerciseId = "copenhagen_plank",

@@ -49,9 +49,16 @@ produces stacked BEFORE/AFTER sheets:
 ```bash
 ./scripts/inspect-animations.sh --pack <pack_key> --sheets --snapshot
 ```
-> Note: On machines where `~/.gradle` is outside the sandbox, run Gradle /
-> `./scripts/inspect-animations.sh` with sandbox bypass if it fails with
-> `Read-only file system` on `.gradle/*.lck`.
+> Notes:
+> - **Fresh git worktrees**: `local.properties` is gitignored, so direct
+>   `./gradlew` runs in a fresh worktree fail with `SDK location not found`
+>   unless `ANDROID_HOME=/home/tazztone/Android/Sdk` is exported (or
+>   `local.properties` is copied/created with `sdk.dir=/home/tazztone/Android/Sdk`).
+>   `./scripts/inspect-animations.sh` auto-exports `ANDROID_HOME=/home/tazztone/Android/Sdk`
+>   when `local.properties` and `ANDROID_HOME`/`ANDROID_SDK_ROOT` are unset.
+> - **Sandbox**: On machines where `~/.gradle` is outside the sandbox, run Gradle /
+>   `./scripts/inspect-animations.sh` with sandbox bypass if it fails with
+>   `Read-only file system` on `.gradle/*.lck`.
 
 ### Step 3 — Visually Inspect Every Contact Sheet
 Read `captures/anim-inspect/sheets/<pack_key>/<exercise_id>.png` in parallel
@@ -80,9 +87,16 @@ Run unit tests, debug APK build, before/after diffs, and synced 3-angle MP4s for
 any dynamic/timing-sensitive edited specs:
 ```bash
 ./gradlew testDebugUnitTest assembleDebug
-./scripts/inspect-animations.sh --pack <pack_key> --sheets --diff
-./scripts/inspect-animations.sh --ids <edited_dynamic_ids> --mp4
+./scripts/inspect-animations.sh --pack <pack_key> --report --sheets --diff --mp4
 ```
+> Notes on `inspect-animations.sh` flags:
+> - The script always passes `--rerun-tasks` to `:app:testDebugUnitTest`, so
+>   combining modes (`--report --sheets --diff --mp4`) in a single invocation
+>   avoids redundant test/compile passes.
+> - `--ids` overrides `--pack` (`elif` precedence), so they cannot be combined
+>   in one call. Use `--pack <pack_key> --report --sheets --diff` for a full
+>   pack, and a separate `--ids <edited_dynamic_ids> --mp4` only when you want
+>   MP4 clips for a subset of IDs.
 Then visually verify:
 - Every modified spec's `captures/anim-inspect/diffs/<id>_diff.png` (`MediaResolution: medium`)
 - Generated `captures/anim-inspect/clips/<id>.mp4` (`ContentLayers: ["frames"]`, `FPS: 2`, `MediaResolution: low`) to confirm smooth `1x` motion, clean rebounds, and seamless loop closure.
@@ -112,6 +126,6 @@ spot-check real Compose playback on the most heavily edited animations.
 
 ## CLI Quick Reference (`./scripts/inspect-animations.sh`)
 
-- Selection: `--all` | `--pack <csv>` | `--ids <csv>`
-- Modes: `--report`, `--overview`, `--sheets`, `--snapshot`, `--diff`, `--mp4`
+- Selection: `--all` | `--pack <csv>` | `--ids <csv>` (`--ids` overrides `--pack`)
+- Modes (combine in one call to avoid extra `--rerun-tasks` passes): `--report`, `--overview`, `--sheets`, `--snapshot`, `--diff`, `--mp4`
 - Options: `--fps <n>` (default `24`), `--debug-hud` (overlays hip/knee/head Y coords), `--out-dir <path>`
