@@ -982,5 +982,45 @@
       "Schiebe mit kräftigen, gleichmäßigen Schritten über den Mittelfuß.",
       "Halte Hüfte und Rücken stabil auf einer Linie ohne starkes Auf und Ab."
     ]
+  },
+  "split_jerk_bb": {
+    "summary": "Explosives Ausstoßen der Langhantel aus dem Front Rack in einen stabilen Ausfallschritt mit gestreckten Armen über Kopf.",
+    "cues": [
+      "Tauche mit aufrechtem Oberkörper und sicherer Schulterablage gerade ab.",
+      "Stoße kraftvoll hoch und drücke dich schnell in den stabilen Ausfallschritt.",
+      "Führe zuerst den vorderen Fuß zurück, dann den hinteren in den Stand."
+    ]
+  },
+  "hang_pwr_snatch": {
+    "summary": "Weitgegriffenes Reißen ab oberhalb der Knie mit stabiler Überkopf-Annahme in einer Viertelkniebeuge.",
+    "cues": [
+      "Starte knapp über den Knien mit stolzer Brust und aktivem Lat.",
+      "Beschleunige explosiv über die Hüfte und halte die Stange körpernah.",
+      "Drücke die Arme schnell über Kopf durch und lande sicher auf beiden Füßen."
+    ]
+  },
+  "bulgarian_split_squat": {
+    "summary": "Einbeinige Kniebeuge mit erhöhtem hinterem Fuß auf einer Box für Beinkraft, Stabilität und muskuläre Balance.",
+    "cues": [
+      "Lege den hinteren Spann locker auf die Box, Last liegt auf dem vorderen Fuß.",
+      "Senke das hintere Knie kontrolliert Richtung Boden bei leichtem Vorneigen.",
+      "Drücke dich über den vorderen Mittelfuß stabil nach oben."
+    ]
+  },
+  "ring_pushup": {
+    "summary": "Liegestütz an niedrigen Turnringen für Brust, Schultern, Trizeps und intensive Rumpfstabilisation.",
+    "cues": [
+      "Halte eine feste Plank-Position mit den Ringen unter den Schultern.",
+      "Senke die Brust kontrolliert zwischen die Ringe bei angewinkelten Ellbogen.",
+      "Drücke dich in die Streckung und drehe die Ringe oben leicht nach außen."
+    ]
+  },
+  "hip_thrust": {
+    "summary": "Hüftstreckung mit aufgestütztem oberen Rücken an der Box für maximale Gesäßkraft bei geringer Rückenbelastung.",
+    "cues": [
+      "Stütze den oberen Rücken an der Boxkante ab, Schienbeine oben senkrecht.",
+      "Drücke die Fersen kraftvoll in den Boden und spanne das Gesäß maximal an.",
+      "Halte Rippen tief und Blick neutral, ohne die Lendenwirbelsäule zu überstrecken."
+    ]
   }
 }

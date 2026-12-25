@@ -28,7 +28,7 @@ flowchart LR
 | `storage/WodStorage.kt` | `SharedPreferences` persistence, SAF JSON backup export/import, CSV export |
 | `timer/` | `TimerBus` (in-process `StateFlow`/`SharedFlow`) + `TimerService` (foreground `health` service, wake lock, notification) |
 | `audio/AudioCoach.kt` | Synthesized PCM tones (`AudioTrack`), `TextToSpeech`, haptics (`Vibrator`/`VibratorManager`) |
-| `app/src/main/assets/` | `exercises.json` (123 exercises; 6 patterns, 9 equipment types incl. `Bodyweight`, 4 intensities), `injuries.json` (3 body areas) |
+| `app/src/main/assets/` | `exercises.json` (128 exercises; 6 patterns, 9 equipment types incl. `Bodyweight`, 4 intensities), `injuries.json` (3 body areas) |
 | `app/src/main/res/font/` | Bundled `barlow_condensed.ttf`, `plus_jakarta_sans.ttf`, `jetbrains_mono.ttf` |
 | `app/src/test/java/com/wodgen/ultimate/engine/` | JUnit 4 tests: `EngineCoreTest`, `WorkoutGeneratorTest`, `TimerEngineTest` |
 
@@ -76,13 +76,13 @@ Implemented in [Strategies.kt](app/src/main/java/com/wodgen/ultimate/engine/Stra
 |---|---|---|
 | `AMRAP` | `rounds = null`, `timeCap = duration` | Caps numeric reps at `10` (>25 min), `8` (>45 min), `6` (>80 min); jump rope and machine calories exempt; trims round if > `min(55% cap, 5 min)` |
 | `RFT` | Computed post-selection from actual movement work time + Buy-In (`2..8` rounds targeting `<= 85%` cap) | Base reps; trimmed proportionally if even 2 rounds exceed budget |
-| `EMOM` | `rounds = timeCap = duration`; movements capped at `rounds` | Per-minute work capped to `<= 40s` (`<= 35s` Beginner): runs `150/120/100m`, `sled_drag` `20/15m`, `farmers_walk` `30/20m`, `bear_crawl` `15/10m`, `hswalk` `25ft`, holds `35/30/25s` (`l_sit` `20/15s`), machines `12/10/8`, `du`/`su` `35/50` (scaled down by tier), `tgu` `2/1`, `rope_climb`/`wall_walk` `2/1`, counts pace-capped |
+| `EMOM` | `rounds = timeCap = duration`; movements capped at `rounds` | Per-minute work capped to `<= 40s` (`<= 35s` Beginner): runs `150/120/100m`, `sled_drag`/`sled_push` `20/15m`, `farmers_walk` `30/20m`, `bear_crawl` `15/10m`, `hswalk` `25ft`, holds `35/30/25s` (`l_sit` `20/15s`), machines `12/10/8`, `du`/`su` `35/50` (scaled down by tier), `tgu` `2/1`, `rope_climb`/`wall_walk` `2/1`, counts pace-capped |
 | `Chipper` | Always `1` sequential round under `timeCap` | Smooth duration-tiered distances (no blind doubling), monotonic machine calories (`20/30/40/50` × tier), intensity-tiered multipliers (`VeryHigh` 2× cap 12, `High` 2.5× cap 30, `Medium` 3× cap 45, `Low` 4× cap 60), post-selection trim to `<= 85%` of `timeCap` |
 | `Tabata` | `timeCap = duration.coerceIn(4, 20)`, `rounds = timeCap * 2` (20s work / 10s rest); movements capped at `rounds` | Always `"Max"` for every station; excludes slow-setup / heavy barbell lifts when alternatives exist |
 | `Ladder` | Scheme chosen post-selection from 15–84 rep catalog (`109`-rep pyramid removed) to fit `<= 85%` of `timeCap` | Shared `ladderScheme` label across countable slots; fixed-prescription moves keep base prescription capped for multi-round ladders (`>= 5` rounds) |
 | `Death By` | `rounds = timeCap = min(duration, 15)` solo (`20` Partner) | `"1 + 1 every min"`, 1 scalable movement; fixed-prescription, `skill`, and `VeryHigh` moves excluded from pool |
 
-- **Base reps**: `15` default, `10` (`High`), `6` (`VeryHigh`), `8` (`inchworm`). Special cases: `run`/`shuttle_run` (`200m`–`1000m`, scaled down for Beginner), time-based holds incl. `stair_climb` (`45s`/`40s`/`30s`), `bear_crawl` (`15m`–`30m`), `sled_drag` (`20m`–`100m`), calorie machines (`10`–`25` × tier), `rope_climb`/`wall_walk` (`3`/`2`), `tgu` (`6`/`4`), `farmers_walk` (`50m`/`30m`), `hswalk` (`50ft`), `l_sit` (`30s`/`20s`/`15s`), `du` (`40`), `su` (`60`/`45`/`30`).
+- **Base reps**: `15` default, `10` (`High`), `6` (`VeryHigh`), `8` (`inchworm`). Special cases: `run`/`shuttle_run` (`200m`–`1000m`, scaled down for Beginner), time-based holds incl. `stair_climb` (`45s`/`40s`/`30s`), `bear_crawl` (`15m`–`30m`), `sled_drag`/`sled_push` (`20m`–`100m`), calorie machines (`10`–`25` × tier), `rope_climb`/`wall_walk` (`3`/`2`), `tgu` (`6`/`4`), `farmers_walk` (`50m`/`30m`), `hswalk` (`50ft`), `l_sit` (`30s`/`20s`/`15s`), `du` (`40`), `su` (`60`/`45`/`30`).
 - **Difficulty rules**:
   - `Rx`: no substitutions, `1.0×` reps, max 2 `VeryHigh` moves per WOD.
   - `Scaled`: equipment-aware `SUBSTITUTIONS["Scaled"]`, `0.8×` reps, excludes `VeryHigh` intensity.

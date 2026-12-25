@@ -955,7 +955,7 @@
     "summary": "Épaulé puissance à la barre partant au-dessus des genoux vers un quart de squat frontal.",
     "cues": [
       "Descendez en charnière juste au-dessus des genoux, épaules devant la barre.",
-      "Frôle le haut des cuisses lors de l'extension explosive puis hausse les épaules.",
+      "Frôlez le haut des cuisses lors de l'extension explosive puis haussez les épaules.",
       "Engagez vite les coudes sous la barre avec pieds ancrés à plat."
     ]
   },
@@ -981,6 +981,46 @@
       "Saisissez les barres bras tendus avec une inclinaison avant franche.",
       "Poussez en cadence par le médio-pied avec des appuis puissants.",
       "Gardez hanches et dos alignés sans rebondir verticalement."
+    ]
+  },
+  "split_jerk_bb": {
+    "summary": "Jeté en fente olympique propulsant la barre du rack frontal vers un verrouillage bras tendus en fente.",
+    "cues": [
+      "Fléchissez verticalement avec buste droit et barre stable sur les épaules.",
+      "Poussez explosivement puis passez vite dessous en fente équilibrée.",
+      "Ramenez d'abord le pied avant puis l'arrière pour conclure debout."
+    ]
+  },
+  "hang_pwr_snatch": {
+    "summary": "Arraché puissance prise large partant au-dessus des genoux vers une réception quart de squat.",
+    "cues": [
+      "Placez-vous juste au-dessus des genoux, poitrine haute et dorsaux serrés.",
+      "Accélérez violemment par les hanches en gardant la barre proche.",
+      "Verrouillez vite au-dessus de la tête pieds à plat au-dessus de la parallèle."
+    ]
+  },
+  "bulgarian_split_squat": {
+    "summary": "Squat unilatéral pied arrière sur box développant force des jambes, hanches et équilibre.",
+    "cues": [
+      "Posez le coup de pied arrière sur la box, charge sur le pied avant.",
+      "Descendez le genou arrière vers le sol buste légèrement incliné.",
+      "Poussez via le médio-pied avant pour remonter fermement."
+    ]
+  },
+  "ring_pushup": {
+    "summary": "Pompes instables aux anneaux bas sollicitant pectoraux, épaules, triceps et gainage profond.",
+    "cues": [
+      "Démarrez en planche solide avec anneaux sous les épaules.",
+      "Descendez la poitrine entre les anneaux coudes rentrés à 45 degrés.",
+      "Repoussez jusqu'au verrouillage en tournant légèrement les anneaux dehors."
+    ]
+  },
+  "hip_thrust": {
+    "summary": "Extension de hanche haut du dos sur box maximisant la force des fessiers à faible charge lombaire.",
+    "cues": [
+      "Appuyez les omoplates sur le bord de la box, tibias verticaux en haut.",
+      "Ancrez les talons et contractez fort les fessiers en extension.",
+      "Gardez côtes rentrées et menton neutre sans cambrer le bas du dos."
     ]
   }
 }

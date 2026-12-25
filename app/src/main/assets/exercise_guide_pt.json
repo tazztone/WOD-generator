@@ -982,5 +982,45 @@
       "Impulsione cada passo pelo médio-pé com pressão constante.",
       "Mantenha quadril e coluna alinhados evitando oscilar."
     ]
+  },
+  "split_jerk_bb": {
+    "summary": "Levantamento olímpico impulsionando a barra do rack frontal para travar acima da cabeça em base afastada.",
+    "cues": [
+      "Agache reto mantendo tronco vertical e barra firme nos ombros.",
+      "Impulsione com explosão e entre rápido em posição de tesoura equilibrada.",
+      "Recupere primeiro o pé da frente e depois o de trás para finalizar ereto."
+    ]
+  },
+  "hang_pwr_snatch": {
+    "summary": "Arranco de potência com pegada larga saindo acima dos joelhos até quarto de agachamento.",
+    "cues": [
+      "Posicione logo acima dos joelhos com peito alto e dorsais firmes.",
+      "Estenda o quadril com explosão mantendo a barra bem próxima.",
+      "Trave os cotovelos acima da cabeça com pés planos acima da paralela."
+    ]
+  },
+  "bulgarian_split_squat": {
+    "summary": "Agachamento unilateral com pé de trás elevado na caixa para força, estabilidade e equilíbrio.",
+    "cues": [
+      "Apoie o peito do pé traseiro na caixa deixando o peso na frente.",
+      "Desça o joelho de trás rumo ao chão com leve inclinação do tronco.",
+      "Empurre pelo médio-pé frontal subindo com total controle."
+    ]
+  },
+  "ring_pushup": {
+    "summary": "Flexões em argolas baixas exigindo força de peito, ombros, tríceps e controle rígido do core.",
+    "cues": [
+      "Mantenha prancha firme com as argolas logo abaixo dos ombros.",
+      "Desça o peito entre as argolas com cotovelos próximos a 45 graus.",
+      "Empurre até travar girando levemente as argolas para fora."
+    ]
+  },
+  "hip_thrust": {
+    "summary": "Elevação pélvica apoiando costas superiores na caixa para máxima força de glúteos sem carga lombar.",
+    "cues": [
+      "Apoie as escápulas na borda da caixa com canelas verticais no topo.",
+      "Empurre firme os calcanhares e contraia bem os glúteos na trava.",
+      "Mantenha costelas baixas e queixo neutro evitando hiperestender."
+    ]
   }
 }

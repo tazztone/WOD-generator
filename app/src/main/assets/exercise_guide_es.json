@@ -982,5 +982,45 @@
       "Impulsa cada zancada desde el mediopié con empuje continuo.",
       "Mantén cadera y columna alineadas evitando rebotar."
     ]
+  },
+  "split_jerk_bb": {
+    "summary": "Envión olímpico impulsando la barra desde el rack frontal para recibirla bloqueada en tijera estable.",
+    "cues": [
+      "Flexiona en vertical manteniendo torso erguido y barra firme en hombros.",
+      "Empuja explosivo y deslízate rápido debajo en una tijera equilibrada.",
+      "Recupera primero el pie delantero y luego el trasero para finalizar."
+    ]
+  },
+  "hang_pwr_snatch": {
+    "summary": "Arrancada de potencia de agarre ancho desde encima de rodillas recibida en cuarto de sentadilla.",
+    "cues": [
+      "Colócate justo sobre las rodillas con pecho alto y dorsal firme.",
+      "Extiende caderas con explosividad manteniendo la barra pegada.",
+      "Bloquea codos encima de la cabeza con pies planos sobre paralela."
+    ]
+  },
+  "bulgarian_split_squat": {
+    "summary": "Sentadilla unilateral con pie trasero elevado en cajón para fuerza de piernas y equilibrio.",
+    "cues": [
+      "Apoya el empeine trasero suave dejando el peso en el pie delantero.",
+      "Desciende la rodilla trasera hacia el suelo con torso ligeramente inclinado.",
+      "Empuja desde el mediopié delantero para subir con control."
+    ]
+  },
+  "ring_pushup": {
+    "summary": "Flexiones sobre anillas bajas exigiendo máxima estabilidad de pecho, hombros, tríceps y core.",
+    "cues": [
+      "Mantén plancha rígida con las anillas justo bajo los hombros.",
+      "Baja el pecho entre las anillas con codos a unos 45 grados.",
+      "Empuja hasta bloquear girando ligeramente las anillas hacia fuera."
+    ]
+  },
+  "hip_thrust": {
+    "summary": "Elevación de cadera apoyando espalda alta en el cajón para máxima fuerza de glúteos sin carga lumbar.",
+    "cues": [
+      "Apoya escápulas en el borde del cajón con espinillas verticales arriba.",
+      "Empuja fuerte los talones y aprieta glúteos en la extensión completa.",
+      "Mantén costillas bajas y barbilla neutra evitando hiperextender."
+    ]
   }
 }

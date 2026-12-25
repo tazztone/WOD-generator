@@ -530,6 +530,57 @@ internal object HingeRowAnimations {
         )
     }
 
+    // 13. Box-Elevated Hip Thrust (Upper back pivots at PlyoBox top edge, full horizontal lockout)
+    val hipThrust: ExerciseAnimationSpec = run {
+        val box = EquipmentProp.PlyoBox(x = -0.62f, width = 0.44f, height = 0.44f, depth = 0.56f)
+        val bottom = PoseAngles(
+            anchorX = 0.02f, anchorY = 0.18f,
+            thighRelAngle = 42f, shinAngle = -48f, footAngle = 0f,
+            lumbarAngle = 142f, thoracicRelAngle = 0f, neckRelAngle = 16f,
+            shoulderAngle = -14f, elbowRelAngle = 18f
+        )
+        val lockout = PoseAngles(
+            anchorX = 0.06f, anchorY = 0.50f,
+            thighRelAngle = 0f, shinAngle = -88f, footAngle = 0f,
+            lumbarAngle = 180f, thoracicRelAngle = 0f, neckRelAngle = -10f,
+            shoulderAngle = -8f, elbowRelAngle = 16f
+        )
+        val feet = setOf(Contact.FEET_FLAT)
+        ExerciseAnimationSpec(
+            exerciseId = "hip_thrust",
+            cycleDurationMs = 2800,
+            skeleton = defaultSkeleton,
+            anchorMode = AnchorMode.FREE_ROOT_HIP,
+            prop = box,
+            viewport = WorldRect(minX = -1.04f, minY = -0.10f, maxX = 0.96f, maxY = 1.05f),
+            teachingFrameT = 0.50f,
+            formGuide = FormGuide.NONE,
+            motionPathTarget = MotionPathTarget.HIP,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.16f,
+                kneeOutZ = 0.04f,
+                gripHalfWidth = 0.22f,
+                elbowFlareZ = 0.04f,
+                defaultYawDeg = 26f
+            ),
+            keyframes = listOf(
+                Keyframe(0.00f, bottom, SegmentEasing.HOLD, feet),
+                Keyframe(0.14f, bottom, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.42f, lockout, SegmentEasing.HOLD, feet),
+                Keyframe(0.58f, lockout, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.86f, bottom, SegmentEasing.HOLD, feet),
+                Keyframe(1.00f, bottom, SegmentEasing.HOLD, feet)
+            ),
+            phases = listOf(
+                PhaseWindow(0.00f, 0.14f, PhaseKey.SET, 0.06f, cueIndex = 0),
+                PhaseWindow(0.14f, 0.42f, PhaseKey.DRIVE_UP, 0.28f, cueIndex = 1),
+                PhaseWindow(0.42f, 0.58f, PhaseKey.LOCKOUT, 0.50f, cueIndex = 1),
+                PhaseWindow(0.58f, 0.86f, PhaseKey.LOWER, 0.72f, cueIndex = 2),
+                PhaseWindow(0.86f, 1.00f, PhaseKey.SET, 0.94f, cueIndex = 0)
+            )
+        )
+    }
+
     val all: List<ExerciseAnimationSpec> = listOf(
         deadlift,
         dbDeadlift,
@@ -542,6 +593,7 @@ internal object HingeRowAnimations {
         goodMorningBw,
         kbSwing,
         sdlhpKb,
-        uprightRow
+        uprightRow,
+        hipThrust
     )
 }

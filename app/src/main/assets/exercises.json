@@ -121,5 +121,10 @@
     { "id": "hang_pwr_clean", "name": "Hang Power Clean", "name_de": "Hang Power Clean", "pattern": "Hinge", "equipment": "Barbell", "intensity": "High", "tags": ["back", "shoulders", "impact", "grip", "legs"] },
     { "id": "rdl_bb", "name": "Romanian Deadlift", "name_de": "Rumänisches Kreuzheben", "pattern": "Hinge", "equipment": "Barbell", "intensity": "Medium", "tags": ["back", "heavy", "grip", "legs"] },
     { "id": "pike_pushup", "name": "Pike Push-Up", "name_de": "Pike Liegestütz", "pattern": "Push", "equipment": "Bodyweight", "intensity": "Medium", "tags": ["shoulders", "overhead"] },
-    { "id": "sled_push", "name": "Sled Push", "name_de": "Schlittenschieben", "pattern": "Cardio", "equipment": "Machine", "intensity": "High", "tags": ["legs", "shoulders"] }
+    { "id": "sled_push", "name": "Sled Push", "name_de": "Schlittenschieben", "pattern": "Cardio", "equipment": "Machine", "intensity": "High", "tags": ["legs", "shoulders"] },
+    { "id": "split_jerk_bb", "name": "Split Jerk", "name_de": "Ausfallstoß", "pattern": "Push", "equipment": "Barbell", "intensity": "VeryHigh", "tags": ["shoulders", "overhead", "knees", "impact", "skill"] },
+    { "id": "hang_pwr_snatch", "name": "Hang Power Snatch", "name_de": "Hang Power Snatch", "pattern": "Hinge", "equipment": "Barbell", "intensity": "High", "tags": ["back", "shoulders", "overhead", "impact", "grip", "legs"] },
+    { "id": "bulgarian_split_squat", "name": "Bulgarian Split Squat", "name_de": "Bulgarische Kniebeuge", "pattern": "Squat", "equipment": "Box", "intensity": "High", "tags": ["knees", "balance", "legs"] },
+    { "id": "ring_pushup", "name": "Ring Push-Up", "name_de": "Ring Liegestütz", "pattern": "Push", "equipment": "Rings", "intensity": "High", "tags": ["shoulders", "chest", "core"] },
+    { "id": "hip_thrust", "name": "Hip Thrust", "name_de": "Hip Thrust", "pattern": "Hinge", "equipment": "Box", "intensity": "Medium", "tags": ["glutes", "legs"] }
 ]

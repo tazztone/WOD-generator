@@ -9,7 +9,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Non-blocking biomechanical & visual quality analyzer used to triage all 123 specs
+ * Non-blocking biomechanical & visual quality analyzer used to triage all 128 specs
  * and surface subtle flaws beyond [AnimationAudit]'s hard collision/floor invariants.
  * Clean checks can be graduated into hard CI assertions as family packs are polished.
  */
@@ -1069,7 +1069,9 @@ object AnimationQualityScorer {
         val prop = spec.prop
         val isRackBar = prop is EquipmentProp.Barbell && prop.mount != BarbellMount.HANDS
         val isFixedOverheadProp = (prop is EquipmentProp.Rings &&
-            (spec.anchorMode == AnchorMode.HEEL_PIVOT_RING_IK || spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK)) ||
+            (spec.anchorMode == AnchorMode.HEEL_PIVOT_RING_IK ||
+                spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK ||
+                spec.anchorMode == AnchorMode.TOE_PIVOT_HANDS_IK)) ||
             (prop is EquipmentProp.PullupBar &&
                 (spec.anchorMode == AnchorMode.OVERHEAD_BAR_HANG_IK || spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK)) ||
             (prop is EquipmentProp.DipBars && spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK)
@@ -1108,7 +1110,9 @@ object AnimationQualityScorer {
         val prop = spec.prop
         val isRackBar = prop is EquipmentProp.Barbell && prop.mount != BarbellMount.HANDS
         val isFixedOverheadProp = (prop is EquipmentProp.Rings &&
-            (spec.anchorMode == AnchorMode.HEEL_PIVOT_RING_IK || spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK)) ||
+            (spec.anchorMode == AnchorMode.HEEL_PIVOT_RING_IK ||
+                spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK ||
+                spec.anchorMode == AnchorMode.TOE_PIVOT_HANDS_IK)) ||
             (prop is EquipmentProp.PullupBar &&
                 (spec.anchorMode == AnchorMode.OVERHEAD_BAR_HANG_IK || spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK)) ||
             (prop is EquipmentProp.DipBars && spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK)

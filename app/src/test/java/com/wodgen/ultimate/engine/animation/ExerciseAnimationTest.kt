@@ -23,7 +23,7 @@ class ExerciseAnimationTest {
     }
 
     @Test
-    fun catalogCoversAllOneHundredThirteenExercisesInAssetsJson() {
+    fun catalogCoversAllExercisesInAssetsJson() {
         val jsonFile = listOf(
             java.io.File("src/main/assets/exercises.json"),
             java.io.File("app/src/main/assets/exercises.json")
@@ -33,7 +33,7 @@ class ExerciseAnimationTest {
         val assetIds = idRegex.findAll(raw).map { it.groupValues[1] }.toSet()
         val catalogIds = ExerciseAnimationCatalog.allSpecs().map { it.exerciseId }.toSet()
 
-        assertEquals("Expected 123 exercises in exercises.json", 123, assetIds.size)
+        assertEquals("Expected 128 exercises in exercises.json", 128, assetIds.size)
         val missing = assetIds - catalogIds
         val extra = catalogIds - assetIds
         assertTrue("Missing animations for exercises.json IDs: $missing", missing.isEmpty())
@@ -151,6 +151,30 @@ class ExerciseAnimationTest {
             val legAng = atan2(p.hip.y - p.ankle.y, p.hip.x - p.ankle.x) * 180.0 / PI
             val torsoAng = atan2(p.shoulder.y - p.hip.y, p.shoulder.x - p.hip.x) * 180.0 / PI
             assertTrue("t=$t rigid plank", abs(torsoAng - legAng) <= 1.0)
+        }
+    }
+
+    @Test
+    fun ringPushupMaintainsToePivotAndTautRingGrip() {
+        val spec = ExerciseAnimationCatalog.get("ring_pushup")!!
+        val prop = spec.prop as EquipmentProp.Rings
+        val maxArmReach = spec.skeleton.upperArm + spec.skeleton.forearm
+        val start = KinematicsEvaluator.evaluate(spec, 0f).world
+
+        for (i in 0..100) {
+            val t = i / 100f
+            val p = KinematicsEvaluator.evaluate(spec, t).world
+            val ring = p.ringCenter!!
+            val anchor = p.ringAnchor!!
+            val grip = p.ringGrip!!
+
+            assertTrue("t=$t TOES_PINNED active", Contact.TOES_PINNED in p.activeContacts)
+            assertTrue("t=$t RINGS_GRIP active", Contact.RINGS_GRIP in p.activeContacts)
+            assertApprox("t=$t toe x", start.toe.x, p.toe.x, 0.002f)
+            assertApprox("t=$t toe y", 0f, p.toe.y, 0.002f)
+            assertApprox("t=$t strap len", prop.strapLength, dist(anchor, ring), prop.strapLength * 0.001f)
+            assertTrue("t=$t grip reachable", dist(p.shoulder, grip) <= maxArmReach * 0.995f)
+            assertApprox("t=$t hand grips bottom rim", 0f, dist(p.nearHand, grip), 0.003f)
         }
     }
 
@@ -789,7 +813,7 @@ class ExerciseAnimationTest {
                 assertEquals("$id hard findings clean", 0, m.hardFindingCount)
                 assertTrue("$id finite height fill", m.heightFillRatio.isFinite())
 
-                // Phase 4 graduated deterministic CI quality gates across all 123 specs.
+                // Phase 4 graduated deterministic CI quality gates across all 128 specs.
                 assertTrue(
                     "$id loop joint gap ${m.maxLoopJointGapMeters}m >= 0.03m",
                     m.maxLoopJointGapMeters < 0.03f
@@ -855,7 +879,7 @@ class ExerciseAnimationTest {
                 evaluated++
             }
         }
-        assertEquals("All 123 specs evaluated across packs", 123, evaluated)
+        assertEquals("All 128 specs evaluated across packs", 128, evaluated)
     }
 
     @Test

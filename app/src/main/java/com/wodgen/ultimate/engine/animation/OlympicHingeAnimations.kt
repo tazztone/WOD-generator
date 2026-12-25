@@ -694,12 +694,34 @@ internal object OlympicHingeAnimations {
         }
     }
 
+    // 15. Hang Power Snatch (Wide-grip barbell starting above knees -> overhead quarter-squat catch)
+    val hangPowerSnatchBb: ExerciseAnimationSpec = powerSnatchBb.derive(
+        exerciseId = "hang_pwr_snatch",
+        cycleDurationMs = 2700,
+        teachingFrameT = 0.46f
+    ) { kf ->
+        when {
+            kf.t <= 0.12f || kf.t >= 0.92f -> kf.copy(
+                contacts = feet,
+                easing = if (kf.t in 0.08f..0.12f) SegmentEasing.EASE_IN_OUT else kf.easing,
+                pose = PoseAngles(
+                    anchorX = 0f, shinAngle = 86f, thighRelAngle = 48f,
+                    lumbarAngle = 52f, thoracicRelAngle = 1f, neckRelAngle = 0f,
+                    handTargetX = 0.125f, handTargetY = 0.66f, armBendDir = -1f, footAngle = 0f
+                )
+            )
+            kf.t in 0.20f..0.24f -> kf.copy(easing = SegmentEasing.EASE_IN_OUT)
+            else -> kf
+        }
+    }
+
     val all: List<ExerciseAnimationSpec> = listOf(
         cleanBb,
         powerCleanBb,
         hangPowerCleanBb,
         snatchBb,
         powerSnatchBb,
+        hangPowerSnatchBb,
         snatchDb,
         dbSnatchHang,
         dbClean,

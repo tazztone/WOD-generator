@@ -260,7 +260,7 @@ class AuditRegressionTest {
     }
 
     @Test
-    fun phase1NewExercisesRespectSubstitutionsAndSledPushDistanceScaling() {
+    fun newExercisesRespectSubstitutionsAndSledPushDistanceScaling() {
         val file = listOf(File("src/main/assets/exercises.json"), File("app/src/main/assets/exercises.json")).first { it.exists() }
         val db = json.decodeFromString<List<Exercise>>(file.readText())
         val map = db.associateBy { it.id }
@@ -277,5 +277,7 @@ class AuditRegressionTest {
         assertEquals(RepValue.Label("15m"), ScalingEngine.getReps(sledPush, "Beginner", "EMOM", 20))
         assertEquals(RepValue.Label("40m"), ScalingEngine.getReps(sledPush, "Rx", "Chipper", 20))
         assertTrue(ScalingEngine.estimateWorkSeconds(sledPush, RepValue.Label("20m"), "Rx") <= 40.0)
+        assertEquals("push_jerk_bb", ScalingEngine.resolveExercise(map.getValue("split_jerk_bb"), "Scaled", map).id)
+        assertEquals("push_press_bb", ScalingEngine.resolveExercise(map.getValue("split_jerk_bb"), "Beginner", map).id)
     }
 }

@@ -311,7 +311,9 @@ object KinematicsEvaluator {
 
         when {
             prop is EquipmentProp.Rings &&
-                (spec.anchorMode == AnchorMode.HEEL_PIVOT_RING_IK || spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK) -> {
+                (spec.anchorMode == AnchorMode.HEEL_PIVOT_RING_IK ||
+                    spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK ||
+                    spec.anchorMode == AnchorMode.TOE_PIVOT_HANDS_IK) -> {
                 out.hasRing = true
                 out.ringAnchor.copyFrom(prop.anchor)
 

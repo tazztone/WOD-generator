@@ -982,5 +982,45 @@
       "Drive knees forward with powerful, steady midfoot pushes.",
       "Keep hips aligned and spine braced—avoid bobbing up and down."
     ]
+  },
+  "split_jerk_bb": {
+    "summary": "Explosive Olympic overhead lift driving a barbell from the front rack and catching it locked out in an asymmetric split stance.",
+    "cues": [
+      "Dip straight down with torso vertical and bar resting firmly on shoulders.",
+      "Drive explosively upward, then punch sharply under into a balanced split.",
+      "Recover front foot back first, then back foot forward to finish tall."
+    ]
+  },
+  "hang_pwr_snatch": {
+    "summary": "Wide-grip Olympic pull starting from above the knees and received cleanly overhead in a high quarter squat.",
+    "cues": [
+      "Hinge to just above the knees with chest proud and lats tight.",
+      "Accelerate violently through hip extension while keeping the bar close.",
+      "Punch overhead with locked elbows and flat feet above parallel."
+    ]
+  },
+  "bulgarian_split_squat": {
+    "summary": "Unilateral squat with the rear foot elevated on a box to target quad strength, glute stability, and left-right balance.",
+    "cues": [
+      "Rest rear laces lightly on the box and keep most weight in the front foot.",
+      "Lower back knee smoothly toward the floor with torso slightly forward.",
+      "Drive through the front midfoot to stand without locking the knee harshly."
+    ]
+  },
+  "ring_pushup": {
+    "summary": "Unstable-surface push-up on low gymnastic rings demanding heavy chest, triceps, shoulder, and anti-extension core control.",
+    "cues": [
+      "Start in a rigid plank holding rings directly beneath your shoulders.",
+      "Lower chest between the rings while keeping elbows tucked ~45 degrees.",
+      "Press back to locked support and turn rings slightly out at the top."
+    ]
+  },
+  "hip_thrust": {
+    "summary": "Box-elevated glute bridge driving hips to full horizontal extension for maximal posterior-chain strength with low spinal load.",
+    "cues": [
+      "Rest upper back across the box edge with shins vertical at the top.",
+      "Drive heels firmly into the floor and squeeze glutes hard at lockout.",
+      "Keep ribs down and chin tucked to avoid arching the lower back."
+    ]
   }
 }

@@ -21,7 +21,7 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
- * Headless pure-JVM visual inspection exporter for all 123 3D exercise animations.
+ * Headless pure-JVM visual inspection exporter for all 128 3D exercise animations.
  * Generates gitignored artifacts under `captures/anim-inspect/`:
  *  - `report.md` & `report.json` (ranked biomechanical/visual quality triage)
  *  - `packs/<pack>_overview.png` (single-image overview of every exercise in a pack)

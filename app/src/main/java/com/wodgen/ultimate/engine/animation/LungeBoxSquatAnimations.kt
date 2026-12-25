@@ -621,10 +621,69 @@ internal object LungeBoxSquatAnimations {
         )
     }
 
+    // 11. Bulgarian Split Squat (Rear foot elevated on PlyoBox behind, front foot planted forward)
+    val bulgarianSplitSquat: ExerciseAnimationSpec = run {
+        val box = EquipmentProp.PlyoBox(x = -0.68f, width = 0.32f, height = 0.42f, depth = 0.52f)
+        val top = PoseAngles(
+            anchorX = 0.18f, shinAngle = 88f, thighRelAngle = 8f,
+            farAnchorX = -0.49f, farAnchorY = 0.42f, farLegBendDir = 1f, farFootAngle = -75f,
+            lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            shoulderAngle = -84f, elbowRelAngle = 14f, footAngle = 0f
+        )
+        val mid = PoseAngles(
+            anchorX = 0.18f, shinAngle = 84f, thighRelAngle = 46f,
+            farAnchorX = -0.49f, farAnchorY = 0.42f, farLegBendDir = 1f, farFootAngle = -85f,
+            lumbarAngle = 80f, thoracicRelAngle = 1f, neckRelAngle = 2f,
+            shoulderAngle = -64f, elbowRelAngle = 36f, footAngle = 0f
+        )
+        val bottom = PoseAngles(
+            anchorX = 0.18f, shinAngle = 80f, thighRelAngle = 82f,
+            farAnchorX = -0.49f, farAnchorY = 0.42f, farLegBendDir = 1f, farFootAngle = -95f,
+            lumbarAngle = 76f, thoracicRelAngle = 2f, neckRelAngle = 4f,
+            shoulderAngle = -44f, elbowRelAngle = 62f, footAngle = 0f
+        )
+        val feet = setOf(Contact.FEET_FLAT)
+        ExerciseAnimationSpec(
+            exerciseId = "bulgarian_split_squat",
+            cycleDurationMs = 3100,
+            skeleton = defaultSkeleton,
+            anchorMode = AnchorMode.FEET_PINNED_FK,
+            prop = box,
+            viewport = WorldRect(minX = -1.04f, minY = -0.10f, maxX = 0.96f, maxY = 1.98f),
+            teachingFrameT = 0.49f,
+            formGuide = FormGuide.NONE,
+            motionPathTarget = MotionPathTarget.HIP,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.14f,
+                gripHalfWidth = 0.22f,
+                elbowFlareZ = 0.04f,
+                defaultYawDeg = 28f
+            ),
+            keyframes = listOf(
+                Keyframe(0.00f, top, SegmentEasing.HOLD, feet),
+                Keyframe(0.14f, top, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.28f, mid, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.42f, bottom, SegmentEasing.HOLD, feet),
+                Keyframe(0.56f, bottom, SegmentEasing.EASE_IN, feet),
+                Keyframe(0.72f, mid, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.86f, top, SegmentEasing.HOLD, feet),
+                Keyframe(1.00f, top, SegmentEasing.HOLD, feet)
+            ),
+            phases = listOf(
+                PhaseWindow(0.00f, 0.14f, PhaseKey.SET, 0.06f, cueIndex = 0),
+                PhaseWindow(0.14f, 0.42f, PhaseKey.DESCEND, 0.28f, cueIndex = 1),
+                PhaseWindow(0.42f, 0.56f, PhaseKey.BOTTOM, 0.49f, cueIndex = 1),
+                PhaseWindow(0.56f, 0.86f, PhaseKey.DRIVE_UP, 0.72f, cueIndex = 2),
+                PhaseWindow(0.86f, 1.00f, PhaseKey.LOCKOUT, 0.94f, cueIndex = 2)
+            )
+        )
+    }
+
     val all: List<ExerciseAnimationSpec> = listOf(
         walkingLunge,
         ohLungeDb,
         reverseLunge,
+        bulgarianSplitSquat,
         jumpingLunge,
         pistolSquat,
         wallSit,

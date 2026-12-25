@@ -36,7 +36,7 @@ object WorkoutConfigConstants {
         "tgu", "rope_climb", "wall_walk", "hswalk", "farmers_walk", "sled_drag", "sled_push",
         "clean_bb", "snatch_bb", "ohs_bb", "cluster", "dl_bb", "rdl_bb", "bs_bb", "fs_bb",
         "bench_press", "good_morning_bb", "pendlay_row", "bent_row", "thruster_bb",
-        "pwr_clean", "hang_pwr_clean", "pwr_snatch", "push_jerk_bb", "strict_press_bb", "push_press_bb", "upright_row"
+        "pwr_clean", "hang_pwr_clean", "pwr_snatch", "hang_pwr_snatch", "push_jerk_bb", "split_jerk_bb", "strict_press_bb", "push_press_bb", "upright_row"
     )
 
     const val SCALED_MULTIPLIER = 0.8
@@ -92,6 +92,7 @@ object WorkoutConfigConstants {
             "clean_bb" to listOf("db_clean", "kb_swing", "glute_bridge"),
             "snatch_bb" to listOf("db_snatch_hang", "kb_swing", "glute_bridge"),
             "push_jerk_bb" to listOf("strict_press_bb", "push_press_db", "pushup"),
+            "split_jerk_bb" to listOf("push_press_bb", "push_press_db", "pushup"),
             "cluster" to listOf("goblet", "kb_goblet", "air_squat"),
             "db_thruster" to listOf("goblet", "kb_goblet", "air_squat"),
             "devil_press" to listOf("db_dl", "glute_bridge"),
@@ -121,6 +122,7 @@ object WorkoutConfigConstants {
             "clean_bb" to listOf("pwr_clean", "db_clean", "kb_swing"),
             "snatch_bb" to listOf("pwr_snatch", "snatch_db", "kb_swing"),
             "push_jerk_bb" to listOf("push_press_bb", "push_press_db", "pushup"),
+            "split_jerk_bb" to listOf("push_jerk_bb", "push_press_bb", "push_press_db", "pushup"),
             "cluster" to listOf("fs_bb", "fs_db", "goblet", "kb_goblet", "air_squat"),
             "db_thruster" to listOf("fs_db", "goblet", "kb_goblet", "air_squat"),
             "devil_press" to listOf("db_clean", "burpee"),
