@@ -218,8 +218,14 @@ internal object PlankIsometricAnimations {
             farHandTargetX = 0.46f, farHandTargetY = 0.02f, farArmBendDir = -1f,
             footAngle = 72f
         )
+        val hoverRight = base.copy(
+            handTargetX = 0.47f, handTargetY = 0.12f, armBendDir = -1f
+        )
         val reachRight = base.copy(
             handTargetX = 1.12f, handTargetY = 0.73f, armBendDir = -1f
+        )
+        val hoverLeft = base.copy(
+            farHandTargetX = 0.47f, farHandTargetY = 0.12f, farArmBendDir = -1f
         )
         val reachLeft = base.copy(
             farHandTargetX = 1.12f, farHandTargetY = 0.73f, farArmBendDir = -1f
@@ -242,13 +248,18 @@ internal object PlankIsometricAnimations {
             ),
             keyframes = listOf(
                 Keyframe(0.00f, base, SegmentEasing.HOLD, plankContacts),
-                Keyframe(0.08f, base, SegmentEasing.EASE_IN_OUT, plankContacts),
+                Keyframe(0.06f, base, SegmentEasing.EASE_IN_OUT, plankContacts),
+                Keyframe(0.11f, hoverRight, SegmentEasing.EASE_IN_OUT, plankContacts),
                 Keyframe(0.24f, reachRight, SegmentEasing.HOLD, plankContacts),
-                Keyframe(0.34f, reachRight, SegmentEasing.EASE_IN_OUT, plankContacts),
-                Keyframe(0.50f, base, SegmentEasing.EASE_IN_OUT, plankContacts),
-                Keyframe(0.68f, reachLeft, SegmentEasing.HOLD, plankContacts),
-                Keyframe(0.78f, reachLeft, SegmentEasing.EASE_IN_OUT, plankContacts),
-                Keyframe(0.92f, base, SegmentEasing.HOLD, plankContacts),
+                Keyframe(0.30f, reachRight, SegmentEasing.EASE_IN_OUT, plankContacts),
+                Keyframe(0.44f, hoverRight, SegmentEasing.EASE_IN_OUT, plankContacts),
+                Keyframe(0.49f, base, SegmentEasing.HOLD, plankContacts),
+                Keyframe(0.53f, base, SegmentEasing.EASE_IN_OUT, plankContacts),
+                Keyframe(0.58f, hoverLeft, SegmentEasing.EASE_IN_OUT, plankContacts),
+                Keyframe(0.71f, reachLeft, SegmentEasing.HOLD, plankContacts),
+                Keyframe(0.77f, reachLeft, SegmentEasing.EASE_IN_OUT, plankContacts),
+                Keyframe(0.91f, hoverLeft, SegmentEasing.EASE_IN_OUT, plankContacts),
+                Keyframe(0.96f, base, SegmentEasing.HOLD, plankContacts),
                 Keyframe(1.00f, base, SegmentEasing.HOLD, plankContacts)
             ),
             phases = listOf(

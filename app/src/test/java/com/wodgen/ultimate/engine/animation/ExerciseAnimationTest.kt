@@ -829,6 +829,18 @@ class ExerciseAnimationTest {
                     m.maxHipHyperextDeg <= 48f
                 )
                 assertTrue(
+                    "$id 3D shoulder ROM violation ${m.maxShoulderViolationDeg}° > 0°",
+                    m.maxShoulderViolationDeg == 0f
+                )
+                assertTrue(
+                    "$id IK reach clamp ${m.maxIkOverreachMeters}m > 0.015m",
+                    m.maxIkOverreachMeters <= 0.015f
+                )
+                assertTrue(
+                    "$id edge margin ${m.minEdgeMarginRatio} < 0.02",
+                    m.minEdgeMarginRatio >= 0.02f
+                )
+                assertTrue(
                     "$id 3D bone stretch ${(m.maxBoneStretch3DRatio * 100f).toInt()}% > 16%",
                     m.maxBoneStretch3DRatio <= 0.16f
                 )
@@ -886,6 +898,45 @@ class ExerciseAnimationTest {
             elbowSummary.findings.any { it.category == "elbow_rom" }
         )
 
+        // True 3D elbow ROM evaluates BACK_RACK without skipping (collapsed narrow grip with zero flare reverses elbow).
+        val bsBb = ExerciseAnimationCatalog.get("bs_bb")!!
+        val badBackRack = bsBb.copy(
+            lateral = bsBb.lateral.copy(gripHalfWidth = 0.04f, elbowFlareZ = 0f)
+        )
+        val backRackSummary = AnimationQualityScorer.evaluate(badBackRack, sampleCount = 24)
+        assertTrue(
+            "Expected elbow_rom finding on degenerate BACK_RACK grip, got ${backRackSummary.findings}",
+            backRackSummary.findings.any { it.category == "elbow_rom" }
+        )
+
+        // True 3D shoulder ROM catches posterior hyperextension under rolled/twisted torso.
+        val badShoulder3D = base.copy(
+            keyframes = base.keyframes.map { kf ->
+                kf.copy(pose = kf.pose.copy(bodyRollDeg = 90f, torsoTwistDeg = 25f, shoulderAngle = -195f, elbowRelAngle = 20f))
+            }
+        )
+        val shoulderSummary = AnimationQualityScorer.evaluate(badShoulder3D, sampleCount = 24)
+        assertTrue(
+            "Expected shoulder_rom finding under rolled torso, got ${shoulderSummary.findings}",
+            shoulderSummary.findings.any { it.category == "shoulder_rom" }
+        )
+
+        // Unreachable IK hand target is flagged as WARN/CRITICAL ik_reach_clamp.
+        val badIkReach = base.copy(
+            keyframes = base.keyframes.map { kf ->
+                kf.copy(pose = kf.pose.copy(handTargetX = 1.60f, handTargetY = 1.60f, armBendDir = -1f))
+            }
+        )
+        val ikSummary = AnimationQualityScorer.evaluate(badIkReach, sampleCount = 24)
+        assertTrue(
+            "Expected WARN/CRITICAL ik_reach_clamp for unreachable target, got ${ikSummary.findings}",
+            ikSummary.findings.any {
+                it.category == "ik_reach_clamp" &&
+                    (it.severity == AnimationQualityScorer.Severity.WARN ||
+                        it.severity == AnimationQualityScorer.Severity.CRITICAL)
+            }
+        )
+
         val badStretch = base.copy(
             keyframes = base.keyframes.map { kf ->
                 kf.copy(pose = kf.pose.copy(nearHandZOffset = 0.75f))
@@ -896,6 +947,48 @@ class ExerciseAnimationTest {
             "Expected bone_stretch_3d finding for extreme Z lateral offset, got ${stretchSummary.findings}",
             stretchSummary.findings.any { it.category == "bone_stretch_3d" }
         )
+    }
+
+    @Test
+    fun autoFitViewportTightensLowProfileFloorSpecsWithoutClipping() {
+        val cam = StageCamera3D()
+        val proj = ProjectedPoint3D()
+        val buf = MutableEvaluatedPose()
+        val p3 = MutablePose3D()
+        val yaws = floatArrayOf(
+            StageCamera3D.PRESET_SIDE_YAW,
+            StageCamera3D.PRESET_THREE_QUARTER_YAW,
+            StageCamera3D.PRESET_FRONT_YAW
+        )
+
+        for (id in listOf("mtn_climber", "side_plank", "ab_rollout", "plank", "back_extension")) {
+            val spec = ExerciseAnimationCatalog.get(id)!!
+            val loose = spec.copy(viewport = WorldRect(-1.4f, -0.2f, 1.4f, 1.8f))
+            val fitted = StageCamera3D.autoFitViewport(loose)
+            val fittedHeight = fitted.maxY - fitted.minY
+            val looseHeight = loose.viewport.maxY - loose.viewport.minY
+            assertTrue(
+                "$id autoFitViewport height ($fittedHeight) should tighten loose rect ($looseHeight)",
+                fittedHeight < looseHeight * 0.65f
+            )
+            assertTrue("$id autoFitViewport preserves grounded floor margin", fitted.minY <= -0.05f)
+
+            for (yaw in yaws) {
+                cam.configure(spec.viewport, 400f, 300f, yawDeg = yaw)
+                for (i in 0..24) {
+                    KinematicsEvaluator.evaluateInto(spec, i / 24f, buf)
+                    p3.liftFrom(buf, spec.lateral)
+                    val pts = arrayOf(
+                        p3.head, p3.hipCenter, p3.rightHand, p3.leftHand, p3.rightToe, p3.leftToe
+                    )
+                    for (pt in pts) {
+                        cam.projectInto(pt.x, pt.y, pt.z, proj)
+                        assertTrue("$id @yaw=$yaw x=${proj.x} in canvas", proj.x in 0f..400f)
+                        assertTrue("$id @yaw=$yaw y=${proj.y} in canvas", proj.y in 0f..300f)
+                    }
+                }
+            }
+        }
     }
 
     @Test

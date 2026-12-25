@@ -811,7 +811,13 @@ internal object LocomotionJumpAnimations {
             anchorX = -0.58f, anchorY = 0.95f,
             thighRelAngle = -90f, shinAngle = -90f, footAngle = 0f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = -85f, elbowRelAngle = 8f
+            handTargetX = -0.50f, handTargetY = 0.97f, armBendDir = -1f
+        )
+        val hingeMid = PoseAngles(
+            anchorX = -0.58f, anchorY = 0.95f,
+            thighRelAngle = -91f, shinAngle = -90f, footAngle = 0f,
+            lumbarAngle = 25f, thoracicRelAngle = -5f, neckRelAngle = -3f,
+            handTargetX = -0.22f, handTargetY = 0.72f, armBendDir = -1f
         )
         val pikeFloor = PoseAngles(
             anchorX = -0.58f, anchorY = 0.95f,
@@ -846,14 +852,16 @@ internal object LocomotionJumpAnimations {
             lateral = LateralProfile(stanceHalfWidth = 0.14f, gripHalfWidth = 0.22f, defaultYawDeg = 28f),
             keyframes = listOf(
                 Keyframe(0.00f, stand, SegmentEasing.HOLD, feet),
-                Keyframe(0.08f, stand, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(0.22f, pikeFloor, SegmentEasing.EASE_IN_OUT, handsFeet),
-                Keyframe(0.34f, walkMid, SegmentEasing.EASE_IN_OUT, toesHands),
+                Keyframe(0.07f, stand, SegmentEasing.EASE_IN, feet),
+                Keyframe(0.12f, hingeMid, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.24f, pikeFloor, SegmentEasing.EASE_IN_OUT, handsFeet),
+                Keyframe(0.35f, walkMid, SegmentEasing.EASE_IN_OUT, toesHands),
                 Keyframe(0.46f, fullPlank, SegmentEasing.HOLD, toesHands),
                 Keyframe(0.56f, fullPlank, SegmentEasing.EASE_IN_OUT, toesHands),
-                Keyframe(0.70f, walkMid, SegmentEasing.EASE_IN_OUT, handsFeet),
-                Keyframe(0.82f, pikeFloor, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(0.94f, stand, SegmentEasing.HOLD, feet),
+                Keyframe(0.66f, walkMid, SegmentEasing.EASE_IN_OUT, handsFeet),
+                Keyframe(0.76f, pikeFloor, SegmentEasing.EASE_IN, feet),
+                Keyframe(0.89f, hingeMid, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.95f, stand, SegmentEasing.HOLD, feet),
                 Keyframe(1.00f, stand, SegmentEasing.HOLD, feet)
             ),
             phases = listOf(

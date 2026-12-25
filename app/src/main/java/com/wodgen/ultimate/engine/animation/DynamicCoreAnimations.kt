@@ -551,12 +551,12 @@ internal object DynamicCoreAnimations {
             farHandTargetX = -0.32f, farHandTargetY = 0.03f, farArmBendDir = -1f
         )
         val kneeTuck = PoseAngles(
-            anchorX = 0.04f, anchorY = 0.40f,
+            anchorX = 0.04f, anchorY = 0.38f,
             thighRelAngle = 16f, shinAngle = -62f, footAngle = 0f,
             farThighRelAngle = 40f, farShinAngle = -96f, farFootAngle = 0f,
             lumbarAngle = 156f, thoracicRelAngle = 0f, neckRelAngle = 5f,
-            handTargetX = -0.44f, handTargetY = 1.15f, armBendDir = -1f,
-            farHandTargetX = -0.26f, farHandTargetY = 0.03f, farArmBendDir = -1f
+            handTargetX = -0.44f, handTargetY = 1.14f, armBendDir = -1f,
+            farHandTargetX = -0.33f, farHandTargetY = 0.03f, farArmBendDir = -1f
         )
         val legSweep = PoseAngles(
             anchorX = 0.04f, anchorY = 0.44f,
@@ -564,7 +564,7 @@ internal object DynamicCoreAnimations {
             farThighRelAngle = -16f, farShinAngle = -164f, farFootAngle = -36f,
             lumbarAngle = 168f, thoracicRelAngle = 0f, neckRelAngle = 5f,
             handTargetX = -0.44f, handTargetY = 1.10f, armBendDir = -1f,
-            farHandTargetX = -0.24f, farHandTargetY = 0.04f, farArmBendDir = -1f
+            farHandTargetX = -0.28f, farHandTargetY = 0.04f, farArmBendDir = -1f
         )
         val halfKneel = PoseAngles(
             anchorX = 0.00f, anchorY = 0.57f,

@@ -27,7 +27,13 @@ object ExerciseAnimationCatalog {
         AnimationPack("cardio_plyo", "Cardio & Plyo", CardioPlyoAnimations.all),
         AnimationPack("locomotion", "Locomotion & Jump", LocomotionJumpAnimations.all),
         AnimationPack("machine_cardio", "Machine Cardio", MachineCardioAnimations.all)
-    )
+    ).map { pack ->
+        pack.copy(
+            specs = pack.specs.map { spec ->
+                spec.copy(viewport = StageCamera3D.autoFitViewport(spec))
+            }
+        )
+    }
 
     private val specsById: Map<String, ExerciseAnimationSpec> =
         packs.flatMap { it.specs }.associateBy { it.exerciseId }

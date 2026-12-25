@@ -91,12 +91,10 @@ fun GuideScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedPattern by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedEquipment by rememberSaveable { mutableStateOf<String?>(null) }
-    var animatedOnly by rememberSaveable { mutableStateOf(false) }
 
-    val filteredExercises = remember(exercises, exerciseGuides, lang, searchQuery, selectedPattern, selectedEquipment, animatedOnly) {
+    val filteredExercises = remember(exercises, exerciseGuides, lang, searchQuery, selectedPattern, selectedEquipment) {
         val q = searchQuery.trim().lowercase()
         exercises.filter { ex ->
-            if (animatedOnly && !ExerciseAnimationCatalog.hasAnimation(ex.id)) return@filter false
             if (selectedPattern != null && ex.pattern != selectedPattern) return@filter false
             if (selectedEquipment != null && ex.equipment != selectedEquipment) return@filter false
             if (q.isEmpty()) return@filter true
@@ -216,12 +214,6 @@ fun GuideScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilterChipItem(
-                        label = "${ui.guideAnimatedOnly} (${ExerciseAnimationCatalog.allSpecs().size})",
-                        selected = animatedOnly,
-                        onClick = { animatedOnly = !animatedOnly },
-                        tag = "guide_animated_only"
-                    )
-                    FilterChipItem(
                         label = ui.guideAllFilter,
                         selected = selectedPattern == null,
                         onClick = { selectedPattern = null },
@@ -275,13 +267,12 @@ fun GuideScreen(
                         fontSize = 11.sp,
                         color = WodColors.InkDim
                     )
-                    if (searchQuery.isNotEmpty() || selectedPattern != null || selectedEquipment != null || animatedOnly) {
+                    if (searchQuery.isNotEmpty() || selectedPattern != null || selectedEquipment != null) {
                         WodButton(
                             onClick = {
                                 searchQuery = ""
                                 selectedPattern = null
                                 selectedEquipment = null
-                                animatedOnly = false
                             },
                             variant = WodButtonVariant.GHOST,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
@@ -312,7 +303,6 @@ fun GuideScreen(
                                     searchQuery = ""
                                     selectedPattern = null
                                     selectedEquipment = null
-                                    animatedOnly = false
                                 },
                                 variant = WodButtonVariant.SECONDARY
                             ) {

@@ -60,14 +60,14 @@ class StageCamera3D {
         cosPitch = cos(pitchRad)
         sinPitch = sin(pitchRad)
 
-        val padX = canvasWidth * 0.06f
-        val padTop = canvasHeight * 0.14f
-        val padBottom = canvasHeight * 0.16f
+        val padX = canvasWidth * 0.036f
+        val padTop = canvasHeight * 0.11f
+        val padBottom = canvasHeight * 0.13f
         val availW = (canvasWidth - padX * 2f).coerceAtLeast(1f)
         val availH = (canvasHeight - padTop - padBottom).coerceAtLeast(1f)
 
         val effectiveW = maxOf(viewport.width, MIN_WORLD_WIDTH)
-        val effectiveH = maxOf(viewport.height, 1.05f)
+        val effectiveH = maxOf(viewport.height, MIN_WORLD_HEIGHT)
         baseScale = min(availW / effectiveW, availH / effectiveH)
 
         targetX = (viewport.minX + viewport.maxX) * 0.5f
@@ -167,7 +167,8 @@ class StageCamera3D {
         const val DEFAULT_PITCH_DEG = 10f
         const val MIN_PITCH_DEG = 4f
         const val MAX_PITCH_DEG = 34f
-        const val MIN_WORLD_WIDTH = 1.56f
+        const val MIN_WORLD_WIDTH = 1.24f
+        const val MIN_WORLD_HEIGHT = 0.72f
 
         const val PRESET_SIDE_YAW = 0f
         const val PRESET_THREE_QUARTER_YAW = 32f
@@ -188,6 +189,224 @@ class StageCamera3D {
 
         fun isNearAngle(currentDeg: Float, targetDeg: Float, toleranceDeg: Float = 8f): Boolean =
             abs(shortestAngleDelta(currentDeg, targetDeg)) <= toleranceDeg
+
+        /**
+         * Computes tight, orbit-safe world bounds swept across the full animation cycle
+         * (all 21 3D joints, props, and motion path) with a grounded floor margin so
+         * low-profile floor specs fill phone viewports cleanly without clipping at any yaw.
+         */
+        fun autoFitViewport(spec: ExerciseAnimationSpec, sampleCount: Int = 60): WorldRect {
+            val pose2D = MutableEvaluatedPose()
+            val p3 = MutablePose3D()
+            val kbDir = MutableVec2()
+            val driver2D = MutableVec2()
+            val sk = spec.skeleton
+            val prop = spec.prop
+
+            var minX = Float.POSITIVE_INFINITY
+            var maxX = Float.NEGATIVE_INFINITY
+            var minY = Float.POSITIVE_INFINITY
+            var maxY = Float.NEGATIVE_INFINITY
+            var maxAbsZ = 0f
+
+            fun includePoint(x: Float, y: Float, z: Float, rx: Float = 0f, ry: Float = 0f, rz: Float = 0f) {
+                if (x - rx < minX) minX = x - rx
+                if (x + rx > maxX) maxX = x + rx
+                if (y - ry < minY) minY = y - ry
+                if (y + ry > maxY) maxY = y + ry
+                val az = abs(z) + rz
+                if (az > maxAbsZ) maxAbsZ = az
+            }
+
+            fun includeVec(v: MutableVec3, r: Float = 0.045f) {
+                includePoint(v.x, v.y, v.z, r, r, r)
+            }
+
+            fun sampleAt(t: Float) {
+                KinematicsEvaluator.evaluateInto(spec, t, pose2D)
+                p3.liftFrom(pose2D, spec.lateral, sk)
+
+                includeVec(p3.rightHeel, 0.04f)
+                includeVec(p3.rightAnkle, 0.04f)
+                includeVec(p3.rightToe, 0.04f)
+                includeVec(p3.rightKnee, sk.kneeRadius)
+                includeVec(p3.rightHip, sk.hipDepth)
+                includeVec(p3.rightShoulder, sk.chestDepth * 0.85f)
+                includeVec(p3.rightElbow, 0.045f)
+                includeVec(p3.rightHand, 0.045f)
+
+                includeVec(p3.leftHeel, 0.04f)
+                includeVec(p3.leftAnkle, 0.04f)
+                includeVec(p3.leftToe, 0.04f)
+                includeVec(p3.leftKnee, sk.kneeRadius)
+                includeVec(p3.leftHip, sk.hipDepth)
+                includeVec(p3.leftShoulder, sk.chestDepth * 0.85f)
+                includeVec(p3.leftElbow, 0.045f)
+                includeVec(p3.leftHand, 0.045f)
+
+                includeVec(p3.hipCenter, sk.hipDepth)
+                includeVec(p3.midSpine, sk.waistDepth)
+                includeVec(p3.shoulderCenter, sk.chestDepth)
+                includeVec(p3.neckTop, sk.neckRadius)
+                includeVec(p3.head, sk.headRadius + 0.015f)
+
+                if (KinematicsEvaluator.readDriverJointInto(spec.motionPathTarget, pose2D, driver2D)) {
+                    includePoint(driver2D.x, driver2D.y, 0f, 0.02f, 0.02f, 0f)
+                }
+
+                when (prop) {
+                    is EquipmentProp.Barbell -> if (p3.hasBarbell) {
+                        val plateZ = maxOf(StagePropsRenderer3D.BARBELL_PLATE_Z, spec.lateral.gripHalfWidth + 0.08f)
+                        includePoint(
+                            p3.barbellCenter.x, p3.barbellCenter.y, p3.barbellCenter.z,
+                            rx = 0.06f, ry = prop.plateRadius + 0.01f, rz = plateZ + 0.06f
+                        )
+                    }
+                    is EquipmentProp.Dumbbell -> {
+                        val r = prop.headRadius + prop.handleHalfLen * 0.65f
+                        when (prop.attachment) {
+                            HandAttachment.CENTERED_BOTH -> includePoint(
+                                (p3.rightHand.x + p3.leftHand.x) * 0.5f,
+                                (p3.rightHand.y + p3.leftHand.y) * 0.5f,
+                                (p3.rightHand.z + p3.leftHand.z) * 0.5f, r, r, r
+                            )
+                            HandAttachment.RIGHT_ONLY -> includeVec(p3.rightHand, r)
+                            HandAttachment.LEFT_ONLY -> includeVec(p3.leftHand, r)
+                            HandAttachment.BOTH_HANDS -> {
+                                includeVec(p3.rightHand, r)
+                                includeVec(p3.leftHand, r)
+                            }
+                        }
+                    }
+                    is EquipmentProp.Kettlebell -> {
+                        val hx = when (prop.attachment) {
+                            HandAttachment.RIGHT_ONLY -> p3.rightHand.x
+                            HandAttachment.LEFT_ONLY -> p3.leftHand.x
+                            else -> (p3.rightHand.x + p3.leftHand.x) * 0.5f
+                        }
+                        val hy = when (prop.attachment) {
+                            HandAttachment.RIGHT_ONLY -> p3.rightHand.y
+                            HandAttachment.LEFT_ONLY -> p3.leftHand.y
+                            else -> (p3.rightHand.y + p3.leftHand.y) * 0.5f
+                        }
+                        KinematicsEvaluator.computeKettlebellDirInto(p3.shoulderCenter.x, p3.shoulderCenter.y, hx, hy, kbDir)
+                        val bx = hx + kbDir.x * (prop.handleHeight + prop.bodyRadius * 0.72f)
+                        val by = hy + kbDir.y * (prop.handleHeight + prop.bodyRadius * 0.72f)
+                        includePoint(bx, by, 0f, prop.bodyRadius, prop.bodyRadius, prop.bodyRadius)
+                    }
+                    is EquipmentProp.MedBall -> {
+                        val bx = if (p3.hasPropTarget) p3.propTarget.x else (p3.rightHand.x + p3.leftHand.x) * 0.5f
+                        val by = if (p3.hasPropTarget) p3.propTarget.y else (p3.rightHand.y + p3.leftHand.y) * 0.5f
+                        val bz = if (p3.hasPropTarget) p3.propTarget.z else (p3.rightHand.z + p3.leftHand.z) * 0.5f
+                        includePoint(bx, by, bz, prop.radius, prop.radius, prop.radius)
+                    }
+                    is EquipmentProp.Rings -> if (p3.hasRing) {
+                        includeVec(p3.rightRingCenter, prop.ringRadius)
+                        includeVec(p3.leftRingCenter, prop.ringRadius)
+                    }
+                    is EquipmentProp.JumpRope -> {
+                        val midX = (p3.rightHand.x + p3.leftHand.x) * 0.5f
+                        val midY = (p3.rightHand.y + p3.leftHand.y) * 0.5f
+                        includePoint(midX, midY, 0f, rx = prop.arcRadius * 0.90f, ry = prop.arcRadius * 0.95f, rz = 0.35f)
+                    }
+                    else -> Unit
+                }
+            }
+
+            for (i in 0 until sampleCount) {
+                sampleAt(i / sampleCount.toFloat())
+            }
+            for (kf in spec.keyframes) {
+                sampleAt(if (kf.t >= 0.9999f) 0.9999f else kf.t)
+            }
+
+            // Include static environment prop extents without letting tall studio walls dominate low postures.
+            fun includeBench(bench: EquipmentProp.Bench) {
+                includePoint(bench.x, 0f, 0f, rx = bench.length * 0.5f, ry = 0f, rz = bench.width * 0.5f)
+                val topY = if (bench.hasRack) bench.height + 0.62f else bench.height
+                includePoint(bench.x, topY, 0f, rx = bench.length * 0.5f, ry = 0f, rz = bench.width * 0.5f)
+            }
+            fun includeWall(wall: EquipmentProp.Wall) {
+                includePoint(wall.x, 0f, 0f, rx = 0.04f, ry = 0f, rz = 0.32f)
+                wall.targetY?.let { targetY ->
+                    includePoint(wall.x, targetY + 0.08f, 0f, rx = 0.04f, ry = 0f, rz = 0.32f)
+                }
+            }
+            when (prop) {
+                is EquipmentProp.PlyoBox -> {
+                    includePoint(prop.x, 0f, 0f, rx = prop.width * 0.5f, ry = 0f, rz = prop.depth * 0.5f)
+                    includePoint(prop.x, prop.height, 0f, rx = prop.width * 0.5f, ry = 0f, rz = prop.depth * 0.5f)
+                }
+                is EquipmentProp.PullupBar -> {
+                    includePoint(prop.anchor.x, prop.rigBeamY + 0.04f, 0f, rx = 0.08f, ry = 0f, rz = 0.56f)
+                }
+                is EquipmentProp.Rings -> {
+                    val halfSpan = maxOf(spec.lateral.gripHalfWidth + 0.22f, 0.46f)
+                    includePoint(prop.anchor.x, prop.rigBeamY + 0.04f, 0f, rx = 0.08f, ry = 0f, rz = halfSpan)
+                }
+                is EquipmentProp.AbMat -> {
+                    includePoint(prop.x, prop.height, 0f, rx = prop.width * 0.5f, ry = 0f, rz = 0.16f)
+                }
+                is EquipmentProp.DipBars -> {
+                    includePoint(prop.x, prop.height, 0f, rx = 0.36f, ry = 0f, rz = prop.halfWidth)
+                    includePoint(prop.x, 0f, 0f, rx = 0.36f, ry = 0f, rz = prop.halfWidth)
+                }
+                is EquipmentProp.Bench -> includeBench(prop)
+                is EquipmentProp.Barbell -> prop.bench?.let { includeBench(it) }
+                is EquipmentProp.Wall -> includeWall(prop)
+                is EquipmentProp.MedBall -> prop.wall?.let { includeWall(it) }
+                is EquipmentProp.ClimbingRope -> {
+                    includePoint(prop.x, prop.topY, 0f, rx = 0.08f, ry = 0f, rz = 0.48f)
+                }
+                is EquipmentProp.MachineRig -> {
+                    val ax = prop.anchorX
+                    when (prop.type) {
+                        MachineType.ROWER -> {
+                            includePoint(ax - 0.72f, 0f, 0f)
+                            includePoint(ax + 1.00f, 0.74f, 0f, rz = 0.24f)
+                        }
+                        MachineType.BIKE -> {
+                            includePoint(ax - 0.45f, 0f, 0f)
+                            includePoint(ax + 0.71f, 0.90f, 0f, rz = 0.24f)
+                        }
+                        MachineType.SKIERG -> {
+                            includePoint(ax + 0.10f, 0f, 0f)
+                            includePoint(ax + 0.77f, 2.10f, 0f, rz = 0.28f)
+                        }
+                        MachineType.GHD -> {
+                            includePoint(ax - 0.48f, 0f, 0f)
+                            includePoint(ax + 0.65f, 0.90f, 0f, rz = 0.24f)
+                        }
+                        MachineType.SLED -> {
+                            includePoint(ax - 0.42f, 0f, 0f)
+                            includePoint(ax + 0.42f, 0.96f, 0f, rz = 0.24f)
+                        }
+                    }
+                }
+                else -> Unit
+            }
+
+            // Apply grounded floor margin, headroom, and orbit-safe horizontal margin.
+            val fittedMinY = minOf(minY - 0.03f, -0.05f)
+            val fittedMaxY = maxOf(maxY + 0.04f, fittedMinY + MIN_WORLD_HEIGHT)
+            var fittedMinX = minX - 0.035f
+            var fittedMaxX = maxX + 0.035f
+
+            val minWidthForOrbit = maxOf(MIN_WORLD_WIDTH, maxAbsZ * 2f + 0.12f)
+            val currentWidth = fittedMaxX - fittedMinX
+            if (currentWidth < minWidthForOrbit) {
+                val expand = (minWidthForOrbit - currentWidth) * 0.5f
+                fittedMinX -= expand
+                fittedMaxX += expand
+            }
+
+            return WorldRect(
+                minX = fittedMinX,
+                minY = fittedMinY,
+                maxX = fittedMaxX,
+                maxY = fittedMaxY
+            )
+        }
     }
 }
 

@@ -117,10 +117,20 @@ internal object OlympicHingeAnimations {
             lumbarAngle = 92f, thoracicRelAngle = 0f, neckRelAngle = -8f,
             handTargetX = 0.24f, handTargetY = 1.48f, armBendDir = -1f, footAngle = 0f
         )
+        val turnover = PoseAngles(
+            anchorX = 0f, shinAngle = 72f, thighRelAngle = 82f,
+            lumbarAngle = 76f, thoracicRelAngle = 1f, neckRelAngle = 0f,
+            handTargetX = 0.08f, handTargetY = 1.62f, armBendDir = -1f, footAngle = 0f
+        )
         val ohsCatch = PoseAngles(
             anchorX = 0f, shinAngle = 62f, thighRelAngle = 128f,
             lumbarAngle = 68f, thoracicRelAngle = 2f, neckRelAngle = 4f,
-            handTargetX = -0.04f, handTargetY = 1.43f, armBendDir = -1f, footAngle = 0f
+            handTargetX = -0.04f, handTargetY = 1.455f, armBendDir = -1f, footAngle = 0f
+        )
+        val ohsAscent = PoseAngles(
+            anchorX = 0f, shinAngle = 76f, thighRelAngle = 64f,
+            lumbarAngle = 79f, thoracicRelAngle = 1f, neckRelAngle = 2f,
+            handTargetX = -0.02f, handTargetY = 1.855f, armBendDir = -1f, footAngle = 0f
         )
         val standLockout = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
@@ -146,7 +156,7 @@ internal object OlympicHingeAnimations {
                 stanceHalfWidth = 0.165f,
                 kneeOutZ = 0.045f,
                 gripHalfWidth = 0.42f,
-                elbowFlareZ = 0.22f,
+                elbowFlareZ = 0.24f,
                 defaultYawDeg = 30f
             ),
             keyframes = listOf(
@@ -154,8 +164,10 @@ internal object OlympicHingeAnimations {
                 Keyframe(0.10f, floorSetup, SegmentEasing.EASE_IN, feet),
                 Keyframe(0.22f, passKnee, SegmentEasing.BALLISTIC, feet),
                 Keyframe(0.32f, hipPull, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.37f, turnover, SegmentEasing.EASE_OUT, feet),
                 Keyframe(0.42f, ohsCatch, SegmentEasing.HOLD, feet),
                 Keyframe(0.50f, ohsCatch, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.58f, ohsAscent, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.66f, standLockout, SegmentEasing.HOLD, feet),
                 Keyframe(0.75f, standLockout, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.84f, midReturn, SegmentEasing.EASE_IN_OUT, feet),
@@ -179,16 +191,29 @@ internal object OlympicHingeAnimations {
         cycleDurationMs = 3100,
         teachingFrameT = 0.46f
     ) { kf ->
-        if (kf.t in 0.40f..0.52f) {
-            kf.copy(
+        when {
+            kf.t in 0.35f..0.39f -> kf.copy(
+                pose = PoseAngles(
+                    anchorX = 0f, shinAngle = 84f, thighRelAngle = 28f,
+                    lumbarAngle = 84f, thoracicRelAngle = 0.5f, neckRelAngle = -4f,
+                    handTargetX = 0.14f, handTargetY = 1.72f, armBendDir = -1f, footAngle = 0f
+                )
+            )
+            kf.t in 0.40f..0.52f -> kf.copy(
                 pose = PoseAngles(
                     anchorX = 0f, shinAngle = 78f, thighRelAngle = 52f,
                     lumbarAngle = 78f, thoracicRelAngle = 1f, neckRelAngle = -4f,
                     handTargetX = 0.05f, handTargetY = 1.88f, armBendDir = -1f, footAngle = 0f
                 )
             )
-        } else {
-            kf
+            kf.t in 0.55f..0.61f -> kf.copy(
+                pose = PoseAngles(
+                    anchorX = 0f, shinAngle = 84f, thighRelAngle = 26f,
+                    lumbarAngle = 84f, thoracicRelAngle = 0.5f, neckRelAngle = -2f,
+                    handTargetX = 0.03f, handTargetY = 2.005f, armBendDir = -1f, footAngle = 0f
+                )
+            )
+            else -> kf
         }
     }
 
@@ -576,13 +601,13 @@ internal object OlympicHingeAnimations {
             anchorX = -0.04f, anchorY = 0.14f,
             thighRelAngle = 179f, shinAngle = 180f, footAngle = -140f,
             lumbarAngle = 4f, thoracicRelAngle = 2f, neckRelAngle = 0f,
-            shoulderAngle = 35f, elbowRelAngle = 132f
+            shoulderAngle = 10f, elbowRelAngle = -148f
         )
         val archPeak = PoseAngles(
             anchorX = -0.04f, anchorY = 0.14f,
             thighRelAngle = 178f, shinAngle = 180f, footAngle = -140f,
             lumbarAngle = 24f, thoracicRelAngle = 14f, neckRelAngle = 0f,
-            shoulderAngle = 62f, elbowRelAngle = 128f
+            shoulderAngle = 42f, elbowRelAngle = -144f
         )
         ExerciseAnimationSpec(
             exerciseId = "back_extension",

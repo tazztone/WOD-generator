@@ -37,6 +37,7 @@ object AnimationQualityScorer {
         val maxAccelJerkMeters: Float,
         val maxSelfCollisionPenMeters: Float,
         val maxPropWallBenchPenMeters: Float,
+        val maxIkOverreachMeters: Float,
         val bendFlipCount: Int,
         val maxSpineKinkDeg: Float,
         val maxNeckKinkDeg: Float,
@@ -46,6 +47,7 @@ object AnimationQualityScorer {
         val maxElbowReverseDeg: Float,
         val worstAnkleAngleDeg: Float,
         val maxHipHyperextDeg: Float,
+        val maxShoulderViolationDeg: Float,
         val maxBoneStretch3DRatio: Float,
         val heightFillRatio: Float,
         val minEdgeMarginRatio: Float
@@ -206,16 +208,14 @@ object AnimationQualityScorer {
         var worstHipHyperextT = 0f
         var worstHipHyperextSide = ""
 
-        var worstShoulderDeadZoneDepth = 0f
-        var worstShoulderAngle = 0f
+        var worstShoulderViolation = 0f
+        var worstShoulderDetail = ""
         var worstShoulderT = 0f
-        var worstShoulderSide = ""
+        var worstShoulderCritical = false
 
         var maxBoneStretch3D = 0f
         var worstBoneStretchT = 0f
         var worstBoneStretchDetail = ""
-
-        val isBackRack = (spec.prop as? EquipmentProp.Barbell)?.mount == BarbellMount.BACK_RACK
 
         var minScreenX = Float.POSITIVE_INFINITY
         var maxScreenX = Float.NEGATIVE_INFINITY
@@ -470,26 +470,51 @@ object AnimationQualityScorer {
                 worstAnkleDetail = describeAnkleViolation("Left", farAnkle)
             }
 
-            // Anatomical elbow ROM: over-flexion and reverse sagittal bend (skip reverse on external-rotation BACK_RACK).
-            val nearElbowSigned = facingSign * signedAngleDeg2D(
-                p2.nearElbow.x - p2.shoulder.x, p2.nearElbow.y - p2.shoulder.y,
-                p2.nearHand.x - p2.nearElbow.x, p2.nearHand.y - p2.nearElbow.y
+            // True 3D anatomical elbow & shoulder ROM in the rotated upper-torso local frame (covers BACK_RACK & rolled/twisted 3D poses).
+            evaluateArmRom3D(
+                side = "right",
+                p3 = p3,
+                sh = p3.rightShoulder,
+                el = p3.rightElbow,
+                ha = p3.rightHand,
+                fallbackLatSign = 1f,
+                onElbowFlex = { deg ->
+                    if (deg > maxElbowFlex) { maxElbowFlex = deg; worstElbowFlexT = t; worstElbowFlexSide = "right" }
+                },
+                onElbowReverse = { deg ->
+                    if (deg > maxElbowReverse) { maxElbowReverse = deg; worstElbowRevT = t; worstElbowRevSide = "right" }
+                },
+                onShoulderViolation = { depth, critical, detail ->
+                    if (depth > worstShoulderViolation) {
+                        worstShoulderViolation = depth
+                        worstShoulderCritical = critical
+                        worstShoulderT = t
+                        worstShoulderDetail = detail
+                    }
+                }
             )
-            val nearElbowAbs = abs(nearElbowSigned)
-            if (nearElbowAbs > maxElbowFlex) { maxElbowFlex = nearElbowAbs; worstElbowFlexT = t; worstElbowFlexSide = "right" }
-            if (!isBackRack && -nearElbowSigned > maxElbowReverse) {
-                maxElbowReverse = -nearElbowSigned; worstElbowRevT = t; worstElbowRevSide = "right"
-            }
-
-            val farElbowSigned = facingSign * signedAngleDeg2D(
-                p2.farElbow.x - p2.farShoulder.x, p2.farElbow.y - p2.farShoulder.y,
-                p2.farHand.x - p2.farElbow.x, p2.farHand.y - p2.farElbow.y
+            evaluateArmRom3D(
+                side = "left",
+                p3 = p3,
+                sh = p3.leftShoulder,
+                el = p3.leftElbow,
+                ha = p3.leftHand,
+                fallbackLatSign = -1f,
+                onElbowFlex = { deg ->
+                    if (deg > maxElbowFlex) { maxElbowFlex = deg; worstElbowFlexT = t; worstElbowFlexSide = "left" }
+                },
+                onElbowReverse = { deg ->
+                    if (deg > maxElbowReverse) { maxElbowReverse = deg; worstElbowRevT = t; worstElbowRevSide = "left" }
+                },
+                onShoulderViolation = { depth, critical, detail ->
+                    if (depth > worstShoulderViolation) {
+                        worstShoulderViolation = depth
+                        worstShoulderCritical = critical
+                        worstShoulderT = t
+                        worstShoulderDetail = detail
+                    }
+                }
             )
-            val farElbowAbs = abs(farElbowSigned)
-            if (farElbowAbs > maxElbowFlex) { maxElbowFlex = farElbowAbs; worstElbowFlexT = t; worstElbowFlexSide = "left" }
-            if (!isBackRack && -farElbowSigned > maxElbowReverse) {
-                maxElbowReverse = -farElbowSigned; worstElbowRevT = t; worstElbowRevSide = "left"
-            }
 
             // Anatomical hip ROM: anterior flexion (+0..162 deg) and posterior extension (-48..0 deg).
             val spineDownX = p2.hip.x - p2.midSpine.x
@@ -501,20 +526,6 @@ object AnimationQualityScorer {
             val farHipFlex = facingSign * signedAngleDeg2D(spineDownX, spineDownY, p2.farKnee.x - p2.farHip.x, p2.farKnee.y - p2.farHip.y)
             if (farHipFlex > maxHipFlex) { maxHipFlex = farHipFlex; worstHipFlexT = t; worstHipFlexSide = "left" }
             if (-farHipFlex > maxHipHyperext) { maxHipHyperext = -farHipFlex; worstHipHyperextT = t; worstHipHyperextSide = "left" }
-
-            // Anatomical shoulder ROM: posterior dead-zone hyperextension behind the back (-142..-82 deg).
-            val torsoDownX = p2.midSpine.x - p2.shoulder.x
-            val torsoDownY = p2.midSpine.y - p2.shoulder.y
-            val nearShAng = facingSign * signedAngleDeg2D(torsoDownX, torsoDownY, p2.nearElbow.x - p2.shoulder.x, p2.nearElbow.y - p2.shoulder.y)
-            val nearShDepth = shoulderDeadZoneDepth(nearShAng)
-            if (nearShDepth > worstShoulderDeadZoneDepth) {
-                worstShoulderDeadZoneDepth = nearShDepth; worstShoulderAngle = nearShAng; worstShoulderT = t; worstShoulderSide = "right"
-            }
-            val farShAng = facingSign * signedAngleDeg2D(torsoDownX, torsoDownY, p2.farElbow.x - p2.farShoulder.x, p2.farElbow.y - p2.farShoulder.y)
-            val farShDepth = shoulderDeadZoneDepth(farShAng)
-            if (farShDepth > worstShoulderDeadZoneDepth) {
-                worstShoulderDeadZoneDepth = farShDepth; worstShoulderAngle = farShAng; worstShoulderT = t; worstShoulderSide = "left"
-            }
 
             // 3D lifted bone-length integrity check (catches rubbery stretching from large Z offsets/abduction/twist).
             checkBoneStretch3D(p3, sk) { label, ratioErr ->
@@ -656,10 +667,10 @@ object AnimationQualityScorer {
                 detail = worstPropDetail
             )
         }
-        if (maxIkOverreach > 0.02f) {
+        if (maxIkOverreach > 0.015f) {
             findings += QualityFinding(
                 category = "ik_reach_clamp",
-                severity = if (maxIkOverreach > 0.05f) Severity.WARN else Severity.INFO,
+                severity = if (maxIkOverreach > 0.05f) Severity.CRITICAL else Severity.WARN,
                 t = worstIkT,
                 detail = "$worstIkLabel IK target exceeds arm reach by ${fmt(maxIkOverreach)}m"
             )
@@ -736,12 +747,12 @@ object AnimationQualityScorer {
                 detail = "Impossible $worstHipHyperextSide hip hyperextension (${maxHipHyperext.toInt()}° behind spine)"
             )
         }
-        if (worstShoulderDeadZoneDepth > 0f) {
+        if (worstShoulderViolation > 0f) {
             findings += QualityFinding(
                 category = "shoulder_rom",
-                severity = if (worstShoulderAngle in -135f..-95f) Severity.CRITICAL else Severity.WARN,
+                severity = if (worstShoulderCritical) Severity.CRITICAL else Severity.WARN,
                 t = worstShoulderT,
-                detail = "Impossible $worstShoulderSide shoulder posterior hyperextension (${worstShoulderAngle.toInt()}°)"
+                detail = worstShoulderDetail
             )
         }
         if (maxBoneStretch3D > 0.16f) {
@@ -797,6 +808,7 @@ object AnimationQualityScorer {
                 maxAccelJerkMeters = maxAccelJerk,
                 maxSelfCollisionPenMeters = max(0f, maxSelfPen),
                 maxPropWallBenchPenMeters = max(0f, maxWallBenchPen),
+                maxIkOverreachMeters = max(0f, maxIkOverreach),
                 bendFlipCount = bendFlips,
                 maxSpineKinkDeg = maxSpineKink,
                 maxNeckKinkDeg = maxNeckKink,
@@ -806,6 +818,7 @@ object AnimationQualityScorer {
                 maxElbowReverseDeg = maxElbowReverse,
                 worstAnkleAngleDeg = worstAnkleAngle,
                 maxHipHyperextDeg = maxHipHyperext,
+                maxShoulderViolationDeg = worstShoulderViolation,
                 maxBoneStretch3DRatio = maxBoneStretch3D,
                 heightFillRatio = heightFill,
                 minEdgeMarginRatio = minEdgeRatio
@@ -874,6 +887,144 @@ object AnimationQualityScorer {
     private fun shoulderDeadZoneDepth(angleDeg: Float): Float {
         if (angleDeg <= -142f || angleDeg >= -82f) return 0f
         return min(angleDeg - (-142f), (-82f) - angleDeg)
+    }
+
+    /**
+     * Evaluates true 3D elbow flexion, 3D elbow hinge reverse-bend (via minimal swing-twist
+     * decomposition in the rotated upper-torso local basis, covering BACK_RACK external rotation
+     * and rolled/twisted poses), and 3D shoulder hyperextension/cross-torso impingement.
+     */
+    private fun evaluateArmRom3D(
+        side: String,
+        p3: MutablePose3D,
+        sh: MutableVec3,
+        el: MutableVec3,
+        ha: MutableVec3,
+        fallbackLatSign: Float,
+        onElbowFlex: (Float) -> Unit,
+        onElbowReverse: (Float) -> Unit,
+        onShoulderViolation: (depthDeg: Float, critical: Boolean, detail: String) -> Unit
+    ) {
+        // 1. Build orthonormal rotated chest basis (F = anterior, D = inferior/pelvis, L = lateral outward).
+        val dx = p3.midSpine.x - p3.shoulderCenter.x
+        val dy = p3.midSpine.y - p3.shoulderCenter.y
+        val dz = p3.midSpine.z - p3.shoulderCenter.z
+        val dLen = hypot(hypot(dx, dy), dz)
+        if (dLen < 1e-4f) return
+        val dX = dx / dLen; val dY = dy / dLen; val dZ = dz / dLen
+
+        val fDotD = p3.shoulderForward.x * dX + p3.shoulderForward.y * dY + p3.shoulderForward.z * dZ
+        var fX = p3.shoulderForward.x - dX * fDotD
+        var fY = p3.shoulderForward.y - dY * fDotD
+        var fZ = p3.shoulderForward.z - dZ * fDotD
+        val fLen = hypot(hypot(fX, fY), fZ)
+        if (fLen < 1e-4f) return
+        fX /= fLen; fY /= fLen; fZ /= fLen
+
+        var lX = sh.x - p3.shoulderCenter.x
+        var lY = sh.y - p3.shoulderCenter.y
+        var lZ = sh.z - p3.shoulderCenter.z
+        val lDotD = lX * dX + lY * dY + lZ * dZ
+        val lDotF = lX * fX + lY * fY + lZ * fZ
+        lX -= dX * lDotD + fX * lDotF
+        lY -= dY * lDotD + fY * lDotF
+        lZ -= dZ * lDotD + fZ * lDotF
+        val lLen = hypot(hypot(lX, lY), lZ)
+        if (lLen > 1e-4f) {
+            lX /= lLen; lY /= lLen; lZ /= lLen
+        } else {
+            lX = p3.shoulderRight.x * fallbackLatSign
+            lY = p3.shoulderRight.y * fallbackLatSign
+            lZ = p3.shoulderRight.z * fallbackLatSign
+        }
+
+        // 2. Unit upper-arm (u) and forearm (f) vectors in world space.
+        val ux = el.x - sh.x; val uy = el.y - sh.y; val uz = el.z - sh.z
+        val uLen = hypot(hypot(ux, uy), uz)
+        val fx = ha.x - el.x; val fy = ha.y - el.y; val fz = ha.z - el.z
+        val foreLen = hypot(hypot(fx, fy), fz)
+        if (uLen < 1e-4f || foreLen < 1e-4f) return
+        val uX = ux / uLen; val uY = uy / uLen; val uZ = uz / uLen
+        val foreX = fx / foreLen; val foreY = fy / foreLen; val foreZ = fz / foreLen
+
+        // Express u in local torso basis (F, D, L).
+        val uFwd = uX * fX + uY * fY + uZ * fZ
+        val uDown = uX * dX + uY * dY + uZ * dZ
+        val uLat = uX * lX + uY * lY + uZ * lZ
+
+        // 3. True 3D shoulder ROM in rotated chest frame.
+        val sagLen = hypot(uDown, uFwd)
+        if (sagLen > 0.45f && uLat < 0.78f) {
+            val sagAng = atan2(uFwd, uDown) * RAD_TO_DEG
+            val depth = shoulderDeadZoneDepth(sagAng)
+            if (depth > 0f) {
+                onShoulderViolation(
+                    depth,
+                    sagAng in -135f..-95f,
+                    "Impossible $side 3D shoulder posterior hyperextension (${sagAng.toInt()}°)"
+                )
+            }
+        }
+        // Catch upper arm piercing medially through ribcage/spine without anterior clearance.
+        if (uLat < -0.62f && uFwd < 0.15f && uDown > -0.75f) {
+            val depth = (-0.62f - uLat) * 90f
+            onShoulderViolation(
+                depth,
+                uLat < -0.78f,
+                "Impossible $side 3D shoulder medial cross-torso impingement (lat=${fmt(uLat)}, fwd=${fmt(uFwd)})"
+            )
+        }
+
+        // 4. True 3D elbow flexion angle.
+        val ufDot = (uX * foreX + uY * foreY + uZ * foreZ).coerceIn(-1f, 1f)
+        val elbowFlexDeg = acos(ufDot) * RAD_TO_DEG
+        onElbowFlex(elbowFlexDeg)
+
+        // 5. True 3D elbow reverse-bend check via minimal swing-twist decomposition.
+        if (elbowFlexDeg <= 14f) return
+        var bx = foreX - uX * ufDot
+        var by = foreY - uY * ufDot
+        var bz = foreZ - uZ * ufDot
+        val bLen = hypot(hypot(bx, by), bz)
+        if (bLen < 1e-4f) return
+        bx /= bLen; by /= bLen; bz /= bLen
+
+        val bFwd = bx * fX + by * fY + bz * fZ
+        val bDown = bx * dX + by * dY + bz * dZ
+        val bLat = bx * lX + by * lY + bz * lZ
+
+        if (uDown > -0.88f) {
+            // Minimal swing rotation R_swing(D -> u) mapping neutral flexion F -> e0 and external rotation L -> eExt.
+            val inv = 1f / (1f + uDown)
+            val e0F = 1f - uFwd * uFwd * inv
+            val e0D = -uFwd
+            val e0L = -uFwd * uLat * inv
+
+            val eExtF = -uLat * uFwd * inv
+            val eExtD = -uLat
+            val eExtL = 1f - uLat * uLat * inv
+
+            val cFlex = bFwd * e0F + bDown * e0D + bLat * e0L
+            val cExt = bFwd * eExtF + bDown * eExtD + bLat * eExtL
+            val humeralRotDeg = atan2(cExt, cFlex) * RAD_TO_DEG
+
+            // Anatomical humeral axial rotation bounds: [-112° internal, +140° external (covers BACK_RACK)].
+            val excessRot = when {
+                humeralRotDeg < -112f -> -112f - humeralRotDeg
+                humeralRotDeg > 140f -> humeralRotDeg - 140f
+                else -> 0f
+            }
+            if (excessRot > 0f) {
+                val reverseDeg = min(elbowFlexDeg, excessRot * 1.5f)
+                onElbowReverse(reverseDeg)
+            }
+        } else {
+            // Near-overhead arm (uDown <= -0.88): forearms fold medially/posteriorly/anteriorly, never laterally outward.
+            if (bLat > 0.65f) {
+                val reverseDeg = min(elbowFlexDeg, (bLat - 0.65f) * 140f)
+                onElbowReverse(reverseDeg)
+            }
+        }
     }
 
     private fun checkBoneStretch3D(
