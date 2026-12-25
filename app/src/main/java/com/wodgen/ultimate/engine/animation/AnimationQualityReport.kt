@@ -32,6 +32,7 @@ object AnimationQualityScorer {
         val maxLoopJointGapMeters: Float,
         val loopVelocitySeamMeters: Float,
         val maxContactDriftMeters: Float,
+        val airborneContactFrames: Int,
         val maxAccelJerkMeters: Float,
         val maxSelfCollisionPenMeters: Float,
         val maxPropWallBenchPenMeters: Float,
@@ -134,10 +135,13 @@ object AnimationQualityScorer {
             )
         }
 
-        // 2. Contact / anchor drift, acceleration jerk, ROM/bend flips, self-collision, Wall/Bench clearance, framing.
+        // 2. Contact / anchor drift, airborne contact bugs, acceleration jerk, ROM/bend flips, self-collision, Wall/Bench clearance, framing.
         var maxContactDrift = 0f
         var worstContactT = 0f
         var worstContactLabel = ""
+        var airborneContactFrames = 0
+        var firstAirborneT = 0f
+        var firstAirborneDetail = ""
 
         var maxAccelJerk = 0f
         var worstJerkT = 0f
@@ -186,9 +190,19 @@ object AnimationQualityScorer {
             0f
         }
 
-        // Track contiguous contact anchor reference points.
+        // Distinguish stationary stance/hand-pin specs from intentional stepping/translating locomotion specs.
+        val anchorXSpan = spec.keyframes.maxOf { it.pose.anchorX } - spec.keyframes.minOf { it.pose.anchorX }
+        val isStationaryFootSpec = (spec.anchorMode == AnchorMode.FEET_PINNED_FK ||
+            spec.anchorMode == AnchorMode.SEATED_HIP_ANCHOR) && anchorXSpan <= 0.02f
+        val handAnchorXs = spec.keyframes.mapNotNull { it.pose.handAnchorX }
+        val handAnchorSpan = if (handAnchorXs.size >= 2) handAnchorXs.max() - handAnchorXs.min() else 0f
+        val isStationaryHandSpec = (spec.anchorMode == AnchorMode.HANDS_PINNED_INVERTED ||
+            spec.anchorMode == AnchorMode.TOE_PIVOT_HANDS_IK) && handAnchorSpan <= 0.02f
+
+        // Track contiguous grounded contact anchor reference points per limb.
         var feetRefX = 0f; var feetRefY = 0f; var feetActive = false
-        var handRefX = 0f; var handRefY = 0f; var handActive = false
+        var rHandRefX = 0f; var rHandRefY = 0f; var rHandActive = false
+        var lHandRefX = 0f; var lHandRefY = 0f; var lHandActive = false
 
         for (i in 0 until n) {
             val t = i / n.toFloat()
@@ -196,9 +210,47 @@ object AnimationQualityScorer {
             val p3 = poses3D[i]
             val contacts = p2.activeContacts
 
-            // Contact drift on pinned feet / hands / bar / rings.
+            // Airborne contact-tag bugs (contact tag active while NEITHER limb touches any valid support surface).
             val hasFootPin = Contact.FEET_FLAT in contacts || Contact.HEELS_PINNED in contacts || Contact.TOES_PINNED in contacts
             if (hasFootPin) {
+                val rOnSurface = StageSceneRenderer3D.isFootPointOnSurface(p3.rightHeel, spec.prop, tol = 0.14f) ||
+                    StageSceneRenderer3D.isFootPointOnSurface(p3.rightToe, spec.prop, tol = 0.14f)
+                val lOnSurface = StageSceneRenderer3D.isFootPointOnSurface(p3.leftHeel, spec.prop, tol = 0.14f) ||
+                    StageSceneRenderer3D.isFootPointOnSurface(p3.leftToe, spec.prop, tol = 0.14f)
+                if (!rOnSurface && !lOnSurface) {
+                    airborneContactFrames++
+                    if (firstAirborneDetail.isEmpty()) {
+                        firstAirborneT = t
+                        val minFootY = minOf(p3.rightHeel.y, p3.rightToe.y, p3.leftHeel.y, p3.leftToe.y)
+                        firstAirborneDetail = "Foot contact tag active while airborne (min foot y=${fmt(minFootY)}m)"
+                    }
+                }
+            }
+            if (Contact.HANDS_PINNED in contacts) {
+                val rHandOnSurface = StageSceneRenderer3D.isHandOnSupportSurface(p3.rightHand, spec.prop, tol = 0.18f)
+                val lHandOnSurface = StageSceneRenderer3D.isHandOnSupportSurface(p3.leftHand, spec.prop, tol = 0.18f)
+                if (!rHandOnSurface && !lHandOnSurface) {
+                    airborneContactFrames++
+                    if (firstAirborneDetail.isEmpty()) {
+                        firstAirborneT = t
+                        val minHandY = minOf(p3.rightHand.y, p3.leftHand.y)
+                        firstAirborneDetail = "HANDS_PINNED active while both hands airborne (min hand y=${fmt(minHandY)}m)"
+                    }
+                }
+            }
+            if (Contact.BAR_ON_FLOOR in contacts && spec.prop is EquipmentProp.Barbell && p3.hasBarbell) {
+                val clearance = p3.barbellCenter.y - spec.prop.plateRadius
+                if (clearance > 0.10f) {
+                    airborneContactFrames++
+                    if (firstAirborneDetail.isEmpty()) {
+                        firstAirborneT = t
+                        firstAirborneDetail = "BAR_ON_FLOOR active while barbell lifted (${fmt(clearance)}m above floor)"
+                    }
+                }
+            }
+
+            // Contact drift on stationary planted feet / hands / bar / rings.
+            if (hasFootPin && isStationaryFootSpec) {
                 val fx = if (Contact.TOES_PINNED in contacts) p2.toe.x else p2.heel.x
                 val fy = if (Contact.TOES_PINNED in contacts) p2.toe.y else p2.heel.y
                 if (!feetActive) {
@@ -213,17 +265,34 @@ object AnimationQualityScorer {
                 feetActive = false
             }
 
-            if (Contact.HANDS_PINNED in contacts) {
-                if (!handActive) {
-                    handRefX = p2.nearHand.x; handRefY = p2.nearHand.y; handActive = true
-                } else {
-                    val drift = hypot(p2.nearHand.x - handRefX, p2.nearHand.y - handRefY)
-                    if (drift > maxContactDrift) {
-                        maxContactDrift = drift; worstContactT = t; worstContactLabel = "hands_pin"
+            if (Contact.HANDS_PINNED in contacts && isStationaryHandSpec) {
+                if (StageSceneRenderer3D.isHandOnSupportSurface(p3.rightHand, spec.prop, tol = 0.16f)) {
+                    if (!rHandActive) {
+                        rHandRefX = p2.nearHand.x; rHandRefY = p2.nearHand.y; rHandActive = true
+                    } else {
+                        val drift = hypot(p2.nearHand.x - rHandRefX, p2.nearHand.y - rHandRefY)
+                        if (drift > maxContactDrift) {
+                            maxContactDrift = drift; worstContactT = t; worstContactLabel = "r_hand_pin"
+                        }
                     }
+                } else {
+                    rHandActive = false
+                }
+                if (StageSceneRenderer3D.isHandOnSupportSurface(p3.leftHand, spec.prop, tol = 0.16f)) {
+                    if (!lHandActive) {
+                        lHandRefX = p2.farHand.x; lHandRefY = p2.farHand.y; lHandActive = true
+                    } else {
+                        val drift = hypot(p2.farHand.x - lHandRefX, p2.farHand.y - lHandRefY)
+                        if (drift > maxContactDrift) {
+                            maxContactDrift = drift; worstContactT = t; worstContactLabel = "l_hand_pin"
+                        }
+                    }
+                } else {
+                    lHandActive = false
                 }
             } else {
-                handActive = false
+                rHandActive = false
+                lHandActive = false
             }
 
             if (Contact.BAR_GRIP in contacts && spec.prop is EquipmentProp.PullupBar) {
@@ -369,6 +438,14 @@ object AnimationQualityScorer {
         }
 
         // Convert collected metrics to actionable findings.
+        if (airborneContactFrames > 0) {
+            findings += QualityFinding(
+                category = "airborne_contact",
+                severity = Severity.WARN,
+                t = firstAirborneT,
+                detail = "$firstAirborneDetail ($airborneContactFrames frames)"
+            )
+        }
         if (maxContactDrift > 0.03f) {
             findings += QualityFinding(
                 category = "contact_drift",
@@ -465,6 +542,7 @@ object AnimationQualityScorer {
                 maxLoopJointGapMeters = maxLoopGap,
                 loopVelocitySeamMeters = vSeam,
                 maxContactDriftMeters = maxContactDrift,
+                airborneContactFrames = airborneContactFrames,
                 maxAccelJerkMeters = maxAccelJerk,
                 maxSelfCollisionPenMeters = max(0f, maxSelfPen),
                 maxPropWallBenchPenMeters = max(0f, maxWallBenchPen),

@@ -639,6 +639,9 @@ object StageSceneRenderer3D {
                     pose.phaseKey == PhaseKey.BOTTOM ||
                     pose.phaseKey == PhaseKey.PUSH
                 if (!active) return
+                // Fade out smoothly at near-Front camera yaw where the sagittal plank line overlaps a leg.
+                val frontFade = 1f - ((abs(sin(yawRad)) - 0.72f) / 0.24f).coerceIn(0f, 1f)
+                if (frontFade <= 0.02f) return
                 cam.projectInto(pose.ankle.x, pose.ankle.y, 0f, pA)
                 cam.projectInto(pose.shoulder.x, pose.shoulder.y, 0f, pB)
                 val dx = pB.x - pA.x
@@ -651,15 +654,31 @@ object StageSceneRenderer3D {
                     nx = -nx
                     ny = -ny
                 }
-                canvas.drawLine(pA.x + nx, pA.y + ny, pB.x + nx, pB.y + ny, guideColor, guideStroke, dashed = true)
+                canvas.drawLine(
+                    pA.x + nx, pA.y + ny, pB.x + nx, pB.y + ny,
+                    StagePalette.withAlpha(StagePalette.VOLT, 0.68f * frontFade),
+                    guideStroke,
+                    dashed = true
+                )
             }
 
             FormGuide.BAR_PATH_LINE -> {
                 val frontFade = (1f - ((abs(sin(yawRad)) - 0.72f) / 0.28f).coerceIn(0f, 1f) * 0.6f)
-                val midfootX = (pose.heel.x + pose.toe.x) * 0.5f
-                val topY = maxOf(1.90f, viewport.maxY - 0.16f)
-                cam.projectInto(midfootX, 0.02f, 0f, pA)
-                cam.projectInto(midfootX, topY, 0f, pB)
+                val bench = (prop as? EquipmentProp.Barbell)?.bench
+                val lineX: Float
+                val botY: Float
+                val topY: Float
+                if (bench != null) {
+                    lineX = if (pool.pose3D.hasBarbell) pool.pose3D.barbellCenter.x else pose.shoulder.x
+                    botY = bench.height + 0.04f
+                    topY = (viewport.maxY - 0.14f).coerceAtLeast(botY + 0.60f)
+                } else {
+                    lineX = (pose.heel.x + pose.toe.x) * 0.5f
+                    botY = 0.02f
+                    topY = (viewport.maxY - 0.16f).coerceAtLeast(1.10f)
+                }
+                cam.projectInto(lineX, botY, 0f, pA)
+                cam.projectInto(lineX, topY, 0f, pB)
                 canvas.drawLine(
                     pA.x, pA.y, pB.x, pB.y,
                     StagePalette.withAlpha(StagePalette.VOLT, 0.52f * frontFade),
@@ -728,25 +747,51 @@ object StageSceneRenderer3D {
         StagePropsRenderer3D.submitHandheldProps(prop, p3, lateral, cam, pool)
 
         val contacts = pose.activeContacts
-        if (Contact.RINGS_GRIP in contacts || Contact.BAR_GRIP in contacts || Contact.HANDS_PINNED in contacts) {
+        if (Contact.RINGS_GRIP in contacts || Contact.BAR_GRIP in contacts) {
             pool.addContactDot(p3.rightHand.x, p3.rightHand.y, p3.rightHand.z, 0.95f, cam)
             pool.addContactDot(p3.leftHand.x, p3.leftHand.y, p3.leftHand.z, 0.78f, cam)
         }
+        if (Contact.HANDS_PINNED in contacts) {
+            if (isHandOnSupportSurface(p3.rightHand, prop)) {
+                pool.addContactDot(p3.rightHand.x, p3.rightHand.y, p3.rightHand.z, 0.95f, cam)
+            }
+            if (isHandOnSupportSurface(p3.leftHand, prop)) {
+                pool.addContactDot(p3.leftHand.x, p3.leftHand.y, p3.leftHand.z, 0.78f, cam)
+            }
+        }
         if (Contact.HEELS_PINNED in contacts) {
-            pool.addContactDot(p3.rightHeel.x, p3.rightHeel.y, p3.rightHeel.z, 0.80f, cam)
-            pool.addContactDot(p3.leftHeel.x, p3.leftHeel.y, p3.leftHeel.z, 0.65f, cam)
+            if (isFootPointOnSurface(p3.rightHeel, prop)) {
+                pool.addContactDot(p3.rightHeel.x, p3.rightHeel.y, p3.rightHeel.z, 0.80f, cam)
+            }
+            if (isFootPointOnSurface(p3.leftHeel, prop)) {
+                pool.addContactDot(p3.leftHeel.x, p3.leftHeel.y, p3.leftHeel.z, 0.65f, cam)
+            }
         }
         if (Contact.TOES_PINNED in contacts) {
-            pool.addContactDot(p3.rightToe.x, p3.rightToe.y, p3.rightToe.z, 0.84f, cam)
-            pool.addContactDot(p3.leftToe.x, p3.leftToe.y, p3.leftToe.z, 0.68f, cam)
+            if (isFootPointOnSurface(p3.rightToe, prop)) {
+                pool.addContactDot(p3.rightToe.x, p3.rightToe.y, p3.rightToe.z, 0.84f, cam)
+            }
+            if (isFootPointOnSurface(p3.leftToe, prop)) {
+                pool.addContactDot(p3.leftToe.x, p3.leftToe.y, p3.leftToe.z, 0.68f, cam)
+            }
         }
         if (Contact.FEET_FLAT in contacts) {
-            pool.addContactDot(p3.rightHeel.x, p3.rightHeel.y, p3.rightHeel.z, 0.76f, cam)
-            pool.addContactDot(p3.rightToe.x, p3.rightToe.y, p3.rightToe.z, 0.76f, cam)
-            pool.addContactDot(p3.leftHeel.x, p3.leftHeel.y, p3.leftHeel.z, 0.60f, cam)
-            pool.addContactDot(p3.leftToe.x, p3.leftToe.y, p3.leftToe.z, 0.60f, cam)
+            if (isFootPointOnSurface(p3.rightHeel, prop)) {
+                pool.addContactDot(p3.rightHeel.x, p3.rightHeel.y, p3.rightHeel.z, 0.76f, cam)
+            }
+            if (isFootPointOnSurface(p3.rightToe, prop)) {
+                pool.addContactDot(p3.rightToe.x, p3.rightToe.y, p3.rightToe.z, 0.76f, cam)
+            }
+            if (isFootPointOnSurface(p3.leftHeel, prop)) {
+                pool.addContactDot(p3.leftHeel.x, p3.leftHeel.y, p3.leftHeel.z, 0.60f, cam)
+            }
+            if (isFootPointOnSurface(p3.leftToe, prop)) {
+                pool.addContactDot(p3.leftToe.x, p3.leftToe.y, p3.leftToe.z, 0.60f, cam)
+            }
         }
-        if (Contact.BAR_ON_FLOOR in contacts && prop is EquipmentProp.Barbell && p3.hasBarbell) {
+        if (Contact.BAR_ON_FLOOR in contacts && prop is EquipmentProp.Barbell && p3.hasBarbell &&
+            p3.barbellCenter.y <= prop.plateRadius + 0.08f
+        ) {
             val plateZ = maxOf(StagePropsRenderer3D.BARBELL_PLATE_Z, lateral.gripHalfWidth + 0.08f)
             pool.addContactDot(p3.barbellCenter.x, 0f, plateZ, 0.85f, cam)
             pool.addContactDot(p3.barbellCenter.x, 0f, -plateZ, 0.70f, cam)
@@ -1140,6 +1185,63 @@ object StageSceneRenderer3D {
                 strokePx = (minOf(startRadius, endRadius) * 0.36f).coerceIn(canvas.dpToPx(1f), canvas.dpToPx(2.2f)),
                 roundCap = true
             )
+        }
+    }
+
+    /**
+     * Returns true when a foot contact point (heel or toe) actually rests on the floor or a valid
+     * prop support surface (PlyoBox top, Bench top, Wall, or MachineRig footrest/pedal).
+     */
+    internal fun isFootPointOnSurface(
+        pt: MutableVec3,
+        prop: EquipmentProp,
+        tol: Float = 0.09f
+    ): Boolean {
+        if (pt.y <= tol) return true
+        return when (prop) {
+            is EquipmentProp.PlyoBox -> {
+                val halfW = prop.width * 0.5f + 0.10f
+                pt.x in (prop.x - halfW)..(prop.x + halfW) && abs(pt.y - prop.height) <= tol + 0.03f
+            }
+            is EquipmentProp.Bench -> {
+                val halfL = prop.length * 0.5f + 0.10f
+                pt.x in (prop.x - halfL)..(prop.x + halfL) && abs(pt.y - prop.height) <= tol + 0.03f
+            }
+            is EquipmentProp.Barbell -> {
+                val b = prop.bench ?: return false
+                val halfL = b.length * 0.5f + 0.10f
+                pt.x in (b.x - halfL)..(b.x + halfL) && abs(pt.y - b.height) <= tol + 0.03f
+            }
+            is EquipmentProp.Wall -> abs(pt.x - prop.x) <= 0.16f
+            is EquipmentProp.MachineRig -> true
+            else -> false
+        }
+    }
+
+    /**
+     * Returns true when a hand contact point rests on the floor or a valid prop support surface
+     * (floor Dumbbell, PlyoBox top, Bench, DipBars, MachineRig, or ClimbingRope).
+     */
+    internal fun isHandOnSupportSurface(
+        hand: MutableVec3,
+        prop: EquipmentProp,
+        tol: Float = 0.12f
+    ): Boolean {
+        if (hand.y <= tol) return true
+        return when (prop) {
+            is EquipmentProp.Dumbbell -> hand.y <= prop.headRadius + tol
+            is EquipmentProp.PlyoBox -> {
+                val halfW = prop.width * 0.5f + 0.10f
+                hand.x in (prop.x - halfW)..(prop.x + halfW) && abs(hand.y - prop.height) <= tol + 0.03f
+            }
+            is EquipmentProp.Bench -> {
+                val halfL = prop.length * 0.5f + 0.12f
+                hand.x in (prop.x - halfL)..(prop.x + halfL) && abs(hand.y - prop.height) <= tol + 0.04f
+            }
+            is EquipmentProp.DipBars,
+            is EquipmentProp.MachineRig,
+            is EquipmentProp.ClimbingRope -> true
+            else -> false
         }
     }
 }

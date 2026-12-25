@@ -137,12 +137,20 @@ internal object LungeBoxSquatAnimations {
             farShoulderAngle = -35f, farElbowRelAngle = 85f
         )
         val launchA = PoseAngles(
-            anchorX = 0f, anchorY = 1.24f,
-            thighRelAngle = -88f, shinAngle = -96f, footAngle = -14f,
-            farThighRelAngle = -92f, farShinAngle = -98f, farFootAngle = -14f,
-            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = -75f, elbowRelAngle = 60f,
-            farShoulderAngle = -75f, farElbowRelAngle = 60f
+            anchorX = 0f, anchorY = 1.20f,
+            thighRelAngle = -70f, shinAngle = -114f, footAngle = -14f,
+            farThighRelAngle = -104f, farShinAngle = -132f, farFootAngle = -14f,
+            lumbarAngle = 88f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            shoulderAngle = -64f, elbowRelAngle = 80f,
+            farShoulderAngle = -108f, farElbowRelAngle = 80f
+        )
+        val launchB = PoseAngles(
+            anchorX = 0f, anchorY = 1.20f,
+            thighRelAngle = -104f, shinAngle = -132f, footAngle = -14f,
+            farThighRelAngle = -70f, farShinAngle = -114f, farFootAngle = -14f,
+            lumbarAngle = 88f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            shoulderAngle = -108f, elbowRelAngle = 80f,
+            farShoulderAngle = -64f, farElbowRelAngle = 80f
         )
         val leftLunge = PoseAngles(
             anchorX = 0f, anchorY = 0.62f,
@@ -159,17 +167,17 @@ internal object LungeBoxSquatAnimations {
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.None,
             viewport = WorldRect(minX = -0.98f, minY = -0.10f, maxX = 0.98f, maxY = 2.28f),
-            teachingFrameT = 0.25f,
+            teachingFrameT = 0.50f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HIP,
             lateral = LateralProfile(stanceHalfWidth = 0.14f, gripHalfWidth = 0.21f, defaultYawDeg = 28f),
             keyframes = listOf(
                 Keyframe(0.00f, rightLunge, SegmentEasing.HOLD, squatFeet),
-                Keyframe(0.08f, rightLunge, SegmentEasing.BALLISTIC, squatFeet),
+                Keyframe(0.08f, rightLunge, SegmentEasing.EASE_OUT, emptySet()),
                 Keyframe(0.25f, launchA, SegmentEasing.EASE_IN, emptySet()),
                 Keyframe(0.42f, leftLunge, SegmentEasing.HOLD, squatFeet),
-                Keyframe(0.58f, leftLunge, SegmentEasing.BALLISTIC, squatFeet),
-                Keyframe(0.75f, launchA, SegmentEasing.EASE_IN, emptySet()),
+                Keyframe(0.58f, leftLunge, SegmentEasing.EASE_OUT, emptySet()),
+                Keyframe(0.75f, launchB, SegmentEasing.EASE_IN, emptySet()),
                 Keyframe(0.92f, rightLunge, SegmentEasing.HOLD, squatFeet),
                 Keyframe(1.00f, rightLunge, SegmentEasing.HOLD, squatFeet)
             ),
@@ -248,7 +256,7 @@ internal object LungeBoxSquatAnimations {
             shoulderAngle = -72f, elbowRelAngle = 72f, footAngle = 0f
         )
         val holdBrace = PoseAngles(
-            anchorX = 0.02f, shinAngle = 82f, thighRelAngle = 104f,
+            anchorX = 0.02f, shinAngle = 88.5f, thighRelAngle = 92.5f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             shoulderAngle = -68f, elbowRelAngle = 74f, footAngle = 0f
         )
@@ -393,21 +401,21 @@ internal object LungeBoxSquatAnimations {
         val topEdgeR = PoseAngles(
             anchorX = 0.16f, anchorY = 1.44f,
             thighRelAngle = -52f, shinAngle = -72f, footAngle = 0f,
-            farThighRelAngle = -106f, farShinAngle = -90f, farFootAngle = 0f,
+            farThighRelAngle = -96f, farShinAngle = -100f, farFootAngle = 0f,
             lumbarAngle = 84f, thoracicRelAngle = 0f, neckRelAngle = 2f,
             shoulderAngle = -70f, elbowRelAngle = 32f
         )
         val rightStepOut = PoseAngles(
-            anchorX = 0.46f, anchorY = 1.00f,
-            thighRelAngle = -80f, shinAngle = -88f, footAngle = 0f,
-            farThighRelAngle = -188f, farShinAngle = -92f, farFootAngle = 0f,
+            anchorX = 0.42f, anchorY = 1.04f,
+            thighRelAngle = -68f, shinAngle = -96f, footAngle = 0f,
+            farThighRelAngle = -66f, farShinAngle = -168f, farFootAngle = 0f,
             lumbarAngle = 82f, thoracicRelAngle = 0f, neckRelAngle = 2f,
             shoulderAngle = -64f, elbowRelAngle = 40f
         )
         val rightLiftOff = PoseAngles(
             anchorX = 0.64f, anchorY = 0.96f,
             thighRelAngle = -90f, shinAngle = -90f, footAngle = 0f,
-            farThighRelAngle = -160f, farShinAngle = -45f, farFootAngle = 0f,
+            farThighRelAngle = -64f, farShinAngle = -168f, farFootAngle = 0f,
             lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 1f,
             shoulderAngle = -76f, elbowRelAngle = 24f
         )
@@ -517,7 +525,7 @@ internal object LungeBoxSquatAnimations {
                 Keyframe(0.00f, standHold, SegmentEasing.HOLD, squatFeet),
                 Keyframe(0.10f, standHold, SegmentEasing.EASE_IN_OUT, squatFeet),
                 Keyframe(0.32f, squatBottom, SegmentEasing.HOLD, squatFeet),
-                Keyframe(0.40f, squatBottom, SegmentEasing.BALLISTIC, squatFeet),
+                Keyframe(0.40f, squatBottom, SegmentEasing.EASE_IN_OUT, squatFeet),
                 Keyframe(0.56f, release, SegmentEasing.EASE_OUT, squatFeet),
                 Keyframe(0.70f, wallHit, SegmentEasing.EASE_IN, squatFeet),
                 Keyframe(0.84f, catchDrop, SegmentEasing.EASE_OUT, squatFeet),
@@ -591,10 +599,10 @@ internal object LungeBoxSquatAnimations {
             ),
             keyframes = listOf(
                 Keyframe(0.00f, floorSetup, SegmentEasing.HOLD, onFloor),
-                Keyframe(0.10f, floorSetup, SegmentEasing.BALLISTIC, onFloor),
+                Keyframe(0.10f, floorSetup, SegmentEasing.EASE_IN_OUT, squatFeet),
                 Keyframe(0.26f, extension, SegmentEasing.EASE_OUT, squatFeet),
                 Keyframe(0.40f, cleanCatchBottom, SegmentEasing.HOLD, squatFeet),
-                Keyframe(0.48f, cleanCatchBottom, SegmentEasing.BALLISTIC, squatFeet),
+                Keyframe(0.48f, cleanCatchBottom, SegmentEasing.EASE_IN_OUT, squatFeet),
                 Keyframe(0.58f, driveMid, SegmentEasing.EASE_OUT, squatFeet),
                 Keyframe(0.68f, lockout, SegmentEasing.HOLD, squatFeet),
                 Keyframe(0.76f, lockout, SegmentEasing.EASE_IN_OUT, squatFeet),
