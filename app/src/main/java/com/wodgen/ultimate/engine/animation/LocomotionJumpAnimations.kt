@@ -38,6 +38,14 @@ internal object LocomotionJumpAnimations {
         )
         val descend = launch.copy(ropePhaseDeg = 540f)
         val landEnd = absorb.copy(ropePhaseDeg = 720f)
+        val takeoffPose = PoseAngles(
+            anchorX = 0f, anchorY = 0.996f,
+            thighRelAngle = -81.6f, shinAngle = -98.4f, footAngle = -8f,
+            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            shoulderAngle = -77.2f, elbowRelAngle = 73.6f,
+            ropePhaseDeg = 72f
+        )
+        val preLandPose = takeoffPose.copy(ropePhaseDeg = 648f)
         ExerciseAnimationSpec(
             exerciseId = "du",
             cycleDurationMs = 950,
@@ -56,15 +64,17 @@ internal object LocomotionJumpAnimations {
             ),
             keyframes = listOf(
                 Keyframe(0.00f, absorb, SegmentEasing.LINEAR, feet),
+                Keyframe(0.10f, takeoffPose, SegmentEasing.LINEAR, emptySet()),
                 Keyframe(0.25f, launch, SegmentEasing.LINEAR, emptySet()),
                 Keyframe(0.50f, apex, SegmentEasing.LINEAR, emptySet()),
                 Keyframe(0.75f, descend, SegmentEasing.LINEAR, emptySet()),
+                Keyframe(0.90f, preLandPose, SegmentEasing.LINEAR, feet),
                 Keyframe(1.00f, landEnd, SegmentEasing.LINEAR, feet)
             ),
             phases = listOf(
-                PhaseWindow(0.00f, 0.20f, PhaseKey.LOAD, 0.08f, cueIndex = 0),
+                PhaseWindow(0.00f, 0.20f, PhaseKey.LOAD, 0.06f, cueIndex = 0),
                 PhaseWindow(0.20f, 0.72f, PhaseKey.JUMP, 0.50f, cueIndex = 1),
-                PhaseWindow(0.72f, 1.00f, PhaseKey.LAND, 0.86f, cueIndex = 2)
+                PhaseWindow(0.72f, 1.00f, PhaseKey.LAND, 0.92f, cueIndex = 2)
             )
         )
     }
@@ -86,6 +96,14 @@ internal object LocomotionJumpAnimations {
             ropePhaseDeg = 180f
         )
         val landEnd = absorb.copy(ropePhaseDeg = 360f)
+        val takeoffPose = PoseAngles(
+            anchorX = 0f, anchorY = 0.971f,
+            thighRelAngle = -79.4f, shinAngle = -100.6f, footAngle = -4.3f,
+            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            shoulderAngle = -77.5f, elbowRelAngle = 70.5f,
+            ropePhaseDeg = 43.2f
+        )
+        val preLandPose = takeoffPose.copy(ropePhaseDeg = 316.8f)
         ExerciseAnimationSpec(
             exerciseId = "su",
             cycleDurationMs = 820,
@@ -99,13 +117,15 @@ internal object LocomotionJumpAnimations {
             lateral = LateralProfile(stanceHalfWidth = 0.10f, gripHalfWidth = 0.30f, defaultYawDeg = 32f),
             keyframes = listOf(
                 Keyframe(0.00f, absorb, SegmentEasing.LINEAR, feet),
+                Keyframe(0.12f, takeoffPose, SegmentEasing.LINEAR, emptySet()),
                 Keyframe(0.50f, apex, SegmentEasing.LINEAR, emptySet()),
+                Keyframe(0.88f, preLandPose, SegmentEasing.LINEAR, feet),
                 Keyframe(1.00f, landEnd, SegmentEasing.LINEAR, feet)
             ),
             phases = listOf(
-                PhaseWindow(0.00f, 0.25f, PhaseKey.LOAD, 0.10f, cueIndex = 0),
+                PhaseWindow(0.00f, 0.25f, PhaseKey.LOAD, 0.08f, cueIndex = 0),
                 PhaseWindow(0.25f, 0.72f, PhaseKey.JUMP, 0.50f, cueIndex = 1),
-                PhaseWindow(0.72f, 1.00f, PhaseKey.LAND, 0.86f, cueIndex = 2)
+                PhaseWindow(0.72f, 1.00f, PhaseKey.LAND, 0.90f, cueIndex = 2)
             )
         )
     }
@@ -133,6 +153,22 @@ internal object LocomotionJumpAnimations {
             ropePhaseDeg = 540f
         )
         val endLand = openLand.copy(ropePhaseDeg = 720f)
+        val openTakeoff = openLand.copy(
+            anchorY = 0.976f, thighRelAngle = -79.4f, shinAngle = -100.6f, footAngle = -4.8f,
+            ropePhaseDeg = 43.2f
+        )
+        val openPreLand = openTakeoff.copy(
+            nearHandZOffset = -0.258f, farHandZOffset = 0.258f,
+            ropePhaseDeg = 316.8f
+        )
+        val crossTakeoff = openTakeoff.copy(
+            nearHandZOffset = -0.350f, farHandZOffset = 0.350f,
+            ropePhaseDeg = 403.2f
+        )
+        val crossPreLand = openTakeoff.copy(
+            nearHandZOffset = -0.091f, farHandZOffset = 0.091f,
+            ropePhaseDeg = 676.8f
+        )
         ExerciseAnimationSpec(
             exerciseId = "jumprope_crossover",
             cycleDurationMs = 1500,
@@ -151,15 +187,19 @@ internal object LocomotionJumpAnimations {
             ),
             keyframes = listOf(
                 Keyframe(0.00f, openLand, SegmentEasing.LINEAR, feet),
+                Keyframe(0.06f, openTakeoff, SegmentEasing.LINEAR, emptySet()),
                 Keyframe(0.25f, openApex, SegmentEasing.LINEAR, emptySet()),
+                Keyframe(0.44f, openPreLand, SegmentEasing.LINEAR, feet),
                 Keyframe(0.50f, crossLand, SegmentEasing.LINEAR, feet),
+                Keyframe(0.56f, crossTakeoff, SegmentEasing.LINEAR, emptySet()),
                 Keyframe(0.75f, crossApex, SegmentEasing.LINEAR, emptySet()),
+                Keyframe(0.94f, crossPreLand, SegmentEasing.LINEAR, feet),
                 Keyframe(1.00f, endLand, SegmentEasing.LINEAR, feet)
             ),
             phases = listOf(
                 PhaseWindow(0.00f, 0.34f, PhaseKey.JUMP, 0.25f, cueIndex = 0),
                 PhaseWindow(0.34f, 0.80f, PhaseKey.REACH, 0.75f, cueIndex = 1),
-                PhaseWindow(0.80f, 1.00f, PhaseKey.LAND, 0.90f, cueIndex = 2)
+                PhaseWindow(0.80f, 1.00f, PhaseKey.LAND, 0.95f, cueIndex = 2)
             )
         )
     }
@@ -175,7 +215,7 @@ internal object LocomotionJumpAnimations {
             farShoulderAngle = -44f, farElbowRelAngle = 92f
         )
         val rightContact = PoseAngles(
-            anchorX = 0f, anchorY = 0.92f,
+            anchorX = 0f, anchorY = 0.94f,
             thighRelAngle = -78f, shinAngle = -96f, footAngle = 0f,
             farThighRelAngle = -98f, farShinAngle = -152f, farFootAngle = -24f,
             lumbarAngle = 82f, thoracicRelAngle = 0f, neckRelAngle = 4f,
@@ -191,7 +231,7 @@ internal object LocomotionJumpAnimations {
             farShoulderAngle = -132f, farElbowRelAngle = 86f
         )
         val leftContact = PoseAngles(
-            anchorX = 0f, anchorY = 0.92f,
+            anchorX = 0f, anchorY = 0.94f,
             thighRelAngle = -98f, shinAngle = -152f, footAngle = -24f,
             farThighRelAngle = -78f, farShinAngle = -96f, farFootAngle = 0f,
             lumbarAngle = 82f, thoracicRelAngle = 0f, neckRelAngle = 4f,
@@ -211,15 +251,17 @@ internal object LocomotionJumpAnimations {
             lateral = LateralProfile(stanceHalfWidth = 0.12f, gripHalfWidth = 0.21f, defaultYawDeg = 26f),
             keyframes = listOf(
                 Keyframe(0.00f, rightDrive, SegmentEasing.EASE_IN_OUT, emptySet()),
-                Keyframe(0.25f, rightContact, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.22f, rightContact, SegmentEasing.HOLD, feet),
+                Keyframe(0.29f, rightContact, SegmentEasing.EASE_IN_OUT, emptySet()),
                 Keyframe(0.50f, leftDrive, SegmentEasing.EASE_IN_OUT, emptySet()),
-                Keyframe(0.75f, leftContact, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.72f, leftContact, SegmentEasing.HOLD, feet),
+                Keyframe(0.79f, leftContact, SegmentEasing.EASE_IN_OUT, emptySet()),
                 Keyframe(1.00f, rightDrive, SegmentEasing.EASE_IN_OUT, emptySet())
             ),
             phases = listOf(
                 PhaseWindow(0.00f, 0.34f, PhaseKey.DRIVE_UP, 0.10f, cueIndex = 0),
                 PhaseWindow(0.34f, 0.68f, PhaseKey.PUSH, 0.50f, cueIndex = 1),
-                PhaseWindow(0.68f, 1.00f, PhaseKey.LAND, 0.78f, cueIndex = 2)
+                PhaseWindow(0.68f, 1.00f, PhaseKey.LAND, 0.76f, cueIndex = 2)
             )
         )
     }
@@ -270,7 +312,7 @@ internal object LocomotionJumpAnimations {
             ),
             phases = listOf(
                 PhaseWindow(0.00f, 0.34f, PhaseKey.DRIVE_UP, 0.05f, cueIndex = 0),
-                PhaseWindow(0.34f, 0.68f, PhaseKey.DRIVE_UP, 0.50f, cueIndex = 1),
+                PhaseWindow(0.34f, 0.68f, PhaseKey.DRIVE_UP, 0.505f, cueIndex = 1),
                 PhaseWindow(0.68f, 1.00f, PhaseKey.LAND, 0.80f, cueIndex = 2)
             )
         )
@@ -322,7 +364,7 @@ internal object LocomotionJumpAnimations {
             ),
             phases = listOf(
                 PhaseWindow(0.00f, 0.34f, PhaseKey.PULL, 0.05f, cueIndex = 0),
-                PhaseWindow(0.34f, 0.68f, PhaseKey.PULL, 0.50f, cueIndex = 1),
+                PhaseWindow(0.34f, 0.68f, PhaseKey.PULL, 0.505f, cueIndex = 1),
                 PhaseWindow(0.68f, 1.00f, PhaseKey.LAND, 0.80f, cueIndex = 2)
             )
         )
@@ -398,16 +440,32 @@ internal object LocomotionJumpAnimations {
             shoulderAngle = -44f, elbowRelAngle = 88f,
             farShoulderAngle = -128f, farElbowRelAngle = 86f
         )
+        val brakeMid = PoseAngles(
+            anchorX = 0.20f, anchorY = 0.84f,
+            thighRelAngle = -68f, shinAngle = -138f, footAngle = 0f,
+            farThighRelAngle = -76f, farShinAngle = -140f, farFootAngle = 0f,
+            lumbarAngle = 32f, thoracicRelAngle = 0f, neckRelAngle = 10f,
+            shoulderAngle = -88f, elbowRelAngle = 58f,
+            farShoulderAngle = -130f, farElbowRelAngle = 58f
+        )
         val lineTouch = PoseAngles(
-            anchorX = 0.36f, anchorY = 0.68f,
-            thighRelAngle = -20f, shinAngle = -108f, footAngle = 0f,
-            farThighRelAngle = -116f, farShinAngle = -158f, farFootAngle = 0f,
-            lumbarAngle = 24f, thoracicRelAngle = 0f, neckRelAngle = 6f,
-            handTargetX = 0.72f, handTargetY = 0.04f, armBendDir = -1f,
+            anchorX = 0.36f, anchorY = 0.57f,
+            thighRelAngle = -18f, shinAngle = -124f, footAngle = 0f,
+            farThighRelAngle = -112f, farShinAngle = -168f, farFootAngle = 0f,
+            lumbarAngle = -10f, thoracicRelAngle = 0f, neckRelAngle = 14f,
+            handTargetX = 0.80f, handTargetY = 0.02f, armBendDir = -1f,
             farShoulderAngle = -132f, farElbowRelAngle = 30f
         )
+        val midRise = PoseAngles(
+            anchorX = 0.16f, anchorY = 0.84f,
+            thighRelAngle = -46f, shinAngle = -110f, footAngle = 0f,
+            farThighRelAngle = -112f, farShinAngle = -154f, farFootAngle = -10f,
+            lumbarAngle = 36f, thoracicRelAngle = 0f, neckRelAngle = 8f,
+            shoulderAngle = -110f, elbowRelAngle = 76f,
+            farShoulderAngle = -94f, farElbowRelAngle = 55f
+        )
         val driveBack = PoseAngles(
-            anchorX = -0.04f, anchorY = 0.96f,
+            anchorX = -0.04f, anchorY = 0.93f,
             thighRelAngle = -68f, shinAngle = -96f, footAngle = 0f,
             farThighRelAngle = -112f, farShinAngle = -140f, farFootAngle = -20f,
             lumbarAngle = 82f, thoracicRelAngle = 0f, neckRelAngle = 4f,
@@ -426,17 +484,20 @@ internal object LocomotionJumpAnimations {
             motionPathTarget = MotionPathTarget.HIP,
             lateral = LateralProfile(stanceHalfWidth = 0.14f, gripHalfWidth = 0.21f, defaultYawDeg = 26f),
             keyframes = listOf(
-                Keyframe(0.00f, startSprint, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.00f, startSprint, SegmentEasing.EASE_IN_OUT, emptySet()),
                 Keyframe(0.24f, strideMid, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.35f, brakeMid, SegmentEasing.EASE_IN_OUT, emptySet()),
                 Keyframe(0.46f, lineTouch, SegmentEasing.HOLD, setOf(Contact.FEET_FLAT, Contact.HANDS_PINNED)),
-                Keyframe(0.54f, lineTouch, SegmentEasing.BALLISTIC, setOf(Contact.FEET_FLAT, Contact.HANDS_PINNED)),
+                Keyframe(0.54f, lineTouch, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.65f, midRise, SegmentEasing.EASE_IN_OUT, emptySet()),
                 Keyframe(0.76f, driveBack, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(1.00f, startSprint, SegmentEasing.EASE_IN_OUT, feet)
+                Keyframe(0.84f, driveBack, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(1.00f, startSprint, SegmentEasing.EASE_IN_OUT, emptySet())
             ),
             phases = listOf(
                 PhaseWindow(0.00f, 0.36f, PhaseKey.DRIVE_UP, 0.22f, cueIndex = 0),
                 PhaseWindow(0.36f, 0.58f, PhaseKey.BOTTOM, 0.48f, cueIndex = 1),
-                PhaseWindow(0.58f, 1.00f, PhaseKey.PUSH, 0.76f, cueIndex = 2)
+                PhaseWindow(0.58f, 1.00f, PhaseKey.PUSH, 0.78f, cueIndex = 2)
             )
         )
     }
@@ -449,8 +510,14 @@ internal object LocomotionJumpAnimations {
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             shoulderAngle = -84f, elbowRelAngle = 10f
         )
+        val loadMid = PoseAngles(
+            anchorX = -0.48f, anchorY = 0.88f,
+            thighRelAngle = -58f, shinAngle = -107f, footAngle = 0f,
+            lumbarAngle = 67f, thoracicRelAngle = 0f, neckRelAngle = 4f,
+            shoulderAngle = -116f, elbowRelAngle = 9f
+        )
         val deepLoad = PoseAngles(
-            anchorX = -0.52f, anchorY = 0.81f,
+            anchorX = -0.52f, anchorY = 0.63f,
             thighRelAngle = -26f, shinAngle = -124f, footAngle = 0f,
             lumbarAngle = 44f, thoracicRelAngle = 0f, neckRelAngle = 8f,
             shoulderAngle = -148f, elbowRelAngle = 8f
@@ -462,16 +529,16 @@ internal object LocomotionJumpAnimations {
             shoulderAngle = 14f, elbowRelAngle = 12f
         )
         val softLand = PoseAngles(
-            anchorX = 0.44f, anchorY = 0.81f,
+            anchorX = 0.44f, anchorY = 0.63f,
             thighRelAngle = -26f, shinAngle = -124f, footAngle = 0f,
             lumbarAngle = 56f, thoracicRelAngle = 0f, neckRelAngle = 6f,
             shoulderAngle = -12f, elbowRelAngle = 14f
         )
         val standReset = PoseAngles(
-            anchorX = 0.00f, anchorY = 0.95f,
-            thighRelAngle = -90f, shinAngle = -90f, footAngle = 0f,
-            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = -84f, elbowRelAngle = 10f
+            anchorX = 0.00f, anchorY = 0.88f,
+            thighRelAngle = -58f, shinAngle = -107f, footAngle = 0f,
+            lumbarAngle = 73f, thoracicRelAngle = 0f, neckRelAngle = 2f,
+            shoulderAngle = -68f, elbowRelAngle = 12f
         )
         ExerciseAnimationSpec(
             exerciseId = "broad_jump",
@@ -487,11 +554,12 @@ internal object LocomotionJumpAnimations {
             keyframes = listOf(
                 Keyframe(0.00f, standStart, SegmentEasing.HOLD, feet),
                 Keyframe(0.08f, standStart, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(0.24f, deepLoad, SegmentEasing.BALLISTIC, feet),
-                Keyframe(0.44f, flightApex, SegmentEasing.EASE_IN, emptySet()),
+                Keyframe(0.16f, loadMid, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.24f, deepLoad, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.44f, flightApex, SegmentEasing.EASE_IN_OUT, emptySet()),
                 Keyframe(0.60f, softLand, SegmentEasing.HOLD, feet),
                 Keyframe(0.68f, softLand, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(0.82f, standReset, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.81f, standReset, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.94f, standStart, SegmentEasing.HOLD, feet),
                 Keyframe(1.00f, standStart, SegmentEasing.HOLD, feet)
             ),
@@ -530,14 +598,16 @@ internal object LocomotionJumpAnimations {
             motionPathTarget = MotionPathTarget.HIP,
             lateral = LateralProfile(stanceHalfWidth = 0.11f, gripHalfWidth = 0.21f, defaultYawDeg = 28f),
             keyframes = listOf(
-                Keyframe(0.00f, contact, SegmentEasing.BALLISTIC, feet),
-                Keyframe(0.50f, apex, SegmentEasing.EASE_IN, emptySet()),
-                Keyframe(1.00f, contact, SegmentEasing.BALLISTIC, feet)
+                Keyframe(0.00f, contact, SegmentEasing.HOLD, feet),
+                Keyframe(0.08f, contact, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.50f, apex, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.92f, contact, SegmentEasing.HOLD, feet),
+                Keyframe(1.00f, contact, SegmentEasing.HOLD, feet)
             ),
             phases = listOf(
-                PhaseWindow(0.00f, 0.25f, PhaseKey.LOAD, 0.08f, cueIndex = 0),
+                PhaseWindow(0.00f, 0.25f, PhaseKey.LOAD, 0.06f, cueIndex = 0),
                 PhaseWindow(0.25f, 0.75f, PhaseKey.JUMP, 0.50f, cueIndex = 1),
-                PhaseWindow(0.75f, 1.00f, PhaseKey.LAND, 0.88f, cueIndex = 2)
+                PhaseWindow(0.75f, 1.00f, PhaseKey.LAND, 0.94f, cueIndex = 2)
             )
         )
     }
@@ -581,16 +651,19 @@ internal object LocomotionJumpAnimations {
                 defaultYawDeg = 68f
             ),
             keyframes = listOf(
-                Keyframe(0.00f, narrow, SegmentEasing.BALLISTIC, feet),
-                Keyframe(0.25f, hopOut, SegmentEasing.EASE_IN, emptySet()),
-                Keyframe(0.50f, wideOpen, SegmentEasing.BALLISTIC, feet),
-                Keyframe(0.75f, hopOut, SegmentEasing.EASE_IN, emptySet()),
-                Keyframe(1.00f, narrow, SegmentEasing.BALLISTIC, feet)
+                Keyframe(0.00f, narrow, SegmentEasing.HOLD, feet),
+                Keyframe(0.06f, narrow, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.26f, hopOut, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.46f, wideOpen, SegmentEasing.HOLD, feet),
+                Keyframe(0.54f, wideOpen, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.74f, hopOut, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.94f, narrow, SegmentEasing.HOLD, feet),
+                Keyframe(1.00f, narrow, SegmentEasing.HOLD, feet)
             ),
             phases = listOf(
-                PhaseWindow(0.00f, 0.25f, PhaseKey.SET, 0.06f, cueIndex = 0),
+                PhaseWindow(0.00f, 0.25f, PhaseKey.SET, 0.04f, cueIndex = 0),
                 PhaseWindow(0.25f, 0.70f, PhaseKey.JUMP, 0.50f, cueIndex = 1),
-                PhaseWindow(0.70f, 1.00f, PhaseKey.LAND, 0.88f, cueIndex = 2)
+                PhaseWindow(0.70f, 1.00f, PhaseKey.LAND, 0.96f, cueIndex = 2)
             )
         )
     }
@@ -628,14 +701,17 @@ internal object LocomotionJumpAnimations {
                 defaultYawDeg = 66f
             ),
             keyframes = listOf(
-                Keyframe(0.00f, leftLand, SegmentEasing.BALLISTIC, feet),
-                Keyframe(0.25f, apexCenter, SegmentEasing.EASE_IN, emptySet()),
-                Keyframe(0.50f, rightLand, SegmentEasing.BALLISTIC, feet),
-                Keyframe(0.75f, apexCenter, SegmentEasing.EASE_IN, emptySet()),
-                Keyframe(1.00f, leftLand, SegmentEasing.BALLISTIC, feet)
+                Keyframe(0.00f, leftLand, SegmentEasing.HOLD, feet),
+                Keyframe(0.06f, leftLand, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.25f, apexCenter, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.45f, rightLand, SegmentEasing.HOLD, feet),
+                Keyframe(0.55f, rightLand, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.75f, apexCenter, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.94f, leftLand, SegmentEasing.HOLD, feet),
+                Keyframe(1.00f, leftLand, SegmentEasing.HOLD, feet)
             ),
             phases = listOf(
-                PhaseWindow(0.00f, 0.20f, PhaseKey.LOAD, 0.06f, cueIndex = 0),
+                PhaseWindow(0.00f, 0.20f, PhaseKey.LOAD, 0.04f, cueIndex = 0),
                 PhaseWindow(0.20f, 0.45f, PhaseKey.JUMP, 0.25f, cueIndex = 1),
                 PhaseWindow(0.45f, 0.70f, PhaseKey.LAND, 0.50f, cueIndex = 2),
                 PhaseWindow(0.70f, 1.00f, PhaseKey.JUMP, 0.75f, cueIndex = 1)
@@ -652,28 +728,28 @@ internal object LocomotionJumpAnimations {
             shoulderAngle = -84f, elbowRelAngle = 10f
         )
         val squatHands = PoseAngles(
-            anchorX = -0.50f, anchorY = 0.80f,
-            thighRelAngle = -22f, shinAngle = -126f, footAngle = 0f,
-            lumbarAngle = 10f, thoracicRelAngle = 0f, neckRelAngle = 4f,
-            handTargetX = 0.04f, handTargetY = 0.02f, armBendDir = -1f
-        )
-        val kickBack = PoseAngles(
-            anchorX = -0.54f, anchorY = 0.72f,
-            thighRelAngle = -92f, shinAngle = -168f, footAngle = 0f,
-            lumbarAngle = 12f, thoracicRelAngle = 0f, neckRelAngle = 4f,
-            handTargetX = 0.02f, handTargetY = 0.02f, armBendDir = -1f
-        )
-        val proneFloor = PoseAngles(
-            anchorX = -0.58f, anchorY = 0.20f,
-            thighRelAngle = -176f, shinAngle = -176f, footAngle = 0f,
-            lumbarAngle = 4f, thoracicRelAngle = 4f, neckRelAngle = 6f,
+            anchorX = -0.56f, anchorY = 0.86f,
+            thighRelAngle = -56f, shinAngle = -126f, footAngle = 0f,
+            lumbarAngle = -39f, thoracicRelAngle = 0f, neckRelAngle = 16f,
             handTargetX = 0.00f, handTargetY = 0.02f, armBendDir = -1f
         )
+        val kickBack = PoseAngles(
+            anchorX = -0.64f, anchorY = 0.72f,
+            thighRelAngle = -150f, shinAngle = -176f, footAngle = -16f,
+            lumbarAngle = -24f, thoracicRelAngle = 0f, neckRelAngle = 14f,
+            handTargetX = -0.06f, handTargetY = 0.02f, armBendDir = -1f
+        )
+        val proneFloor = PoseAngles(
+            anchorX = -0.68f, anchorY = 0.16f,
+            thighRelAngle = -173f, shinAngle = -175f, footAngle = -16f,
+            lumbarAngle = 4f, thoracicRelAngle = 4f, neckRelAngle = 6f,
+            handTargetX = -0.10f, handTargetY = 0.02f, armBendDir = -1f
+        )
         val loadBroad = PoseAngles(
-            anchorX = -0.48f, anchorY = 0.81f,
+            anchorX = -0.48f, anchorY = 0.63f,
             thighRelAngle = -26f, shinAngle = -124f, footAngle = 0f,
             lumbarAngle = 44f, thoracicRelAngle = 0f, neckRelAngle = 8f,
-            shoulderAngle = -146f, elbowRelAngle = 8f
+            shoulderAngle = -108f, elbowRelAngle = 14f
         )
         val jumpApex = PoseAngles(
             anchorX = 0.04f, anchorY = 1.24f,
@@ -682,16 +758,16 @@ internal object LocomotionJumpAnimations {
             shoulderAngle = 12f, elbowRelAngle = 12f
         )
         val landFront = PoseAngles(
-            anchorX = 0.44f, anchorY = 0.81f,
+            anchorX = 0.44f, anchorY = 0.63f,
             thighRelAngle = -26f, shinAngle = -124f, footAngle = 0f,
             lumbarAngle = 58f, thoracicRelAngle = 0f, neckRelAngle = 4f,
             shoulderAngle = -18f, elbowRelAngle = 14f
         )
         val resetMid = PoseAngles(
-            anchorX = 0.00f, anchorY = 0.95f,
-            thighRelAngle = -90f, shinAngle = -90f, footAngle = 0f,
-            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = -84f, elbowRelAngle = 10f
+            anchorX = 0.00f, anchorY = 0.88f,
+            thighRelAngle = -58f, shinAngle = -107f, footAngle = 0f,
+            lumbarAngle = 73f, thoracicRelAngle = 0f, neckRelAngle = 2f,
+            shoulderAngle = -68f, elbowRelAngle = 12f
         )
         ExerciseAnimationSpec(
             exerciseId = "burpee_broad_jump",
@@ -699,31 +775,32 @@ internal object LocomotionJumpAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.None,
-            viewport = WorldRect(minX = -1.54f, minY = -0.10f, maxX = 1.12f, maxY = 2.24f),
-            teachingFrameT = 0.64f,
+            viewport = WorldRect(minX = -1.78f, minY = -0.10f, maxX = 1.12f, maxY = 2.24f),
+            teachingFrameT = 0.69f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HIP,
             lateral = LateralProfile(stanceHalfWidth = 0.16f, gripHalfWidth = 0.22f, defaultYawDeg = 26f),
             keyframes = listOf(
                 Keyframe(0.00f, standBack, SegmentEasing.HOLD, feet),
-                Keyframe(0.05f, standBack, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(0.12f, squatHands, SegmentEasing.EASE_IN_OUT, setOf(Contact.FEET_FLAT, Contact.HANDS_PINNED)),
-                Keyframe(0.19f, kickBack, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
-                Keyframe(0.26f, proneFloor, SegmentEasing.HOLD, setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)),
-                Keyframe(0.32f, proneFloor, SegmentEasing.BALLISTIC, setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)),
-                Keyframe(0.40f, kickBack, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
-                Keyframe(0.49f, loadBroad, SegmentEasing.BALLISTIC, feet),
-                Keyframe(0.64f, jumpApex, SegmentEasing.EASE_IN, emptySet()),
-                Keyframe(0.76f, landFront, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.03f, standBack, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.12f, squatHands, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
+                Keyframe(0.20f, kickBack, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
+                Keyframe(0.25f, proneFloor, SegmentEasing.HOLD, setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)),
+                Keyframe(0.30f, proneFloor, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
+                Keyframe(0.36f, kickBack, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
+                Keyframe(0.44f, squatHands, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.52f, loadBroad, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.69f, jumpApex, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.78f, landFront, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.87f, resetMid, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.95f, standBack, SegmentEasing.HOLD, feet),
                 Keyframe(1.00f, standBack, SegmentEasing.HOLD, feet)
             ),
             phases = listOf(
-                PhaseWindow(0.00f, 0.34f, PhaseKey.BOTTOM, 0.28f, cueIndex = 0),
-                PhaseWindow(0.34f, 0.54f, PhaseKey.LOAD, 0.49f, cueIndex = 1),
-                PhaseWindow(0.54f, 0.72f, PhaseKey.JUMP, 0.64f, cueIndex = 1),
-                PhaseWindow(0.72f, 1.00f, PhaseKey.LAND, 0.78f, cueIndex = 2)
+                PhaseWindow(0.00f, 0.34f, PhaseKey.BOTTOM, 0.27f, cueIndex = 0),
+                PhaseWindow(0.34f, 0.56f, PhaseKey.LOAD, 0.50f, cueIndex = 1),
+                PhaseWindow(0.56f, 0.74f, PhaseKey.JUMP, 0.69f, cueIndex = 1),
+                PhaseWindow(0.74f, 1.00f, PhaseKey.LAND, 0.79f, cueIndex = 2)
             )
         )
     }
@@ -737,24 +814,25 @@ internal object LocomotionJumpAnimations {
             shoulderAngle = -85f, elbowRelAngle = 8f
         )
         val pikeFloor = PoseAngles(
-            anchorX = -0.58f, anchorY = 0.94f,
-            thighRelAngle = -94f, shinAngle = -88f, footAngle = 0f,
-            lumbarAngle = -42f, thoracicRelAngle = -14f, neckRelAngle = -6f,
-            handTargetX = -0.16f, handTargetY = 0.02f, armBendDir = -1f
+            anchorX = -0.58f, anchorY = 0.95f,
+            thighRelAngle = -92f, shinAngle = -90f, footAngle = 0f,
+            lumbarAngle = -48f, thoracicRelAngle = -12f, neckRelAngle = -6f,
+            handTargetX = -0.18f, handTargetY = 0.02f, armBendDir = -1f
         )
         val walkMid = PoseAngles(
-            anchorX = -0.34f, anchorY = 0.89f,
-            thighRelAngle = -124f, shinAngle = -118f, footAngle = 0f,
-            lumbarAngle = -24f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.28f, handTargetY = 0.02f, armBendDir = -1f
+            anchorX = -0.36f, anchorY = 0.89f,
+            thighRelAngle = -118f, shinAngle = -124f, footAngle = 0f,
+            lumbarAngle = -34f, thoracicRelAngle = -4f, neckRelAngle = 0f,
+            handTargetX = 0.14f, handTargetY = 0.02f, armBendDir = -1f
         )
         val fullPlank = PoseAngles(
-            anchorX = 0.06f, anchorY = 0.48f,
-            thighRelAngle = -162f, shinAngle = -162f, footAngle = 0f,
-            lumbarAngle = 16f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.56f, handTargetY = 0.02f, armBendDir = -1f
+            anchorX = 0.02f, anchorY = 0.44f,
+            thighRelAngle = -154f, shinAngle = -160f, footAngle = -16f,
+            lumbarAngle = 12f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = 0.50f, handTargetY = 0.02f, armBendDir = -1f
         )
         val handsFeet = setOf(Contact.FEET_FLAT, Contact.HANDS_PINNED)
+        val toesHands = setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)
         ExerciseAnimationSpec(
             exerciseId = "inchworm",
             cycleDurationMs = 3800,
@@ -770,11 +848,11 @@ internal object LocomotionJumpAnimations {
                 Keyframe(0.00f, stand, SegmentEasing.HOLD, feet),
                 Keyframe(0.08f, stand, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.22f, pikeFloor, SegmentEasing.EASE_IN_OUT, handsFeet),
-                Keyframe(0.34f, walkMid, SegmentEasing.EASE_IN_OUT, handsFeet),
-                Keyframe(0.46f, fullPlank, SegmentEasing.HOLD, setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)),
-                Keyframe(0.56f, fullPlank, SegmentEasing.EASE_IN_OUT, setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)),
+                Keyframe(0.34f, walkMid, SegmentEasing.EASE_IN_OUT, toesHands),
+                Keyframe(0.46f, fullPlank, SegmentEasing.HOLD, toesHands),
+                Keyframe(0.56f, fullPlank, SegmentEasing.EASE_IN_OUT, toesHands),
                 Keyframe(0.70f, walkMid, SegmentEasing.EASE_IN_OUT, handsFeet),
-                Keyframe(0.82f, pikeFloor, SegmentEasing.EASE_IN_OUT, handsFeet),
+                Keyframe(0.82f, pikeFloor, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.94f, stand, SegmentEasing.HOLD, feet),
                 Keyframe(1.00f, stand, SegmentEasing.HOLD, feet)
             ),
@@ -790,27 +868,27 @@ internal object LocomotionJumpAnimations {
     // 15. Bear Crawl (Hovering-knee flat-back crawl with contralateral alternating hand & foot strides)
     val bearCrawl: ExerciseAnimationSpec = run {
         val strideA = PoseAngles(
-            anchorX = -0.22f, anchorY = 0.62f,
+            anchorX = -0.22f, anchorY = 0.52f,
             thighRelAngle = -74f, shinAngle = -172f, footAngle = 0f,
-            farThighRelAngle = -112f, farShinAngle = -160f, farFootAngle = 0f,
+            farThighRelAngle = -110f, farShinAngle = -172f, farFootAngle = 0f,
             lumbarAngle = 0f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.22f, handTargetY = 0.02f, armBendDir = -1f,
-            farHandTargetX = 0.44f, farHandTargetY = 0.08f, farArmBendDir = -1f
+            farHandTargetX = 0.42f, farHandTargetY = 0.08f, farArmBendDir = -1f
         )
         val strideMid = PoseAngles(
-            anchorX = -0.22f, anchorY = 0.62f,
-            thighRelAngle = -92f, shinAngle = -166f, footAngle = 0f,
-            farThighRelAngle = -92f, farShinAngle = -166f, farFootAngle = 0f,
+            anchorX = -0.22f, anchorY = 0.52f,
+            thighRelAngle = -92f, shinAngle = -176f, footAngle = 0f,
+            farThighRelAngle = -92f, farShinAngle = -176f, farFootAngle = 0f,
             lumbarAngle = 0f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.32f, handTargetY = 0.02f, armBendDir = -1f,
             farHandTargetX = 0.32f, farHandTargetY = 0.02f, farArmBendDir = -1f
         )
         val strideB = PoseAngles(
-            anchorX = -0.22f, anchorY = 0.62f,
-            thighRelAngle = -112f, shinAngle = -160f, footAngle = 0f,
+            anchorX = -0.22f, anchorY = 0.52f,
+            thighRelAngle = -110f, shinAngle = -172f, footAngle = 0f,
             farThighRelAngle = -74f, farShinAngle = -172f, farFootAngle = 0f,
             lumbarAngle = 0f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.44f, handTargetY = 0.08f, armBendDir = -1f,
+            handTargetX = 0.42f, handTargetY = 0.08f, armBendDir = -1f,
             farHandTargetX = 0.22f, farHandTargetY = 0.02f, farArmBendDir = -1f
         )
         val crawlContacts = setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)
@@ -820,7 +898,7 @@ internal object LocomotionJumpAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.None,
-            viewport = WorldRect(minX = -1.04f, minY = -0.10f, maxX = 0.96f, maxY = 1.18f),
+            viewport = WorldRect(minX = -1.06f, minY = -0.10f, maxX = 0.96f, maxY = 1.02f),
             teachingFrameT = 0.00f,
             formGuide = FormGuide.PLANK_ALIGNMENT,
             motionPathTarget = MotionPathTarget.HAND,
@@ -843,24 +921,24 @@ internal object LocomotionJumpAnimations {
     // 16. Mountain Climber (High plank rapidly driving alternating knees toward chest)
     val mountainClimber: ExerciseAnimationSpec = run {
         val rightDrive = PoseAngles(
-            anchorX = -0.16f, anchorY = 0.56f,
-            thighRelAngle = -24f, shinAngle = -162f, footAngle = 0f,
-            farThighRelAngle = -160f, farShinAngle = -166f, farFootAngle = 0f,
-            lumbarAngle = 10f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.36f, handTargetY = 0.02f, armBendDir = -1f,
-            farHandTargetX = 0.36f, farHandTargetY = 0.02f, farArmBendDir = -1f
+            anchorX = -0.16f, anchorY = 0.48f,
+            thighRelAngle = -18f, shinAngle = -160f, footAngle = 0f,
+            farThighRelAngle = -150f, farShinAngle = -154f, farFootAngle = 0f,
+            lumbarAngle = 8f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = 0.34f, handTargetY = 0.02f, armBendDir = -1f,
+            farHandTargetX = 0.34f, farHandTargetY = 0.02f, farArmBendDir = -1f
         )
         val midSwitch = PoseAngles(
-            anchorX = -0.16f, anchorY = 0.58f,
-            thighRelAngle = -96f, shinAngle = -168f, footAngle = 0f,
-            farThighRelAngle = -96f, farShinAngle = -168f, farFootAngle = 0f,
-            lumbarAngle = 10f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.36f, handTargetY = 0.02f, armBendDir = -1f,
-            farHandTargetX = 0.36f, farHandTargetY = 0.02f, farArmBendDir = -1f
+            anchorX = -0.16f, anchorY = 0.51f,
+            thighRelAngle = -90f, shinAngle = -179f, footAngle = 0f,
+            farThighRelAngle = -90f, farShinAngle = -179f, farFootAngle = 0f,
+            lumbarAngle = 6f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = 0.34f, handTargetY = 0.02f, armBendDir = -1f,
+            farHandTargetX = 0.34f, farHandTargetY = 0.02f, farArmBendDir = -1f
         )
         val leftDrive = rightDrive.copy(
-            thighRelAngle = -160f, shinAngle = -166f, footAngle = 0f,
-            farThighRelAngle = -24f, farShinAngle = -162f, farFootAngle = 0f
+            thighRelAngle = -150f, shinAngle = -154f, footAngle = 0f,
+            farThighRelAngle = -18f, farShinAngle = -160f, farFootAngle = 0f
         )
         val hands = setOf(Contact.HANDS_PINNED)
         ExerciseAnimationSpec(
@@ -869,7 +947,7 @@ internal object LocomotionJumpAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.None,
-            viewport = WorldRect(minX = -1.12f, minY = -0.10f, maxX = 0.96f, maxY = 1.08f),
+            viewport = WorldRect(minX = -1.16f, minY = -0.10f, maxX = 0.96f, maxY = 0.96f),
             teachingFrameT = 0.00f,
             formGuide = FormGuide.PLANK_ALIGNMENT,
             motionPathTarget = MotionPathTarget.FOOT,
@@ -883,7 +961,7 @@ internal object LocomotionJumpAnimations {
             ),
             phases = listOf(
                 PhaseWindow(0.00f, 0.34f, PhaseKey.DRIVE_UP, 0.05f, cueIndex = 0),
-                PhaseWindow(0.34f, 0.68f, PhaseKey.DRIVE_UP, 0.50f, cueIndex = 1),
+                PhaseWindow(0.34f, 0.68f, PhaseKey.DRIVE_UP, 0.505f, cueIndex = 1),
                 PhaseWindow(0.68f, 1.00f, PhaseKey.SQUEEZE, 0.80f, cueIndex = 2)
             )
         )
