@@ -136,7 +136,11 @@ internal object PullGymnasticsAnimations {
     val chestToBar: ExerciseAnimationSpec = pullup.derive(
         exerciseId = "c2b",
         cycleDurationMs = 2900,
-        viewport = WorldRect(minX = -0.78f, minY = 0.05f, maxX = 0.84f, maxY = 2.86f)
+        viewport = WorldRect(minX = -0.78f, minY = 0.05f, maxX = 0.84f, maxY = 2.86f),
+        lateral = pullup.lateral.copy(
+            gripHalfWidth = 0.38f,
+            elbowFlareZ = 0.14f
+        )
     ) { kf ->
         val isPeak = kf.pose.anchorY > 2.25f
         kf.copy(
@@ -241,7 +245,7 @@ internal object PullGymnasticsAnimations {
             ),
             keyframes = listOf(
                 Keyframe(0.00f, archSwing, SegmentEasing.HOLD, grip),
-                Keyframe(0.12f, archSwing, SegmentEasing.BALLISTIC, grip),
+                Keyframe(0.12f, archSwing, SegmentEasing.EASE_IN, grip),
                 Keyframe(0.28f, midSweep, SegmentEasing.EASE_OUT, grip),
                 Keyframe(0.45f, barTap, SegmentEasing.HOLD, grip),
                 Keyframe(0.56f, barTap, SegmentEasing.EASE_IN, grip),

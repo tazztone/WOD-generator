@@ -198,14 +198,18 @@ internal object SquatAnimations {
             stanceHalfWidth = 0.31f,
             kneeOutZ = 0.085f,
             toeOutZ = 0.075f,
-            gripHalfWidth = 0.16f,
-            elbowFlareZ = 0.02f,
+            gripHalfWidth = 0.21f,
+            elbowFlareZ = 0.03f,
             defaultYawDeg = 34f
         )
     ) { kf ->
         val p = kf.pose
         val uprightLumbar = if (p.lumbarAngle < 80f) p.lumbarAngle + 8f else p.lumbarAngle
-        val armAngle = if (p.lumbarAngle < 80f) 14f else p.shoulderAngle
+        val armAngle = when {
+            p.lumbarAngle < 65f -> 10f
+            p.lumbarAngle < 80f -> -24f
+            else -> p.shoulderAngle
+        }
         kf.copy(
             pose = p.copy(
                 lumbarAngle = uprightLumbar,

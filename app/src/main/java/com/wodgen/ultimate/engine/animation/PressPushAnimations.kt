@@ -153,7 +153,7 @@ internal object PressPushAnimations {
             keyframes = listOf(
                 Keyframe(0.00f, rack, SegmentEasing.HOLD, feet),
                 Keyframe(0.10f, rack, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(0.24f, dip, SegmentEasing.BALLISTIC, feet),
+                Keyframe(0.24f, dip, SegmentEasing.EASE_IN, feet),
                 Keyframe(0.36f, drive, SegmentEasing.EASE_OUT, feet),
                 Keyframe(0.46f, lockout, SegmentEasing.HOLD, feet),
                 Keyframe(0.60f, lockout, SegmentEasing.EASE_IN, feet),
