@@ -66,12 +66,22 @@ object AnimationInspectionExporter {
         val loopGapM: Float,
         val loopVelSeamM: Float,
         val contactDriftM: Float,
+        val airborneContactFrames: Int,
         val maxAccelJerkM: Float,
         val selfCollisionPenM: Float,
         val propClearancePenM: Float,
+        val maxIkOverreachM: Float,
         val bendFlips: Int,
         val maxSpineKinkDeg: Float,
         val maxNeckKinkDeg: Float,
+        val maxKneeHyperextDeg: Float,
+        val maxKneeFlexDeg: Float,
+        val maxElbowFlexDeg: Float,
+        val maxElbowReverseDeg: Float,
+        val worstAnkleAngleDeg: Float,
+        val maxHipHyperextDeg: Float,
+        val maxShoulderViolationDeg: Float,
+        val maxBoneStretch3DRatio: Float,
         val heightFillRatio: Float,
         val minEdgeMarginRatio: Float,
         val findings: List<JsonFinding>
@@ -253,8 +263,8 @@ object AnimationInspectionExporter {
             appendLine()
             appendLine("## Ranked Exercises (Worst First)")
             appendLine()
-            appendLine("| Score | Exercise | Pack | Loop (m) | Contact (m) | Jerk | Flips | Fill | Top Findings |")
-            appendLine("|---:|---|---|---:|---:|---:|---:|---:|---|")
+            appendLine("| Score | Exercise | Pack | Loop (m) | Contact (m) | Jerk | Stretch | IK (m) | Fill | Top Findings |")
+            appendLine("|---:|---|---|---:|---:|---:|---:|---:|---:|---|")
             for (s in sorted) {
                 val m = s.metrics
                 val topFindings = if (s.findings.isEmpty()) {
@@ -265,7 +275,8 @@ object AnimationInspectionExporter {
                 appendLine(
                     "| ${s.score} | `${s.exerciseId}` | `${s.packName}` | " +
                         "${"%.3f".format(m.maxLoopJointGapMeters)} | ${"%.3f".format(m.maxContactDriftMeters)} | " +
-                        "${"%.3f".format(m.maxAccelJerkMeters)} | ${m.bendFlipCount} | " +
+                        "${"%.3f".format(m.maxAccelJerkMeters)} | ${(m.maxBoneStretch3DRatio * 100).roundToInt()}% | " +
+                        "${"%.3f".format(m.maxIkOverreachMeters)} | " +
                         "${(m.heightFillRatio * 100).roundToInt()}% | $topFindings |"
                 )
             }
@@ -283,12 +294,22 @@ object AnimationInspectionExporter {
                 loopGapM = m.maxLoopJointGapMeters,
                 loopVelSeamM = m.loopVelocitySeamMeters,
                 contactDriftM = m.maxContactDriftMeters,
+                airborneContactFrames = m.airborneContactFrames,
                 maxAccelJerkM = m.maxAccelJerkMeters,
                 selfCollisionPenM = m.maxSelfCollisionPenMeters,
                 propClearancePenM = m.maxPropWallBenchPenMeters,
+                maxIkOverreachM = m.maxIkOverreachMeters,
                 bendFlips = m.bendFlipCount,
                 maxSpineKinkDeg = m.maxSpineKinkDeg,
                 maxNeckKinkDeg = m.maxNeckKinkDeg,
+                maxKneeHyperextDeg = m.maxKneeHyperextDeg,
+                maxKneeFlexDeg = m.maxKneeFlexDeg,
+                maxElbowFlexDeg = m.maxElbowFlexDeg,
+                maxElbowReverseDeg = m.maxElbowReverseDeg,
+                worstAnkleAngleDeg = m.worstAnkleAngleDeg,
+                maxHipHyperextDeg = m.maxHipHyperextDeg,
+                maxShoulderViolationDeg = m.maxShoulderViolationDeg,
+                maxBoneStretch3DRatio = m.maxBoneStretch3DRatio,
                 heightFillRatio = m.heightFillRatio,
                 minEdgeMarginRatio = m.minEdgeMarginRatio,
                 findings = s.findings.map { JsonFinding(it.category, it.severity.name, it.t, it.detail) }

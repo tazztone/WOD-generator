@@ -573,9 +573,9 @@ internal object PushInvertedAnimations {
             handTargetX = 0.34f, handTargetY = 0.02f, armBendDir = -1f
         )
         val bottom = PoseAngles(
-            anchorX = 0.04f, anchorY = 0.86f,
-            thighRelAngle = -128f, shinAngle = -128f, footAngle = -38f,
-            lumbarAngle = -68f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            anchorX = -0.01f, anchorY = 0.87f,
+            thighRelAngle = -127f, shinAngle = -127f, footAngle = -37f,
+            lumbarAngle = -65f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.34f, handTargetY = 0.02f, armBendDir = -1f
         )
         val contacts = setOf(Contact.HANDS_PINNED, Contact.TOES_PINNED)

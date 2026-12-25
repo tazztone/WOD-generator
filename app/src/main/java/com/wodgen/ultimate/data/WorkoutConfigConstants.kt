@@ -73,11 +73,11 @@ object WorkoutConfigConstants {
     val SUBSTITUTIONS: Map<String, Map<String, List<String>>> = mapOf(
         "Beginner" to mapOf(
             "hspu" to listOf("pushup"),
-            "bmu" to listOf("ring_row", "db_row", "bent_row"),
-            "rmu" to listOf("ring_row", "db_row", "bent_row"),
-            "c2b" to listOf("ring_row", "db_row", "bent_row"),
-            "strict_pullup" to listOf("ring_row", "db_row", "bent_row"),
-            "rope_climb" to listOf("ring_row", "db_row", "bent_row"),
+            "bmu" to listOf("ring_row", "db_row", "kb_row", "bent_row"),
+            "rmu" to listOf("ring_row", "db_row", "kb_row", "bent_row"),
+            "c2b" to listOf("ring_row", "db_row", "kb_row", "bent_row"),
+            "strict_pullup" to listOf("ring_row", "db_row", "kb_row", "bent_row"),
+            "rope_climb" to listOf("ring_row", "db_row", "kb_row", "bent_row"),
             "pistol" to listOf("reverse_lunge", "air_squat"),
             "du" to listOf("su"),
             "jumprope_crossover" to listOf("su"),
@@ -86,6 +86,7 @@ object WorkoutConfigConstants {
             "hswalk" to listOf("bear_crawl"),
             "wall_walk" to listOf("plank_shoulder_tap"),
             "ring_dip" to listOf("pushup"),
+            "ring_pushup" to listOf("pushup"),
             "dragon_flag" to listOf("hollow_rock", "dead_bug"),
             "ohs_bb" to listOf("goblet", "kb_goblet", "air_squat"),
             "thruster_bb" to listOf("goblet", "kb_goblet", "air_squat"),
@@ -99,15 +100,16 @@ object WorkoutConfigConstants {
             "oh_lunge_db" to listOf("reverse_lunge", "air_squat"),
             "jumping_lunge" to listOf("reverse_lunge", "air_squat"),
             "bbjo" to listOf("box_step_up", "pushup"),
+            "box_jump_over" to listOf("box_step_up", "air_squat"),
             "burpee_broad_jump" to listOf("jumping_jack")
         ),
         "Scaled" to mapOf(
             "hspu" to listOf("pike_pushup", "push_press_db", "pushup"),
-            "bmu" to listOf("pullup", "ring_row", "db_row"),
-            "rmu" to listOf("pullup", "ring_row", "db_row"),
-            "c2b" to listOf("pullup", "ring_row", "db_row"),
-            "strict_pullup" to listOf("pullup", "ring_row", "db_row"),
-            "rope_climb" to listOf("pullup", "ring_row", "db_row"),
+            "bmu" to listOf("pullup", "ring_row", "db_row", "kb_row"),
+            "rmu" to listOf("pullup", "ring_row", "db_row", "kb_row"),
+            "c2b" to listOf("pullup", "ring_row", "db_row", "kb_row"),
+            "strict_pullup" to listOf("pullup", "ring_row", "db_row", "kb_row"),
+            "rope_climb" to listOf("pullup", "ring_row", "db_row", "kb_row"),
             "pistol" to listOf("lunge_weighted", "reverse_lunge"),
             "du" to listOf("su"),
             "jumprope_crossover" to listOf("su"),
@@ -116,6 +118,7 @@ object WorkoutConfigConstants {
             "hswalk" to listOf("bear_crawl"),
             "wall_walk" to listOf("plank_shoulder_tap"),
             "ring_dip" to listOf("dip_bar", "pushup"),
+            "ring_pushup" to listOf("pushup"),
             "dragon_flag" to listOf("leg_raise", "hollow_rock"),
             "ohs_bb" to listOf("fs_bb", "goblet", "kb_goblet", "air_squat"),
             "thruster_bb" to listOf("fs_bb", "goblet", "kb_goblet", "air_squat"),
@@ -129,6 +132,7 @@ object WorkoutConfigConstants {
             "oh_lunge_db" to listOf("lunge_weighted", "reverse_lunge"),
             "jumping_lunge" to listOf("lunge_weighted", "reverse_lunge"),
             "bbjo" to listOf("box_jump", "box_step_over", "burpee"),
+            "box_jump_over" to listOf("box_step_over", "box_jump"),
             "burpee_broad_jump" to listOf("burpee", "broad_jump")
         )
     )

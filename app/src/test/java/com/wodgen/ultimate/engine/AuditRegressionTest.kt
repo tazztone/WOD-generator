@@ -270,6 +270,10 @@ class AuditRegressionTest {
 
         val kbOnly = WorkoutConfig(difficulty = "Beginner", equipment = EquipmentConfig(barbell = false, dumbbell = false, kettlebell = true, pullupBar = false, rings = false, box = false, jumpRope = false, machine = false))
         assertEquals("kb_goblet", ScalingEngine.resolveExercise(map.getValue("thruster_bb"), "Beginner", map, kbOnly).id)
+        assertEquals("kb_row", ScalingEngine.resolveExercise(map.getValue("strict_pullup"), "Beginner", map, kbOnly).id)
+        assertEquals("box_step_over", ScalingEngine.resolveExercise(map.getValue("box_jump_over"), "Scaled", map).id)
+        assertEquals("box_step_up", ScalingEngine.resolveExercise(map.getValue("box_jump_over"), "Beginner", map).id)
+        assertEquals("pushup", ScalingEngine.resolveExercise(map.getValue("ring_pushup"), "Beginner", map).id)
 
         val sledPush = map.getValue("sled_push")
         assertTrue(ScalingEngine.usesFixedPrescription(sledPush))

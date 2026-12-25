@@ -241,8 +241,15 @@ object AnimationQualityScorer {
 
         // Distinguish stationary stance/hand-pin specs from intentional stepping/translating locomotion specs.
         val anchorXSpan = spec.keyframes.maxOf { it.pose.anchorX } - spec.keyframes.minOf { it.pose.anchorX }
-        val isStationaryFootSpec = (spec.anchorMode == AnchorMode.FEET_PINNED_FK ||
-            spec.anchorMode == AnchorMode.SEATED_HIP_ANCHOR) && anchorXSpan <= 0.02f
+        val hasIndependentLegMotion = spec.keyframes.any {
+            it.pose.farThighRelAngle != null || it.pose.farShinAngle != null || it.pose.farAnchorX != null
+        }
+        val alwaysHasFootPin = spec.keyframes.all {
+            Contact.FEET_FLAT in it.contacts || Contact.HEELS_PINNED in it.contacts || Contact.TOES_PINNED in it.contacts
+        }
+        val isStationaryFootSpec = ((spec.anchorMode == AnchorMode.FEET_PINNED_FK ||
+            spec.anchorMode == AnchorMode.SEATED_HIP_ANCHOR) && anchorXSpan <= 0.02f) ||
+            (spec.anchorMode == AnchorMode.FREE_ROOT_HIP && anchorXSpan <= 0.20f && !hasIndependentLegMotion && alwaysHasFootPin)
         val handAnchorXs = spec.keyframes.mapNotNull { it.pose.handAnchorX }
         val handAnchorSpan = if (handAnchorXs.size >= 2) handAnchorXs.max() - handAnchorXs.min() else 0f
         val isStationaryHandSpec = (spec.anchorMode == AnchorMode.HANDS_PINNED_INVERTED ||

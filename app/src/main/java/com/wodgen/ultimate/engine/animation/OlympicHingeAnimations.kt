@@ -543,8 +543,8 @@ internal object OlympicHingeAnimations {
             shoulderAngle = -8f, elbowRelAngle = 6f
         )
         val bridgePeak = PoseAngles(
-            anchorX = 0.12f, anchorY = 0.36f,
-            thighRelAngle = 16f, shinAngle = -72f, footAngle = 0f,
+            anchorX = 0.18f, anchorY = 0.38f,
+            thighRelAngle = 15f, shinAngle = -70f, footAngle = 0f,
             lumbarAngle = 207f, thoracicRelAngle = -2f, neckRelAngle = -14f,
             shoulderAngle = -18f, elbowRelAngle = 16f
         )

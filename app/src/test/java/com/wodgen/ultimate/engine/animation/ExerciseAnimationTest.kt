@@ -933,6 +933,23 @@ class ExerciseAnimationTest {
             backRackSummary.findings.any { it.category == "elbow_rom" }
         )
 
+        // FREE_ROOT_HIP continuous foot-contact specs must flag horizontal foot skating.
+        val bridge = ExerciseAnimationCatalog.get("glute_bridge")!!
+        val skatingFeet = bridge.copy(
+            keyframes = bridge.keyframes.map { kf ->
+                if (kf.t in 0.35f..0.65f) {
+                    kf.copy(pose = kf.pose.copy(thighRelAngle = 22f, shinAngle = -45f))
+                } else {
+                    kf
+                }
+            }
+        )
+        val skateSummary = AnimationQualityScorer.evaluate(skatingFeet, sampleCount = 24)
+        assertTrue(
+            "Expected contact_drift finding for FREE_ROOT_HIP skating feet, got ${skateSummary.findings}",
+            skateSummary.findings.any { it.category == "contact_drift" }
+        )
+
         // True 3D shoulder ROM catches posterior hyperextension under rolled/twisted torso.
         val badShoulder3D = base.copy(
             keyframes = base.keyframes.map { kf ->

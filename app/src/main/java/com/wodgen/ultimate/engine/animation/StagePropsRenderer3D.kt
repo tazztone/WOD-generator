@@ -428,7 +428,7 @@ internal object StagePropsRenderer3D {
                 )
                 val hx = (p3.leftHand.x + p3.rightHand.x) * 0.5f
                 val hy = (p3.leftHand.y + p3.rightHand.y) * 0.5f
-                pool.addVoltLine(ax + 0.68f, 0.58f, 0f, hx, hy, 0f, 1.8f, 0.75f, cam)
+                pool.addVoltLine(ax + 0.78f, 0.52f, 0f, hx, hy, 0f, 1.8f, 0.75f, cam)
                 pool.addRigStrut(p3.leftHand.x, p3.leftHand.y, p3.leftHand.z, p3.rightHand.x, p3.rightHand.y, p3.rightHand.z, 3.2f, 0.95f, cam)
                 pool.scratchDir3D.set(ax + 0.78f, 0.52f, 0f)
                 pool.addBarPlate(pool.scratchDir3D, 0f, 0.22f, cam)
