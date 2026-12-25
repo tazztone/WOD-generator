@@ -31,6 +31,7 @@ private const val JUMP_ROPE_SEGMENTS = 14
 
 internal fun submitEnvironmentProps(
     prop: EquipmentProp,
+    p3: MutablePose3D,
     lateral: LateralProfile,
     cam: StageCamera3D,
     pool: RenderPool3D
@@ -106,47 +107,36 @@ internal fun submitEnvironmentProps(
             }
         }
 
-        is EquipmentProp.Bench -> {
-            val x0 = prop.x - prop.length * 0.5f
-            val x1 = prop.x + prop.length * 0.5f
-            val padBottom = (prop.height - 0.065f).coerceAtLeast(0.05f)
-            val z0 = -prop.width * 0.5f
-            val z1 = prop.width * 0.5f
-            submitBox3D(
-                x0 = x0, x1 = x1, y0 = padBottom, y1 = prop.height, z0 = z0, z1 = z1,
-                topAccent = false, topBias = -0.022f, cam = cam, pool = pool
-            )
-            val legOffset = prop.length * 0.36f
-            val legZ = prop.width * 0.38f
-            pool.addRigStrut(prop.x - legOffset, 0f, 0f, prop.x - legOffset, padBottom, 0f, 4.5f, 0.9f, cam)
-            pool.addRigStrut(prop.x + legOffset, 0f, 0f, prop.x + legOffset, padBottom, 0f, 4.5f, 0.9f, cam)
-            pool.addRigStrut(prop.x - legOffset, 0.01f, -legZ, prop.x - legOffset, 0.01f, legZ, 3.5f, 0.85f, cam)
-            pool.addRigStrut(prop.x + legOffset, 0.01f, -legZ, prop.x + legOffset, 0.01f, legZ, 3.5f, 0.85f, cam)
-            pool.addRigStrut(prop.x - legOffset, padBottom * 0.55f, 0f, prop.x + legOffset, padBottom * 0.55f, 0f, 3f, 0.75f, cam)
-
-            if (prop.hasRack) {
-                val rackX = x0 + 0.14f
-                val rackHalfZ = maxOf(lateral.gripHalfWidth + 0.12f, 0.42f)
-                val rackTopY = prop.height + 0.62f
-                pool.addRigStrut(rackX, 0f, -rackHalfZ, rackX, rackTopY, -rackHalfZ, 3.5f, 0.8f, cam)
-                pool.addRigStrut(rackX, 0f, rackHalfZ, rackX, rackTopY, rackHalfZ, 3.5f, 0.8f, cam)
-                pool.addRigStrut(rackX, 0.02f, -rackHalfZ, rackX, 0.02f, rackHalfZ, 3f, 0.7f, cam)
-            }
+        is EquipmentProp.DipBars -> {
+            val x0 = prop.x - 0.36f
+            val x1 = prop.x + 0.36f
+            val h = prop.height
+            val zL = -prop.halfWidth
+            val zR = prop.halfWidth
+            // Twin parallel top rails
+            pool.addRigStrut(x0, h, zL, x1, h, zL, 4.2f, 1.0f, cam)
+            pool.addRigStrut(x0, h, zR, x1, h, zR, 4.2f, 1.0f, cam)
+            // Twin upright stanchions per side
+            pool.addRigStrut(x0 + 0.06f, 0.02f, zL, x0 + 0.06f, h, zL, 3.4f, 0.85f, cam)
+            pool.addRigStrut(x1 - 0.06f, 0.02f, zL, x1 - 0.06f, h, zL, 3.4f, 0.85f, cam)
+            pool.addRigStrut(x0 + 0.06f, 0.02f, zR, x0 + 0.06f, h, zR, 3.4f, 0.85f, cam)
+            pool.addRigStrut(x1 - 0.06f, 0.02f, zR, x1 - 0.06f, h, zR, 3.4f, 0.85f, cam)
+            // Floor base rails & cross-tie
+            pool.addRigStrut(x0, 0.02f, zL, x1, 0.02f, zL, 3.2f, 0.78f, cam)
+            pool.addRigStrut(x0, 0.02f, zR, x1, 0.02f, zR, 3.2f, 0.78f, cam)
+            pool.addRigStrut(x0 + 0.06f, 0.02f, zL, x0 + 0.06f, 0.02f, zR, 3.0f, 0.72f, cam)
         }
 
-        is EquipmentProp.Wall -> {
-            val halfZ = prop.width * 0.5f
-            pool.addWallQuad(
-                prop.x, 0f, -halfZ,
-                prop.x, 0f, halfZ,
-                prop.x, prop.height, halfZ,
-                prop.x, prop.height, -halfZ,
-                cam = cam
-            )
-            prop.targetY?.let { targetY ->
-                val insetZ = halfZ * 0.55f
-                pool.addVoltLine(prop.x, targetY, -insetZ, prop.x, targetY, insetZ, 2.5f, 0.9f, cam)
-            }
+        is EquipmentProp.Bench -> submitBench3D(prop, lateral, cam, pool)
+
+        is EquipmentProp.Barbell -> {
+            prop.bench?.let { submitBench3D(it, lateral, cam, pool) }
+        }
+
+        is EquipmentProp.Wall -> submitWall3D(prop, cam, pool)
+
+        is EquipmentProp.MedBall -> {
+            prop.wall?.let { submitWall3D(it, cam, pool) }
         }
 
         is EquipmentProp.ClimbingRope -> {
@@ -162,9 +152,61 @@ internal fun submitEnvironmentProps(
             }
         }
 
-        is EquipmentProp.MachineRig -> submitMachineRig(prop, cam, pool)
+        is EquipmentProp.MachineRig -> submitMachineRig(prop, p3, cam, pool)
 
         else -> Unit
+    }
+}
+
+private fun submitBench3D(
+    prop: EquipmentProp.Bench,
+    lateral: LateralProfile,
+    cam: StageCamera3D,
+    pool: RenderPool3D
+) {
+    val x0 = prop.x - prop.length * 0.5f
+    val x1 = prop.x + prop.length * 0.5f
+    val padBottom = (prop.height - 0.065f).coerceAtLeast(0.05f)
+    val z0 = -prop.width * 0.5f
+    val z1 = prop.width * 0.5f
+    submitBox3D(
+        x0 = x0, x1 = x1, y0 = padBottom, y1 = prop.height, z0 = z0, z1 = z1,
+        topAccent = false, topBias = -0.022f, cam = cam, pool = pool
+    )
+    val legOffset = prop.length * 0.36f
+    val legZ = prop.width * 0.38f
+    pool.addRigStrut(prop.x - legOffset, 0f, 0f, prop.x - legOffset, padBottom, 0f, 4.5f, 0.9f, cam)
+    pool.addRigStrut(prop.x + legOffset, 0f, 0f, prop.x + legOffset, padBottom, 0f, 4.5f, 0.9f, cam)
+    pool.addRigStrut(prop.x - legOffset, 0.01f, -legZ, prop.x - legOffset, 0.01f, legZ, 3.5f, 0.85f, cam)
+    pool.addRigStrut(prop.x + legOffset, 0.01f, -legZ, prop.x + legOffset, 0.01f, legZ, 3.5f, 0.85f, cam)
+    pool.addRigStrut(prop.x - legOffset, padBottom * 0.55f, 0f, prop.x + legOffset, padBottom * 0.55f, 0f, 3f, 0.75f, cam)
+
+    if (prop.hasRack) {
+        val rackX = x0 + 0.14f
+        val rackHalfZ = maxOf(lateral.gripHalfWidth + 0.12f, 0.42f)
+        val rackTopY = prop.height + 0.62f
+        pool.addRigStrut(rackX, 0f, -rackHalfZ, rackX, rackTopY, -rackHalfZ, 3.5f, 0.8f, cam)
+        pool.addRigStrut(rackX, 0f, rackHalfZ, rackX, rackTopY, rackHalfZ, 3.5f, 0.8f, cam)
+        pool.addRigStrut(rackX, 0.02f, -rackHalfZ, rackX, 0.02f, rackHalfZ, 3f, 0.7f, cam)
+    }
+}
+
+private fun submitWall3D(
+    prop: EquipmentProp.Wall,
+    cam: StageCamera3D,
+    pool: RenderPool3D
+) {
+    val halfZ = prop.width * 0.5f
+    pool.addWallQuad(
+        prop.x, 0f, -halfZ,
+        prop.x, 0f, halfZ,
+        prop.x, prop.height, halfZ,
+        prop.x, prop.height, -halfZ,
+        cam = cam
+    )
+    prop.targetY?.let { targetY ->
+        val insetZ = halfZ * 0.55f
+        pool.addVoltLine(prop.x, targetY, -insetZ, prop.x, targetY, insetZ, 2.5f, 0.9f, cam)
     }
 }
 
@@ -381,41 +423,69 @@ private fun submitBox3D(
 
 private fun submitMachineRig(
     prop: EquipmentProp.MachineRig,
+    p3: MutablePose3D,
     cam: StageCamera3D,
     pool: RenderPool3D
 ) {
     val ax = prop.anchorX
     when (prop.type) {
         MachineType.ROWER -> {
-            // Low monorail, front legs, rear leg, flywheel housing, and damper neck.
+            // Monorail, front/rear legs, flywheel housing, sliding seat under hip, and live drive chain to hands.
             pool.addRigStrut(ax - 0.72f, 0.28f, 0f, ax + 0.58f, 0.28f, 0f, 4.5f, 0.9f, cam)
             pool.addRigStrut(ax - 0.68f, 0f, -0.18f, ax - 0.68f, 0.28f, 0f, 3f, 0.8f, cam)
             pool.addRigStrut(ax - 0.68f, 0f, 0.18f, ax - 0.68f, 0.28f, 0f, 3f, 0.8f, cam)
             pool.addRigStrut(ax + 0.55f, 0f, -0.22f, ax + 0.55f, 0.56f, 0f, 3.5f, 0.85f, cam)
             pool.addRigStrut(ax + 0.55f, 0f, 0.22f, ax + 0.55f, 0.56f, 0f, 3.5f, 0.85f, cam)
             pool.addRigStrut(ax + 0.55f, 0.56f, 0f, ax + 0.72f, 0.64f, 0f, 4f, 0.9f, cam)
+            // Foot stretcher plate
+            pool.addRigStrut(ax + 0.42f, 0.14f, -0.16f, ax + 0.48f, 0.36f, -0.16f, 3f, 0.85f, cam)
+            pool.addRigStrut(ax + 0.42f, 0.14f, 0.16f, ax + 0.48f, 0.36f, 0.16f, 3f, 0.85f, cam)
+            // Sliding seat tracking pelvis X along monorail
+            val seatX = p3.hipCenter.x.coerceIn(ax - 0.62f, ax + 0.34f)
+            submitBox3D(
+                x0 = seatX - 0.12f, x1 = seatX + 0.12f, y0 = 0.28f, y1 = 0.34f, z0 = -0.14f, z1 = 0.14f,
+                topAccent = false, topBias = -0.01f, cam = cam, pool = pool
+            )
+            // Animated chain + crossbar handle connecting flywheel neck to athlete hands
+            val hx = (p3.leftHand.x + p3.rightHand.x) * 0.5f
+            val hy = (p3.leftHand.y + p3.rightHand.y) * 0.5f
+            pool.addVoltLine(ax + 0.68f, 0.58f, 0f, hx, hy, 0f, 1.8f, 0.75f, cam)
+            pool.addRigStrut(p3.leftHand.x, p3.leftHand.y, p3.leftHand.z, p3.rightHand.x, p3.rightHand.y, p3.rightHand.z, 3.2f, 0.95f, cam)
             pool.scratchDir3D.set(ax + 0.78f, 0.52f, 0f)
             pool.addBarPlate(pool.scratchDir3D, 0f, 0.22f, cam)
         }
         MachineType.BIKE -> {
-            // Stationary assault/air bike frame, front fan wheel, saddle post, and twin arms.
+            // Air bike frame, front fan wheel, saddle, plus animated twin handles & pedal cranks tracking limbs.
             pool.addRigStrut(ax - 0.45f, 0.02f, -0.22f, ax - 0.45f, 0.02f, 0.22f, 3.5f, 0.85f, cam)
             pool.addRigStrut(ax + 0.48f, 0.02f, -0.22f, ax + 0.48f, 0.02f, 0.22f, 3.5f, 0.85f, cam)
             pool.addRigStrut(ax - 0.42f, 0.05f, 0f, ax + 0.44f, 0.52f, 0f, 4f, 0.9f, cam)
-            pool.addRigStrut(ax - 0.20f, 0.28f, 0f, ax - 0.28f, 0.86f, 0f, 4f, 0.9f, cam)
-            pool.addRigStrut(ax + 0.34f, 0.52f, -0.22f, ax + 0.24f, 1.24f, -0.24f, 3.2f, 0.85f, cam)
-            pool.addRigStrut(ax + 0.34f, 0.52f, 0.22f, ax + 0.24f, 1.24f, 0.24f, 3.2f, 0.85f, cam)
+            pool.addRigStrut(ax - 0.20f, 0.28f, 0f, ax - 0.28f, 0.84f, 0f, 4f, 0.9f, cam)
+            // Saddle pad
+            submitBox3D(
+                x0 = ax - 0.39f, x1 = ax - 0.17f, y0 = 0.83f, y1 = 0.89f, z0 = -0.10f, z1 = 0.10f,
+                topAccent = false, topBias = -0.01f, cam = cam, pool = pool
+            )
+            // Animated twin air-bike push/pull arms pivoting from hub to hands
+            pool.addRigStrut(ax + 0.44f, 0.52f, -0.22f, p3.leftHand.x, p3.leftHand.y, p3.leftHand.z, 3.2f, 0.92f, cam)
+            pool.addRigStrut(ax + 0.44f, 0.52f, 0.22f, p3.rightHand.x, p3.rightHand.y, p3.rightHand.z, 3.2f, 0.92f, cam)
+            // Animated pedal cranks from bottom bracket to feet
+            val bbX = ax - 0.04f; val bbY = 0.34f
+            pool.addRigStrut(bbX, bbY, -0.15f, p3.leftToe.x, p3.leftToe.y, p3.leftToe.z, 2.4f, 0.8f, cam)
+            pool.addRigStrut(bbX, bbY, 0.15f, p3.rightToe.x, p3.rightToe.y, p3.rightToe.z, 2.4f, 0.8f, cam)
             pool.scratchDir3D.set(ax + 0.44f, 0.52f, 0f)
             pool.addBarPlate(pool.scratchDir3D, 0f, 0.27f, cam)
         }
         MachineType.SKIERG -> {
-            // Upright twin-column frame + base flywheel + top pulley bar.
+            // Upright twin-column frame + base flywheel + top pulley bar + live animated drive cables to hands.
             val colX = ax + 0.52f
-            pool.addRigStrut(colX - 0.38f, 0.02f, -0.28f, colX + 0.08f, 0.02f, -0.28f, 3.5f, 0.8f, cam)
-            pool.addRigStrut(colX - 0.38f, 0.02f, 0.28f, colX + 0.08f, 0.02f, 0.28f, 3.5f, 0.8f, cam)
+            pool.addRigStrut(colX - 0.42f, 0.02f, -0.28f, colX + 0.08f, 0.02f, -0.28f, 3.5f, 0.8f, cam)
+            pool.addRigStrut(colX - 0.42f, 0.02f, 0.28f, colX + 0.08f, 0.02f, 0.28f, 3.5f, 0.8f, cam)
             pool.addRigStrut(colX, 0.02f, -0.20f, colX, 2.08f, -0.20f, 3.8f, 0.9f, cam)
             pool.addRigStrut(colX, 0.02f, 0.20f, colX, 2.08f, 0.20f, 3.8f, 0.9f, cam)
             pool.addRigStrut(colX, 2.08f, -0.24f, colX, 2.08f, 0.24f, 4f, 0.95f, cam)
+            // Live SkiErg pull cords from overhead pulleys to left/right hands
+            pool.addVoltLine(colX, 2.06f, -0.18f, p3.leftHand.x, p3.leftHand.y, p3.leftHand.z, 1.8f, 0.72f, cam)
+            pool.addVoltLine(colX, 2.06f, 0.18f, p3.rightHand.x, p3.rightHand.y, p3.rightHand.z, 1.8f, 0.78f, cam)
             pool.scratchDir3D.set(colX + 0.04f, 0.48f, 0f)
             pool.addBarPlate(pool.scratchDir3D, 0f, 0.21f, cam)
         }
@@ -434,17 +504,20 @@ private fun submitMachineRig(
             pool.addRigStrut(ax - 0.56f, 0.64f, -0.24f, ax - 0.56f, 0.64f, 0.24f, 4f, 0.95f, cam)
         }
         MachineType.SLED -> {
-            // Twin floor skis, weight deck, and vertical push poles.
-            val x0 = ax - 0.36f
-            val x1 = ax + 0.36f
-            pool.addRigStrut(x0 - 0.08f, 0.02f, -0.26f, x1 + 0.08f, 0.02f, -0.26f, 4f, 0.95f, cam)
-            pool.addRigStrut(x0 - 0.08f, 0.02f, 0.26f, x1 + 0.08f, 0.02f, 0.26f, 4f, 0.95f, cam)
+            // Twin floor skis, weight deck, upright posts, and live taut tow straps to hands.
+            val x0 = ax - 0.34f
+            val x1 = ax + 0.34f
+            pool.addRigStrut(x0 - 0.08f, 0.02f, -0.24f, x1 + 0.08f, 0.02f, -0.24f, 4f, 0.95f, cam)
+            pool.addRigStrut(x0 - 0.08f, 0.02f, 0.24f, x1 + 0.08f, 0.02f, 0.24f, 4f, 0.95f, cam)
             submitBox3D(
-                x0 = x0, x1 = x1, y0 = 0.04f, y1 = 0.14f, z0 = -0.26f, z1 = 0.26f,
+                x0 = x0, x1 = x1, y0 = 0.04f, y1 = 0.15f, z0 = -0.24f, z1 = 0.24f,
                 topAccent = true, topBias = -0.01f, cam = cam, pool = pool
             )
-            pool.addRigStrut(x0 + 0.06f, 0.14f, -0.22f, x0 + 0.06f, 1.08f, -0.22f, 3.5f, 0.95f, cam)
-            pool.addRigStrut(x0 + 0.06f, 0.14f, 0.22f, x0 + 0.06f, 1.08f, 0.22f, 3.5f, 0.95f, cam)
+            pool.addRigStrut(x0 + 0.08f, 0.15f, -0.20f, x0 + 0.08f, 0.96f, -0.20f, 3.4f, 0.9f, cam)
+            pool.addRigStrut(x0 + 0.08f, 0.15f, 0.20f, x0 + 0.08f, 0.96f, 0.20f, 3.4f, 0.9f, cam)
+            // Live tow straps connecting sled front anchor to left/right hands
+            pool.addVoltLine(x1, 0.12f, -0.18f, p3.leftHand.x, p3.leftHand.y, p3.leftHand.z, 2.0f, 0.78f, cam)
+            pool.addVoltLine(x1, 0.12f, 0.18f, p3.rightHand.x, p3.rightHand.y, p3.rightHand.z, 2.0f, 0.84f, cam)
         }
     }
 }
@@ -511,16 +584,25 @@ internal fun DrawScope.drawBarbellPlate3D(
     scratch: ProjectedPoint3D,
     path: Path
 ) {
-    buildXYDiscPath(wx, wy, wz, radius, cam, scratch, path)
+    // Extruded twin bumper-plate rims give genuine 3D thickness from 3/4 and Front orbit angles.
+    val halfThick = 0.022f
+    val backZ = if (cam.eyeZ >= wz) wz - halfThick else wz + halfThick
+    val frontZ = if (cam.eyeZ >= wz) wz + halfThick else wz - halfThick
     val rimColor = lerp(WodColors.FigureFar, WodColors.StageRig, shade)
-    drawPath(path = path, color = WodColors.Canvas.copy(alpha = 0.62f))
+
+    buildXYDiscPath(wx, wy, backZ, radius, cam, scratch, path)
+    drawPath(path = path, color = WodColors.CanvasElevated.copy(alpha = 0.85f))
+    drawPath(path = path, color = rimColor.copy(alpha = 0.65f), style = Stroke(width = 2.2.dp.toPx(), join = StrokeJoin.Round))
+
+    buildXYDiscPath(wx, wy, frontZ, radius, cam, scratch, path)
+    drawPath(path = path, color = WodColors.Panel.copy(alpha = 0.78f))
     drawPath(path = path, color = rimColor, style = Stroke(width = 2.6.dp.toPx(), join = StrokeJoin.Round))
 
-    buildXYDiscPath(wx, wy, wz, radius * 0.30f, cam, scratch, path)
-    drawPath(path = path, color = WodColors.InkMuted.copy(alpha = 0.65f), style = Stroke(width = 1.4.dp.toPx()))
+    buildXYDiscPath(wx, wy, frontZ, radius * 0.30f, cam, scratch, path)
+    drawPath(path = path, color = WodColors.InkMuted.copy(alpha = 0.72f), style = Stroke(width = 1.4.dp.toPx()))
 
-    cam.projectInto(wx, wy, wz, scratch)
-    drawCircle(WodColors.Volt.copy(alpha = 0.65f + 0.35f * shade), radius = 2.3.dp.toPx(), center = Offset(scratch.x, scratch.y))
+    cam.projectInto(wx, wy, frontZ, scratch)
+    drawCircle(WodColors.Volt.copy(alpha = 0.68f + 0.32f * shade), radius = 2.3.dp.toPx(), center = Offset(scratch.x, scratch.y))
 }
 
 internal fun DrawScope.drawRingLoop3D(

@@ -23,18 +23,23 @@ class ExerciseAnimationTest {
     }
 
     @Test
-    fun catalogCoversThirtyFourMovementsAcrossArchetypesVariantsAndExpansions() {
-        val expectedIds = setOf(
-            "air_squat", "ring_row", "pushup", "dl_bb", "pullup", "situp",
-            "bs_bb", "fs_bb", "ohs_bb", "goblet", "fs_db", "sumo_squat",
-            "db_dl", "bent_row", "pendlay_row", "db_row", "good_morning_bb",
-            "strict_pullup", "c2b", "weighted_situp",
-            "strict_press_bb", "push_press_bb", "push_press_db", "thruster_bb", "db_thruster",
-            "kb_swing", "sdlhp_kb", "good_morning_bw", "upright_row",
-            "knee_raise", "ttb", "v_up", "box_jump", "tuck_jump"
-        )
-        assertEquals(expectedIds.size, ExerciseAnimationCatalog.allSpecs().size)
-        for (id in expectedIds) {
+    fun catalogCoversAllOneHundredThirteenExercisesInAssetsJson() {
+        val jsonFile = listOf(
+            java.io.File("src/main/assets/exercises.json"),
+            java.io.File("app/src/main/assets/exercises.json")
+        ).first { it.exists() }
+        val raw = jsonFile.readText()
+        val idRegex = Regex("\"id\"\\s*:\\s*\"([^\"]+)\"")
+        val assetIds = idRegex.findAll(raw).map { it.groupValues[1] }.toSet()
+        val catalogIds = ExerciseAnimationCatalog.allSpecs().map { it.exerciseId }.toSet()
+
+        assertEquals("Expected 113 exercises in exercises.json", 113, assetIds.size)
+        val missing = assetIds - catalogIds
+        val extra = catalogIds - assetIds
+        assertTrue("Missing animations for exercises.json IDs: $missing", missing.isEmpty())
+        assertTrue("Extra animation IDs not in exercises.json: $extra", extra.isEmpty())
+        assertEquals(assetIds.size, ExerciseAnimationCatalog.allSpecs().size)
+        for (id in assetIds) {
             assertTrue("Expected $id in catalog", ExerciseAnimationCatalog.hasAnimation(id))
             assertNotNull(ExerciseAnimationCatalog.get(id))
         }
@@ -61,6 +66,7 @@ class ExerciseAnimationTest {
                 val tol = 0.015f
 
                 assertApprox("${spec.exerciseId} t=$t shin", sk.shin, dist(pose.ankle, pose.knee), sk.shin * tol)
+                assertApprox("${spec.exerciseId} t=$t farShin", sk.shin, dist(pose.farAnkle, pose.farKnee), sk.shin * tol)
                 assertApprox("${spec.exerciseId} t=$t thigh", sk.thigh, dist(pose.knee, pose.hip), sk.thigh * tol)
                 assertApprox("${spec.exerciseId} t=$t farThigh", sk.thigh, dist(pose.farKnee, pose.farHip), sk.thigh * tol)
                 assertApprox("${spec.exerciseId} t=$t lowerSpine", sk.lowerSpine, dist(pose.hip, pose.midSpine), sk.lowerSpine * tol)
@@ -224,6 +230,7 @@ class ExerciseAnimationTest {
         for (spec in ExerciseAnimationCatalog.allSpecs()) {
             val data = KinematicsEvaluator.sampleMotionPathData(spec, sampleCount = 28)
             assertEquals("${spec.exerciseId} sample count", 28, data.points.size)
+            assertEquals("${spec.exerciseId} 3D sample count", 28, data.points3D.size)
             assertTrue("${spec.exerciseId} valid peakIndex", data.peakIndex in data.points.indices)
             assertApprox("${spec.exerciseId} unit approachDir", 1f, hypot(data.approachDir.x, data.approachDir.y), 0.02f)
             for (pt in data.points) {
@@ -648,8 +655,65 @@ class ExerciseAnimationTest {
         assertTrue("Free root preserves propTarget", free3D.hasPropTarget)
         assertApprox("Free root propTarget Y", 1.50f, free3D.propTarget.y, 0.005f)
         assertApprox("Free root ropePhaseDeg", 180f, free3D.ropePhaseDeg, 0.1f)
-        // 90 deg body roll rotates rightHip (+Z) vertically above leftHip (-Z).
-        assertTrue("90 deg roll stacks right hip above left hip", abs(free3D.rightHip.y - free3D.leftHip.y) > 0.15f)
+        // 90 deg right-handed X-roll maps +Z -> -Y, stacking right/left hips vertically and rotating torso orthonormal frame.
+        assertTrue("90 deg roll stacks right hip and left hip vertically", abs(free3D.rightHip.y - free3D.leftHip.y) > 0.15f)
+        assertTrue("90 deg roll aligns hipRight vertically (|y| > 0.90)", abs(free3D.hipRight.y) > 0.90f)
+    }
+
+    @Test
+    fun new3DChannelsAndExpandedArchetypesBehaveBiomaechanically() {
+        val buf = MutableEvaluatedPose()
+        val p3 = MutablePose3D()
+
+        // Side Bend uses lateralBendDeg to shift shoulder laterally in +Z.
+        val sideBend = ExerciseAnimationCatalog.get("side_bend_db")!!
+        KinematicsEvaluator.evaluateInto(sideBend, sideBend.teachingFrameT, buf)
+        p3.liftFrom(buf, sideBend.lateral)
+        assertTrue("Side bend bends shoulder laterally in +Z (${p3.shoulderCenter.z})", p3.shoulderCenter.z > 0.12f)
+
+        // Windshield Wipers sweep both ankles widely across +/-Z via legSweepZDeg.
+        val wipers = ExerciseAnimationCatalog.get("windshield_wiper")!!
+        KinematicsEvaluator.evaluateInto(wipers, 0.25f, buf)
+        p3.liftFrom(buf, wipers.lateral)
+        val rightZ = p3.rightAnkle.z
+        KinematicsEvaluator.evaluateInto(wipers, 0.75f, buf)
+        p3.liftFrom(buf, wipers.lateral)
+        val leftZ = p3.rightAnkle.z
+        assertTrue("Windshield wipers sweep ankles > 0.80m across Z ($leftZ..$rightZ)", rightZ - leftZ > 0.80f)
+
+        // Plank Shoulder Taps cross right hand toward -Z midline via nearHandZOffset.
+        val taps = ExerciseAnimationCatalog.get("plank_shoulder_tap")!!
+        KinematicsEvaluator.evaluateInto(taps, 0.26f, buf)
+        p3.liftFrom(buf, taps.lateral)
+        assertTrue("Plank shoulder tap crosses right hand across midline (z=${p3.rightHand.z})", p3.rightHand.z < 0f)
+
+        // Wall Ball launches MedBall up to target wall line and has composite Wall prop.
+        val wallBall = ExerciseAnimationCatalog.get("wall_ball")!!
+        val mbProp = wallBall.prop as EquipmentProp.MedBall
+        assertNotNull("Wall Ball includes composite Wall prop", mbProp.wall)
+        val peakBall = KinematicsEvaluator.evaluate(wallBall, 0.70f).world.propTarget!!
+        assertTrue("Wall Ball reaches target height (${peakBall.y})", peakBall.y >= 2.40f)
+
+        // Bench Press includes composite Bench prop and presses barbell cleanly overhead from chest.
+        val bench = ExerciseAnimationCatalog.get("bench_press")!!
+        val bbProp = bench.prop as EquipmentProp.Barbell
+        assertNotNull("Bench Press includes composite Bench prop", bbProp.bench)
+        val benchTop = KinematicsEvaluator.evaluate(bench, 0.05f).world.barbellCenter!!
+        val benchBot = KinematicsEvaluator.evaluate(bench, bench.teachingFrameT).world.barbellCenter!!
+        assertTrue("Bench Press travels > 0.35m vertically", benchTop.y - benchBot.y > 0.35f)
+
+        // Bar Muscle-Up rises from dead hang below bar to locked-out support above bar.
+        val bmu = ExerciseAnimationCatalog.get("bmu")!!
+        val bmuBar = (bmu.prop as EquipmentProp.PullupBar).anchor
+        val bmuHang = KinematicsEvaluator.evaluate(bmu, 0.05f).world
+        val bmuTop = KinematicsEvaluator.evaluate(bmu, bmu.teachingFrameT).world
+        assertTrue("BMU starts below bar", bmuHang.shoulder.y < bmuBar.y - 0.35f)
+        assertTrue("BMU locks out above bar", bmuTop.shoulder.y > bmuBar.y + 0.40f)
+
+        // Double Unders spin rope 720 degrees per cycle.
+        val du = ExerciseAnimationCatalog.get("du")!!
+        val duMid = KinematicsEvaluator.evaluate(du, 0.50f).world
+        assertApprox("DU mid-cycle completes first 360 deg revolution", 360f, duMid.ropePhaseDeg, 5f)
     }
 }
 

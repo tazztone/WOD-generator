@@ -35,8 +35,8 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 
-private const val MAX_PRIMITIVES = 192
-private const val TORSO_RING_SEGMENTS = 14
+private const val MAX_PRIMITIVES = 256
+private const val TORSO_RING_SEGMENTS = 16
 private const val SHADOW_SEGMENTS = 18
 
 internal enum class PrimKind {
@@ -98,7 +98,9 @@ internal class RenderPool3D {
     val scratchPathB = Path()
     val scratchJoint2D = MutableVec2()
     val scratchKbDir = MutableVec2()
+    val scratchLight2D = MutableVec2()
     val scratchDir3D = MutableVec3()
+    val scratchJoint3D = MutableVec3()
     val pA = ProjectedPoint3D()
     val pB = ProjectedPoint3D()
     val pC = ProjectedPoint3D()
@@ -254,6 +256,7 @@ internal class RenderPool3D {
         widthA: Float,
         depthB: Float,
         widthB: Float,
+        segmentIndex: Int,
         cam: StageCamera3D
     ) {
         val slot = nextSlot() ?: return
@@ -262,6 +265,7 @@ internal class RenderPool3D {
         slot.bx = end.x; slot.by = end.y; slot.bz = end.z
         slot.rA = depthA; slot.rB = widthA
         slot.rC = depthB; slot.rD = widthB
+        slot.intTag = segmentIndex
         cam.projectInto((start.x + end.x) * 0.5f, (start.y + end.y) * 0.5f, (start.z + end.z) * 0.5f, pA)
         slot.sortDepth = pA.depth
     }
@@ -454,34 +458,64 @@ private fun DrawScope.drawFloorShadow3D(
     pool: RenderPool3D
 ) {
     val cam = pool.camera
-    val minX = minOf(pose.heel.x, pose.toe.x, pose.farHeel.x, pose.farToe.x, pose.hip.x, pose.shoulder.x)
-    val maxX = maxOf(pose.heel.x, pose.toe.x, pose.farHeel.x, pose.farToe.x, pose.hip.x, pose.shoulder.x)
+    val p3 = pool.pose3D
+    val minX = minOf(p3.rightHeel.x, p3.rightToe.x, p3.leftHeel.x, p3.leftToe.x, p3.hipCenter.x, p3.shoulderCenter.x)
+    val maxX = maxOf(p3.rightHeel.x, p3.rightToe.x, p3.leftHeel.x, p3.leftToe.x, p3.hipCenter.x, p3.shoulderCenter.x)
+    val minZ = minOf(p3.rightHeel.z, p3.leftHeel.z, p3.rightHand.z, p3.leftHand.z, p3.hipCenter.z)
+    val maxZ = maxOf(p3.rightHeel.z, p3.leftHeel.z, p3.rightHand.z, p3.leftHand.z, p3.hipCenter.z)
     val centerX = (minX + maxX) * 0.5f
-    val minY = minOf(pose.heel.y, pose.toe.y, pose.farHeel.y, pose.farToe.y, pose.hip.y, pose.nearHand.y)
-        .coerceAtLeast(0f)
+    val centerZ = (minZ + maxZ) * 0.5f
+    val minY = p3.minJointY3D(0.05f).coerceAtLeast(0f)
 
-    val heightFactor = (1f / (1f + minY * 1.25f)).coerceIn(0.32f, 1f)
-    val radiusX = ((maxX - minX) * 0.52f + 0.14f).coerceIn(0.22f, 0.72f) * (0.68f + 0.32f * heightFactor)
-    val radiusZ = maxOf(lateral.stanceHalfWidth + 0.14f, 0.24f) * (0.72f + 0.28f * heightFactor)
+    val heightFactor = (1f / (1f + minY * 1.35f)).coerceIn(0.28f, 1f)
+    val radiusX = ((maxX - minX) * 0.52f + 0.14f).coerceIn(0.22f, 0.78f) * (0.68f + 0.32f * heightFactor)
+    val radiusZ = maxOf((maxZ - minZ) * 0.55f + 0.12f, lateral.stanceHalfWidth + 0.14f, 0.24f) * (0.72f + 0.28f * heightFactor)
 
     val path = pool.scratchPath
     val pA = pool.pA
 
-    buildXZEllipsePath(centerX, 0.002f, pose.lateralOffsetZ, radiusX * 1.22f, radiusZ * 1.22f, cam, pA, path)
+    buildXZEllipsePath(centerX, 0.002f, centerZ, radiusX * 1.24f, radiusZ * 1.24f, cam, pA, path)
     drawPath(path = path, color = Color.Black.copy(alpha = 0.22f * heightFactor))
 
-    buildXZEllipsePath(centerX, 0.003f, pose.lateralOffsetZ, radiusX * 0.78f, radiusZ * 0.78f, cam, pA, path)
+    buildXZEllipsePath(centerX, 0.003f, centerZ, radiusX * 0.76f, radiusZ * 0.76f, cam, pA, path)
     drawPath(path = path, color = Color.Black.copy(alpha = 0.34f * heightFactor))
+
+    // Tighter contact occlusion puddles directly under grounded feet/hands for unmistakable 3D grounding.
+    val contacts = pose.activeContacts
+    if (Contact.FEET_FLAT in contacts || Contact.HEELS_PINNED in contacts || Contact.TOES_PINNED in contacts) {
+        if (p3.rightAnkle.y < 0.22f) {
+            val rx = (p3.rightHeel.x + p3.rightToe.x) * 0.5f
+            buildXZEllipsePath(rx, 0.004f, p3.rightAnkle.z, 0.15f, 0.075f, cam, pA, path)
+            drawPath(path = path, color = Color.Black.copy(alpha = 0.30f))
+        }
+        if (p3.leftAnkle.y < 0.22f) {
+            val lx = (p3.leftHeel.x + p3.leftToe.x) * 0.5f
+            buildXZEllipsePath(lx, 0.004f, p3.leftAnkle.z, 0.15f, 0.075f, cam, pA, path)
+            drawPath(path = path, color = Color.Black.copy(alpha = 0.26f))
+        }
+    }
+    if (Contact.HANDS_PINNED in contacts) {
+        if (p3.rightHand.y < 0.14f) {
+            buildXZEllipsePath(p3.rightHand.x, 0.004f, p3.rightHand.z, 0.09f, 0.07f, cam, pA, path)
+            drawPath(path = path, color = Color.Black.copy(alpha = 0.28f))
+        }
+        if (p3.leftHand.y < 0.14f) {
+            buildXZEllipsePath(p3.leftHand.x, 0.004f, p3.leftHand.z, 0.09f, 0.07f, cam, pA, path)
+            drawPath(path = path, color = Color.Black.copy(alpha = 0.24f))
+        }
+    }
 }
 
 internal fun DrawScope.drawMotionPathArc3D(
     motionPath: MotionPathData,
     target: MotionPathTarget,
-    pose: MutableEvaluatedPose,
+    prop: EquipmentProp,
     pool: RenderPool3D
 ) {
-    val points = motionPath.points
-    if (points.isEmpty()) return
+    val pts3D = motionPath.points3D
+    val pts2D = motionPath.points
+    val count = if (pts3D.isNotEmpty()) pts3D.size else pts2D.size
+    if (count == 0) return
 
     val cam = pool.camera
     val pA = pool.pA
@@ -489,18 +523,32 @@ internal fun DrawScope.drawMotionPathArc3D(
     val dotRadius = 1.6.dp.toPx()
     val dotColor = WodColors.Volt.copy(alpha = 0.24f)
 
-    for (i in points.indices) {
-        val pt = points[i]
-        cam.projectInto(pt.x, pt.y, 0f, pA)
+    for (i in 0 until count) {
+        if (pts3D.isNotEmpty()) {
+            val pt = pts3D[i]
+            cam.projectInto(pt.x, pt.y, pt.z, pA)
+        } else {
+            val pt = pts2D[i]
+            cam.projectInto(pt.x, pt.y, 0f, pA)
+        }
         drawCircle(color = dotColor, radius = dotRadius, center = Offset(pA.x, pA.y))
     }
 
     val peakIdx = motionPath.peakIndex
     val dir = motionPath.approachDir
-    if (peakIdx in points.indices && hypot(dir.x, dir.y) > 0.5f) {
-        val peakWorld = points[peakIdx]
-        cam.projectInto(peakWorld.x, peakWorld.y, 0f, pA)
-        cam.projectInto(peakWorld.x - dir.x * 0.08f, peakWorld.y - dir.y * 0.08f, 0f, pB)
+    if (peakIdx in 0 until count && hypot(dir.x, dir.y) > 0.5f) {
+        val peakX: Float
+        val peakY: Float
+        val peakZ: Float
+        if (pts3D.isNotEmpty()) {
+            val pt = pts3D[peakIdx]
+            peakX = pt.x; peakY = pt.y; peakZ = pt.z
+        } else {
+            val pt = pts2D[peakIdx]
+            peakX = pt.x; peakY = pt.y; peakZ = 0f
+        }
+        cam.projectInto(peakX, peakY, peakZ, pA)
+        cam.projectInto(peakX - dir.x * 0.08f, peakY - dir.y * 0.08f, peakZ, pB)
         val sdx = pA.x - pB.x
         val sdy = pA.y - pB.y
         val sLen = hypot(sdx, sdy)
@@ -512,7 +560,7 @@ internal fun DrawScope.drawMotionPathArc3D(
             val backY = -sy * wingLen * 0.82f
             val perpX = -sy * wingLen * 0.58f
             val perpY = sx * wingLen * 0.58f
-            val chevronColor = WodColors.Volt.copy(alpha = 0.65f)
+            val chevronColor = WodColors.Volt.copy(alpha = 0.68f)
             val chevronStroke = 1.5.dp.toPx()
             drawLine(
                 color = chevronColor,
@@ -531,10 +579,11 @@ internal fun DrawScope.drawMotionPathArc3D(
         }
     }
 
-    if (KinematicsEvaluator.readDriverJointInto(target, pose, pool.scratchJoint2D)) {
-        cam.projectInto(pool.scratchJoint2D.x, pool.scratchJoint2D.y, 0f, pA)
+    if (KinematicsEvaluator.readDriverJoint3DInto(target, pool.pose3D, prop, pool.scratchJoint3D)) {
+        val j = pool.scratchJoint3D
+        cam.projectInto(j.x, j.y, j.z, pA)
         val activePt = Offset(pA.x, pA.y)
-        drawCircle(color = WodColors.Volt.copy(alpha = 0.26f), radius = 5.5.dp.toPx(), center = activePt)
+        drawCircle(color = WodColors.Volt.copy(alpha = 0.28f), radius = 5.8.dp.toPx(), center = activePt)
         drawCircle(color = WodColors.Volt, radius = 2.7.dp.toPx(), center = activePt)
     }
 }
@@ -643,11 +692,11 @@ internal fun DrawScope.drawPoseAndProps3D(
 ) {
     val cam = pool.camera
     val p3 = pool.pose3D
-    p3.liftFrom(pose, lateral)
+    cam.keyLightScreenInto(pool.scratchLight2D)
 
     pool.clear()
 
-    submitEnvironmentProps(prop, lateral, cam, pool)
+    submitEnvironmentProps(prop, p3, lateral, cam, pool)
 
     // Legs & feet using shared Skeleton dimensions for 1:1 parity with AnimationAudit.
     pool.addCapsule(p3.leftHip, p3.leftKnee, skeleton.thighTopRadius, skeleton.kneeRadius, cam)
@@ -661,8 +710,8 @@ internal fun DrawScope.drawPoseAndProps3D(
     val hipW = lateral.hipHalfWidth
     val waistW = lateral.hipHalfWidth * 0.92f
     val chestW = lateral.shoulderHalfWidth * 0.96f
-    pool.addTorsoSegment(p3.hipCenter, p3.midSpine, skeleton.hipDepth, hipW, skeleton.waistDepth, waistW, cam)
-    pool.addTorsoSegment(p3.midSpine, p3.shoulderCenter, skeleton.waistDepth, waistW, skeleton.chestDepth, chestW, cam)
+    pool.addTorsoSegment(p3.hipCenter, p3.midSpine, skeleton.hipDepth, hipW, skeleton.waistDepth, waistW, 0, cam)
+    pool.addTorsoSegment(p3.midSpine, p3.shoulderCenter, skeleton.waistDepth, waistW, skeleton.chestDepth, chestW, 1, cam)
     pool.addCapsule(p3.shoulderCenter, p3.neckTop, skeleton.neckRadius, skeleton.neckRadius * 0.88f, cam)
     pool.addHead(p3.neckTop, p3.head, skeleton.headRadius, cam)
 
@@ -769,33 +818,29 @@ internal fun DrawScope.drawPoseAndProps3D(
                 cam.projectInto(prim.bx, prim.by, prim.bz, pB)
                 val rStart = (prim.rA * pA.scale).coerceIn(1.6.dp.toPx(), 10.dp.toPx())
                 val rEnd = (prim.rB * pB.scale).coerceIn(1.4.dp.toPx(), 9.dp.toPx())
-                drawTaperedLimb(Offset(pA.x, pA.y), Offset(pB.x, pB.y), rStart, rEnd, limbColor, path)
+                drawTaperedLimb(Offset(pA.x, pA.y), Offset(pB.x, pB.y), rStart, rEnd, limbColor, shade, pool.scratchLight2D, path)
             }
             PrimKind.FOOT -> {
                 cam.projectInto(prim.ax, prim.ay + prim.rA, prim.az, pA)
                 cam.projectInto(prim.bx, prim.by + prim.rB, prim.bz, pB)
                 val rStart = (prim.rA * pA.scale).coerceIn(1.5.dp.toPx(), 5.dp.toPx())
                 val rEnd = (prim.rB * pB.scale).coerceIn(1.3.dp.toPx(), 4.dp.toPx())
-                drawTaperedLimb(Offset(pA.x, pA.y), Offset(pB.x, pB.y), rStart, rEnd, limbColor, path)
+                drawTaperedLimb(Offset(pA.x, pA.y), Offset(pB.x, pB.y), rStart, rEnd, limbColor, shade, pool.scratchLight2D, path)
             }
             PrimKind.TORSO_SEGMENT -> {
                 val torsoColor = lerp(WodColors.FigureFar, WodColors.Ink, (shade * 0.62f + 0.38f).coerceIn(0f, 1f))
-                drawTorsoSegment3D(prim, torsoColor, cam, pool)
+                drawTorsoSegment3D(prim, torsoColor, shade, cam, pool)
             }
             PrimKind.HEAD -> {
-                cam.projectInto(prim.ax, prim.ay, prim.az, pA)
                 cam.projectInto(prim.bx, prim.by, prim.bz, pB)
                 val headR = (prim.rA * pB.scale).coerceIn(5.dp.toPx(), 16.dp.toPx())
                 drawHead3D(
-                    neckWorldX = prim.ax,
-                    neckWorldY = prim.ay,
-                    headWorldX = prim.bx,
-                    headWorldY = prim.by,
                     headCenter = Offset(pB.x, pB.y),
                     radius = headR,
                     fillColor = lerp(WodColors.FigureFar, WodColors.Ink, (shade * 0.55f + 0.45f).coerceIn(0f, 1f)),
+                    shade = shade,
                     cam = cam,
-                    scratchDir = pool.scratchDir3D
+                    pool = pool
                 )
             }
             PrimKind.BAR_SHAFT -> {
@@ -853,6 +898,7 @@ internal fun DrawScope.drawPoseAndProps3D(
 private fun DrawScope.drawTorsoSegment3D(
     prim: Primitive3D,
     color: Color,
+    shade: Float,
     cam: StageCamera3D,
     pool: RenderPool3D
 ) {
@@ -861,11 +907,12 @@ private fun DrawScope.drawTorsoSegment3D(
     val depthA = prim.rA; val widthA = prim.rB
     val depthB = prim.rC; val widthB = prim.rD
 
-    val sdx = bx - ax
-    val sdy = by - ay
-    val sLen = hypot(sdx, sdy).coerceAtLeast(1e-3f)
-    val fwdX = sdy / sLen
-    val fwdY = -sdx / sLen
+    // Use exact 3D rotated orientation frames so torso stays locked to shoulders/hips under roll, twist, and side bend.
+    val p3 = pool.pose3D
+    val fwdA = if (prim.intTag == 0) p3.hipForward else p3.midSpineForward
+    val rightA = if (prim.intTag == 0) p3.hipRight else p3.midSpineRight
+    val fwdB = if (prim.intTag == 0) p3.midSpineForward else p3.shoulderForward
+    val rightB = if (prim.intTag == 0) p3.midSpineRight else p3.shoulderRight
 
     val pA = pool.pA; val pB = pool.pB
     val pU1 = pool.pC; val pV1 = pool.pD
@@ -873,10 +920,10 @@ private fun DrawScope.drawTorsoSegment3D(
 
     cam.projectInto(ax, ay, az, pA)
     cam.projectInto(bx, by, bz, pB)
-    cam.projectInto(ax + fwdX * depthA, ay + fwdY * depthA, az, pU1)
-    cam.projectInto(ax, ay, az + widthA, pV1)
-    cam.projectInto(bx + fwdX * depthB, by + fwdY * depthB, bz, pU2)
-    cam.projectInto(bx, by, bz + widthB, pV2)
+    cam.projectInto(ax + fwdA.x * depthA, ay + fwdA.y * depthA, az + fwdA.z * depthA, pU1)
+    cam.projectInto(ax + rightA.x * widthA, ay + rightA.y * widthA, az + rightA.z * widthA, pV1)
+    cam.projectInto(bx + fwdB.x * depthB, by + fwdB.y * depthB, bz + fwdB.z * depthB, pU2)
+    cam.projectInto(bx + rightB.x * widthB, by + rightB.y * widthB, bz + rightB.z * widthB, pV2)
 
     val su1x = pU1.x - pA.x; val su1y = pU1.y - pA.y
     val sv1x = pV1.x - pA.x; val sv1y = pV1.y - pA.y
@@ -890,13 +937,17 @@ private fun DrawScope.drawTorsoSegment3D(
 
     val pathCapA = pool.scratchPath
     val pathCapB = pool.scratchPathB
-    build3DEllipsePath(ax, ay, az, fwdX * depthA, fwdY * depthA, widthA, cam, pU1, pathCapA)
-    build3DEllipsePath(bx, by, bz, fwdX * depthB, fwdY * depthB, widthB, cam, pU2, pathCapB)
+    buildOriented3DEllipsePath(ax, ay, az, fwdA, depthA, rightA, widthA, cam, pU1, pathCapA)
+    buildOriented3DEllipsePath(bx, by, bz, fwdB, depthB, rightB, widthB, cam, pU2, pathCapB)
 
-    // Subtle directional highlight modulated by anterior normal against studio key light.
-    val lightMod = cam.faceLight(fwdX, fwdY, 0f)
-    val shadedFill = lerp(WodColors.FigureFar, color, (0.68f + 0.32f * lightMod).coerceIn(0f, 1f))
-    val contourColor = WodColors.Canvas.copy(alpha = 0.72f)
+    // Directional studio key lighting modulated by the rotated anterior chest/pelvis normal.
+    val lightMod = cam.faceLight(
+        (fwdA.x + fwdB.x) * 0.5f,
+        (fwdA.y + fwdB.y) * 0.5f,
+        (fwdA.z + fwdB.z) * 0.5f
+    )
+    val shadedFill = lerp(WodColors.FigureFar, color, (0.64f + 0.36f * lightMod).coerceIn(0f, 1f))
+    val contourColor = WodColors.Canvas.copy(alpha = 0.76f)
     val contourStroke = Stroke(width = 3.dp.toPx(), join = StrokeJoin.Round, cap = StrokeCap.Round)
 
     if (hasHull) {
@@ -918,9 +969,21 @@ private fun DrawScope.drawTorsoSegment3D(
         drawPath(path = hull, color = contourColor, style = contourStroke)
         drawPath(path = hull, color = shadedFill)
 
-        build3DEllipsePath(ax, ay, az, fwdX * depthA, fwdY * depthA, widthA, cam, pU1, pathCapA)
+        buildOriented3DEllipsePath(ax, ay, az, fwdA, depthA, rightA, widthA, cam, pU1, pathCapA)
         drawPath(path = pathCapA, color = shadedFill)
         drawPath(path = pathCapB, color = shadedFill)
+
+        // Subtle sculpted key-light rim highlight along the studio-lit edge of the torso frustum.
+        val lightDot = nx * pool.scratchLight2D.x + ny * pool.scratchLight2D.y
+        val sideSign = if (lightDot >= 0f) 1f else -1f
+        val rimAlpha = (0.14f + 0.16f * abs(lightDot)) * (0.45f + 0.55f * shade)
+        drawLine(
+            color = Color.White.copy(alpha = rimAlpha.coerceIn(0f, 0.30f)),
+            start = Offset(pA.x + nx * sideSign * extA * 0.72f, pA.y + ny * sideSign * extA * 0.72f),
+            end = Offset(pB.x + nx * sideSign * extB * 0.72f, pB.y + ny * sideSign * extB * 0.72f),
+            strokeWidth = 1.6.dp.toPx(),
+            cap = StrokeCap.Round
+        )
     } else {
         drawPath(path = pathCapA, color = contourColor, style = contourStroke)
         drawPath(path = pathCapB, color = contourColor, style = contourStroke)
@@ -929,24 +992,27 @@ private fun DrawScope.drawTorsoSegment3D(
     }
 }
 
-private fun build3DEllipsePath(
+private fun buildOriented3DEllipsePath(
     cx: Float,
     cy: Float,
     cz: Float,
-    ux: Float,
-    uy: Float,
-    vz: Float,
+    fwd: MutableVec3,
+    depth: Float,
+    right: MutableVec3,
+    width: Float,
     cam: StageCamera3D,
     scratch: ProjectedPoint3D,
     path: Path
 ) {
     path.reset()
     val step = (2.0 * PI / TORSO_RING_SEGMENTS).toFloat()
+    val ux = fwd.x * depth; val uy = fwd.y * depth; val uz = fwd.z * depth
+    val vx = right.x * width; val vy = right.y * width; val vz = right.z * width
     for (i in 0 until TORSO_RING_SEGMENTS) {
         val ang = i * step
         val c = cos(ang)
         val s = sin(ang)
-        cam.projectInto(cx + ux * c, cy + uy * c, cz + vz * s, scratch)
+        cam.projectInto(cx + ux * c + vx * s, cy + uy * c + vy * s, cz + uz * c + vz * s, scratch)
         if (i == 0) path.moveTo(scratch.x, scratch.y) else path.lineTo(scratch.x, scratch.y)
     }
     path.close()
@@ -973,44 +1039,44 @@ private fun buildXZEllipsePath(
 }
 
 private fun DrawScope.drawHead3D(
-    neckWorldX: Float,
-    neckWorldY: Float,
-    headWorldX: Float,
-    headWorldY: Float,
     headCenter: Offset,
     radius: Float,
     fillColor: Color,
+    shade: Float,
     cam: StageCamera3D,
-    scratchDir: MutableVec3
+    pool: RenderPool3D
 ) {
-    drawCircle(color = WodColors.Canvas.copy(alpha = 0.78f), radius = radius + 1.5.dp.toPx(), center = headCenter)
+    drawCircle(color = WodColors.Canvas.copy(alpha = 0.80f), radius = radius + 1.6.dp.toPx(), center = headCenter)
     drawCircle(color = fillColor, radius = radius, center = headCenter)
 
-    val dx = headWorldX - neckWorldX
-    val dy = headWorldY - neckWorldY
-    val len = hypot(dx, dy).coerceAtLeast(1e-3f)
-    val ux = dx / len
-    val uy = dy / len
-    val worldFwdX = uy
-    val worldFwdY = -ux
+    // Subtle studio crown highlight toward the key light for spherical 3D volume.
+    val lx = pool.scratchLight2D.x
+    val ly = pool.scratchLight2D.y
+    drawCircle(
+        color = Color.White.copy(alpha = (0.14f + 0.10f * shade).coerceIn(0f, 0.24f)),
+        radius = radius * 0.42f,
+        center = Offset(headCenter.x + lx * radius * 0.30f, headCenter.y + ly * radius * 0.30f)
+    )
 
-    cam.rotateDirectionInto(worldFwdX, worldFwdY, 0f, scratchDir)
+    val p3 = pool.pose3D
+    val scratchDir = pool.scratchDir3D
+    cam.rotateDirectionInto(p3.headForward.x, p3.headForward.y, p3.headForward.z, scratchDir)
     val camFwdX = scratchDir.x
     val camFwdY = -scratchDir.y
     val camFwdZ = scratchDir.z
 
     if (camFwdZ < -0.22f) return
 
-    cam.rotateDirectionInto(ux, uy, 0f, scratchDir)
+    cam.rotateDirectionInto(p3.headUp.x, p3.headUp.y, p3.headUp.z, scratchDir)
     val camUpX = scratchDir.x
     val camUpY = -scratchDir.y
 
-    cam.rotateDirectionInto(0f, 0f, 1f, scratchDir)
+    cam.rotateDirectionInto(p3.headRight.x, p3.headRight.y, p3.headRight.z, scratchDir)
     val camRightX = scratchDir.x
     val camRightY = -scratchDir.y
 
-    val visorCenterX = headCenter.x + camFwdX * radius * 0.68f + camUpX * radius * 0.12f
-    val visorCenterY = headCenter.y + camFwdY * radius * 0.68f + camUpY * radius * 0.12f
+    val visorCenterX = headCenter.x + camFwdX * radius * 0.66f + camUpX * radius * 0.12f
+    val visorCenterY = headCenter.y + camFwdY * radius * 0.66f + camUpY * radius * 0.12f
     val halfSpan = radius * (0.28f + 0.24f * camFwdZ.coerceAtLeast(0f))
     val visorAlpha = ((camFwdZ + 0.22f) / 0.45f).coerceIn(0f, 1f)
 
@@ -1080,9 +1146,11 @@ private fun DrawScope.drawTaperedLimb(
     startRadius: Float,
     endRadius: Float,
     color: Color,
+    shade: Float,
+    light2D: MutableVec2,
     path: Path
 ) {
-    val contourColor = WodColors.Canvas.copy(alpha = 0.78f)
+    val contourColor = WodColors.Canvas.copy(alpha = 0.80f)
     val contourPad = 1.4.dp.toPx()
     val dx = end.x - start.x
     val dy = end.y - start.y
@@ -1114,4 +1182,18 @@ private fun DrawScope.drawTaperedLimb(
     drawPath(path = path, color = color)
     drawCircle(color = color, radius = startRadius, center = start)
     drawCircle(color = color, radius = endRadius, center = end)
+
+    // Cylindrical specular highlight along the studio-lit side of the limb for crisp 3D volume.
+    if (len > 6.dp.toPx()) {
+        val dot = nx * light2D.x + ny * light2D.y
+        val sign = if (dot >= 0f) 1f else -1f
+        val rimAlpha = (0.10f + 0.16f * abs(dot)) * (0.40f + 0.60f * shade)
+        drawLine(
+            color = Color.White.copy(alpha = rimAlpha.coerceIn(0f, 0.26f)),
+            start = Offset(start.x + nx * sign * startRadius * 0.48f, start.y + ny * sign * startRadius * 0.48f),
+            end = Offset(end.x + nx * sign * endRadius * 0.48f, end.y + ny * sign * endRadius * 0.48f),
+            strokeWidth = (minOf(startRadius, endRadius) * 0.36f).coerceIn(1.dp.toPx(), 2.2.dp.toPx()),
+            cap = StrokeCap.Round
+        )
+    }
 }

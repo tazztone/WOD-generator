@@ -88,6 +88,10 @@ object KinematicsEvaluator {
 
         out.bodyRollDeg = lerpAngle(a.bodyRollDeg, b.bodyRollDeg, easedU)
         out.torsoTwistDeg = lerpAngle(a.torsoTwistDeg, b.torsoTwistDeg, easedU)
+        out.lateralBendDeg = lerpAngle(a.lateralBendDeg, b.lateralBendDeg, easedU)
+        out.legSweepZDeg = lerpAngle(a.legSweepZDeg, b.legSweepZDeg, easedU)
+        out.nearHandZOffset = lerp(a.nearHandZOffset, b.nearHandZOffset, easedU)
+        out.farHandZOffset = lerp(a.farHandZOffset, b.farHandZOffset, easedU)
         out.lateralAbduction = lerp(a.lateralAbduction, b.lateralAbduction, easedU).coerceIn(0f, 1f)
         out.lateralOffsetZ = lerp(a.lateralOffsetZ, b.lateralOffsetZ, easedU)
         out.ropePhaseDeg = lerp(a.ropePhaseDeg, b.ropePhaseDeg, easedU)
@@ -364,6 +368,22 @@ object KinematicsEvaluator {
                 out.hasRing = false
                 val barX = prop.anchor.x
                 val barY = prop.anchor.y
+                solveTwoBoneIKInto(
+                    shoulderX, shoulderY, barX, barY,
+                    sk.upperArm, sk.forearm, nearBendDir,
+                    out.nearElbow, out.nearHand
+                )
+                solveTwoBoneIKInto(
+                    out.farShoulder.x, out.farShoulder.y, barX, barY,
+                    sk.upperArm, sk.forearm, farBendDir,
+                    out.farElbow, out.farHand
+                )
+            }
+
+            prop is EquipmentProp.DipBars && spec.anchorMode == AnchorMode.OVERHEAD_SUPPORT_IK -> {
+                out.hasRing = false
+                val barX = prop.x
+                val barY = prop.height
                 solveTwoBoneIKInto(
                     shoulderX, shoulderY, barX, barY,
                     sk.upperArm, sk.forearm, nearBendDir,
@@ -663,6 +683,55 @@ object KinematicsEvaluator {
     }
 
     /**
+     * Reads the active 3D driver-joint coordinate directly into [out] without allocating,
+     * preserving lateral Z shifts, body roll, side bends, and unilateral hand paths.
+     */
+    fun readDriverJoint3DInto(
+        target: MotionPathTarget,
+        pose3D: MutablePose3D,
+        prop: EquipmentProp,
+        out: MutableVec3
+    ): Boolean {
+        return when (target) {
+            MotionPathTarget.NONE -> false
+            MotionPathTarget.HIP -> {
+                out.set(pose3D.hipCenter.x, pose3D.hipCenter.y, pose3D.hipCenter.z)
+                true
+            }
+            MotionPathTarget.CHEST -> {
+                out.set(
+                    (pose3D.shoulderCenter.x + pose3D.midSpine.x) * 0.5f,
+                    (pose3D.shoulderCenter.y + pose3D.midSpine.y) * 0.5f,
+                    (pose3D.shoulderCenter.z + pose3D.midSpine.z) * 0.5f
+                )
+                true
+            }
+            MotionPathTarget.HAND -> {
+                when {
+                    pose3D.hasBarbell -> out.set(pose3D.barbellCenter.x, pose3D.barbellCenter.y, pose3D.barbellCenter.z)
+                    pose3D.hasPropTarget -> out.set(pose3D.propTarget.x, pose3D.propTarget.y, pose3D.propTarget.z)
+                    prop is EquipmentProp.Dumbbell && prop.attachment == HandAttachment.RIGHT_ONLY ->
+                        out.set(pose3D.rightHand.x, pose3D.rightHand.y, pose3D.rightHand.z)
+                    prop is EquipmentProp.Dumbbell && prop.attachment == HandAttachment.LEFT_ONLY ->
+                        out.set(pose3D.leftHand.x, pose3D.leftHand.y, pose3D.leftHand.z)
+                    prop is EquipmentProp.Kettlebell && prop.attachment == HandAttachment.RIGHT_ONLY ->
+                        out.set(pose3D.rightHand.x, pose3D.rightHand.y, pose3D.rightHand.z)
+                    else -> out.set(
+                        (pose3D.rightHand.x + pose3D.leftHand.x) * 0.5f,
+                        (pose3D.rightHand.y + pose3D.leftHand.y) * 0.5f,
+                        (pose3D.rightHand.z + pose3D.leftHand.z) * 0.5f
+                    )
+                }
+                true
+            }
+            MotionPathTarget.FOOT -> {
+                out.set(pose3D.rightToe.x, pose3D.rightToe.y, pose3D.rightToe.z)
+                true
+            }
+        }
+    }
+
+    /**
      * Pre-samples the spec's primary movement driver joint across [sampleCount] evenly spaced
      * cycle positions so Canvas can render a static faint motion-path arc with zero per-frame eval.
      */
@@ -670,27 +739,35 @@ object KinematicsEvaluator {
         sampleMotionPathData(spec, sampleCount).points
 
     /**
-     * Samples motion-path points plus the peak turnaround index and approach tangent so Canvas
+     * Samples 2D and 3D motion-path points plus the peak turnaround index and approach tangent so Canvas
      * can draw a directional chevron at peak transition on paused and reduced-motion frames.
      */
     fun sampleMotionPathData(spec: ExerciseAnimationSpec, sampleCount: Int = 28): MotionPathData {
         if (spec.motionPathTarget == MotionPathTarget.NONE || sampleCount < 2) return MotionPathData()
         val buffer = MutableEvaluatedPose()
-        val joint = MutableVec2()
-        val points = List(sampleCount) { i ->
+        val pose3D = MutablePose3D()
+        val joint2D = MutableVec2()
+        val joint3D = MutableVec3()
+        val points = ArrayList<Vec2>(sampleCount)
+        val points3D = ArrayList<Vec3>(sampleCount)
+        for (i in 0 until sampleCount) {
             val t = i / sampleCount.toFloat()
             evaluateInto(spec, t, buffer)
-            readDriverJointInto(spec.motionPathTarget, buffer, joint)
-            joint.toVec2()
+            pose3D.liftFrom(buffer, spec.lateral)
+            readDriverJointInto(spec.motionPathTarget, buffer, joint2D)
+            readDriverJoint3DInto(spec.motionPathTarget, pose3D, spec.prop, joint3D)
+            points.add(joint2D.toVec2())
+            points3D.add(joint3D.toVec3())
         }
 
-        val start = points.first()
+        val start = points3D.first()
         var peakIdx = 0
         var maxDistSq = -1f
-        for (i in 1 until points.size) {
-            val dx = points[i].x - start.x
-            val dy = points[i].y - start.y
-            val dSq = dx * dx + dy * dy
+        for (i in 1 until points3D.size) {
+            val dx = points3D[i].x - start.x
+            val dy = points3D[i].y - start.y
+            val dz = points3D[i].z - start.z
+            val dSq = dx * dx + dy * dy + dz * dz
             if (dSq > maxDistSq) {
                 maxDistSq = dSq
                 peakIdx = i
@@ -708,8 +785,31 @@ object KinematicsEvaluator {
                 break
             }
         }
+        if (approachDir.x == 0f && approachDir.y == 0f) {
+            for (back in 1..10) {
+                val prevIdx = (peakIdx - back + points3D.size) % points3D.size
+                val dx = points3D[peakIdx].x - points3D[prevIdx].x
+                val dy = points3D[peakIdx].y - points3D[prevIdx].y
+                val len = hypot(dx, dy)
+                if (len > 0.002f) {
+                    approachDir = Vec2(dx / len, dy / len)
+                    break
+                }
+                val dz = points3D[peakIdx].z - points3D[prevIdx].z
+                val lenZy = hypot(dz, dy)
+                if (lenZy > 0.002f) {
+                    approachDir = Vec2(dz / lenZy, dy / lenZy)
+                    break
+                }
+            }
+        }
 
-        return MotionPathData(points = points, peakIndex = peakIdx, approachDir = approachDir)
+        return MotionPathData(
+            points = points,
+            points3D = points3D,
+            peakIndex = peakIdx,
+            approachDir = approachDir
+        )
     }
 
     /**

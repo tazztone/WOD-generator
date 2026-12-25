@@ -256,7 +256,8 @@ sealed interface EquipmentProp {
     data class Barbell(
         val plateRadius: Float = 0.225f,
         val mount: BarbellMount = BarbellMount.HANDS,
-        val shaftRadius: Float = 0.015f
+        val shaftRadius: Float = 0.015f,
+        val bench: Bench? = null
     ) : EquipmentProp
 
     data class Dumbbell(
@@ -269,6 +270,13 @@ sealed interface EquipmentProp {
     data class PullupBar(
         val anchor: Vec2,
         val rigBeamY: Float = anchor.y + 0.06f
+    ) : EquipmentProp
+
+    /** Parallel dip station for bar dips and L-sit holds. */
+    data class DipBars(
+        val x: Float = 0f,
+        val height: Float = 1.25f,
+        val halfWidth: Float = 0.27f
     ) : EquipmentProp
 
     data class PlyoBox(
@@ -305,7 +313,8 @@ sealed interface EquipmentProp {
 
     /** Medicine ball (follows hands unless pose specifies dynamic propTargetX/Y flight). */
     data class MedBall(
-        val radius: Float = 0.145f
+        val radius: Float = 0.145f,
+        val wall: Wall? = null
     ) : EquipmentProp
 
     /** Jump rope rotating continuously around wrist handles driven by PoseAngles.ropePhaseDeg. */
@@ -332,6 +341,8 @@ sealed interface EquipmentProp {
  */
 data class MotionPathData(
     val points: List<Vec2> = emptyList(),
+    /** Optional true 3D motion path points preserving lateral Z offsets, roll, and unilateral swings. */
+    val points3D: List<Vec3> = emptyList(),
     /** Index of the peak excursion along the primary axis (e.g., squat bottom, pull peak). */
     val peakIndex: Int = -1,
     /** Normalized unit direction vector approaching [peakIndex] in world space (Y-UP). */
@@ -410,6 +421,14 @@ data class PoseAngles(
     val bodyRollDeg: Float = 0f,
     /** Optional 3D torso twist around spine axis in degrees (e.g., Russian twist, bicycle crunch). */
     val torsoTwistDeg: Float = 0f,
+    /** Optional frontal-plane upper-body side bend in degrees (positive bends toward +Z right side, e.g. side bend). */
+    val lateralBendDeg: Float = 0f,
+    /** Optional frontal-plane lower-body roll around hip X axis in degrees (e.g. supine windshield wipers). */
+    val legSweepZDeg: Float = 0f,
+    /** Optional world-Z offset on right (+Z) hand (negative crosses midline, e.g. plank shoulder taps). */
+    val nearHandZOffset: Float = 0f,
+    /** Optional world-Z offset on left (-Z) hand (positive crosses midline). */
+    val farHandZOffset: Float = 0f,
     /** Optional normalized [0..1] frontal-plane limb abduction (e.g., jumping jacks). */
     val lateralAbduction: Float = 0f,
     /** Optional world Z lateral body translation in meters (e.g., lateral hops). */
@@ -506,6 +525,10 @@ data class WorldPose(
     val propTarget: Vec2?,
     val bodyRollDeg: Float = 0f,
     val torsoTwistDeg: Float = 0f,
+    val lateralBendDeg: Float = 0f,
+    val legSweepZDeg: Float = 0f,
+    val nearHandZOffset: Float = 0f,
+    val farHandZOffset: Float = 0f,
     val lateralAbduction: Float = 0f,
     val lateralOffsetZ: Float = 0f,
     val ropePhaseDeg: Float = 0f,
@@ -557,6 +580,10 @@ class MutableEvaluatedPose {
     var hasPropTarget: Boolean = false
     var bodyRollDeg: Float = 0f
     var torsoTwistDeg: Float = 0f
+    var lateralBendDeg: Float = 0f
+    var legSweepZDeg: Float = 0f
+    var nearHandZOffset: Float = 0f
+    var farHandZOffset: Float = 0f
     var lateralAbduction: Float = 0f
     var lateralOffsetZ: Float = 0f
     var ropePhaseDeg: Float = 0f
@@ -592,6 +619,10 @@ class MutableEvaluatedPose {
             propTarget = if (hasPropTarget) propTarget.toVec2() else null,
             bodyRollDeg = bodyRollDeg,
             torsoTwistDeg = torsoTwistDeg,
+            lateralBendDeg = lateralBendDeg,
+            legSweepZDeg = legSweepZDeg,
+            nearHandZOffset = nearHandZOffset,
+            farHandZOffset = farHandZOffset,
             lateralAbduction = lateralAbduction,
             lateralOffsetZ = lateralOffsetZ,
             ropePhaseDeg = ropePhaseDeg,

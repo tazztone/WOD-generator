@@ -61,6 +61,12 @@ object AnimationAudit {
         var prevHipX = 0f; var prevHipY = 0f
         var prevHandX = 0f; var prevHandY = 0f
         var prevElbowX = 0f; var prevElbowY = 0f
+        var prevFarHandX = 0f; var prevFarHandY = 0f
+        var prevFarElbowX = 0f; var prevFarElbowY = 0f
+        var prevKneeX = 0f; var prevKneeY = 0f
+        var prevFarKneeX = 0f; var prevFarKneeY = 0f
+        var prevAnkleX = 0f; var prevAnkleY = 0f
+        var prevFarAnkleX = 0f; var prevFarAnkleY = 0f
         var hasPrev = false
 
         for (i in 0..sampleCount) {
@@ -68,12 +74,22 @@ object AnimationAudit {
             KinematicsEvaluator.evaluateInto(spec, t, poseBuf)
             pose3D.liftFrom(poseBuf, spec.lateral)
 
-            // Continuity check (skip wrap seam checked separately by loop closure).
+            // Full-body continuity check across hip, both arms, and both legs (skip wrap seam checked by loop closure).
             if (hasPrev && i < sampleCount) {
                 val jumpHip = hypot(poseBuf.hip.x - prevHipX, poseBuf.hip.y - prevHipY)
                 val jumpHand = hypot(poseBuf.nearHand.x - prevHandX, poseBuf.nearHand.y - prevHandY)
                 val jumpElbow = hypot(poseBuf.nearElbow.x - prevElbowX, poseBuf.nearElbow.y - prevElbowY)
-                val frameMax = maxOf(jumpHip, jumpHand, jumpElbow)
+                val jumpFarHand = hypot(poseBuf.farHand.x - prevFarHandX, poseBuf.farHand.y - prevFarHandY)
+                val jumpFarElbow = hypot(poseBuf.farElbow.x - prevFarElbowX, poseBuf.farElbow.y - prevFarElbowY)
+                val jumpKnee = hypot(poseBuf.knee.x - prevKneeX, poseBuf.knee.y - prevKneeY)
+                val jumpFarKnee = hypot(poseBuf.farKnee.x - prevFarKneeX, poseBuf.farKnee.y - prevFarKneeY)
+                val jumpAnkle = hypot(poseBuf.ankle.x - prevAnkleX, poseBuf.ankle.y - prevAnkleY)
+                val jumpFarAnkle = hypot(poseBuf.farAnkle.x - prevFarAnkleX, poseBuf.farAnkle.y - prevFarAnkleY)
+                val frameMax = maxOf(
+                    maxOf(jumpHip, jumpHand, jumpElbow),
+                    maxOf(jumpFarHand, jumpFarElbow, jumpKnee),
+                    maxOf(jumpFarKnee, jumpAnkle, jumpFarAnkle)
+                )
                 if (frameMax > maxJump) maxJump = frameMax
                 if (frameMax > 0.24f) {
                     findings += CollisionFinding(
@@ -85,22 +101,45 @@ object AnimationAudit {
             prevHipX = poseBuf.hip.x; prevHipY = poseBuf.hip.y
             prevHandX = poseBuf.nearHand.x; prevHandY = poseBuf.nearHand.y
             prevElbowX = poseBuf.nearElbow.x; prevElbowY = poseBuf.nearElbow.y
+            prevFarHandX = poseBuf.farHand.x; prevFarHandY = poseBuf.farHand.y
+            prevFarElbowX = poseBuf.farElbow.x; prevFarElbowY = poseBuf.farElbow.y
+            prevKneeX = poseBuf.knee.x; prevKneeY = poseBuf.knee.y
+            prevFarKneeX = poseBuf.farKnee.x; prevFarKneeY = poseBuf.farKnee.y
+            prevAnkleX = poseBuf.ankle.x; prevAnkleY = poseBuf.ankle.y
+            prevFarAnkleX = poseBuf.farAnkle.x; prevFarAnkleY = poseBuf.farAnkle.y
             hasPrev = true
 
-            // Floor clearance for body joints & head.
-            val jointMinY = minOf(
-                poseBuf.heel.y, poseBuf.toe.y, poseBuf.ankle.y,
-                poseBuf.knee.y, poseBuf.hip.y, poseBuf.midSpine.y,
-                poseBuf.shoulder.y, poseBuf.nearHand.y, poseBuf.farHand.y,
-                poseBuf.farHeel.y, poseBuf.farToe.y,
-                poseBuf.head.y - sk.headRadius
-            )
+            // True 3D floor clearance across all 21 lifted joints & head (catches rolled poses like side plank).
+            val jointMinY = pose3D.minJointY3D(sk.headRadius)
             if (jointMinY < minFloorY) minFloorY = jointMinY
             if (jointMinY < FLOOR_TOL) {
                 findings += CollisionFinding(
                     spec.exerciseId, t, "floor_body", -jointMinY,
-                    "Body dips below floor (y=${fmt(jointMinY)}m)"
+                    "Body dips below floor in 3D (y=${fmt(jointMinY)}m)"
                 )
+            }
+
+            // PlyoBox solid-volume clearance for both feet (near & far heels/toes).
+            if (prop is EquipmentProp.PlyoBox) {
+                val x0 = prop.x - prop.width * 0.5f + 0.015f
+                val x1 = prop.x + prop.width * 0.5f - 0.015f
+                val topLimit = prop.height - 0.015f
+                val feetChecks = listOf(
+                    "near_heel" to poseBuf.heel,
+                    "near_toe" to poseBuf.toe,
+                    "far_heel" to poseBuf.farHeel,
+                    "far_toe" to poseBuf.farToe
+                )
+                for ((label, pt) in feetChecks) {
+                    if (pt.x in x0..x1 && pt.y < topLimit) {
+                        val pen = min(topLimit - pt.y, min(pt.x - x0, x1 - pt.x))
+                        if (-pen < minClearance) minClearance = -pen
+                        findings += CollisionFinding(
+                            spec.exerciseId, t, "plyobox_$label", pen,
+                            "Foot $label (${fmt(pt.x)}, ${fmt(pt.y)}) clips inside PlyoBox"
+                        )
+                    }
+                }
             }
 
             // Barbell shaft vs body & floor.
@@ -224,38 +263,97 @@ object AnimationAudit {
                 }
             }
 
-            // Kettlebell floor & head/torso clearance.
+            // Kettlebell floor & head/torso clearance across all attachment modes.
             if (prop is EquipmentProp.Kettlebell) {
-                val hx = (pose3D.rightHand.x + pose3D.leftHand.x) * 0.5f
-                val hy = (pose3D.rightHand.y + pose3D.leftHand.y) * 0.5f
-                KinematicsEvaluator.computeKettlebellDirInto(
-                    pose3D.shoulderCenter.x, pose3D.shoulderCenter.y, hx, hy, kbDir
-                )
-                val bodyX = hx + kbDir.x * (prop.handleHeight + prop.bodyRadius * 0.72f)
-                val bodyY = hy + kbDir.y * (prop.handleHeight + prop.bodyRadius * 0.72f)
-                val bottomY = bodyY - prop.bodyRadius
+                val kbEntries = when (prop.attachment) {
+                    HandAttachment.CENTERED_BOTH -> listOf(
+                        Triple(
+                            "center",
+                            pose3D.shoulderCenter,
+                            Vec3(
+                                (pose3D.rightHand.x + pose3D.leftHand.x) * 0.5f,
+                                (pose3D.rightHand.y + pose3D.leftHand.y) * 0.5f,
+                                (pose3D.rightHand.z + pose3D.leftHand.z) * 0.5f
+                            )
+                        )
+                    )
+                    HandAttachment.RIGHT_ONLY -> listOf(
+                        Triple("right", pose3D.rightShoulder, pose3D.rightHand.toVec3())
+                    )
+                    HandAttachment.LEFT_ONLY -> listOf(
+                        Triple("left", pose3D.leftShoulder, pose3D.leftHand.toVec3())
+                    )
+                    HandAttachment.BOTH_HANDS -> listOf(
+                        Triple("right", pose3D.rightShoulder, pose3D.rightHand.toVec3()),
+                        Triple("left", pose3D.leftShoulder, pose3D.leftHand.toVec3())
+                    )
+                }
+                for ((label, sh, hand) in kbEntries) {
+                    KinematicsEvaluator.computeKettlebellDirInto(sh.x, sh.y, hand.x, hand.y, kbDir)
+                    val bodyX = hand.x + kbDir.x * (prop.handleHeight + prop.bodyRadius * 0.72f)
+                    val bodyY = hand.y + kbDir.y * (prop.handleHeight + prop.bodyRadius * 0.72f)
+                    val bottomY = bodyY - prop.bodyRadius
+                    if (bottomY < minFloorY) minFloorY = bottomY
+                    if (bottomY < FLOOR_TOL) {
+                        findings += CollisionFinding(
+                            spec.exerciseId, t, "floor_kb_$label", -bottomY,
+                            "Kettlebell $label dips below floor (bottom y=${fmt(bottomY)}m)"
+                        )
+                    }
+                    val kbPt = Vec3(bodyX, bodyY, hand.z)
+                    val torsoClear = distToTorso3D(kbPt, pose3D, sk, spec.lateral) - prop.bodyRadius * 0.8f
+                    val headClear = dist3D(kbPt, pose3D.head) - (sk.headRadius + prop.bodyRadius * 0.8f)
+                    val minKb = min(torsoClear, headClear)
+                    if (minKb < minClearance) minClearance = minKb
+                    if (torsoClear < -CONTACT_GRAZE_TOL) {
+                        findings += CollisionFinding(
+                            spec.exerciseId, t, "kb_torso_$label", -torsoClear,
+                            "Kettlebell $label penetrates torso by ${fmt(-torsoClear)}m"
+                        )
+                    }
+                    if (headClear < -CONTACT_GRAZE_TOL) {
+                        findings += CollisionFinding(
+                            spec.exerciseId, t, "kb_head_$label", -headClear,
+                            "Kettlebell $label penetrates head by ${fmt(-headClear)}m"
+                        )
+                    }
+                }
+            }
+
+            // Medicine ball floor & head/torso clearance (supports both hand-held and dynamic flight).
+            if (prop is EquipmentProp.MedBall) {
+                val mbPt = if (pose3D.hasPropTarget) {
+                    pose3D.propTarget.toVec3()
+                } else {
+                    Vec3(
+                        (pose3D.rightHand.x + pose3D.leftHand.x) * 0.5f,
+                        (pose3D.rightHand.y + pose3D.leftHand.y) * 0.5f,
+                        (pose3D.rightHand.z + pose3D.leftHand.z) * 0.5f
+                    )
+                }
+                val bottomY = mbPt.y - prop.radius
                 if (bottomY < minFloorY) minFloorY = bottomY
                 if (bottomY < FLOOR_TOL) {
                     findings += CollisionFinding(
-                        spec.exerciseId, t, "floor_kb", -bottomY,
-                        "Kettlebell dips below floor (bottom y=${fmt(bottomY)}m)"
+                        spec.exerciseId, t, "floor_medball", -bottomY,
+                        "MedBall dips below floor (bottom y=${fmt(bottomY)}m)"
                     )
                 }
-                val kbPt = Vec3(bodyX, bodyY, 0f)
-                val torsoClear = distToTorso3D(kbPt, pose3D, sk, spec.lateral) - prop.bodyRadius * 0.8f
-                val headClear = dist3D(kbPt, pose3D.head) - (sk.headRadius + prop.bodyRadius * 0.8f)
-                val minKb = min(torsoClear, headClear)
-                if (minKb < minClearance) minClearance = minKb
+                val mbR = prop.radius * 0.72f
+                val torsoClear = distToTorso3D(mbPt, pose3D, sk, spec.lateral) - mbR
+                val headClear = dist3D(mbPt, pose3D.head) - (sk.headRadius + mbR)
+                val minMb = min(torsoClear, headClear)
+                if (minMb < minClearance) minClearance = minMb
                 if (torsoClear < -CONTACT_GRAZE_TOL) {
                     findings += CollisionFinding(
-                        spec.exerciseId, t, "kb_torso", -torsoClear,
-                        "Kettlebell penetrates torso by ${fmt(-torsoClear)}m"
+                        spec.exerciseId, t, "medball_torso", -torsoClear,
+                        "MedBall penetrates torso by ${fmt(-torsoClear)}m"
                     )
                 }
                 if (headClear < -CONTACT_GRAZE_TOL) {
                     findings += CollisionFinding(
-                        spec.exerciseId, t, "kb_head", -headClear,
-                        "Kettlebell penetrates head by ${fmt(-headClear)}m"
+                        spec.exerciseId, t, "medball_head", -headClear,
+                        "MedBall penetrates head by ${fmt(-headClear)}m"
                     )
                 }
             }

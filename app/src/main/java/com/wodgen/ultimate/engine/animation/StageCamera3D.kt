@@ -143,6 +143,20 @@ class StageCamera3D {
     }
 
     /**
+     * Studio key-light screen-space direction (unit 2D vector pointing toward the overhead studio key light)
+     * for subtle cylindrical limb/head highlight accents.
+     */
+    fun keyLightScreenInto(out: MutableVec2) {
+        val rx = lightX * cosYaw - lightZ * sinYaw
+        val rz = lightX * sinYaw + lightZ * cosYaw
+        val ry = lightY * cosPitch - rz * sinPitch
+        val sx = rx
+        val sy = -ry
+        val len = hypot(sx, sy).coerceAtLeast(1e-4f)
+        out.set(sx / len, sy / len)
+    }
+
+    /**
      * Normalized depth factor in [0f, 1f] (0 = farthest limb, 1 = nearest limb) for smooth depth shading.
      */
     fun depthShade(camZ: Float): Float = ((camZ + 0.48f) / 0.96f).coerceIn(0f, 1f)
@@ -151,7 +165,7 @@ class StageCamera3D {
         private const val DEG_TO_RAD = (PI / 180.0).toFloat()
         const val DEFAULT_PITCH_DEG = 10f
         const val MIN_PITCH_DEG = 4f
-        const val MAX_PITCH_DEG = 28f
+        const val MAX_PITCH_DEG = 34f
         const val MIN_WORLD_WIDTH = 1.56f
 
         const val PRESET_SIDE_YAW = 0f
@@ -230,6 +244,17 @@ class MutablePose3D {
     var hasPropTarget: Boolean = false
     var ropePhaseDeg: Float = 0f
 
+    // Rotated 3D orientation frames so torso frustums and head visor stay locked to shoulders/hips under roll, twist, and side bend.
+    val hipForward = MutableVec3(1f, 0f, 0f)
+    val hipRight = MutableVec3(0f, 0f, 1f)
+    val midSpineForward = MutableVec3(1f, 0f, 0f)
+    val midSpineRight = MutableVec3(0f, 0f, 1f)
+    val shoulderForward = MutableVec3(1f, 0f, 0f)
+    val shoulderRight = MutableVec3(0f, 0f, 1f)
+    val headForward = MutableVec3(1f, 0f, 0f)
+    val headRight = MutableVec3(0f, 0f, 1f)
+    val headUp = MutableVec3(0f, 1f, 0f)
+
     fun liftFrom(pose: MutableEvaluatedPose, lateral: LateralProfile) {
         val hipZ = lateral.hipHalfWidth
         val shZ = lateral.shoulderHalfWidth
@@ -270,25 +295,25 @@ class MutablePose3D {
         val rightElbowZ = straightElbowZ + (flaredElbowZ - straightElbowZ) * rightElbowBend
         val leftElbowZ = straightElbowZ + (flaredElbowZ - straightElbowZ) * leftElbowBend
 
-        // Right side (+Z) from near chain.
+        // Right side (+Z) from near chain + optional cross-midline hand offset.
         rightHeel.set(pose.heel.x, pose.heel.y, stanceZ)
         rightAnkle.set(pose.ankle.x, pose.ankle.y, stanceZ)
         rightToe.set(pose.toe.x, pose.toe.y, toeZ)
         rightKnee.set(pose.knee.x, pose.knee.y, rightKneeZ)
         rightHip.set(pose.hip.x, pose.hip.y, hipZ)
         rightShoulder.set(pose.shoulder.x, pose.shoulder.y, shZ)
-        rightElbow.set(pose.nearElbow.x, pose.nearElbow.y, rightElbowZ)
-        rightHand.set(pose.nearHand.x, pose.nearHand.y, gripZ)
+        rightElbow.set(pose.nearElbow.x, pose.nearElbow.y, rightElbowZ + pose.nearHandZOffset * 0.45f)
+        rightHand.set(pose.nearHand.x, pose.nearHand.y, gripZ + pose.nearHandZOffset)
 
-        // Left side (-Z) directly from independent far chain (zero legacy fake offset).
+        // Left side (-Z) directly from independent far chain + optional cross-midline hand offset.
         leftHeel.set(pose.farHeel.x, pose.farHeel.y, -stanceZ)
         leftAnkle.set(pose.farAnkle.x, pose.farAnkle.y, -stanceZ)
         leftToe.set(pose.farToe.x, pose.farToe.y, -toeZ)
         leftKnee.set(pose.farKnee.x, pose.farKnee.y, -leftKneeZ)
         leftHip.set(pose.farHip.x, pose.farHip.y, -hipZ)
         leftShoulder.set(pose.farShoulder.x, pose.farShoulder.y, -shZ)
-        leftElbow.set(pose.farElbow.x, pose.farElbow.y, -leftElbowZ)
-        leftHand.set(pose.farHand.x, pose.farHand.y, -gripZ)
+        leftElbow.set(pose.farElbow.x, pose.farElbow.y, -leftElbowZ + pose.farHandZOffset * 0.45f)
+        leftHand.set(pose.farHand.x, pose.farHand.y, -gripZ + pose.farHandZOffset)
 
         // Midline spine & head at z = 0.
         hipCenter.set(pose.hip.x, pose.hip.y, 0f)
@@ -297,11 +322,83 @@ class MutablePose3D {
         neckTop.set(pose.neckTop.x, pose.neckTop.y, 0f)
         head.set(pose.head.x, pose.head.y, 0f)
 
-        // Apply optional torso twist around spine axis (rotates upper body shoulders & arms in X/Z).
+        // Initialize un-rotated sagittal local frames for torso rings & head visor.
+        setSagittalForward(hipCenter, midSpine, hipForward)
+        hipRight.set(0f, 0f, 1f)
+        setSagittalForward(midSpine, shoulderCenter, shoulderForward)
+        midSpineForward.set(
+            (hipForward.x + shoulderForward.x) * 0.5f,
+            (hipForward.y + shoulderForward.y) * 0.5f,
+            0f
+        )
+        normalizeDir(midSpineForward)
+        midSpineRight.set(0f, 0f, 1f)
+        shoulderRight.set(0f, 0f, 1f)
+
+        val hdx = head.x - neckTop.x
+        val hdy = head.y - neckTop.y
+        val hLen = hypot(hdx, hdy).coerceAtLeast(1e-3f)
+        headUp.set(hdx / hLen, hdy / hLen, 0f)
+        headForward.set(hdy / hLen, -hdx / hLen, 0f)
+        headRight.set(0f, 0f, 1f)
+
+        // Optional lower-body frontal-plane leg sweep around hip X axis (e.g., supine windshield wipers).
+        if (abs(pose.legSweepZDeg) > 0.05f) {
+            val sweepRad = pose.legSweepZDeg * (PI / 180.0).toFloat()
+            val cs = cos(sweepRad)
+            val ss = sin(sweepRad)
+            val py = hipCenter.y
+            rollYZAround(rightHeel, py, cs, ss)
+            rollYZAround(rightAnkle, py, cs, ss)
+            rollYZAround(rightToe, py, cs, ss)
+            rollYZAround(rightKnee, py, cs, ss)
+            rollYZAround(rightHip, py, cs, ss)
+            rollYZAround(leftHeel, py, cs, ss)
+            rollYZAround(leftAnkle, py, cs, ss)
+            rollYZAround(leftToe, py, cs, ss)
+            rollYZAround(leftKnee, py, cs, ss)
+            rollYZAround(leftHip, py, cs, ss)
+            rollDirYZ(hipForward, cs, ss)
+            rollDirYZ(hipRight, cs, ss)
+        }
+
+        // Optional frontal-plane upper-body lateral bend around hip X axis (e.g., dumbbell side bend).
+        if (abs(pose.lateralBendDeg) > 0.05f) {
+            val bendRad = pose.lateralBendDeg * (PI / 180.0).toFloat()
+            val cb = cos(bendRad)
+            val sb = sin(bendRad)
+            val halfRad = bendRad * 0.5f
+            val ch = cos(halfRad)
+            val sh = sin(halfRad)
+            val py = hipCenter.y
+            rollYZAround(midSpine, py, ch, sh)
+            rollYZAround(shoulderCenter, py, cb, sb)
+            rollYZAround(neckTop, py, cb, sb)
+            rollYZAround(head, py, cb, sb)
+            rollYZAround(rightShoulder, py, cb, sb)
+            rollYZAround(leftShoulder, py, cb, sb)
+            rollYZAround(rightElbow, py, cb, sb)
+            rollYZAround(leftElbow, py, cb, sb)
+            rollYZAround(rightHand, py, cb, sb)
+            rollYZAround(leftHand, py, cb, sb)
+
+            rollDirYZ(midSpineForward, ch, sh)
+            rollDirYZ(midSpineRight, ch, sh)
+            rollDirYZ(shoulderForward, cb, sb)
+            rollDirYZ(shoulderRight, cb, sb)
+            rollDirYZ(headForward, cb, sb)
+            rollDirYZ(headRight, cb, sb)
+            rollDirYZ(headUp, cb, sb)
+        }
+
+        // Optional torso twist around spine axis (rotates upper body shoulders, arms, chest frame & head visor).
         if (abs(pose.torsoTwistDeg) > 0.05f) {
             val twistRad = pose.torsoTwistDeg * (PI / 180.0).toFloat()
             val ct = cos(twistRad)
             val st = sin(twistRad)
+            val halfRad = twistRad * 0.45f
+            val ch = cos(halfRad)
+            val sh = sin(halfRad)
             val px = shoulderCenter.x
             rotateXZAround(rightShoulder, px, ct, st)
             rotateXZAround(leftShoulder, px, ct, st)
@@ -309,9 +406,16 @@ class MutablePose3D {
             rotateXZAround(leftElbow, px, ct, st)
             rotateXZAround(rightHand, px, ct, st)
             rotateXZAround(leftHand, px, ct, st)
+
+            rotateDirXZ(midSpineForward, ch, sh)
+            rotateDirXZ(midSpineRight, ch, sh)
+            rotateDirXZ(shoulderForward, ct, st)
+            rotateDirXZ(shoulderRight, ct, st)
+            rotateDirXZ(headForward, ct, st)
+            rotateDirXZ(headRight, ct, st)
         }
 
-        // Apply optional 3D body roll around world X axis centered on pelvis height (e.g. side plank).
+        // Optional 3D body roll around world X axis centered on pelvis height (e.g., side plank, Copenhagen plank).
         if (abs(pose.bodyRollDeg) > 0.05f) {
             val rollRad = pose.bodyRollDeg * (PI / 180.0).toFloat()
             val cr = cos(rollRad)
@@ -338,9 +442,19 @@ class MutablePose3D {
             rollYZAround(shoulderCenter, py, cr, sr)
             rollYZAround(neckTop, py, cr, sr)
             rollYZAround(head, py, cr, sr)
+
+            rollDirYZ(hipForward, cr, sr)
+            rollDirYZ(hipRight, cr, sr)
+            rollDirYZ(midSpineForward, cr, sr)
+            rollDirYZ(midSpineRight, cr, sr)
+            rollDirYZ(shoulderForward, cr, sr)
+            rollDirYZ(shoulderRight, cr, sr)
+            rollDirYZ(headForward, cr, sr)
+            rollDirYZ(headRight, cr, sr)
+            rollDirYZ(headUp, cr, sr)
         }
 
-        // Apply optional world Z lateral shift (e.g. lateral hops).
+        // Apply optional world Z lateral shift (e.g., lateral hops).
         if (abs(zShift) > 1e-4f) {
             shiftAllZ(zShift)
         }
@@ -367,6 +481,31 @@ class MutablePose3D {
         ropePhaseDeg = pose.ropePhaseDeg
     }
 
+    /**
+     * Lowest vertical Y coordinate (meters) across all 21 lifted 3D body joints & head bottom.
+     * Catches true 3D floor penetration during rolled poses (side plank, Copenhagen plank, wipers).
+     */
+    fun minJointY3D(headRadius: Float): Float {
+        return minOf(
+            minOf(rightHeel.y, rightAnkle.y, rightToe.y, rightKnee.y, rightHip.y),
+            minOf(leftHeel.y, leftAnkle.y, leftToe.y, leftKnee.y, leftHip.y),
+            minOf(rightShoulder.y, rightElbow.y, rightHand.y, leftShoulder.y, leftElbow.y, leftHand.y),
+            minOf(hipCenter.y, midSpine.y, shoulderCenter.y, neckTop.y, head.y - headRadius)
+        )
+    }
+
+    private fun setSagittalForward(a: MutableVec3, b: MutableVec3, out: MutableVec3) {
+        val dx = b.x - a.x
+        val dy = b.y - a.y
+        val len = hypot(dx, dy).coerceAtLeast(1e-3f)
+        out.set(dy / len, -dx / len, 0f)
+    }
+
+    private fun normalizeDir(v: MutableVec3) {
+        val len = hypot(hypot(v.x, v.y), v.z).coerceAtLeast(1e-4f)
+        v.set(v.x / len, v.y / len, v.z / len)
+    }
+
     private fun rotateXZAround(v: MutableVec3, pivotX: Float, c: Float, s: Float) {
         val dx = v.x - pivotX
         val dz = v.z
@@ -374,11 +513,25 @@ class MutablePose3D {
         v.z = dx * s + dz * c
     }
 
+    private fun rotateDirXZ(v: MutableVec3, c: Float, s: Float) {
+        val x = v.x
+        val z = v.z
+        v.x = x * c - z * s
+        v.z = x * s + z * c
+    }
+
     private fun rollYZAround(v: MutableVec3, pivotY: Float, c: Float, s: Float) {
         val dy = v.y - pivotY
         val dz = v.z
         v.y = pivotY + dy * c - dz * s
         v.z = dy * s + dz * c
+    }
+
+    private fun rollDirYZ(v: MutableVec3, c: Float, s: Float) {
+        val y = v.y
+        val z = v.z
+        v.y = y * c - z * s
+        v.z = y * s + z * c
     }
 
     private fun shiftAllZ(dz: Float) {

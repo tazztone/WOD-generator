@@ -92,6 +92,8 @@ private const val PRESET_NONE = -1
 private const val PRESET_SIDE = 0
 private const val PRESET_THREE_QUARTER = 1
 private const val PRESET_FRONT = 2
+private val SPEED_STEPS = floatArrayOf(1f, 0.5f, 0.25f)
+private val SPEED_LABELS = arrayOf("1×", "0.5×", "0.25×")
 
 private fun isReducedMotionEnabled(context: Context): Boolean {
     return runCatching {
@@ -136,8 +138,8 @@ fun ExerciseAnimationStage(
     var isPlaying by remember(spec.exerciseId, reducedMotion) {
         mutableStateOf(!reducedMotion)
     }
-    var slowMotion by remember(spec.exerciseId) {
-        mutableStateOf(false)
+    var speedStepIndex by remember(spec.exerciseId) {
+        mutableIntStateOf(0)
     }
     var isScrubbing by remember(spec.exerciseId) {
         mutableStateOf(false)
@@ -203,10 +205,10 @@ fun ExerciseAnimationStage(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(spec.exerciseId, isPlaying, slowMotion, isLifecycleStarted) {
+    LaunchedEffect(spec.exerciseId, isPlaying, speedStepIndex, isLifecycleStarted) {
         if (!isPlaying || !isLifecycleStarted) return@LaunchedEffect
         var lastFrameNanos: Long? = null
-        val speedFactor = if (slowMotion) 0.5f else 1f
+        val speedFactor = SPEED_STEPS[speedStepIndex]
         val durationSec = (spec.cycleDurationMs / 1000f).coerceAtLeast(0.5f)
         while (true) {
             withFrameNanos { nowNanos ->
@@ -266,11 +268,33 @@ fun ExerciseAnimationStage(
         }
     }
 
+    val launchOrbitInertia: (Float) -> Unit = { initialYawVelDegPerSec ->
+        if (abs(initialYawVelDegPerSec) > 18f) {
+            orbitAnimJob?.cancel()
+            orbitAnimJob = scope.launch {
+                var vel = initialYawVelDegPerSec.coerceIn(-260f, 260f)
+                var prevNanos: Long? = null
+                while (abs(vel) > 3.5f) {
+                    withFrameNanos { now ->
+                        val prev = prevNanos
+                        prevNanos = now
+                        if (prev != null) {
+                            val dt = ((now - prev) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                            yawState.floatValue = StageCamera3D.normalizeYawDeg(yawState.floatValue + vel * dt)
+                            vel *= kotlin.math.exp(-7.2f * dt)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     val currentPhaseKey = spec.phases[activePhaseIndex].phaseKey.name
     val phaseLabel = (ui.animPhaseLabels[currentPhaseKey] ?: currentPhaseKey).uppercase(locale)
     val stageDesc = String.format(locale, ui.animDemoDescFmt, exerciseName)
     val stageState = if (isPlaying) ui.animPlaying else ui.animPaused
-    val speedLabel = if (slowMotion) "0.5×" else "1×"
+    val speedLabel = SPEED_LABELS[speedStepIndex]
+    val isSlowTempo = speedStepIndex > 0
 
     Column(modifier = modifier.fillMaxWidth()) {
         Surface(
@@ -307,6 +331,7 @@ fun ExerciseAnimationStage(
                     val activeYaw = yawState.floatValue
                     val activePitch = pitchState.floatValue
                     KinematicsEvaluator.evaluateInto(spec, t, poseBuffer)
+                    renderPool.pose3D.liftFrom(poseBuffer, spec.lateral)
                     renderPool.camera.configure(
                         viewport = spec.viewport,
                         canvasWidth = size.width,
@@ -316,14 +341,14 @@ fun ExerciseAnimationStage(
                     )
 
                     drawStageEnvironment3D(spec.viewport, spec.lateral, poseBuffer, renderPool)
-                    drawMotionPathArc3D(motionPath, spec.motionPathTarget, poseBuffer, renderPool)
+                    drawMotionPathArc3D(motionPath, spec.motionPathTarget, spec.prop, renderPool)
                     drawPoseAndProps3D(spec.prop, poseBuffer, spec.skeleton, spec.lateral, renderPool)
                     drawFormGuide3D(spec.formGuide, spec.prop, poseBuffer, spec.viewport, spec.lateral, renderPool, guideDashEffect)
                     drawScrubTrack(t, spec.phases, isScrubbing, isPlaying)
                 }
 
-                // Upper gesture layer: instant tap toggles playback; horizontal-gated drag orbits yaw + subtle pitch
-                // synchronously without blocking vertical modal scroll.
+                // Upper gesture layer: instant tap toggles playback; horizontal-gated drag orbits yaw + pitch
+                // with smooth release inertia without blocking vertical modal scroll.
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -345,8 +370,10 @@ fun ExerciseAnimationStage(
                                     yawState.floatValue = StageCamera3D.normalizeYawDeg(
                                         yawState.floatValue - overX * 0.45f
                                     )
+                                    var smoothedYawVel = 0f
+                                    var lastEventUptimeMs = dragStart.uptimeMillis
                                     try {
-                                        var pointerId = dragStart.id
+                                        val pointerId = dragStart.id
                                         while (true) {
                                             val event = awaitPointerEvent()
                                             val change = event.changes.firstOrNull { it.id == pointerId } ?: break
@@ -354,17 +381,23 @@ fun ExerciseAnimationStage(
                                             val delta = change.positionChange()
                                             if (delta.x != 0f || delta.y != 0f) {
                                                 change.consume()
+                                                val dYaw = -delta.x * 0.45f
                                                 yawState.floatValue = StageCamera3D.normalizeYawDeg(
-                                                    yawState.floatValue - delta.x * 0.45f
+                                                    yawState.floatValue + dYaw
                                                 )
                                                 pitchState.floatValue = StageCamera3D.clampPitchDeg(
                                                     pitchState.floatValue + delta.y * 0.18f
                                                 )
+                                                val dtMs = (change.uptimeMillis - lastEventUptimeMs).coerceIn(4L, 64L)
+                                                lastEventUptimeMs = change.uptimeMillis
+                                                val instVel = dYaw * (1000f / dtMs.toFloat())
+                                                smoothedYawVel = smoothedYawVel * 0.55f + instVel * 0.45f
                                             }
                                         }
                                     } finally {
                                         isOrbiting = false
                                     }
+                                    launchOrbitInertia(smoothedYawVel)
                                 }
                             }
                         }
@@ -472,15 +505,15 @@ fun ExerciseAnimationStage(
                                 role = Role.Button
                                 contentDescription = "${ui.animTeachingTempo} $speedLabel"
                             }
-                            .clickable { slowMotion = !slowMotion }
+                            .clickable { speedStepIndex = (speedStepIndex + 1) % SPEED_STEPS.size }
                             .testTag("anim_speed_toggle")
                     ) {
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = if (slowMotion) WodColors.VoltSoft else WodColors.Panel.copy(alpha = 0.85f),
+                            color = if (isSlowTempo) WodColors.VoltSoft else WodColors.Panel.copy(alpha = 0.85f),
                             border = BorderStroke(
                                 1.dp,
-                                if (slowMotion) WodColors.VoltBorder else WodColors.LineStrong
+                                if (isSlowTempo) WodColors.VoltBorder else WodColors.LineStrong
                             )
                         ) {
                             Text(
@@ -488,7 +521,7 @@ fun ExerciseAnimationStage(
                                 fontFamily = MonoFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
-                                color = if (slowMotion) WodColors.Volt else WodColors.InkMuted,
+                                color = if (isSlowTempo) WodColors.Volt else WodColors.InkMuted,
                                 maxLines = 1,
                                 softWrap = false,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
@@ -520,7 +553,8 @@ fun ExerciseAnimationStage(
                 OrbitStatusRow(
                     isOrbiting = isOrbiting,
                     isPlaying = isPlaying,
-                    slowMotion = slowMotion,
+                    speedLabel = speedLabel,
+                    isSlowTempo = isSlowTempo,
                     yawState = yawState,
                     ui = ui,
                     modifier = Modifier
@@ -600,7 +634,8 @@ fun ExerciseAnimationStage(
 private fun OrbitStatusRow(
     isOrbiting: Boolean,
     isPlaying: Boolean,
-    slowMotion: Boolean,
+    speedLabel: String,
+    isSlowTempo: Boolean,
     yawState: FloatState,
     ui: UiStrings,
     modifier: Modifier = Modifier
@@ -619,7 +654,7 @@ private fun OrbitStatusRow(
         Text(
             text = when {
                 isOrbiting -> "3D · ${StageCamera3D.normalizeYawDeg(yawState.floatValue).roundToInt()}°"
-                isPlaying -> "${ui.animOrbitHint}${if (slowMotion) " · 0.5×" else ""}"
+                isPlaying -> "${ui.animOrbitHint}${if (isSlowTempo) " · $speedLabel" else ""}"
                 else -> "${ui.animPaused} · ${ui.animStepPhaseHint}"
             },
             fontFamily = MonoFont,
