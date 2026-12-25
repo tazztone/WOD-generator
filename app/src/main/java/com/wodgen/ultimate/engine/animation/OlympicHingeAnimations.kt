@@ -60,7 +60,7 @@ internal object OlympicHingeAnimations {
             ),
             keyframes = listOf(
                 Keyframe(0.00f, floorSetup, SegmentEasing.HOLD, onFloor),
-                Keyframe(0.10f, floorSetup, SegmentEasing.EASE_IN, onFloor),
+                Keyframe(0.10f, floorSetup, SegmentEasing.EASE_IN, feet),
                 Keyframe(0.22f, passKnee, SegmentEasing.BALLISTIC, feet),
                 Keyframe(0.32f, tripleExt, SegmentEasing.EASE_OUT, feet),
                 Keyframe(0.42f, catchBottom, SegmentEasing.HOLD, feet),
@@ -115,12 +115,12 @@ internal object OlympicHingeAnimations {
         val hipPull = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
             lumbarAngle = 92f, thoracicRelAngle = 0f, neckRelAngle = -8f,
-            handTargetX = 0.21f, handTargetY = 1.32f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.24f, handTargetY = 1.48f, armBendDir = -1f, footAngle = 0f
         )
         val ohsCatch = PoseAngles(
             anchorX = 0f, shinAngle = 62f, thighRelAngle = 128f,
             lumbarAngle = 68f, thoracicRelAngle = 2f, neckRelAngle = 4f,
-            handTargetX = -0.10f, handTargetY = 1.56f, armBendDir = -1f, footAngle = 0f
+            handTargetX = -0.04f, handTargetY = 1.43f, armBendDir = -1f, footAngle = 0f
         )
         val standLockout = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
@@ -151,7 +151,7 @@ internal object OlympicHingeAnimations {
             ),
             keyframes = listOf(
                 Keyframe(0.00f, floorSetup, SegmentEasing.HOLD, onFloor),
-                Keyframe(0.10f, floorSetup, SegmentEasing.EASE_IN, onFloor),
+                Keyframe(0.10f, floorSetup, SegmentEasing.EASE_IN, feet),
                 Keyframe(0.22f, passKnee, SegmentEasing.BALLISTIC, feet),
                 Keyframe(0.32f, hipPull, SegmentEasing.EASE_OUT, feet),
                 Keyframe(0.42f, ohsCatch, SegmentEasing.HOLD, feet),
@@ -184,7 +184,7 @@ internal object OlympicHingeAnimations {
                 pose = PoseAngles(
                     anchorX = 0f, shinAngle = 78f, thighRelAngle = 52f,
                     lumbarAngle = 78f, thoracicRelAngle = 1f, neckRelAngle = -4f,
-                    handTargetX = 0.05f, handTargetY = 1.92f, armBendDir = -1f, footAngle = 0f
+                    handTargetX = 0.05f, handTargetY = 1.88f, armBendDir = -1f, footAngle = 0f
                 )
             )
         } else {
@@ -195,9 +195,9 @@ internal object OlympicHingeAnimations {
     // 5. Alternating DB Snatch (Single-arm right-hand floor-to-overhead explosive punch)
     val snatchDb: ExerciseAnimationSpec = run {
         val floorSetup = PoseAngles(
-            anchorX = 0f, shinAngle = 78f, thighRelAngle = 96f,
-            lumbarAngle = 26f, thoracicRelAngle = 2f, neckRelAngle = 4f,
-            handTargetX = 0.12f, handTargetY = 0.14f, armBendDir = -1f,
+            anchorX = 0f, shinAngle = 72f, thighRelAngle = 108f,
+            lumbarAngle = 22f, thoracicRelAngle = 2f, neckRelAngle = 4f,
+            handTargetX = 0.21f, handTargetY = 0.16f, armBendDir = -1f,
             farShoulderAngle = -125f, farElbowRelAngle = 20f,
             torsoTwistDeg = -10f, footAngle = 0f
         )
@@ -246,8 +246,8 @@ internal object OlympicHingeAnimations {
             ),
             keyframes = listOf(
                 Keyframe(0.00f, floorSetup, SegmentEasing.HOLD, feet),
-                Keyframe(0.12f, floorSetup, SegmentEasing.BALLISTIC, feet),
-                Keyframe(0.30f, highPull, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.12f, floorSetup, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.30f, highPull, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.42f, catchOverhead, SegmentEasing.EASE_OUT, feet),
                 Keyframe(0.52f, lockout, SegmentEasing.HOLD, feet),
                 Keyframe(0.64f, lockout, SegmentEasing.EASE_IN_OUT, feet),
@@ -272,10 +272,11 @@ internal object OlympicHingeAnimations {
     ) { kf ->
         if (kf.t <= 0.15f || kf.t >= 0.90f) {
             kf.copy(
+                easing = if (kf.t in 0.10f..0.15f) SegmentEasing.EASE_IN_OUT else kf.easing,
                 pose = PoseAngles(
                     anchorX = 0f, shinAngle = 84f, thighRelAngle = 58f,
                     lumbarAngle = 44f, thoracicRelAngle = 1f, neckRelAngle = 2f,
-                    handTargetX = 0.14f, handTargetY = 0.56f, armBendDir = -1f,
+                    handTargetX = 0.14f, handTargetY = 0.62f, armBendDir = -1f,
                     farShoulderAngle = -118f, farElbowRelAngle = 18f,
                     torsoTwistDeg = -6f, footAngle = 0f
                 )
@@ -288,9 +289,9 @@ internal object OlympicHingeAnimations {
     // 7. DB Power Clean (Dual DB hinge from shins to front-rack quarter-squat catch)
     val dbClean: ExerciseAnimationSpec = run {
         val lowPull = PoseAngles(
-            anchorX = 0f, shinAngle = 82f, thighRelAngle = 78f,
-            lumbarAngle = 36f, thoracicRelAngle = 2f, neckRelAngle = 2f,
-            handTargetX = 0.11f, handTargetY = 0.28f, armBendDir = -1f, footAngle = 0f
+            anchorX = 0f, shinAngle = 76f, thighRelAngle = 98f,
+            lumbarAngle = 28f, thoracicRelAngle = 2f, neckRelAngle = 2f,
+            handTargetX = 0.11f, handTargetY = 0.30f, armBendDir = -1f, footAngle = 0f
         )
         val shrug = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
@@ -365,31 +366,37 @@ internal object OlympicHingeAnimations {
             handTargetX = 0.38f, handTargetY = 1.24f, armBendDir = -1f
         )
         val hingeDown = PoseAngles(
-            anchorX = -0.14f, anchorY = 0.80f,
-            thighRelAngle = -22f, shinAngle = -124f, footAngle = 0f,
-            lumbarAngle = 10f, thoracicRelAngle = 0f, neckRelAngle = 4f,
-            handTargetX = 0.36f, handTargetY = 0.10f, armBendDir = -1f
+            anchorX = -0.03f, anchorY = 0.802f,
+            thighRelAngle = -56f, shinAngle = -124f, footAngle = 0f,
+            lumbarAngle = -34f, thoracicRelAngle = 0f, neckRelAngle = 14f,
+            handTargetX = 0.30f, handTargetY = 0.07f, armBendDir = -1f
         )
         val kickBack = PoseAngles(
-            anchorX = -0.24f, anchorY = 0.72f,
-            thighRelAngle = -92f, shinAngle = -168f, footAngle = 0f,
-            lumbarAngle = 12f, thoracicRelAngle = 0f, neckRelAngle = 4f,
-            handTargetX = 0.30f, handTargetY = 0.10f, armBendDir = -1f
+            anchorX = -0.30f, anchorY = 0.70f,
+            thighRelAngle = -148f, shinAngle = -176f, footAngle = -16f,
+            lumbarAngle = -22f, thoracicRelAngle = 0f, neckRelAngle = 14f,
+            handTargetX = 0.30f, handTargetY = 0.07f, armBendDir = -1f
         )
         val proneBottom = PoseAngles(
-            anchorX = -0.34f, anchorY = 0.24f,
-            thighRelAngle = -176f, shinAngle = -176f, footAngle = 0f,
-            lumbarAngle = 6f, thoracicRelAngle = 4f, neckRelAngle = 6f,
-            handTargetX = 0.22f, handTargetY = 0.10f, armBendDir = -1f
+            anchorX = -0.34f, anchorY = 0.21f,
+            thighRelAngle = -173f, shinAngle = -175f, footAngle = -12f,
+            lumbarAngle = 4f, thoracicRelAngle = 4f, neckRelAngle = 6f,
+            handTargetX = 0.30f, handTargetY = 0.07f, armBendDir = -1f
         )
         val hopWideHike = PoseAngles(
-            anchorX = -0.16f, anchorY = 0.81f,
-            thighRelAngle = -26f, shinAngle = -124f, footAngle = 0f,
-            lumbarAngle = 24f, thoracicRelAngle = 0f, neckRelAngle = 4f,
-            handTargetX = 0.38f, handTargetY = 0.32f, armBendDir = -1f
+            anchorX = -0.07f, anchorY = 0.80f,
+            thighRelAngle = -50f, shinAngle = -126f, footAngle = 0f,
+            lumbarAngle = -24f, thoracicRelAngle = 0f, neckRelAngle = 12f,
+            handTargetX = 0.30f, handTargetY = 0.08f, armBendDir = -1f
+        )
+        val riseMid = PoseAngles(
+            anchorX = -0.045f, anchorY = 0.915f,
+            thighRelAngle = -69f, shinAngle = -109f, footAngle = 0f,
+            lumbarAngle = 38f, thoracicRelAngle = 0f, neckRelAngle = 4f,
+            handTargetX = 0.36f, handTargetY = 0.72f, armBendDir = -1f
         )
         val swingMid = PoseAngles(
-            anchorX = -0.02f, anchorY = 0.94f,
+            anchorX = -0.02f, anchorY = 0.955f,
             thighRelAngle = -88f, shinAngle = -92f, footAngle = 0f,
             lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.36f, handTargetY = 1.24f, armBendDir = -1f
@@ -405,7 +412,7 @@ internal object OlympicHingeAnimations {
                 orientation = DumbbellOrientation.INLINE_X,
                 attachment = HandAttachment.BOTH_HANDS
             ),
-            viewport = WorldRect(minX = -1.32f, minY = -0.10f, maxX = 0.92f, maxY = 2.34f),
+            viewport = WorldRect(minX = -1.42f, minY = -0.10f, maxX = 0.92f, maxY = 2.34f),
             teachingFrameT = 0.88f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HAND,
@@ -420,12 +427,13 @@ internal object OlympicHingeAnimations {
                 Keyframe(0.00f, standOverhead, SegmentEasing.HOLD, feet),
                 Keyframe(0.03f, standOverhead, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.15f, rackLower, SegmentEasing.EASE_IN_OUT, feet),
-                Keyframe(0.27f, hingeDown, SegmentEasing.EASE_IN_OUT, setOf(Contact.FEET_FLAT, Contact.HANDS_PINNED)),
+                Keyframe(0.27f, hingeDown, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
                 Keyframe(0.35f, kickBack, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
                 Keyframe(0.42f, proneBottom, SegmentEasing.HOLD, setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)),
-                Keyframe(0.49f, proneBottom, SegmentEasing.EASE_IN_OUT, setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)),
+                Keyframe(0.49f, proneBottom, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
                 Keyframe(0.56f, kickBack, SegmentEasing.EASE_IN_OUT, setOf(Contact.HANDS_PINNED)),
                 Keyframe(0.64f, hopWideHike, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.70f, riseMid, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.76f, swingMid, SegmentEasing.EASE_OUT, feet),
                 Keyframe(0.88f, standOverhead, SegmentEasing.HOLD, feet),
                 Keyframe(1.00f, standOverhead, SegmentEasing.HOLD, feet)
@@ -521,9 +529,9 @@ internal object OlympicHingeAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.None,
-            viewport = WorldRect(minX = -0.96f, minY = -0.10f, maxX = 0.96f, maxY = 1.15f),
+            viewport = WorldRect(minX = -0.96f, minY = -0.10f, maxX = 0.96f, maxY = 0.78f),
             teachingFrameT = 0.50f,
-            formGuide = FormGuide.PLANK_ALIGNMENT,
+            formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HIP,
             lateral = LateralProfile(stanceHalfWidth = 0.15f, gripHalfWidth = 0.24f, defaultYawDeg = 28f),
             keyframes = listOf(
@@ -582,7 +590,7 @@ internal object OlympicHingeAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.None,
-            viewport = WorldRect(minX = -1.12f, minY = -0.10f, maxX = 0.96f, maxY = 1.05f),
+            viewport = WorldRect(minX = -1.12f, minY = -0.10f, maxX = 0.96f, maxY = 0.86f),
             teachingFrameT = 0.50f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.CHEST,
