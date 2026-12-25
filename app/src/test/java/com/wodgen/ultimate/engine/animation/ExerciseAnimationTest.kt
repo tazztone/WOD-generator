@@ -783,9 +783,35 @@ class ExerciseAnimationTest {
             assertTrue("Pack ${pack.key} non-empty", pack.specs.isNotEmpty())
             for (spec in pack.specs) {
                 val summary = AnimationQualityScorer.evaluate(spec, packName = pack.key, sampleCount = 120)
-                assertTrue("${spec.exerciseId} score in 0..100", summary.score in 0..100)
-                assertEquals("${spec.exerciseId} hard findings clean", 0, summary.metrics.hardFindingCount)
-                assertTrue("${spec.exerciseId} finite height fill", summary.metrics.heightFillRatio.isFinite())
+                val id = spec.exerciseId
+                val m = summary.metrics
+                assertTrue("$id score in 0..100", summary.score in 0..100)
+                assertEquals("$id hard findings clean", 0, m.hardFindingCount)
+                assertTrue("$id finite height fill", m.heightFillRatio.isFinite())
+
+                // Phase 4 graduated deterministic CI quality gates across all 113 specs.
+                assertTrue(
+                    "$id loop joint gap ${m.maxLoopJointGapMeters}m >= 0.03m",
+                    m.maxLoopJointGapMeters < 0.03f
+                )
+                assertTrue(
+                    "$id loop velocity seam ${m.loopVelocitySeamMeters}m/step >= 0.09m/step",
+                    m.loopVelocitySeamMeters < 0.09f
+                )
+                assertEquals("$id limb bend-sign inversions", 0, m.bendFlipCount)
+                assertTrue(
+                    "$id Wall/Bench penetration ${m.maxPropWallBenchPenMeters}m > 0.02m",
+                    m.maxPropWallBenchPenMeters <= 0.02f
+                )
+                assertEquals("$id airborne contact-tag frames", 0, m.airborneContactFrames)
+                val blockingFindings = summary.findings.filter {
+                    it.severity == AnimationQualityScorer.Severity.CRITICAL ||
+                        it.severity == AnimationQualityScorer.Severity.WARN
+                }
+                assertTrue(
+                    "$id has WARN/CRITICAL quality findings: $blockingFindings",
+                    blockingFindings.isEmpty()
+                )
                 evaluated++
             }
         }

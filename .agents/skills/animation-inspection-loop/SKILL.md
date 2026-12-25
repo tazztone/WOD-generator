@@ -99,7 +99,7 @@ any dynamic/timing-sensitive edited specs:
 >   MP4 clips for a subset of IDs.
 Then visually verify:
 - Every modified spec's `captures/anim-inspect/diffs/<id>_diff.png` (`MediaResolution: medium`)
-- Generated `captures/anim-inspect/clips/<id>.mp4` (`ContentLayers: ["frames"]`, `FPS: 2`, `MediaResolution: low`) to confirm smooth `1x` motion, clean rebounds, and seamless loop closure.
+- Generated `captures/anim-inspect/clips/<id>.mp4` (`ContentLayers: ["frames"]`, `FPS: 2`, `MediaResolution: low`; use `FPS: 6–8` for fast cycles `< 1200ms` like `bike`) to confirm smooth `1x` motion, clean rebounds, and seamless loop closure.
 - Re-run `--all --report --overview` after a wave to confirm pack average and catalog score improvement, and check `captures/anim-inspect/packs/<pack_key>_overview.png`.
 
 ### Step 6 — Commit Per Pack / Wave
@@ -110,16 +110,19 @@ git add <edited_files>
 git commit -m "feat(animation): polish <pack_key> pack (<summary>)"
 ```
 
-## Final Phase — Graduate Clean Invariants to Hard CI Gates
+## Final Phase — Graduated CI Gates (Active)
 
-Once all 14 packs are inspected and clean, graduate deterministic checks from
-`AnimationQualityScorer` into hard JUnit assertions in
-`app/src/test/java/com/wodgen/ultimate/engine/animation/ExerciseAnimationTest.kt`:
-- All-joint 3D loop closure `< 0.03m`
-- Loop-seam velocity continuity `< 0.09m/step`
+Deterministic quality invariants from `AnimationQualityScorer` are enforced as
+hard JUnit assertions in
+`app/src/test/java/com/wodgen/ultimate/engine/animation/ExerciseAnimationTest.kt`
+(`animationQualityScorerEvaluatesAllSpecsAcrossAllFourteenPacks`):
+- Zero hard audit findings (`hardFindingCount == 0`)
+- All-joint 3D loop closure `< 0.03m` (`maxLoopJointGapMeters < 0.03f`)
+- Loop-seam velocity continuity `< 0.09m/step` (`loopVelocitySeamMeters < 0.09f`)
 - Zero limb bend-sign inversions (`bendFlipCount == 0`)
 - Zero `Wall` / `Bench` prop penetrations (`maxPropWallBenchPenMeters <= 0.02f`)
 - Zero airborne contact-tag frames (`airborneContactFrames == 0`)
+- Zero `WARN` / `CRITICAL` quality findings across all 113 specs
 
 Optionally run `./scripts/adb-reinstall.sh` on a connected Android device to
 spot-check real Compose playback on the most heavily edited animations.

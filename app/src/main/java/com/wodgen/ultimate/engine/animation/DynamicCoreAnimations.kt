@@ -405,8 +405,8 @@ internal object DynamicCoreAnimations {
         val overheadReach = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = -8f,
-            handTargetX = 0.20f, handTargetY = 2.04f, armBendDir = -1f, footAngle = 0f,
-            propTargetX = 0.22f, propTargetY = 2.04f
+            handTargetX = 0.17f, handTargetY = 2.00f, armBendDir = -1f, footAngle = 0f,
+            propTargetX = 0.19f, propTargetY = 2.00f
         )
         val slamArc = PoseAngles(
             anchorX = 0f, shinAngle = 86f, thighRelAngle = 16f,

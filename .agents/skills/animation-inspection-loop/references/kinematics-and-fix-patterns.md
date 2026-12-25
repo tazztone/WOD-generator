@@ -145,8 +145,10 @@ Already implemented in Phase 1:
 ## 7. Tooling & Report Schema Notes
 
 - `captures/anim-inspect/report.json` has a **top-level JSON array** of
-  summaries (not `{ "exercises": [...] }`) with flat metric keys
-  (`maxAccelJerkM`, `loopGapM`, etc.).
+  summaries (not `{ "exercises": [...] }`) with flat keys: `exerciseId`,
+  `pack` (not `packName`), `score`, `maxAccelJerkM`, `loopGapM`,
+  `loopVelSeamM`, `contactDriftM`, `bendFlips`, `airborneContactFrames`,
+  `heightFill`, `minEdgeMargin`, and `findings`.
 - In fresh git worktrees (which lack gitignored `local.properties`),
   `./scripts/inspect-animations.sh` auto-exports
   `ANDROID_HOME=/home/tazztone/Android/Sdk`, while standalone

@@ -17,8 +17,8 @@ internal object OlympicHingeAnimations {
     // 1. Barbell Squat Clean
     val cleanBb: ExerciseAnimationSpec = run {
         val floorSetup = PoseAngles(
-            anchorX = 0f, shinAngle = 80f, thighRelAngle = 92f,
-            lumbarAngle = 32f, thoracicRelAngle = 2f, neckRelAngle = 2f,
+            anchorX = 0f, shinAngle = 78f, thighRelAngle = 98f,
+            lumbarAngle = 28f, thoracicRelAngle = 2f, neckRelAngle = 2f,
             handTargetX = 0.120f, handTargetY = 0.240f, armBendDir = -1f, footAngle = 0f
         )
         val passKnee = PoseAngles(
@@ -459,13 +459,13 @@ internal object OlympicHingeAnimations {
             anchorX = 0f, shinAngle = 85f, thighRelAngle = 14f,
             farThighRelAngle = -142f, farShinAngle = -144f, farFootAngle = -40f,
             lumbarAngle = 46f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.26f, handTargetY = 0.66f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.26f, handTargetY = 0.76f, armBendDir = -1f, footAngle = 0f
         )
         val fullT = PoseAngles(
             anchorX = 0f, shinAngle = 84f, thighRelAngle = 18f,
             farThighRelAngle = 176f, farShinAngle = 174f, farFootAngle = -82f,
             lumbarAngle = 6f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.44f, handTargetY = 0.42f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.44f, handTargetY = 0.48f, armBendDir = -1f, footAngle = 0f
         )
         ExerciseAnimationSpec(
             exerciseId = "sl_deadlift",

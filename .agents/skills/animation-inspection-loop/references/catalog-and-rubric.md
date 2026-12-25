@@ -6,20 +6,20 @@ All animation pack files live under `app/src/main/java/com/wodgen/ultimate/engin
 
 | Pack Key | File | Count | Status |
 |---|---|---:|---|
-| `lunge_box` | `LungeBoxSquatAnimations.kt` | 10 | Completed (`99.2/100`; `cluster` `0.091` jerk + `0.029m` `ik_reach_clamp` INFO) |
+| `lunge_box` | `LungeBoxSquatAnimations.kt` | 10 | Completed (`100.0/100`; 10/10 clean) |
 | `cardio_plyo` | `CardioPlyoAnimations.kt` | 2 | Completed (`100.0/100`; 2/2 clean) |
 | `core_floor` | `CoreFloorAnimations.kt` | 3 | Completed (`100.0/100`; 3/3 clean) |
 | `push_inverted` | `PushInvertedAnimations.kt` | 9 | Completed (`100.0/100`; 9/9 clean) |
-| `plank_iso` | `PlankIsometricAnimations.kt` | 11 | Completed (`99.6/100`; 10/11 clean, 0 WARN; `plank_reach` `0.039m` INFO) |
+| `plank_iso` | `PlankIsometricAnimations.kt` | 11 | Completed (`99.6/100`; 10/11 clean, 0 WARN; `plank_reach` `0.039m` INFO from returning-hand pin-latch) |
 | `locomotion` | `LocomotionJumpAnimations.kt` | 16 | Completed (`100.0/100`; 16/16 clean) |
-| `olympic` | `OlympicHingeAnimations.kt` | 12 | Completed (`98.5/100`; new `ik_reach_clamp`: `sl_deadlift` `0.081m` WARN, `clean_bb`/`pwr_clean` `0.029m` INFO) |
-| `dynamic_core` | `DynamicCoreAnimations.kt` | 12 | Completed (`99.7/100`; new `ik_reach_clamp`: `medball_slam` `0.024m` INFO) |
-| `gymnastics_skills` | `GymnasticsSkillsAnimations.kt` | 5 | Remaining — Batch 3 (`98.4/100`) |
-| `hinge_row` | `HingeRowAnimations.kt` | 10 | Remaining — Batch 3 (`97.0/100`) |
-| `machine_cardio` | `MachineCardioAnimations.kt` | 4 | Remaining — Batch 3 (`95.5/100`) |
-| `squat` | `SquatAnimations.kt` | 7 | Remaining — Batch 3 (`100.0/100`; visual/cue sweep) |
-| `pull_gymnastics` | `PullGymnasticsAnimations.kt` | 6 | Remaining — Batch 3 (`100.0/100`; visual/cue sweep) |
-| `press_push` | `PressPushAnimations.kt` | 6 | Remaining — Batch 3 (`100.0/100`; visual/cue sweep) |
+| `olympic` | `OlympicHingeAnimations.kt` | 12 | Completed (`100.0/100`; 12/12 clean) |
+| `dynamic_core` | `DynamicCoreAnimations.kt` | 12 | Completed (`100.0/100`; 12/12 clean) |
+| `gymnastics_skills` | `GymnasticsSkillsAnimations.kt` | 5 | Completed (`100.0/100`; 5/5 clean) |
+| `hinge_row` | `HingeRowAnimations.kt` | 10 | Completed (`100.0/100`; 10/10 clean) |
+| `machine_cardio` | `MachineCardioAnimations.kt` | 4 | Completed (`100.0/100`; 4/4 clean) |
+| `squat` | `SquatAnimations.kt` | 7 | Completed (`100.0/100`; 7/7 clean) |
+| `pull_gymnastics` | `PullGymnasticsAnimations.kt` | 6 | Completed (`100.0/100`; 6/6 clean) |
+| `press_push` | `PressPushAnimations.kt` | 6 | Completed (`100.0/100`; 6/6 clean) |
 
 Shared core files:
 - `StageSceneRenderer3D.kt` — shared Compose + JVM 3D renderer (contacts, form guides, limbs, torso, head)
@@ -58,13 +58,8 @@ Evaluate every contact sheet (`sheets/<pack>/<id>.png`) across all 3 rows (`Side
 
 ---
 
-## Recommended Remaining Wave Queue (6 Packs, 38 Specs)
+## Catalog Completion Status (14/14 Packs, 113/113 Specs Complete)
 
-Completed so far: `lunge_box` (10), `cardio_plyo` (2), `core_floor` (3), `push_inverted` (9), `plank_iso` (11), `locomotion` (16), `olympic` (12), `dynamic_core` (12) = **8 packs / 75 specs**.
-Run `captures/anim-inspect/report.md` before Batch 3 to confirm exact live scores (including `ik_reach_clamp`).
-
-### Final Batch 3 — `hinge_row`, `gymnastics_skills`, `machine_cardio`, `squat`, `pull_gymnastics`, `press_push` (38 specs)
-- `hinge_row` (10): `sdlhp_kb` elbow IK singularity spike (`0.276m/step² @ t=0.30`); `dl_bb` & `pendlay_row` `BAR_ON_FLOOR` active on pull-off keyframe; full 3-angle visual audit of all 10 specs.
-- `gymnastics_skills` (5): `l_sit` (`30%` height) framing; `renegade` minor `l_hand_pin` INFO (`0.031m @ t=0.53`); visually audit `bmu`, `rmu`, `rope_climb`.
-- `machine_cardio` (4): `row` `r_hand` `ik_reach_clamp` (`0.050m @ t=0.28` WARN), `sled_drag` `ik_reach_clamp` (`0.044m @ t=0.00` INFO), `ski` `r_elbow` jerk (`0.156 @ t=0.10` INFO); visually audit `bike` too.
-- `squat` (7), `pull_gymnastics` (6), `press_push` (6): full 3-angle visual/cue sweep beyond math scores (and optional 1-line tweak on `cluster` in `LungeBoxSquatAnimations.kt` lowering `0.091` jerk below `0.090`).
+All **14 family packs (113/113 specs)** have been visually audited across Side (`0°`), 3/4, and Front (`86°`), polished, and verified against graduated CI quality gates:
+- **Catalog average**: `100.0 / 100` (`112/113` zero-finding clean, `0 WARN`, `0 CRITICAL`, `0 hard audit failures`; sole remaining `INFO` is `plank_reach` `0.039m` descending-hand latch).
+- **Maintenance workflow**: When adding a new exercise or editing any `*Animations.kt` or shared renderer file, run `./gradlew testDebugUnitTest` (enforcing the graduated CI gates) and `./scripts/inspect-animations.sh --ids <edited_ids> --report --sheets --mp4` to visually verify all 3 angles before committing.

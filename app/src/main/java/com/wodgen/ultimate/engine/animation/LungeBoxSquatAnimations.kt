@@ -545,8 +545,8 @@ internal object LungeBoxSquatAnimations {
     // 10. Cluster (Squat Clean from floor directly into Thruster overhead lockout)
     val cluster: ExerciseAnimationSpec = run {
         val floorSetup = PoseAngles(
-            anchorX = 0f, shinAngle = 80f, thighRelAngle = 92f,
-            lumbarAngle = 32f, thoracicRelAngle = 2f, neckRelAngle = 2f,
+            anchorX = 0f, shinAngle = 78f, thighRelAngle = 98f,
+            lumbarAngle = 28f, thoracicRelAngle = 2f, neckRelAngle = 2f,
             handTargetX = 0.120f, handTargetY = 0.240f, armBendDir = -1f, footAngle = 0f
         )
         val extension = PoseAngles(
@@ -605,10 +605,10 @@ internal object LungeBoxSquatAnimations {
                 Keyframe(0.48f, cleanCatchBottom, SegmentEasing.EASE_IN_OUT, squatFeet),
                 Keyframe(0.58f, driveMid, SegmentEasing.EASE_OUT, squatFeet),
                 Keyframe(0.68f, lockout, SegmentEasing.HOLD, squatFeet),
-                Keyframe(0.76f, lockout, SegmentEasing.EASE_IN_OUT, squatFeet),
-                Keyframe(0.84f, rackReturn, SegmentEasing.EASE_IN_OUT, squatFeet),
+                Keyframe(0.75f, lockout, SegmentEasing.EASE_IN_OUT, squatFeet),
+                Keyframe(0.83f, rackReturn, SegmentEasing.EASE_IN_OUT, squatFeet),
                 Keyframe(0.91f, passKnee, SegmentEasing.EASE_IN_OUT, squatFeet),
-                Keyframe(0.96f, floorSetup, SegmentEasing.HOLD, onFloor),
+                Keyframe(0.97f, floorSetup, SegmentEasing.HOLD, onFloor),
                 Keyframe(1.00f, floorSetup, SegmentEasing.HOLD, onFloor)
             ),
             phases = listOf(
