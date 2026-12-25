@@ -1,0 +1,289 @@
+package com.wodgen.ultimate.engine.animation
+
+import com.wodgen.ultimate.engine.animation.AnimationAuthoringHelpers.defaultSkeleton
+
+/**
+ * Push, Overhead Press & Thruster movement family pack (6 specs; ready for push jerk, bench press, HSPU, dips, burpees).
+ * Overhead barbell/dumbbell presses use world-space Hand/Bar IK with chin-clear vertical paths and zero face/chest collisions.
+ */
+internal object PressPushAnimations {
+
+    val pushup: ExerciseAnimationSpec = run {
+        val top = PoseAngles(
+            anchorX = -0.68f, handAnchorX = 0.67f,
+            shinAngle = 19.5f, thighRelAngle = 0f,
+            lumbarAngle = 19.5f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            footAngle = 96f, armBendDir = -1f
+        )
+        val bottom = PoseAngles(
+            anchorX = -0.68f, handAnchorX = 0.67f,
+            shinAngle = 2.5f, thighRelAngle = 0f,
+            lumbarAngle = 2.5f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            footAngle = 92f, armBendDir = -1f
+        )
+        val contacts = setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)
+        ExerciseAnimationSpec(
+            exerciseId = "pushup",
+            cycleDurationMs = 2800,
+            skeleton = defaultSkeleton,
+            anchorMode = AnchorMode.TOE_PIVOT_HANDS_IK,
+            prop = EquipmentProp.None,
+            viewport = WorldRect(minX = -0.98f, minY = -0.10f, maxX = 1.24f, maxY = 1.02f),
+            teachingFrameT = 0.48f,
+            formGuide = FormGuide.PLANK_ALIGNMENT,
+            motionPathTarget = MotionPathTarget.CHEST,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.095f,
+                kneeOutZ = 0.005f,
+                toeOutZ = 0.005f,
+                gripHalfWidth = 0.28f,
+                elbowFlareZ = 0.14f,
+                defaultYawDeg = 28f
+            ),
+            keyframes = listOf(
+                Keyframe(0.00f, top, SegmentEasing.HOLD, contacts),
+                Keyframe(0.14f, top, SegmentEasing.EASE_IN_OUT, contacts),
+                Keyframe(0.42f, bottom, SegmentEasing.HOLD, contacts),
+                Keyframe(0.56f, bottom, SegmentEasing.EASE_IN_OUT, contacts),
+                Keyframe(0.86f, top, SegmentEasing.HOLD, contacts),
+                Keyframe(1.00f, top, SegmentEasing.HOLD, contacts)
+            ),
+            phases = listOf(
+                PhaseWindow(0.00f, 0.14f, PhaseKey.SET, 0.05f, cueIndex = 0),
+                PhaseWindow(0.14f, 0.42f, PhaseKey.DESCEND, 0.28f, cueIndex = 1),
+                PhaseWindow(0.42f, 0.56f, PhaseKey.BOTTOM, 0.48f, cueIndex = 1),
+                PhaseWindow(0.56f, 0.86f, PhaseKey.PUSH, 0.71f, cueIndex = 2),
+                PhaseWindow(0.86f, 1.00f, PhaseKey.LOCKOUT, 0.93f, cueIndex = 2)
+            )
+        )
+    }
+
+    val strictPressBb: ExerciseAnimationSpec = run {
+        // World-space Bar IK: clean front-deltoid shelf -> chin-tuck vertical clear -> stacked overhead lockout.
+        val rack = PoseAngles(
+            anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
+            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = 0.125f, handTargetY = 1.525f, armBendDir = -1f, footAngle = 0f
+        )
+        val midPress = PoseAngles(
+            anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
+            lumbarAngle = 92f, thoracicRelAngle = 2f, neckRelAngle = 8f,
+            handTargetX = 0.120f, handTargetY = 1.790f, armBendDir = -1f, footAngle = 0f
+        )
+        val lockout = PoseAngles(
+            anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
+            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = -4f,
+            handTargetX = 0.035f, handTargetY = 2.040f, armBendDir = -1f, footAngle = 0f
+        )
+        val feet = setOf(Contact.FEET_FLAT)
+        ExerciseAnimationSpec(
+            exerciseId = "strict_press_bb",
+            cycleDurationMs = 3000,
+            skeleton = defaultSkeleton,
+            anchorMode = AnchorMode.FEET_PINNED_FK,
+            prop = EquipmentProp.Barbell(plateRadius = 0.215f, mount = BarbellMount.HANDS),
+            viewport = WorldRect(minX = -0.88f, minY = -0.10f, maxX = 0.94f, maxY = 2.42f),
+            teachingFrameT = 0.50f,
+            formGuide = FormGuide.BAR_PATH_LINE,
+            motionPathTarget = MotionPathTarget.HAND,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.145f,
+                gripHalfWidth = 0.24f,
+                elbowFlareZ = 0.05f,
+                defaultYawDeg = 26f
+            ),
+            keyframes = listOf(
+                Keyframe(0.00f, rack, SegmentEasing.HOLD, feet),
+                Keyframe(0.14f, rack, SegmentEasing.EASE_IN, feet),
+                Keyframe(0.28f, midPress, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.44f, lockout, SegmentEasing.HOLD, feet),
+                Keyframe(0.58f, lockout, SegmentEasing.EASE_IN, feet),
+                Keyframe(0.74f, midPress, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.88f, rack, SegmentEasing.HOLD, feet),
+                Keyframe(1.00f, rack, SegmentEasing.HOLD, feet)
+            ),
+            phases = listOf(
+                PhaseWindow(0.00f, 0.14f, PhaseKey.SET, 0.06f, cueIndex = 0),
+                PhaseWindow(0.14f, 0.44f, PhaseKey.PUSH, 0.28f, cueIndex = 1),
+                PhaseWindow(0.44f, 0.58f, PhaseKey.LOCKOUT, 0.50f, cueIndex = 2),
+                PhaseWindow(0.58f, 0.88f, PhaseKey.LOWER, 0.74f, cueIndex = 1),
+                PhaseWindow(0.88f, 1.00f, PhaseKey.SET, 0.94f, cueIndex = 0)
+            )
+        )
+    }
+
+    val pushPressBb: ExerciseAnimationSpec = run {
+        val rack = PoseAngles(
+            anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
+            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = 0.125f, handTargetY = 1.525f, armBendDir = -1f, footAngle = 0f
+        )
+        val dip = PoseAngles(
+            anchorX = 0f, shinAngle = 75f, thighRelAngle = 30f,
+            lumbarAngle = 89f, thoracicRelAngle = 0f, neckRelAngle = 2f,
+            handTargetX = 0.125f, handTargetY = 1.425f, armBendDir = -1f, footAngle = 0f
+        )
+        val drive = PoseAngles(
+            anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
+            lumbarAngle = 92f, thoracicRelAngle = 2f, neckRelAngle = 8f,
+            handTargetX = 0.120f, handTargetY = 1.790f, armBendDir = -1f, footAngle = 0f
+        )
+        val lockout = PoseAngles(
+            anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
+            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = -4f,
+            handTargetX = 0.035f, handTargetY = 2.040f, armBendDir = -1f, footAngle = 0f
+        )
+        val feet = setOf(Contact.FEET_FLAT)
+        ExerciseAnimationSpec(
+            exerciseId = "push_press_bb",
+            cycleDurationMs = 2900,
+            skeleton = defaultSkeleton,
+            anchorMode = AnchorMode.FEET_PINNED_FK,
+            prop = EquipmentProp.Barbell(plateRadius = 0.215f, mount = BarbellMount.HANDS),
+            viewport = WorldRect(minX = -0.88f, minY = -0.10f, maxX = 0.94f, maxY = 2.42f),
+            teachingFrameT = 0.50f,
+            formGuide = FormGuide.BAR_PATH_LINE,
+            motionPathTarget = MotionPathTarget.HAND,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.15f,
+                gripHalfWidth = 0.24f,
+                elbowFlareZ = 0.05f,
+                defaultYawDeg = 26f
+            ),
+            keyframes = listOf(
+                Keyframe(0.00f, rack, SegmentEasing.HOLD, feet),
+                Keyframe(0.10f, rack, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.24f, dip, SegmentEasing.BALLISTIC, feet),
+                Keyframe(0.36f, drive, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.46f, lockout, SegmentEasing.HOLD, feet),
+                Keyframe(0.60f, lockout, SegmentEasing.EASE_IN, feet),
+                Keyframe(0.73f, drive, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.86f, rack, SegmentEasing.HOLD, feet),
+                Keyframe(1.00f, rack, SegmentEasing.HOLD, feet)
+            ),
+            phases = listOf(
+                PhaseWindow(0.00f, 0.10f, PhaseKey.SET, 0.05f, cueIndex = 0),
+                PhaseWindow(0.10f, 0.28f, PhaseKey.LOAD, 0.22f, cueIndex = 0),
+                PhaseWindow(0.28f, 0.46f, PhaseKey.PUSH, 0.36f, cueIndex = 1),
+                PhaseWindow(0.46f, 0.60f, PhaseKey.LOCKOUT, 0.52f, cueIndex = 2),
+                PhaseWindow(0.60f, 0.86f, PhaseKey.LOWER, 0.74f, cueIndex = 1),
+                PhaseWindow(0.86f, 1.00f, PhaseKey.SET, 0.94f, cueIndex = 0)
+            )
+        )
+    }
+
+    val pushPressDb: ExerciseAnimationSpec = pushPressBb.copy(
+        exerciseId = "push_press_db",
+        prop = EquipmentProp.Dumbbell(
+            headRadius = 0.068f,
+            handleHalfLen = 0.055f,
+            orientation = DumbbellOrientation.LATERAL_Z,
+            attachment = HandAttachment.BOTH_HANDS
+        ),
+        formGuide = FormGuide.NONE,
+        lateral = LateralProfile(
+            stanceHalfWidth = 0.15f,
+            gripHalfWidth = 0.235f,
+            elbowFlareZ = 0.05f,
+            defaultYawDeg = 30f
+        )
+    )
+
+    val thrusterBb: ExerciseAnimationSpec = run {
+        // World-space Bar IK keeps bar cleanly on anterior deltoids through squat and vertical past face to lockout.
+        val rackStand = PoseAngles(
+            anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
+            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = 0.125f, handTargetY = 1.525f, armBendDir = -1f, footAngle = 0f
+        )
+        val squatMid = PoseAngles(
+            anchorX = 0f, shinAngle = 74f, thighRelAngle = 64f,
+            lumbarAngle = 76f, thoracicRelAngle = 1f, neckRelAngle = 5f,
+            handTargetX = 0.120f, handTargetY = 1.290f, armBendDir = -1f, footAngle = 0f
+        )
+        val squatBottom = PoseAngles(
+            anchorX = 0f, shinAngle = 62f, thighRelAngle = 130f,
+            lumbarAngle = 64f, thoracicRelAngle = 2f, neckRelAngle = 10f,
+            handTargetX = 0.115f, handTargetY = 0.895f, armBendDir = -1f, footAngle = 0f
+        )
+        val driveLaunch = PoseAngles(
+            anchorX = 0f, shinAngle = 88f, thighRelAngle = 4f,
+            lumbarAngle = 92f, thoracicRelAngle = 2f, neckRelAngle = 8f,
+            handTargetX = 0.120f, handTargetY = 1.790f, armBendDir = -1f, footAngle = 0f
+        )
+        val lockout = PoseAngles(
+            anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
+            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = -4f,
+            handTargetX = 0.035f, handTargetY = 2.040f, armBendDir = -1f, footAngle = 0f
+        )
+        val feet = setOf(Contact.FEET_FLAT)
+        ExerciseAnimationSpec(
+            exerciseId = "thruster_bb",
+            cycleDurationMs = 3400,
+            skeleton = defaultSkeleton,
+            anchorMode = AnchorMode.FEET_PINNED_FK,
+            prop = EquipmentProp.Barbell(plateRadius = 0.215f, mount = BarbellMount.HANDS),
+            viewport = WorldRect(minX = -0.88f, minY = -0.10f, maxX = 0.96f, maxY = 2.42f),
+            teachingFrameT = 0.36f,
+            formGuide = FormGuide.SQUAT_DEPTH_LINE,
+            motionPathTarget = MotionPathTarget.HAND,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.17f,
+                kneeOutZ = 0.045f,
+                toeOutZ = 0.035f,
+                gripHalfWidth = 0.24f,
+                elbowFlareZ = 0.04f,
+                defaultYawDeg = 28f
+            ),
+            keyframes = listOf(
+                Keyframe(0.00f, rackStand, SegmentEasing.HOLD, feet),
+                Keyframe(0.10f, rackStand, SegmentEasing.EASE_IN, feet),
+                Keyframe(0.21f, squatMid, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.32f, squatBottom, SegmentEasing.HOLD, feet),
+                Keyframe(0.42f, squatBottom, SegmentEasing.BALLISTIC, feet),
+                Keyframe(0.50f, squatMid, SegmentEasing.LINEAR, feet),
+                Keyframe(0.58f, driveLaunch, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.68f, lockout, SegmentEasing.HOLD, feet),
+                Keyframe(0.78f, lockout, SegmentEasing.EASE_IN, feet),
+                Keyframe(0.86f, driveLaunch, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.94f, rackStand, SegmentEasing.HOLD, feet),
+                Keyframe(1.00f, rackStand, SegmentEasing.HOLD, feet)
+            ),
+            phases = listOf(
+                PhaseWindow(0.00f, 0.10f, PhaseKey.SET, 0.05f, cueIndex = 0),
+                PhaseWindow(0.10f, 0.32f, PhaseKey.DESCEND, 0.22f, cueIndex = 0),
+                PhaseWindow(0.32f, 0.42f, PhaseKey.BOTTOM, 0.36f, cueIndex = 0),
+                PhaseWindow(0.42f, 0.68f, PhaseKey.DRIVE_UP, 0.56f, cueIndex = 1),
+                PhaseWindow(0.68f, 0.80f, PhaseKey.LOCKOUT, 0.74f, cueIndex = 2),
+                PhaseWindow(0.80f, 1.00f, PhaseKey.LOWER, 0.90f, cueIndex = 0)
+            )
+        )
+    }
+
+    val dbThruster: ExerciseAnimationSpec = thrusterBb.copy(
+        exerciseId = "db_thruster",
+        prop = EquipmentProp.Dumbbell(
+            headRadius = 0.068f,
+            handleHalfLen = 0.055f,
+            orientation = DumbbellOrientation.LATERAL_Z,
+            attachment = HandAttachment.BOTH_HANDS
+        ),
+        lateral = LateralProfile(
+            stanceHalfWidth = 0.17f,
+            kneeOutZ = 0.045f,
+            toeOutZ = 0.035f,
+            gripHalfWidth = 0.235f,
+            elbowFlareZ = 0.05f,
+            defaultYawDeg = 30f
+        )
+    )
+
+    val all: List<ExerciseAnimationSpec> = listOf(
+        pushup,
+        strictPressBb,
+        pushPressBb,
+        pushPressDb,
+        thrusterBb,
+        dbThruster
+    )
+}

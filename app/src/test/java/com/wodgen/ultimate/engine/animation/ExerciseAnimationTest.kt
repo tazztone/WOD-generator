@@ -422,4 +422,234 @@ class ExerciseAnimationTest {
             prevAngleDeg = angDeg
         }
     }
+
+    @Test
+    fun allSpecsPassBiomechanicalCollisionFloorAndContinuityAudit() {
+        val allFailures = mutableListOf<String>()
+        for (spec in ExerciseAnimationCatalog.allSpecs()) {
+            val summary = AnimationAudit.auditSpec(spec, sampleCount = 120)
+            if (!summary.isClean) {
+                val topIssues = summary.findings
+                    .groupBy { it.part }
+                    .map { (part, list) ->
+                        val worst = list.maxBy { it.penetrationMeters }
+                        "  - ${spec.exerciseId} [$part] worst=${worst.penetrationMeters}m @ t=${worst.t}: ${worst.detail} (${list.size} frames)"
+                    }
+                allFailures += topIssues
+            }
+        }
+        assertTrue(
+            "Biomechanical audit failures across catalog:\n${allFailures.joinToString("\n")}",
+            allFailures.isEmpty()
+        )
+    }
+
+    @Test
+    fun verticalBarbellAndHighPullLiftsMaintainTightBarPath() {
+        val limits = mapOf(
+            "dl_bb" to 0.035f,
+            "strict_press_bb" to 0.115f,
+            "push_press_bb" to 0.115f,
+            "thruster_bb" to 0.125f,
+            "upright_row" to 0.035f,
+            "pendlay_row" to 0.11f
+        )
+        for ((id, maxSwing) in limits) {
+            val spec = ExerciseAnimationCatalog.get(id)!!
+            val summary = AnimationAudit.auditSpec(spec, sampleCount = 120)
+            assertTrue(
+                "$id bar swing ${summary.barSwingMeters}m exceeded tight limit ${maxSwing}m (minX=${summary.barMinX}, maxX=${summary.barMaxX})",
+                summary.barSwingMeters <= maxSwing
+            )
+        }
+
+        val sdlhp = ExerciseAnimationCatalog.get("sdlhp_kb")!!
+        var minHandX = Float.POSITIVE_INFINITY
+        var maxHandX = Float.NEGATIVE_INFINITY
+        for (i in 0..120) {
+            val hx = KinematicsEvaluator.evaluate(sdlhp, i / 120f).world.nearHand.x
+            if (hx < minHandX) minHandX = hx
+            if (hx > maxHandX) maxHandX = hx
+        }
+        assertTrue(
+            "sdlhp_kb hand swing ${maxHandX - minHandX}m must stay tight (<= 0.05m)",
+            (maxHandX - minHandX) <= 0.05f
+        )
+    }
+
+    @Test
+    fun toesToBarReachesBarAndChestToBarClearsHigh() {
+        val ttb = ExerciseAnimationCatalog.get("ttb")!!
+        val ttbBar = (ttb.prop as EquipmentProp.PullupBar).anchor
+        var minToeDist = Float.POSITIVE_INFINITY
+        for (i in 0..120) {
+            val p = KinematicsEvaluator.evaluate(ttb, i / 120f).world
+            val d = dist(p.toe, ttbBar)
+            if (d < minToeDist) minToeDist = d
+        }
+        assertTrue("ttb toe should reach within 0.12m of bar (was $minToeDist)", minToeDist <= 0.12f)
+
+        val c2b = ExerciseAnimationCatalog.get("c2b")!!
+        val c2bBar = (c2b.prop as EquipmentProp.PullupBar).anchor
+        val peak = KinematicsEvaluator.evaluate(c2b, c2b.teachingFrameT).world
+        assertTrue(
+            "c2b shoulder (${peak.shoulder.y}) should rise close to/above bar (${c2bBar.y - 0.14f})",
+            peak.shoulder.y >= c2bBar.y - 0.14f
+        )
+    }
+
+    @Test
+    fun allSpecsFitViewportIncludingEquipmentExtents() {
+        for (spec in ExerciseAnimationCatalog.allSpecs()) {
+            val vp = spec.viewport
+            val prop = spec.prop
+            for (i in 0..60) {
+                val p = KinematicsEvaluator.evaluate(spec, i / 60f).world
+                if (prop is EquipmentProp.Barbell && p.barbellCenter != null) {
+                    val b = p.barbellCenter
+                    assertTrue(
+                        "${spec.exerciseId} bar top (${b.y + prop.plateRadius}) <= maxY (${vp.maxY})",
+                        b.y + prop.plateRadius <= vp.maxY + 0.02f
+                    )
+                    assertTrue(
+                        "${spec.exerciseId} bar center X (${b.x}) in viewport",
+                        b.x in vp.minX..vp.maxX
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun newEngineCapabilitiesSupportAsymmetricLegsInvertedSupportFreeRootAnd3DOrientation() {
+        val sk = Skeleton()
+
+        // 1. Asymmetric split stance (near leg FK + far leg 2-bone IK pinned behind).
+        val splitSpec = ExerciseAnimationSpec(
+            exerciseId = "test_split_lunge",
+            cycleDurationMs = 2000,
+            skeleton = sk,
+            anchorMode = AnchorMode.FEET_PINNED_FK,
+            prop = EquipmentProp.None,
+            viewport = WorldRect(-1.1f, -0.1f, 1.1f, 2.0f),
+            keyframes = listOf(
+                Keyframe(
+                    t = 0f,
+                    pose = PoseAngles(
+                        anchorX = 0.30f, shinAngle = 86f, thighRelAngle = 92f,
+                        farAnchorX = -0.35f, farAnchorY = 0f, farLegBendDir = 1f,
+                        lumbarAngle = 90f, shoulderAngle = -88f,
+                        handTargetX = 0.25f, handTargetY = 1.05f, armBendDir = -1f
+                    )
+                ),
+                Keyframe(
+                    t = 1f,
+                    pose = PoseAngles(
+                        anchorX = 0.30f, shinAngle = 86f, thighRelAngle = 92f,
+                        farAnchorX = -0.35f, farAnchorY = 0f, farLegBendDir = 1f,
+                        lumbarAngle = 90f, shoulderAngle = -88f,
+                        handTargetX = 0.25f, handTargetY = 1.05f, armBendDir = -1f
+                    )
+                )
+            ),
+            phases = listOf(PhaseWindow(0f, 1f, PhaseKey.BOTTOM, 0.5f, 0)),
+            teachingFrameT = 0.5f
+        )
+        val splitPose = KinematicsEvaluator.evaluate(splitSpec, 0.5f).world
+        assertApprox("Split far thigh exact", sk.thigh, dist(splitPose.farHip, splitPose.farKnee), sk.thigh * 0.02f)
+        assertApprox("Split far shin exact", sk.shin, dist(splitPose.farKnee, splitPose.farAnkle), sk.shin * 0.02f)
+        assertTrue("Far ankle separated behind near ankle", splitPose.farAnkle.x < splitPose.ankle.x - 0.50f)
+        assertApprox("World hand IK X exact", 0.25f, splitPose.nearHand.x, 0.005f)
+        assertApprox("World hand IK Y exact", 1.05f, splitPose.nearHand.y, 0.005f)
+
+        // 2. HANDS_PINNED_INVERTED (HSPU).
+        val hspuSpec = ExerciseAnimationSpec(
+            exerciseId = "test_hspu",
+            cycleDurationMs = 2000,
+            skeleton = sk,
+            anchorMode = AnchorMode.HANDS_PINNED_INVERTED,
+            prop = EquipmentProp.Wall(x = -0.25f),
+            viewport = WorldRect(-0.8f, -0.1f, 0.8f, 2.5f),
+            keyframes = listOf(
+                Keyframe(0f, PoseAngles(anchorX = 0.0f, anchorY = 0.56f, handAnchorX = 0.02f, shinAngle = 90f, lumbarAngle = 90f)),
+                Keyframe(0.5f, PoseAngles(anchorX = 0.0f, anchorY = 0.34f, handAnchorX = 0.02f, shinAngle = 90f, lumbarAngle = 90f)),
+                Keyframe(1f, PoseAngles(anchorX = 0.0f, anchorY = 0.56f, handAnchorX = 0.02f, shinAngle = 90f, lumbarAngle = 90f))
+            ),
+            phases = listOf(PhaseWindow(0f, 1f, PhaseKey.BOTTOM, 0.5f, 0)),
+            teachingFrameT = 0.5f
+        )
+        val hspuTop = KinematicsEvaluator.evaluate(hspuSpec, 0f).world
+        val hspuBottom = KinematicsEvaluator.evaluate(hspuSpec, 0.5f).world
+        assertApprox("HSPU hand pinned to floor", 0.02f, hspuBottom.nearHand.y, 0.005f)
+        assertTrue("HSPU feet inverted high above shoulder", hspuTop.ankle.y > hspuTop.shoulder.y + 1.20f)
+        assertTrue("HSPU head stays above floor", hspuBottom.head.y - sk.headRadius > 0.01f)
+
+        // 3. OVERHEAD_SUPPORT_IK (Bar Muscle-Up / Ring Dip).
+        val supportSpec = ExerciseAnimationSpec(
+            exerciseId = "test_support",
+            cycleDurationMs = 2000,
+            skeleton = sk,
+            anchorMode = AnchorMode.OVERHEAD_SUPPORT_IK,
+            prop = EquipmentProp.PullupBar(anchor = Vec2(0f, 1.85f)),
+            viewport = WorldRect(-0.8f, -0.1f, 0.8f, 2.8f),
+            keyframes = listOf(
+                Keyframe(0f, PoseAngles(anchorX = -0.05f, anchorY = 1.45f, shinAngle = 90f, lumbarAngle = 90f, armBendDir = 1f)),
+                Keyframe(0.5f, PoseAngles(anchorX = -0.02f, anchorY = 2.38f, shinAngle = 90f, lumbarAngle = 90f, armBendDir = -1f)),
+                Keyframe(1f, PoseAngles(anchorX = -0.05f, anchorY = 1.45f, shinAngle = 90f, lumbarAngle = 90f, armBendDir = 1f))
+            ),
+            phases = listOf(PhaseWindow(0f, 1f, PhaseKey.LOCKOUT, 0.5f, 0)),
+            teachingFrameT = 0.5f
+        )
+        val supportTop = KinematicsEvaluator.evaluate(supportSpec, 0.5f).world
+        assertApprox("Support hands stay locked to bar", 0f, dist(supportTop.nearHand, Vec2(0f, 1.85f)), 0.008f)
+        assertTrue("Support lockout pushes shoulder above bar", supportTop.shoulder.y > 2.30f)
+
+        // 4. FREE_ROOT_HIP + 3D bodyRollDeg / torsoTwistDeg / lateralAbduction / lateralOffsetZ.
+        val freeSpec = ExerciseAnimationSpec(
+            exerciseId = "test_free_3d",
+            cycleDurationMs = 2000,
+            skeleton = sk,
+            anchorMode = AnchorMode.FREE_ROOT_HIP,
+            prop = EquipmentProp.MedBall(),
+            viewport = WorldRect(-1.2f, -0.1f, 1.2f, 2.0f),
+            keyframes = listOf(
+                Keyframe(
+                    t = 0f,
+                    pose = PoseAngles(
+                        anchorX = 0f, anchorY = 0.45f,
+                        thighRelAngle = -140f, shinAngle = -145f,
+                        farThighRelAngle = -125f, farShinAngle = -135f,
+                        lumbarAngle = 25f, shoulderAngle = -75f,
+                        bodyRollDeg = 90f, torsoTwistDeg = 20f,
+                        lateralAbduction = 0.8f, lateralOffsetZ = 0.15f,
+                        propTargetX = 0.40f, propTargetY = 1.50f, ropePhaseDeg = 180f
+                    )
+                ),
+                Keyframe(
+                    t = 1f,
+                    pose = PoseAngles(
+                        anchorX = 0f, anchorY = 0.45f,
+                        thighRelAngle = -140f, shinAngle = -145f,
+                        farThighRelAngle = -125f, farShinAngle = -135f,
+                        lumbarAngle = 25f, shoulderAngle = -75f,
+                        bodyRollDeg = 90f, torsoTwistDeg = 20f,
+                        lateralAbduction = 0.8f, lateralOffsetZ = 0.15f,
+                        propTargetX = 0.40f, propTargetY = 1.50f, ropePhaseDeg = 180f
+                    )
+                )
+            ),
+            phases = listOf(PhaseWindow(0f, 1f, PhaseKey.SET, 0.5f, 0)),
+            teachingFrameT = 0.5f
+        )
+        val freeBuf = MutableEvaluatedPose()
+        val free3D = MutablePose3D()
+        KinematicsEvaluator.evaluateInto(freeSpec, 0.5f, freeBuf)
+        free3D.liftFrom(freeBuf, freeSpec.lateral)
+        assertTrue("Free root preserves propTarget", free3D.hasPropTarget)
+        assertApprox("Free root propTarget Y", 1.50f, free3D.propTarget.y, 0.005f)
+        assertApprox("Free root ropePhaseDeg", 180f, free3D.ropePhaseDeg, 0.1f)
+        // 90 deg body roll rotates rightHip (+Z) vertically above leftHip (-Z).
+        assertTrue("90 deg roll stacks right hip above left hip", abs(free3D.rightHip.y - free3D.leftHip.y) > 0.15f)
+    }
 }
+

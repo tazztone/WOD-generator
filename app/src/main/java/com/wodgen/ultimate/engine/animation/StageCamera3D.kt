@@ -25,10 +25,13 @@ class StageCamera3D {
     private var cosPitch: Float = 1f
     private var sinPitch: Float = 0f
 
-    // Cached world-space eye position and view direction (target -> camera) for exact back-face culling.
-    private var eyeX: Float = 0f
-    private var eyeY: Float = 0.85f
-    private var eyeZ: Float = 4.8f
+    // Cached world-space eye position and studio key light for exact back-face culling & shading.
+    var eyeX: Float = 0f
+        private set
+    var eyeY: Float = 0.85f
+        private set
+    var eyeZ: Float = 4.8f
+        private set
     private var lightX: Float = 0.25f
     private var lightY: Float = 0.80f
     private var lightZ: Float = 0.55f
@@ -56,7 +59,6 @@ class StageCamera3D {
         cosPitch = cos(pitchRad)
         sinPitch = sin(pitchRad)
 
-        // Reserve top/bottom chrome breathing room while guaranteeing front-view width fits barbell sleeves.
         val padX = canvasWidth * 0.06f
         val padTop = canvasHeight * 0.14f
         val padBottom = canvasHeight * 0.16f
@@ -78,7 +80,6 @@ class StageCamera3D {
         eyeY = targetY + camDist * camDirY
         eyeZ = camDist * camDirZ
 
-        // Studio key light tracks camera slightly from upper-right for consistent 3D form modeling at any orbit angle.
         val rawLx = camDirX * 0.55f + 0.25f
         val rawLy = camDirY * 0.35f + 0.85f
         val rawLz = camDirZ * 0.55f + 0.20f
@@ -99,11 +100,9 @@ class StageCamera3D {
         val dy = wy - targetY
         val dz = wz
 
-        // Positive yaw orbits camera from +Z (Side) toward +X (Front).
         val rx = dx * cosYaw - dz * sinYaw
         val rz = dx * sinYaw + dz * cosYaw
 
-        // Positive pitch elevates camera slightly above target looking down onto the floor.
         val ry = dy * cosPitch - rz * sinPitch
         val camZ = dy * sinPitch + rz * cosPitch
 
@@ -189,7 +188,7 @@ class ProjectedPoint3D(
 
 /**
  * Reusable bilateral 3D skeleton lifted from a 2D [MutableEvaluatedPose] + [LateralProfile].
- * Right side lives at +Z; left side lives at -Z (with 2D FAR_OFFSET stripped so Front view is symmetric).
+ * Supports independent left/right limbs, frontal-plane abduction, torso twist, body roll, and Z translation.
  */
 class MutablePose3D {
     val rightHeel = MutableVec3()
@@ -227,54 +226,69 @@ class MutablePose3D {
     val barbellCenter = MutableVec3()
     var hasBarbell: Boolean = false
 
-    fun liftFrom(pose: MutableEvaluatedPose, lateral: LateralProfile) {
-        val fx = KinematicsEvaluator.FAR_OFFSET_X
-        val fy = KinematicsEvaluator.FAR_OFFSET_Y
+    val propTarget = MutableVec3()
+    var hasPropTarget: Boolean = false
+    var ropePhaseDeg: Float = 0f
 
+    fun liftFrom(pose: MutableEvaluatedPose, lateral: LateralProfile) {
         val hipZ = lateral.hipHalfWidth
         val shZ = lateral.shoulderHalfWidth
-        val stanceZ = lateral.stanceHalfWidth
+        val abd = pose.lateralAbduction
+        val stanceZ = lateral.stanceHalfWidth + abd * 0.24f
         val toeZ = stanceZ + lateral.toeOutZ
-        val gripZ = lateral.gripHalfWidth
+        val gripZ = lateral.gripHalfWidth + abd * 0.30f
+        val zShift = pose.lateralOffsetZ
 
-        // Modulate knee tracking and elbow flare by actual joint flexion so locked-out limbs stay aligned.
-        val kneeBend = jointFlexionFactor(
+        // Modulate knee tracking and elbow flare independently per side by actual joint flexion.
+        val rightKneeBend = jointFlexionFactor(
             pose.ankle.x, pose.ankle.y,
             pose.knee.x, pose.knee.y,
             pose.hip.x, pose.hip.y
         )
+        val leftKneeBend = jointFlexionFactor(
+            pose.farAnkle.x, pose.farAnkle.y,
+            pose.farKnee.x, pose.farKnee.y,
+            pose.farHip.x, pose.farHip.y
+        )
         val straightKneeZ = stanceZ + (hipZ - stanceZ) * 0.494f
         val bentKneeZ = stanceZ + lateral.kneeOutZ
-        val kneeZ = straightKneeZ + (bentKneeZ - straightKneeZ) * kneeBend
+        val rightKneeZ = straightKneeZ + (bentKneeZ - straightKneeZ) * rightKneeBend
+        val leftKneeZ = straightKneeZ + (bentKneeZ - straightKneeZ) * leftKneeBend
 
-        val elbowBend = jointFlexionFactor(
+        val rightElbowBend = jointFlexionFactor(
             pose.shoulder.x, pose.shoulder.y,
             pose.nearElbow.x, pose.nearElbow.y,
             pose.nearHand.x, pose.nearHand.y
         )
+        val leftElbowBend = jointFlexionFactor(
+            pose.farShoulder.x, pose.farShoulder.y,
+            pose.farElbow.x, pose.farElbow.y,
+            pose.farHand.x, pose.farHand.y
+        )
         val straightElbowZ = shZ + (gripZ - shZ) * 0.517f
         val flaredElbowZ = maxOf(shZ + lateral.elbowFlareZ, gripZ * 0.72f)
-        val elbowZ = straightElbowZ + (flaredElbowZ - straightElbowZ) * elbowBend
+        val rightElbowZ = straightElbowZ + (flaredElbowZ - straightElbowZ) * rightElbowBend
+        val leftElbowZ = straightElbowZ + (flaredElbowZ - straightElbowZ) * leftElbowBend
 
-        // Right side (+Z) directly from evaluated near chain.
+        // Right side (+Z) from near chain.
         rightHeel.set(pose.heel.x, pose.heel.y, stanceZ)
         rightAnkle.set(pose.ankle.x, pose.ankle.y, stanceZ)
         rightToe.set(pose.toe.x, pose.toe.y, toeZ)
-        rightKnee.set(pose.knee.x, pose.knee.y, kneeZ)
+        rightKnee.set(pose.knee.x, pose.knee.y, rightKneeZ)
         rightHip.set(pose.hip.x, pose.hip.y, hipZ)
         rightShoulder.set(pose.shoulder.x, pose.shoulder.y, shZ)
-        rightElbow.set(pose.nearElbow.x, pose.nearElbow.y, elbowZ)
+        rightElbow.set(pose.nearElbow.x, pose.nearElbow.y, rightElbowZ)
         rightHand.set(pose.nearHand.x, pose.nearHand.y, gripZ)
 
-        // Left side (-Z) from far chain with legacy 2D fake-depth shift removed.
-        leftHeel.set(pose.farHeel.x - fx, pose.farHeel.y - fy, -stanceZ)
-        leftAnkle.set(pose.farAnkle.x - fx, pose.farAnkle.y - fy, -stanceZ)
-        leftToe.set(pose.farToe.x - fx, pose.farToe.y - fy, -toeZ)
-        leftKnee.set(pose.farKnee.x - fx, pose.farKnee.y - fy, -kneeZ)
-        leftHip.set(pose.farHip.x - fx, pose.farHip.y - fy, -hipZ)
-        leftShoulder.set(pose.farShoulder.x - fx, pose.farShoulder.y - fy, -shZ)
-        leftElbow.set(pose.farElbow.x - fx, pose.farElbow.y - fy, -elbowZ)
-        leftHand.set(pose.farHand.x - fx, pose.farHand.y - fy, -gripZ)
+        // Left side (-Z) directly from independent far chain (zero legacy fake offset).
+        leftHeel.set(pose.farHeel.x, pose.farHeel.y, -stanceZ)
+        leftAnkle.set(pose.farAnkle.x, pose.farAnkle.y, -stanceZ)
+        leftToe.set(pose.farToe.x, pose.farToe.y, -toeZ)
+        leftKnee.set(pose.farKnee.x, pose.farKnee.y, -leftKneeZ)
+        leftHip.set(pose.farHip.x, pose.farHip.y, -hipZ)
+        leftShoulder.set(pose.farShoulder.x, pose.farShoulder.y, -shZ)
+        leftElbow.set(pose.farElbow.x, pose.farElbow.y, -leftElbowZ)
+        leftHand.set(pose.farHand.x, pose.farHand.y, -gripZ)
 
         // Midline spine & head at z = 0.
         hipCenter.set(pose.hip.x, pose.hip.y, 0f)
@@ -283,20 +297,96 @@ class MutablePose3D {
         neckTop.set(pose.neckTop.x, pose.neckTop.y, 0f)
         head.set(pose.head.x, pose.head.y, 0f)
 
+        // Apply optional torso twist around spine axis (rotates upper body shoulders & arms in X/Z).
+        if (abs(pose.torsoTwistDeg) > 0.05f) {
+            val twistRad = pose.torsoTwistDeg * (PI / 180.0).toFloat()
+            val ct = cos(twistRad)
+            val st = sin(twistRad)
+            val px = shoulderCenter.x
+            rotateXZAround(rightShoulder, px, ct, st)
+            rotateXZAround(leftShoulder, px, ct, st)
+            rotateXZAround(rightElbow, px, ct, st)
+            rotateXZAround(leftElbow, px, ct, st)
+            rotateXZAround(rightHand, px, ct, st)
+            rotateXZAround(leftHand, px, ct, st)
+        }
+
+        // Apply optional 3D body roll around world X axis centered on pelvis height (e.g. side plank).
+        if (abs(pose.bodyRollDeg) > 0.05f) {
+            val rollRad = pose.bodyRollDeg * (PI / 180.0).toFloat()
+            val cr = cos(rollRad)
+            val sr = sin(rollRad)
+            val py = hipCenter.y
+            rollYZAround(rightHeel, py, cr, sr)
+            rollYZAround(rightAnkle, py, cr, sr)
+            rollYZAround(rightToe, py, cr, sr)
+            rollYZAround(rightKnee, py, cr, sr)
+            rollYZAround(rightHip, py, cr, sr)
+            rollYZAround(rightShoulder, py, cr, sr)
+            rollYZAround(rightElbow, py, cr, sr)
+            rollYZAround(rightHand, py, cr, sr)
+            rollYZAround(leftHeel, py, cr, sr)
+            rollYZAround(leftAnkle, py, cr, sr)
+            rollYZAround(leftToe, py, cr, sr)
+            rollYZAround(leftKnee, py, cr, sr)
+            rollYZAround(leftHip, py, cr, sr)
+            rollYZAround(leftShoulder, py, cr, sr)
+            rollYZAround(leftElbow, py, cr, sr)
+            rollYZAround(leftHand, py, cr, sr)
+            rollYZAround(hipCenter, py, cr, sr)
+            rollYZAround(midSpine, py, cr, sr)
+            rollYZAround(shoulderCenter, py, cr, sr)
+            rollYZAround(neckTop, py, cr, sr)
+            rollYZAround(head, py, cr, sr)
+        }
+
+        // Apply optional world Z lateral shift (e.g. lateral hops).
+        if (abs(zShift) > 1e-4f) {
+            shiftAllZ(zShift)
+        }
+
         hasRing = pose.hasRing
         if (pose.hasRing) {
-            rightRingAnchor.set(pose.ringAnchor.x, pose.ringAnchor.y, gripZ)
-            rightRingStrapEnd.set(pose.ringStrapEnd.x, pose.ringStrapEnd.y, gripZ)
-            rightRingCenter.set(pose.ringCenter.x, pose.ringCenter.y, gripZ)
-            leftRingAnchor.set(pose.ringAnchor.x, pose.ringAnchor.y, -gripZ)
-            leftRingStrapEnd.set(pose.ringStrapEnd.x, pose.ringStrapEnd.y, -gripZ)
-            leftRingCenter.set(pose.ringCenter.x, pose.ringCenter.y, -gripZ)
+            rightRingAnchor.set(pose.ringAnchor.x, pose.ringAnchor.y, gripZ + zShift)
+            rightRingStrapEnd.set(pose.ringStrapEnd.x, pose.ringStrapEnd.y, gripZ + zShift)
+            rightRingCenter.set(pose.ringCenter.x, pose.ringCenter.y, gripZ + zShift)
+            leftRingAnchor.set(pose.ringAnchor.x, pose.ringAnchor.y, -gripZ + zShift)
+            leftRingStrapEnd.set(pose.ringStrapEnd.x, pose.ringStrapEnd.y, -gripZ + zShift)
+            leftRingCenter.set(pose.ringCenter.x, pose.ringCenter.y, -gripZ + zShift)
         }
 
         hasBarbell = pose.hasBarbell
         if (pose.hasBarbell) {
-            barbellCenter.set(pose.barbellCenter.x, pose.barbellCenter.y, 0f)
+            barbellCenter.set(pose.barbellCenter.x, pose.barbellCenter.y, zShift)
         }
+
+        hasPropTarget = pose.hasPropTarget
+        if (pose.hasPropTarget) {
+            propTarget.set(pose.propTarget.x, pose.propTarget.y, zShift)
+        }
+        ropePhaseDeg = pose.ropePhaseDeg
+    }
+
+    private fun rotateXZAround(v: MutableVec3, pivotX: Float, c: Float, s: Float) {
+        val dx = v.x - pivotX
+        val dz = v.z
+        v.x = pivotX + dx * c - dz * s
+        v.z = dx * s + dz * c
+    }
+
+    private fun rollYZAround(v: MutableVec3, pivotY: Float, c: Float, s: Float) {
+        val dy = v.y - pivotY
+        val dz = v.z
+        v.y = pivotY + dy * c - dz * s
+        v.z = dy * s + dz * c
+    }
+
+    private fun shiftAllZ(dz: Float) {
+        rightHeel.z += dz; rightAnkle.z += dz; rightToe.z += dz; rightKnee.z += dz
+        rightHip.z += dz; rightShoulder.z += dz; rightElbow.z += dz; rightHand.z += dz
+        leftHeel.z += dz; leftAnkle.z += dz; leftToe.z += dz; leftKnee.z += dz
+        leftHip.z += dz; leftShoulder.z += dz; leftElbow.z += dz; leftHand.z += dz
+        hipCenter.z += dz; midSpine.z += dz; shoulderCenter.z += dz; neckTop.z += dz; head.z += dz
     }
 
     private fun jointFlexionFactor(

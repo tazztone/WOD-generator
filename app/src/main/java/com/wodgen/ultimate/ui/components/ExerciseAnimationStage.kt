@@ -85,6 +85,7 @@ import com.wodgen.ultimate.ui.theme.WodColors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val PRESET_NONE = -1
@@ -155,6 +156,13 @@ fun ExerciseAnimationStage(
                 StageCamera3D.isNearAngle(yaw, StageCamera3D.PRESET_FRONT_YAW) -> PRESET_FRONT
                 else -> PRESET_NONE
             }
+        }
+    }
+
+    val isCameraModified by remember(spec.exerciseId) {
+        derivedStateOf {
+            !StageCamera3D.isNearAngle(yawState.floatValue, spec.lateral.defaultYawDeg, 3f) ||
+                abs(pitchState.floatValue - StageCamera3D.DEFAULT_PITCH_DEG) > 2f
         }
     }
 
@@ -309,8 +317,8 @@ fun ExerciseAnimationStage(
 
                     drawStageEnvironment3D(spec.viewport, spec.lateral, poseBuffer, renderPool)
                     drawMotionPathArc3D(motionPath, spec.motionPathTarget, poseBuffer, renderPool)
-                    drawPoseAndProps3D(spec.prop, poseBuffer, spec.lateral, renderPool)
-                    drawFormGuide3D(spec.formGuide, spec.prop, poseBuffer, spec.lateral, renderPool, guideDashEffect)
+                    drawPoseAndProps3D(spec.prop, poseBuffer, spec.skeleton, spec.lateral, renderPool)
+                    drawFormGuide3D(spec.formGuide, spec.prop, poseBuffer, spec.viewport, spec.lateral, renderPool, guideDashEffect)
                     drawScrubTrack(t, spec.phases, isScrubbing, isPlaying)
                 }
 
@@ -427,6 +435,34 @@ fun ExerciseAnimationStage(
                         .padding(top = 2.dp, end = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    AnimatedVisibility(
+                        visible = isCameraModified,
+                        enter = fadeIn(animationSpec = tween(140)),
+                        exit = fadeOut(animationSpec = tween(120))
+                    ) {
+                        IconButton(
+                            onClick = {
+                                animateCameraTo(spec.lateral.defaultYawDeg, StageCamera3D.DEFAULT_PITCH_DEG)
+                            },
+                            modifier = Modifier.testTag("anim_reset_view_button")
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(WodColors.Panel.copy(alpha = 0.85f))
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = ui.animResetView,
+                                    tint = WodColors.Volt,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
+                    }
+
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier

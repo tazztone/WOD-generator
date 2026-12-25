@@ -70,8 +70,9 @@ data class WorldRect(
 }
 
 /**
- * Fixed anatomical bone lengths in meters (~1.75 m adult athlete).
- * Interpolating angles over these lengths prevents limb stretching.
+ * Fixed anatomical bone lengths & collision envelope radii in meters (~1.75 m adult athlete).
+ * Shared between KinematicsEvaluator, ExerciseAnimationRenderer, and AnimationAudit so
+ * rendering and collision verification always use identical body geometry.
  */
 data class Skeleton(
     val thigh: Float = 0.44f,
@@ -85,7 +86,15 @@ data class Skeleton(
     val headOffset: Float = 0.11f,
     val headRadius: Float = 0.105f,
     val upperArm: Float = 0.30f,
-    val forearm: Float = 0.28f
+    val forearm: Float = 0.28f,
+    // Anterior-posterior body envelope radii (meters), matched by ExerciseAnimationRenderer.
+    val hipDepth: Float = 0.086f,
+    val waistDepth: Float = 0.070f,
+    val chestDepth: Float = 0.098f,
+    val neckRadius: Float = 0.034f,
+    val thighTopRadius: Float = 0.064f,
+    val kneeRadius: Float = 0.044f,
+    val ankleRadius: Float = 0.028f
 )
 
 enum class SegmentEasing {
@@ -110,8 +119,9 @@ enum class Contact {
 
 enum class AnchorMode {
     /**
-     * Ankles stay pinned at (anchorX, ankleHeight); legs are solved via FK angles
+     * Near ankle stays pinned at (anchorX, anchorY + ankleHeight); legs are solved via FK angles
      * from ankle -> knee -> hip so bone lengths are exact and feet never slide.
+     * Supports independent far leg (via farShinAngle/farThighRelAngle or 2-bone leg IK to farAnchorX/Y).
      */
     FEET_PINNED_FK,
 
@@ -128,7 +138,7 @@ enum class AnchorMode {
     TOE_PIVOT_HANDS_IK,
 
     /**
-     * Hands stay locked to fixed overhead PullupBar via 2-bone arm IK while shoulder
+     * Hands stay locked to fixed overhead PullupBar/ClimbingRope via 2-bone arm IK while shoulder
      * drives vertical ascent/descent at (anchorX, anchorY) and torso/legs hang cleanly below.
      */
     OVERHEAD_BAR_HANG_IK,
@@ -137,7 +147,26 @@ enum class AnchorMode {
      * Pelvis stays anchored on the floor at (anchorX, anchorY) ahead of an AbMat while
      * bent legs ground the feet and the multi-segment spine curls from supine to upright.
      */
-    SEATED_HIP_ANCHOR
+    SEATED_HIP_ANCHOR,
+
+    /**
+     * Inverted handstand mode: hands stay pinned on the floor at (handAnchorX, 0.02f) via 2-bone arm IK
+     * while shoulder drives vertical depth at (anchorX, anchorY), torso/legs extend upward, and head clears floor.
+     */
+    HANDS_PINNED_INVERTED,
+
+    /**
+     * Overhead support / dip / muscle-up mode: hands stay locked to PullupBar or Rings while shoulder
+     * transitions smoothly both below and above the support anchor via 2-bone arm IK.
+     */
+    OVERHEAD_SUPPORT_IK,
+
+    /**
+     * Free pelvis root mode: pelvis driven directly at (anchorX, anchorY), spine solves upward,
+     * both legs solve independently downward from hip (with optional foot IK), and arms use FK or world Hand IK.
+     * Supports burpees, planks, side planks, hollow rock, glute bridges, dragon flags, crawls, and machines.
+     */
+    FREE_ROOT_HIP
 }
 
 /**
@@ -149,7 +178,7 @@ enum class FormGuide {
     SQUAT_DEPTH_LINE,
     /** Rigid ankle-to-shoulder plank alignment guide during ring row / push-up active phases. */
     PLANK_ALIGNMENT,
-    /** Vertical midfoot plumb line for barbell deadlift / hinge bar-path tracking. */
+    /** Vertical midfoot plumb line for barbell deadlift / press / squat bar-path tracking. */
     BAR_PATH_LINE,
     /** Horizontal chin-clearance bar line highlighted at pull-up peak. */
     CHIN_OVER_BAR
@@ -170,11 +199,11 @@ enum class MotionPathTarget {
  * Where a Barbell rests relative to the athlete in side profile.
  */
 enum class BarbellMount {
-    /** Centered directly in the athlete's hands (deadlift, rows, overhead squat). */
+    /** Centered directly in the athlete's hands (deadlift, rows, presses, thrusters, overhead squat, Olympic lifts). */
     HANDS,
-    /** Seated on the front deltoids / clavicle rack (front squat). */
+    /** Seated cleanly on the anterior deltoid shelf outside throat/chest (front squat). */
     FRONT_RACK,
-    /** Seated on the upper traps behind the neck (back squat, good morning). */
+    /** Seated cleanly on the upper trapezius shelf outside upper back (back squat, good morning). */
     BACK_RACK
 }
 
@@ -185,6 +214,28 @@ enum class DumbbellOrientation {
     LATERAL_Z,
     /** Dumbbell held vertically by one head along world Y (goblet squat). */
     VERTICAL_GOBLET
+}
+
+/**
+ * How a handheld prop (Dumbbell / Kettlebell) attaches to left/right hands in 3D.
+ */
+enum class HandAttachment {
+    /** One implement in each hand (dual dumbbells). */
+    BOTH_HANDS,
+    /** Single implement centered between both hands (goblet squat, KB swing, weighted situp). */
+    CENTERED_BOTH,
+    /** Single implement held in right (+Z) hand only (single-arm DB snatch, TGU, side bend). */
+    RIGHT_ONLY,
+    /** Single implement held in left (-Z) hand only. */
+    LEFT_ONLY
+}
+
+enum class MachineType {
+    ROWER,
+    BIKE,
+    SKIERG,
+    GHD,
+    SLED
 }
 
 sealed interface EquipmentProp {
@@ -204,13 +255,15 @@ sealed interface EquipmentProp {
 
     data class Barbell(
         val plateRadius: Float = 0.225f,
-        val mount: BarbellMount = BarbellMount.HANDS
+        val mount: BarbellMount = BarbellMount.HANDS,
+        val shaftRadius: Float = 0.015f
     ) : EquipmentProp
 
     data class Dumbbell(
         val headRadius: Float = 0.072f,
         val handleHalfLen: Float = 0.055f,
-        val orientation: DumbbellOrientation = DumbbellOrientation.INLINE_X
+        val orientation: DumbbellOrientation = DumbbellOrientation.INLINE_X,
+        val attachment: HandAttachment = HandAttachment.BOTH_HANDS
     ) : EquipmentProp
 
     data class PullupBar(
@@ -229,7 +282,48 @@ sealed interface EquipmentProp {
 
     data class Kettlebell(
         val bodyRadius: Float = 0.095f,
-        val handleHeight: Float = 0.095f
+        val handleHeight: Float = 0.095f,
+        val attachment: HandAttachment = HandAttachment.CENTERED_BOTH
+    ) : EquipmentProp
+
+    /** Flat weight bench for bench press, dragon flags, and elevated planks. */
+    data class Bench(
+        val x: Float = 0f,
+        val length: Float = 1.22f,
+        val height: Float = 0.44f,
+        val width: Float = 0.32f,
+        val hasRack: Boolean = false
+    ) : EquipmentProp
+
+    /** Vertical studio wall plane at world X for wall balls, wall sits, HSPU, and wall walks. */
+    data class Wall(
+        val x: Float,
+        val height: Float = 2.95f,
+        val width: Float = 1.10f,
+        val targetY: Float? = null
+    ) : EquipmentProp
+
+    /** Medicine ball (follows hands unless pose specifies dynamic propTargetX/Y flight). */
+    data class MedBall(
+        val radius: Float = 0.145f
+    ) : EquipmentProp
+
+    /** Jump rope rotating continuously around wrist handles driven by PoseAngles.ropePhaseDeg. */
+    data class JumpRope(
+        val arcRadius: Float = 1.18f,
+        val crossover: Boolean = false
+    ) : EquipmentProp
+
+    /** Vertical climbing rope anchored overhead down to floor. */
+    data class ClimbingRope(
+        val x: Float = 0.12f,
+        val topY: Float = 2.60f
+    ) : EquipmentProp
+
+    /** Simplified geometric studio cardio/core machine rig. */
+    data class MachineRig(
+        val type: MachineType,
+        val anchorX: Float = 0f
     ) : EquipmentProp
 }
 
@@ -247,28 +341,32 @@ data class MotionPathData(
 /**
  * Angles in degrees, right-handed world space (0 = +X right, 90 = +Y up, -90 = -Y down)
  * for primary root segments, and relative bends where noted.
+ *
+ * Optional world-space IK targets ([handTargetX]/[handTargetY]) drive straight, collision-free
+ * barbell/dumbbell/kettlebell paths via closed-form 2-bone arm IK.
+ * Optional far-side leg fields enable independent split-stance, lunge, pistol, and running strides.
  */
 data class PoseAngles(
-    /** Primary anchor X position (meters): floor foot/hip X, or shoulder X in OVERHEAD_BAR_HANG_IK. */
+    /** Primary anchor X position (meters): floor foot/hip X, or shoulder X in overhead/inverted modes. */
     val anchorX: Float = 0f,
-    /** Optional vertical anchor Y (meters): shoulder height in OVERHEAD_BAR_HANG_IK, or hip height in SEATED_HIP_ANCHOR. */
+    /** Optional vertical anchor Y (meters): foot elevation, shoulder height, or hip height. */
     val anchorY: Float = 0f,
-    /** Optional pinned floor hand X (meters) in TOE_PIVOT_HANDS_IK. */
+    /** Optional pinned floor hand X (meters) in TOE_PIVOT_HANDS_IK or HANDS_PINNED_INVERTED. */
     val handAnchorX: Float = 0f,
     /**
-     * For FEET_PINNED_FK / OVERHEAD_BAR_HANG_IK: shin angle from ankle -> knee (90 = vertical up).
+     * For FEET_PINNED_FK / OVERHEAD_* / HANDS_PINNED_INVERTED: shin angle (90 = vertical up).
      * For HEEL_PIVOT_RING_IK / TOE_PIVOT_HANDS_IK: full body plank angle from ankle -> knee -> hip.
-     * For SEATED_HIP_ANCHOR: shin angle from knee -> ankle (negative = downward toward floor).
+     * For SEATED_HIP_ANCHOR / FREE_ROOT_HIP: world shin angle from knee -> ankle.
      */
     val shinAngle: Float,
     /**
      * Knee angle relative to shin (0 = straight leg, positive = knee bends thigh CCW, negative = CW).
-     * For SEATED_HIP_ANCHOR: world thigh angle from hip -> knee.
+     * For SEATED_HIP_ANCHOR / FREE_ROOT_HIP: world thigh angle from hip -> knee.
      */
     val thighRelAngle: Float = 0f,
     /** Lower spine world angle from hip -> midSpine (90 = vertical upright). */
     val lumbarAngle: Float,
-    /** Upper spine angle relative to lower spine (0 = neutral straight back, positive = arch/extend back CCW, negative = flex/round forward CW). */
+    /** Upper spine angle relative to lower spine (0 = neutral straight back, positive = extend CCW, negative = flex CW). */
     val thoracicRelAngle: Float = 0f,
     /** Neck angle relative to upper spine (0 = aligned neutral neck). */
     val neckRelAngle: Float = 0f,
@@ -276,7 +374,7 @@ data class PoseAngles(
     val shoulderAngle: Float = -90f,
     /** Near forearm angle relative to upper arm (0 = straight arm). */
     val elbowRelAngle: Float = 0f,
-    /** Far upper-arm world angle override (if null, mirrors near side with slight depth offset). */
+    /** Far upper-arm world angle override (if null, mirrors near side). */
     val farShoulderAngle: Float? = null,
     /** Far forearm relative angle override. */
     val farElbowRelAngle: Float? = null,
@@ -284,8 +382,44 @@ data class PoseAngles(
     val footAngle: Float = 0f,
     /** Ring strap swing angle in degrees relative to straight down (0 = plumb vertical, negative = tilted left). */
     val propSwingAngle: Float = 0f,
-    /** 2-bone IK bend direction for arms (+1 CCW, -1 CW). Used in ring/floor/bar IK modes. */
-    val armBendDir: Float = -1f
+    /** 2-bone IK bend direction for near arm (+1 CCW, -1 CW). */
+    val armBendDir: Float = -1f,
+    /** Optional 2-bone IK bend direction override for far arm. */
+    val farArmBendDir: Float? = null,
+    /** Optional world-space hand/barbell target X (meters). When paired with [handTargetY], solves near arm via 2-bone IK. */
+    val handTargetX: Float? = null,
+    /** Optional world-space hand/barbell target Y (meters). */
+    val handTargetY: Float? = null,
+    /** Optional independent world-space far-hand target X (meters). */
+    val farHandTargetX: Float? = null,
+    /** Optional independent world-space far-hand target Y (meters). */
+    val farHandTargetY: Float? = null,
+    /** Optional independent far-leg ankle target X (meters) for pinned split stances / step-ups. */
+    val farAnchorX: Float? = null,
+    /** Optional independent far-leg floor/box elevation Y (meters). */
+    val farAnchorY: Float? = null,
+    /** Optional independent far-leg shin world angle (degrees, knee -> ankle when solved from hip). */
+    val farShinAngle: Float? = null,
+    /** Optional independent far-leg thigh world angle (degrees, hip -> knee when solved from hip). */
+    val farThighRelAngle: Float? = null,
+    /** Optional independent far-foot angle (degrees). */
+    val farFootAngle: Float? = null,
+    /** 2-bone IK knee bend direction for pinned far leg (+1 or -1). */
+    val farLegBendDir: Float = 1f,
+    /** Optional 3D body roll around world X axis in degrees (e.g., 90° for side plank). */
+    val bodyRollDeg: Float = 0f,
+    /** Optional 3D torso twist around spine axis in degrees (e.g., Russian twist, bicycle crunch). */
+    val torsoTwistDeg: Float = 0f,
+    /** Optional normalized [0..1] frontal-plane limb abduction (e.g., jumping jacks). */
+    val lateralAbduction: Float = 0f,
+    /** Optional world Z lateral body translation in meters (e.g., lateral hops). */
+    val lateralOffsetZ: Float = 0f,
+    /** Optional free-flight prop target X (e.g., thrown wall ball). */
+    val propTargetX: Float? = null,
+    /** Optional free-flight prop target Y (e.g., thrown wall ball). */
+    val propTargetY: Float? = null,
+    /** Jump rope revolution phase in degrees (0 = overhead, 180 = under feet). */
+    val ropePhaseDeg: Float = 0f
 )
 
 data class Keyframe(
@@ -369,6 +503,12 @@ data class WorldPose(
     val ringStrapEnd: Vec2?,
     val ringGrip: Vec2?,
     val barbellCenter: Vec2?,
+    val propTarget: Vec2?,
+    val bodyRollDeg: Float = 0f,
+    val torsoTwistDeg: Float = 0f,
+    val lateralAbduction: Float = 0f,
+    val lateralOffsetZ: Float = 0f,
+    val ropePhaseDeg: Float = 0f,
     val activeContacts: Set<Contact>
 )
 
@@ -413,6 +553,13 @@ class MutableEvaluatedPose {
     var hasRing: Boolean = false
     val barbellCenter = MutableVec2()
     var hasBarbell: Boolean = false
+    val propTarget = MutableVec2()
+    var hasPropTarget: Boolean = false
+    var bodyRollDeg: Float = 0f
+    var torsoTwistDeg: Float = 0f
+    var lateralAbduction: Float = 0f
+    var lateralOffsetZ: Float = 0f
+    var ropePhaseDeg: Float = 0f
 
     fun toImmutable(spec: ExerciseAnimationSpec): EvaluatedPose = EvaluatedPose(
         t = t,
@@ -442,6 +589,12 @@ class MutableEvaluatedPose {
             ringStrapEnd = if (hasRing) ringStrapEnd.toVec2() else null,
             ringGrip = if (hasRing) ringGrip.toVec2() else null,
             barbellCenter = if (hasBarbell) barbellCenter.toVec2() else null,
+            propTarget = if (hasPropTarget) propTarget.toVec2() else null,
+            bodyRollDeg = bodyRollDeg,
+            torsoTwistDeg = torsoTwistDeg,
+            lateralAbduction = lateralAbduction,
+            lateralOffsetZ = lateralOffsetZ,
+            ropePhaseDeg = ropePhaseDeg,
             activeContacts = activeContacts
         )
     )

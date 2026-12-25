@@ -145,6 +145,7 @@ data class UiStrings(
     val animViewThreeQuarter: String,
     val animViewFront: String,
     val animOrbitHint: String,
+    val animResetView: String,
     val guideAnimatedOnly: String,
     val animPhaseLabels: Map<String, String>
 )
@@ -295,6 +296,7 @@ object LocalesUi {
         animViewThreeQuarter = "3/4",
         animViewFront = "Front",
         animOrbitHint = "Drag to rotate 3D",
+        animResetView = "Reset view",
         guideAnimatedOnly = "3D Demos",
         animPhaseLabels = mapOf(
             "SET" to "Set",
@@ -457,6 +459,7 @@ object LocalesUi {
         animViewThreeQuarter = "3/4",
         animViewFront = "Vorne",
         animOrbitHint = "Ziehen für 3D-Ansicht",
+        animResetView = "Ansicht zurücksetzen",
         guideAnimatedOnly = "3D-Demos",
         animPhaseLabels = mapOf(
             "SET" to "Start",
@@ -618,6 +621,7 @@ object LocalesUi {
         animViewThreeQuarter = "3/4",
         animViewFront = "Frente",
         animOrbitHint = "Arrastra para rotar 3D",
+        animResetView = "Restablecer vista",
         guideAnimatedOnly = "Demos 3D",
         animPhaseLabels = mapOf(
             "SET" to "Inicio",
@@ -779,6 +783,7 @@ object LocalesUi {
         animViewThreeQuarter = "3/4",
         animViewFront = "Face",
         animOrbitHint = "Glisser pour pivoter 3D",
+        animResetView = "Réinitialiser la vue",
         guideAnimatedOnly = "Démos 3D",
         animPhaseLabels = mapOf(
             "SET" to "Départ",
@@ -940,6 +945,7 @@ object LocalesUi {
         animViewThreeQuarter = "3/4",
         animViewFront = "Frente",
         animOrbitHint = "Arraste para girar 3D",
+        animResetView = "Redefinir vista",
         guideAnimatedOnly = "Demos 3D",
         animPhaseLabels = mapOf(
             "SET" to "Início",
