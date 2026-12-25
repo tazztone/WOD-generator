@@ -319,4 +319,107 @@ class ExerciseAnimationTest {
         assertTrue("Thruster hits squat depth", bottom.hip.y < bottom.knee.y)
         assertTrue("Thruster presses bar above head", lockout.barbellCenter!!.y > lockout.head.y + 0.15f)
     }
+
+    @Test
+    fun boxJumpFeetClearSolidPlyoBoxAcrossFullCycle() {
+        val spec = ExerciseAnimationCatalog.get("box_jump")!!
+        val box = spec.prop as EquipmentProp.PlyoBox
+        val x0 = box.x - box.width * 0.5f
+        val x1 = box.x + box.width * 0.5f
+        for (i in 0..120) {
+            val t = i / 120f
+            val p = KinematicsEvaluator.evaluate(spec, t).world
+            val heelInside = p.heel.x in (x0 + 0.01f)..(x1 - 0.01f) && p.heel.y < box.height - 0.01f
+            val toeInside = p.toe.x in (x0 + 0.01f)..(x1 - 0.01f) && p.toe.y < box.height - 0.01f
+            assertFalse("t=$t heel clips PlyoBox (${p.heel})", heelInside)
+            assertFalse("t=$t toe clips PlyoBox (${p.toe})", toeInside)
+        }
+    }
+
+    @Test
+    fun rackBarbellHandsStayLockedToBarAcrossFullCycle() {
+        for (id in listOf("bs_bb", "fs_bb", "good_morning_bb")) {
+            val spec = ExerciseAnimationCatalog.get(id)!!
+            for (i in 0..60) {
+                val t = i / 60f
+                val p = KinematicsEvaluator.evaluate(spec, t).world
+                val bar = p.barbellCenter!!
+                assertApprox("$id t=$t hand stays on rack bar", 0f, dist(p.nearHand, bar), 0.01f)
+            }
+        }
+    }
+
+    @Test
+    fun flexionModulatedLateralZPreventsLockoutBowlegsAndChickenWings() {
+        val sumo = ExerciseAnimationCatalog.get("sumo_squat")!!
+        val poseBuf = MutableEvaluatedPose()
+        val pose3D = MutablePose3D()
+
+        KinematicsEvaluator.evaluateInto(sumo, 0.02f, poseBuf)
+        pose3D.liftFrom(poseBuf, sumo.lateral)
+        val standingKneeZ = pose3D.rightKnee.z
+
+        KinematicsEvaluator.evaluateInto(sumo, sumo.teachingFrameT, poseBuf)
+        pose3D.liftFrom(poseBuf, sumo.lateral)
+        val bottomKneeZ = pose3D.rightKnee.z
+        assertTrue("Sumo knees track wider at bottom ($bottomKneeZ) than standing lockout ($standingKneeZ)", bottomKneeZ > standingKneeZ + 0.08f)
+
+        val upright = ExerciseAnimationCatalog.get("upright_row")!!
+        KinematicsEvaluator.evaluateInto(upright, 0.02f, poseBuf)
+        pose3D.liftFrom(poseBuf, upright.lateral)
+        val hangElbowZ = pose3D.rightElbow.z
+
+        KinematicsEvaluator.evaluateInto(upright, upright.teachingFrameT, poseBuf)
+        pose3D.liftFrom(poseBuf, upright.lateral)
+        val pullElbowZ = pose3D.rightElbow.z
+        assertTrue("Upright row elbows stay inline at hang ($hangElbowZ) and flare at pull ($pullElbowZ)", pullElbowZ > hangElbowZ + 0.14f)
+    }
+
+    @Test
+    fun plyoBoxBackFaceCullingShowsValidFaceCountAcross360Orbit() {
+        val spec = ExerciseAnimationCatalog.get("box_jump")!!
+        val box = spec.prop as EquipmentProp.PlyoBox
+        val cam = StageCamera3D()
+        val x0 = box.x - box.width * 0.5f
+        val x1 = box.x + box.width * 0.5f
+        val h = box.height
+        val z0 = -box.depth * 0.5f
+        val z1 = box.depth * 0.5f
+        val cy = h * 0.5f
+
+        for (yawDeg in -180..180 step 15) {
+            cam.configure(spec.viewport, 600f, 400f, yawDeg.toFloat(), StageCamera3D.DEFAULT_PITCH_DEG)
+            var visible = 0
+            if (cam.isFaceVisible(box.x, cy, z0, 0f, 0f, -1f)) visible++
+            if (cam.isFaceVisible(box.x, cy, z1, 0f, 0f, 1f)) visible++
+            if (cam.isFaceVisible(x0, cy, 0f, -1f, 0f, 0f)) visible++
+            if (cam.isFaceVisible(x1, cy, 0f, 1f, 0f, 0f)) visible++
+            if (cam.isFaceVisible(box.x, h, 0f, 0f, 1f, 0f)) visible++
+            assertTrue("yaw=$yawDeg visible box faces=$visible must be 1..3", visible in 1..3)
+        }
+    }
+
+    @Test
+    fun kettlebellSwingDirectionTransitionsSmoothlyWithoutPop() {
+        val spec = ExerciseAnimationCatalog.get("kb_swing")!!
+        val poseBuf = MutableEvaluatedPose()
+        val dir = MutableVec2()
+        var prevAngleDeg: Double? = null
+        for (i in 0..120) {
+            val t = i / 120f
+            KinematicsEvaluator.evaluateInto(spec, t, poseBuf)
+            KinematicsEvaluator.computeKettlebellDirInto(
+                poseBuf.shoulder.x, poseBuf.shoulder.y,
+                poseBuf.nearHand.x, poseBuf.nearHand.y,
+                dir
+            )
+            val angDeg = atan2(dir.y.toDouble(), dir.x.toDouble()) * 180.0 / PI
+            val prev = prevAngleDeg
+            if (prev != null) {
+                val delta = abs(((angDeg - prev + 540.0) % 360.0) - 180.0)
+                assertTrue("t=$t kettlebell direction jumped $delta deg", delta < 12.0)
+            }
+            prevAngleDeg = angDeg
+        }
+    }
 }

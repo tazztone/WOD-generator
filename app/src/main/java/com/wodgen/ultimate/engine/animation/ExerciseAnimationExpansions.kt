@@ -124,7 +124,11 @@ internal object ExerciseAnimationExpansions {
 
     val pushPressDb: ExerciseAnimationSpec = pushPressBb.copy(
         exerciseId = "push_press_db",
-        prop = EquipmentProp.Dumbbell(headRadius = 0.068f, handleHalfLen = 0.055f),
+        prop = EquipmentProp.Dumbbell(
+            headRadius = 0.068f,
+            handleHalfLen = 0.055f,
+            orientation = DumbbellOrientation.LATERAL_Z
+        ),
         formGuide = FormGuide.NONE,
         lateral = LateralProfile(
             stanceHalfWidth = 0.15f,
@@ -198,7 +202,11 @@ internal object ExerciseAnimationExpansions {
 
     val dbThruster: ExerciseAnimationSpec = thrusterBb.copy(
         exerciseId = "db_thruster",
-        prop = EquipmentProp.Dumbbell(headRadius = 0.068f, handleHalfLen = 0.055f),
+        prop = EquipmentProp.Dumbbell(
+            headRadius = 0.068f,
+            handleHalfLen = 0.055f,
+            orientation = DumbbellOrientation.LATERAL_Z
+        ),
         lateral = LateralProfile(
             stanceHalfWidth = 0.17f,
             kneeOutZ = 0.045f,
@@ -495,7 +503,7 @@ internal object ExerciseAnimationExpansions {
             skeleton = sk,
             anchorMode = AnchorMode.OVERHEAD_BAR_HANG_IK,
             prop = EquipmentProp.PullupBar(anchor = barAnchor, rigBeamY = 2.45f),
-            viewport = WorldRect(minX = -0.88f, minY = 0.05f, maxX = 1.12f, maxY = 2.76f),
+            viewport = WorldRect(minX = -0.88f, minY = 0.05f, maxX = 1.24f, maxY = 2.76f),
             teachingFrameT = 0.50f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.FOOT,
@@ -589,10 +597,10 @@ internal object ExerciseAnimationExpansions {
             shoulderAngle = -130f, elbowRelAngle = 14f, footAngle = 0f
         )
         val airPeak = PoseAngles(
-            anchorX = 0.10f, anchorY = 0.58f,
+            anchorX = 0.06f, anchorY = 0.62f,
             shinAngle = 72f, thighRelAngle = 92f,
             lumbarAngle = 66f, thoracicRelAngle = 2f, neckRelAngle = 6f,
-            shoulderAngle = 32f, elbowRelAngle = 48f, footAngle = -14f
+            shoulderAngle = 32f, elbowRelAngle = 48f, footAngle = -10f
         )
         val landBox = PoseAngles(
             anchorX = 0.48f, anchorY = 0.52f,
@@ -605,6 +613,13 @@ internal object ExerciseAnimationExpansions {
             shinAngle = 88f, thighRelAngle = 4f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             shoulderAngle = -84f, elbowRelAngle = 8f, footAngle = 0f
+        )
+        // Clearance hop/step back off the front edge so feet clear box corner (x=0.25, y=0.52) before descending.
+        val stepOffClear = PoseAngles(
+            anchorX = 0.03f, anchorY = 0.56f,
+            shinAngle = 76f, thighRelAngle = 44f,
+            lumbarAngle = 74f, thoracicRelAngle = 1f, neckRelAngle = 4f,
+            shoulderAngle = -58f, elbowRelAngle = 20f, footAngle = -6f
         )
         val feet = setOf(Contact.FEET_FLAT)
         ExerciseAnimationSpec(
@@ -632,7 +647,8 @@ internal object ExerciseAnimationExpansions {
                 Keyframe(0.42f, landBox, SegmentEasing.HOLD, feet),
                 Keyframe(0.50f, landBox, SegmentEasing.EASE_OUT, feet),
                 Keyframe(0.64f, standBox, SegmentEasing.HOLD, feet),
-                Keyframe(0.74f, standBox, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.72f, standBox, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.81f, stepOffClear, SegmentEasing.EASE_IN, emptySet()),
                 Keyframe(0.92f, standFloor, SegmentEasing.HOLD, feet),
                 Keyframe(1.00f, standFloor, SegmentEasing.HOLD, feet)
             ),

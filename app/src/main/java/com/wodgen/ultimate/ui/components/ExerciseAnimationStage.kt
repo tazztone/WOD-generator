@@ -3,8 +3,8 @@ package com.wodgen.ultimate.ui.components
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -13,6 +13,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +41,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -53,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -69,15 +75,22 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.wodgen.ultimate.data.LocalesUi
+import com.wodgen.ultimate.data.UiStrings
 import com.wodgen.ultimate.engine.animation.ExerciseAnimationSpec
 import com.wodgen.ultimate.engine.animation.KinematicsEvaluator
 import com.wodgen.ultimate.engine.animation.MutableEvaluatedPose
 import com.wodgen.ultimate.engine.animation.StageCamera3D
 import com.wodgen.ultimate.ui.theme.MonoFont
 import com.wodgen.ultimate.ui.theme.WodColors
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
+
+private const val PRESET_NONE = -1
+private const val PRESET_SIDE = 0
+private const val PRESET_THREE_QUARTER = 1
+private const val PRESET_FRONT = 2
 
 private fun isReducedMotionEnabled(context: Context): Boolean {
     return runCatching {
@@ -107,13 +120,17 @@ fun ExerciseAnimationStage(
     val reducedMotion = remember(context) { isReducedMotionEnabled(context) }
 
     val initialT = if (reducedMotion) spec.teachingFrameT else 0f
-    // Progress and yaw read inside Canvas draw scope avoid full-stage recompositions at 60-120 Hz.
+    // Progress, yaw, and pitch are read strictly in Canvas draw scope + leaf observers to avoid 60–120 Hz stage recompositions.
     val progressState = remember(spec.exerciseId, reducedMotion) {
         mutableFloatStateOf(initialT)
     }
-    val yawAnim = remember(spec.exerciseId) {
-        Animatable(spec.lateral.defaultYawDeg)
+    val yawState = remember(spec.exerciseId) {
+        mutableFloatStateOf(spec.lateral.defaultYawDeg)
     }
+    val pitchState = remember(spec.exerciseId) {
+        mutableFloatStateOf(StageCamera3D.DEFAULT_PITCH_DEG)
+    }
+    var orbitAnimJob by remember(spec.exerciseId) { mutableStateOf<Job?>(null) }
     var isOrbiting by remember(spec.exerciseId) { mutableStateOf(false) }
     var isPlaying by remember(spec.exerciseId, reducedMotion) {
         mutableStateOf(!reducedMotion)
@@ -126,6 +143,19 @@ fun ExerciseAnimationStage(
     }
     var activePhaseIndex by remember(spec.exerciseId, reducedMotion) {
         mutableIntStateOf(KinematicsEvaluator.resolvePhaseIndex(spec.phases, initialT))
+    }
+
+    // Recomputes preset chip selection only when crossing a preset threshold, not every drag frame.
+    val activePreset by remember(spec.exerciseId) {
+        derivedStateOf {
+            val yaw = StageCamera3D.normalizeYawDeg(yawState.floatValue)
+            when {
+                StageCamera3D.isNearAngle(yaw, StageCamera3D.PRESET_SIDE_YAW) -> PRESET_SIDE
+                StageCamera3D.isNearAngle(yaw, StageCamera3D.PRESET_THREE_QUARTER_YAW) -> PRESET_THREE_QUARTER
+                StageCamera3D.isNearAngle(yaw, StageCamera3D.PRESET_FRONT_YAW) -> PRESET_FRONT
+                else -> PRESET_NONE
+            }
+        }
     }
 
     // Reused 3D draw buffers keep the 60-120 Hz Canvas draw loop allocation-free.
@@ -205,18 +235,26 @@ fun ExerciseAnimationStage(
         }
     }
 
-    val animateToYaw: (Float) -> Unit = { targetDeg ->
-        scope.launch {
-            val current = yawAnim.value
-            val delta = StageCamera3D.shortestAngleDelta(current, targetDeg)
-            yawAnim.animateTo(
-                targetValue = current + delta,
+    val animateCameraTo: (Float, Float) -> Unit = { targetYaw, targetPitch ->
+        orbitAnimJob?.cancel()
+        val startYaw = yawState.floatValue
+        val deltaYaw = StageCamera3D.shortestAngleDelta(startYaw, targetYaw)
+        val startPitch = pitchState.floatValue
+        val clampedPitch = StageCamera3D.clampPitchDeg(targetPitch)
+        orbitAnimJob = scope.launch {
+            animate(
+                initialValue = 0f,
+                targetValue = 1f,
                 animationSpec = spring(
                     dampingRatio = Spring.DampingRatioNoBouncy,
                     stiffness = Spring.StiffnessMediumLow
                 )
-            )
-            yawAnim.snapTo(StageCamera3D.normalizeYawDeg(targetDeg))
+            ) { frac, _ ->
+                yawState.floatValue = StageCamera3D.normalizeYawDeg(startYaw + deltaYaw * frac)
+                pitchState.floatValue = startPitch + (clampedPitch - startPitch) * frac
+            }
+            yawState.floatValue = StageCamera3D.normalizeYawDeg(targetYaw)
+            pitchState.floatValue = clampedPitch
         }
     }
 
@@ -225,8 +263,6 @@ fun ExerciseAnimationStage(
     val stageDesc = String.format(locale, ui.animDemoDescFmt, exerciseName)
     val stageState = if (isPlaying) ui.animPlaying else ui.animPaused
     val speedLabel = if (slowMotion) "0.5×" else "1×"
-    val normalizedYaw = StageCamera3D.normalizeYawDeg(yawAnim.value)
-    val yawDisplayDeg = normalizedYaw.roundToInt()
 
     Column(modifier = modifier.fillMaxWidth()) {
         Surface(
@@ -260,23 +296,26 @@ fun ExerciseAnimationStage(
                         .testTag("anim_canvas_toggle")
                 ) {
                     val t = progressState.floatValue
-                    val activeYaw = yawAnim.value
+                    val activeYaw = yawState.floatValue
+                    val activePitch = pitchState.floatValue
                     KinematicsEvaluator.evaluateInto(spec, t, poseBuffer)
                     renderPool.camera.configure(
                         viewport = spec.viewport,
                         canvasWidth = size.width,
                         canvasHeight = size.height,
-                        yawDeg = activeYaw
+                        yawDeg = activeYaw,
+                        pitchDeg = activePitch
                     )
 
-                    drawStageEnvironment3D(spec.prop, spec.viewport, spec.lateral, renderPool)
+                    drawStageEnvironment3D(spec.viewport, spec.lateral, poseBuffer, renderPool)
                     drawMotionPathArc3D(motionPath, spec.motionPathTarget, poseBuffer, renderPool)
-                    drawFormGuide3D(spec.formGuide, spec.prop, poseBuffer, spec.lateral, renderPool, guideDashEffect)
                     drawPoseAndProps3D(spec.prop, poseBuffer, spec.lateral, renderPool)
+                    drawFormGuide3D(spec.formGuide, spec.prop, poseBuffer, spec.lateral, renderPool, guideDashEffect)
                     drawScrubTrack(t, spec.phases, isScrubbing, isPlaying)
                 }
 
-                // Upper gesture layer: tap toggles playback, horizontal drag orbits 3D camera without blocking vertical modal scroll.
+                // Upper gesture layer: instant tap toggles playback; horizontal-gated drag orbits yaw + subtle pitch
+                // synchronously without blocking vertical modal scroll.
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -285,17 +324,41 @@ fun ExerciseAnimationStage(
                             detectTapGestures { togglePlayback() }
                         }
                         .pointerInput(spec.exerciseId) {
-                            detectHorizontalDragGestures(
-                                onDragStart = { isOrbiting = true },
-                                onHorizontalDrag = { change, dragAmount ->
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                var overX = 0f
+                                val dragStart = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
                                     change.consume()
-                                    scope.launch {
-                                        yawAnim.snapTo(StageCamera3D.normalizeYawDeg(yawAnim.value - dragAmount * 0.45f))
+                                    overX = over
+                                }
+                                if (dragStart != null) {
+                                    orbitAnimJob?.cancel()
+                                    isOrbiting = true
+                                    yawState.floatValue = StageCamera3D.normalizeYawDeg(
+                                        yawState.floatValue - overX * 0.45f
+                                    )
+                                    try {
+                                        var pointerId = dragStart.id
+                                        while (true) {
+                                            val event = awaitPointerEvent()
+                                            val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                                            if (!change.pressed) break
+                                            val delta = change.positionChange()
+                                            if (delta.x != 0f || delta.y != 0f) {
+                                                change.consume()
+                                                yawState.floatValue = StageCamera3D.normalizeYawDeg(
+                                                    yawState.floatValue - delta.x * 0.45f
+                                                )
+                                                pitchState.floatValue = StageCamera3D.clampPitchDeg(
+                                                    pitchState.floatValue + delta.y * 0.18f
+                                                )
+                                            }
+                                        }
+                                    } finally {
+                                        isOrbiting = false
                                     }
-                                },
-                                onDragEnd = { isOrbiting = false },
-                                onDragCancel = { isOrbiting = false }
-                            )
+                                }
+                            }
                         }
                         .testTag("anim_orbit_surface")
                 )
@@ -418,32 +481,16 @@ fun ExerciseAnimationStage(
                     }
                 }
 
-                Row(
+                OrbitStatusRow(
+                    isOrbiting = isOrbiting,
+                    isPlaying = isPlaying,
+                    slowMotion = slowMotion,
+                    yawState = yawState,
+                    ui = ui,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = null,
-                        tint = if (isOrbiting) WodColors.Volt else WodColors.InkDim,
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Text(
-                        text = when {
-                            isOrbiting -> "3D · ${yawDisplayDeg}°"
-                            isPlaying -> "${ui.animOrbitHint}${if (slowMotion) " · 0.5×" else ""}"
-                            else -> "${ui.animPaused} · ${ui.animStepPhaseHint}"
-                        },
-                        fontFamily = MonoFont,
-                        fontSize = 10.sp,
-                        color = if (isOrbiting) WodColors.Volt else WodColors.InkDim,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                        .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+                )
 
                 // 48dp bottom scrub hit-band: supports tap-to-seek + horizontal drag while preserving vertical modal scroll.
                 Box(
@@ -482,7 +529,7 @@ fun ExerciseAnimationStage(
 
         Spacer(Modifier.height(6.dp))
 
-        // Camera angle preset chips (Side / 3/4 / Front) with 48dp touch targets.
+        // Camera angle preset chips (Side / 3/4 / Front) with 48dp touch targets; tapping springs yaw + resets pitch.
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -490,26 +537,61 @@ fun ExerciseAnimationStage(
         ) {
             AnglePresetChip(
                 label = ui.animViewSide,
-                selected = StageCamera3D.isNearAngle(normalizedYaw, StageCamera3D.PRESET_SIDE_YAW),
-                onClick = { animateToYaw(StageCamera3D.PRESET_SIDE_YAW) },
+                selected = activePreset == PRESET_SIDE,
+                onClick = { animateCameraTo(StageCamera3D.PRESET_SIDE_YAW, StageCamera3D.DEFAULT_PITCH_DEG) },
                 tag = "anim_angle_side",
                 modifier = Modifier.weight(1f)
             )
             AnglePresetChip(
                 label = ui.animViewThreeQuarter,
-                selected = StageCamera3D.isNearAngle(normalizedYaw, StageCamera3D.PRESET_THREE_QUARTER_YAW),
-                onClick = { animateToYaw(StageCamera3D.PRESET_THREE_QUARTER_YAW) },
+                selected = activePreset == PRESET_THREE_QUARTER,
+                onClick = { animateCameraTo(StageCamera3D.PRESET_THREE_QUARTER_YAW, StageCamera3D.DEFAULT_PITCH_DEG) },
                 tag = "anim_angle_3q",
                 modifier = Modifier.weight(1f)
             )
             AnglePresetChip(
                 label = ui.animViewFront,
-                selected = StageCamera3D.isNearAngle(normalizedYaw, StageCamera3D.PRESET_FRONT_YAW),
-                onClick = { animateToYaw(StageCamera3D.PRESET_FRONT_YAW) },
+                selected = activePreset == PRESET_FRONT,
+                onClick = { animateCameraTo(StageCamera3D.PRESET_FRONT_YAW, StageCamera3D.DEFAULT_PITCH_DEG) },
                 tag = "anim_angle_front",
                 modifier = Modifier.weight(1f)
             )
         }
+    }
+}
+
+@Composable
+private fun OrbitStatusRow(
+    isOrbiting: Boolean,
+    isPlaying: Boolean,
+    slowMotion: Boolean,
+    yawState: FloatState,
+    ui: UiStrings,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Refresh,
+            contentDescription = null,
+            tint = if (isOrbiting) WodColors.Volt else WodColors.InkDim,
+            modifier = Modifier.size(13.dp)
+        )
+        Text(
+            text = when {
+                isOrbiting -> "3D · ${StageCamera3D.normalizeYawDeg(yawState.floatValue).roundToInt()}°"
+                isPlaying -> "${ui.animOrbitHint}${if (slowMotion) " · 0.5×" else ""}"
+                else -> "${ui.animPaused} · ${ui.animStepPhaseHint}"
+            },
+            fontFamily = MonoFont,
+            fontSize = 10.sp,
+            color = if (isOrbiting) WodColors.Volt else WodColors.InkDim,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

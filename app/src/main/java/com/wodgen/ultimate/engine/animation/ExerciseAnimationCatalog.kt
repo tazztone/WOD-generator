@@ -100,7 +100,11 @@ object ExerciseAnimationCatalog {
     private val gobletSquat = ExerciseAnimationArchetypes.airSquat.derive(
         exerciseId = "goblet",
         cycleDurationMs = 3100,
-        prop = EquipmentProp.Dumbbell(headRadius = 0.068f, handleHalfLen = 0.05f),
+        prop = EquipmentProp.Dumbbell(
+            headRadius = 0.068f,
+            handleHalfLen = 0.055f,
+            orientation = DumbbellOrientation.VERTICAL_GOBLET
+        ),
         lateral = ExerciseAnimationArchetypes.airSquat.lateral.copy(
             gripHalfWidth = 0.075f,
             elbowFlareZ = 0.02f,
@@ -343,7 +347,11 @@ object ExerciseAnimationCatalog {
     private val weightedSitup = ExerciseAnimationArchetypes.situp.derive(
         exerciseId = "weighted_situp",
         cycleDurationMs = 3100,
-        prop = EquipmentProp.Dumbbell(headRadius = 0.065f, handleHalfLen = 0.05f),
+        prop = EquipmentProp.Dumbbell(
+            headRadius = 0.065f,
+            handleHalfLen = 0.055f,
+            orientation = DumbbellOrientation.LATERAL_Z
+        ),
         viewport = WorldRect(minX = -1.04f, minY = -0.10f, maxX = 1.06f, maxY = 1.12f),
         lateral = ExerciseAnimationArchetypes.situp.lateral.copy(gripHalfWidth = 0.08f, defaultYawDeg = 26f),
         phases = listOf(

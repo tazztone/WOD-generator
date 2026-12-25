@@ -170,8 +170,11 @@ object KinematicsEvaluator {
                 val footRad = footAngle * DEG_TO_RAD
                 val cosF = cos(footRad)
                 val sinF = sin(footRad)
-                out.heel.set(ankleX - sk.heelBack * cosF, ankleY - sk.ankleHeight - sk.heelBack * sinF)
-                out.toe.set(ankleX + sk.toeForward * cosF, ankleY - sk.ankleHeight + sk.toeForward * sinF)
+                // Offset sole along shin extension so inverted hangs (toes-to-bar) keep foot aligned with shin.
+                val soleBaseX = ankleX - sk.ankleHeight * cos(shinRad)
+                val soleBaseY = ankleY - sk.ankleHeight * sin(shinRad)
+                out.heel.set(soleBaseX - sk.heelBack * cosF, soleBaseY - sk.heelBack * sinF)
+                out.toe.set(soleBaseX + sk.toeForward * cosF, soleBaseY + sk.toeForward * sinF)
 
                 val neckTopX = shoulderX + sk.neck * cos(neckRad)
                 val neckTopY = shoulderY + sk.neck * sin(neckRad)
@@ -287,6 +290,41 @@ object KinematicsEvaluator {
                 )
             }
 
+            prop is EquipmentProp.Barbell && prop.mount != BarbellMount.HANDS -> {
+                out.hasRing = false
+                out.hasBarbell = true
+                val upX = cos(thoracicRad)
+                val upY = sin(thoracicRad)
+                val barX: Float
+                val barY: Float
+                val rackBendDir: Float
+                if (prop.mount == BarbellMount.FRONT_RACK) {
+                    val fwdX = upY
+                    val fwdY = -upX
+                    barX = shoulderX + fwdX * 0.028f + upX * 0.070f
+                    barY = shoulderY + fwdY * 0.028f + upY * 0.070f
+                    rackBendDir = -1f
+                } else {
+                    val backX = -upY
+                    val backY = upX
+                    barX = shoulderX + backX * 0.075f + upX * 0.045f
+                    barY = shoulderY + backY * 0.075f + upY * 0.045f
+                    rackBendDir = 1f
+                }
+                out.barbellCenter.set(barX, barY)
+                solveTwoBoneIKInto(
+                    shoulderX, shoulderY, barX, barY,
+                    sk.upperArm, sk.forearm, rackBendDir,
+                    out.nearElbow, out.nearHand
+                )
+                solveTwoBoneIKInto(
+                    out.farShoulder.x, out.farShoulder.y,
+                    barX + FAR_OFFSET_X, barY + FAR_OFFSET_Y,
+                    sk.upperArm, sk.forearm, rackBendDir,
+                    out.farElbow, out.farHand
+                )
+            }
+
             else -> {
                 out.hasRing = false
                 val nearUpperRad = shoulderAngle * DEG_TO_RAD
@@ -315,33 +353,11 @@ object KinematicsEvaluator {
             }
         }
 
-        // Resolve Barbell world center when prop is Barbell.
+        // Resolve Barbell world center for hand-held barbells (rack mounts already resolved above).
         if (prop is EquipmentProp.Barbell) {
             out.hasBarbell = true
-            when (prop.mount) {
-                BarbellMount.HANDS -> out.barbellCenter.set(out.nearHand.x, out.nearHand.y)
-                BarbellMount.FRONT_RACK -> {
-                    // Front delt shelf slightly forward and above shoulder center.
-                    val upX = cos(thoracicRad)
-                    val upY = sin(thoracicRad)
-                    val fwdX = upY
-                    val fwdY = -upX
-                    out.barbellCenter.set(
-                        shoulderX + fwdX * 0.085f + upX * 0.04f,
-                        shoulderY + fwdY * 0.085f + upY * 0.04f
-                    )
-                }
-                BarbellMount.BACK_RACK -> {
-                    // Upper-trap shelf slightly behind and above shoulder center.
-                    val upX = cos(thoracicRad)
-                    val upY = sin(thoracicRad)
-                    val backX = -upY
-                    val backY = upX
-                    out.barbellCenter.set(
-                        shoulderX + backX * 0.075f + upX * 0.045f,
-                        shoulderY + backY * 0.075f + upY * 0.045f
-                    )
-                }
+            if (prop.mount == BarbellMount.HANDS) {
+                out.barbellCenter.set(out.nearHand.x, out.nearHand.y)
             }
         } else {
             out.hasBarbell = false
@@ -576,6 +592,30 @@ object KinematicsEvaluator {
             else 1f - (-2f * u + 2f) * (-2f * u + 2f) / 2f
         }
         SegmentEasing.BALLISTIC -> 1f - (1f - u) * (1f - u)
+    }
+
+    /**
+     * Smooth C1-continuous kettlebell bell direction blending gravity (0, -1) into
+     * radial arm-extension pendulum without any mid-swing flip discontinuity.
+     */
+    fun computeKettlebellDirInto(
+        shoulderX: Float,
+        shoulderY: Float,
+        handX: Float,
+        handY: Float,
+        outDir: MutableVec2
+    ) {
+        val ax = handX - shoulderX
+        val ay = handY - shoulderY
+        val aLen = hypot(ax, ay).coerceAtLeast(1e-3f)
+        val rx = ax / aLen
+        val ry = ay / aLen
+        val rawW = ((ax - 0.08f) / 0.30f).coerceIn(0f, 1f)
+        val w = rawW * rawW * (3f - 2f * rawW)
+        val bx = rx * w
+        val by = -1f * (1f - w) + ry * w
+        val bLen = hypot(bx, by).coerceAtLeast(1e-4f)
+        outDir.set(bx / bLen, by / bLen)
     }
 
     private fun lerp(a: Float, b: Float, u: Float): Float = a + (b - a) * u

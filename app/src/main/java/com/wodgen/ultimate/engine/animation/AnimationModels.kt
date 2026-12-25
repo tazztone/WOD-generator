@@ -178,6 +178,15 @@ enum class BarbellMount {
     BACK_RACK
 }
 
+enum class DumbbellOrientation {
+    /** Handle aligned front-to-back along world X (deadlift, rows, front-rack dumbbells). */
+    INLINE_X,
+    /** Handle aligned laterally along world Z (overhead presses, thrusters, chest-held situp). */
+    LATERAL_Z,
+    /** Dumbbell held vertically by one head along world Y (goblet squat). */
+    VERTICAL_GOBLET
+}
+
 sealed interface EquipmentProp {
     data object None : EquipmentProp
 
@@ -200,7 +209,8 @@ sealed interface EquipmentProp {
 
     data class Dumbbell(
         val headRadius: Float = 0.072f,
-        val handleHalfLen: Float = 0.055f
+        val handleHalfLen: Float = 0.055f,
+        val orientation: DumbbellOrientation = DumbbellOrientation.INLINE_X
     ) : EquipmentProp
 
     data class PullupBar(

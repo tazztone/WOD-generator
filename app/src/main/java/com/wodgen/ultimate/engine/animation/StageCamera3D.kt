@@ -3,6 +3,7 @@ package com.wodgen.ultimate.engine.animation
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -24,6 +25,14 @@ class StageCamera3D {
     private var cosPitch: Float = 1f
     private var sinPitch: Float = 0f
 
+    // Cached world-space eye position and view direction (target -> camera) for exact back-face culling.
+    private var eyeX: Float = 0f
+    private var eyeY: Float = 0.85f
+    private var eyeZ: Float = 4.8f
+    private var lightX: Float = 0.25f
+    private var lightY: Float = 0.80f
+    private var lightZ: Float = 0.55f
+
     var yawDeg: Float = 0f
         private set
     var pitchDeg: Float = DEFAULT_PITCH_DEG
@@ -37,13 +46,13 @@ class StageCamera3D {
         pitchDeg: Float = DEFAULT_PITCH_DEG
     ) {
         this.yawDeg = normalizeYawDeg(yawDeg)
-        this.pitchDeg = pitchDeg
+        this.pitchDeg = clampPitchDeg(pitchDeg)
 
         val yawRad = this.yawDeg * DEG_TO_RAD
         cosYaw = cos(yawRad)
         sinYaw = sin(yawRad)
 
-        val pitchRad = pitchDeg * DEG_TO_RAD
+        val pitchRad = this.pitchDeg * DEG_TO_RAD
         cosPitch = cos(pitchRad)
         sinPitch = sin(pitchRad)
 
@@ -61,6 +70,22 @@ class StageCamera3D {
         targetX = (viewport.minX + viewport.maxX) * 0.5f
         targetY = (viewport.minY + viewport.maxY) * 0.5f
         camDist = maxOf(effectiveW, effectiveH) * 2.75f
+
+        val camDirX = sinYaw * cosPitch
+        val camDirY = sinPitch
+        val camDirZ = cosYaw * cosPitch
+        eyeX = targetX + camDist * camDirX
+        eyeY = targetY + camDist * camDirY
+        eyeZ = camDist * camDirZ
+
+        // Studio key light tracks camera slightly from upper-right for consistent 3D form modeling at any orbit angle.
+        val rawLx = camDirX * 0.55f + 0.25f
+        val rawLy = camDirY * 0.35f + 0.85f
+        val rawLz = camDirZ * 0.55f + 0.20f
+        val lLen = hypot(hypot(rawLx, rawLy), rawLz).coerceAtLeast(1e-4f)
+        lightX = rawLx / lLen
+        lightY = rawLy / lLen
+        lightZ = rawLz / lLen
 
         centerScreenX = padX + availW * 0.5f
         centerScreenY = padTop + availH * 0.5f
@@ -103,6 +128,22 @@ class StageCamera3D {
     }
 
     /**
+     * Exact perspective back-face culling test: returns true if a face centered at (fx, fy, fz)
+     * with outward world normal (nx, ny, nz) faces the camera.
+     */
+    fun isFaceVisible(fx: Float, fy: Float, fz: Float, nx: Float, ny: Float, nz: Float): Boolean {
+        return nx * (eyeX - fx) + ny * (eyeY - fy) + nz * (eyeZ - fz) > 0f
+    }
+
+    /**
+     * Directional studio Lambertian lighting factor in [0.18f, 1f] for a world-space unit normal.
+     */
+    fun faceLight(nx: Float, ny: Float, nz: Float): Float {
+        val ndl = nx * lightX + ny * lightY + nz * lightZ
+        return (0.38f + 0.62f * ndl.coerceIn(0f, 1f)).coerceIn(0.18f, 1f)
+    }
+
+    /**
      * Normalized depth factor in [0f, 1f] (0 = farthest limb, 1 = nearest limb) for smooth depth shading.
      */
     fun depthShade(camZ: Float): Float = ((camZ + 0.48f) / 0.96f).coerceIn(0f, 1f)
@@ -110,11 +151,15 @@ class StageCamera3D {
     companion object {
         private const val DEG_TO_RAD = (PI / 180.0).toFloat()
         const val DEFAULT_PITCH_DEG = 10f
+        const val MIN_PITCH_DEG = 4f
+        const val MAX_PITCH_DEG = 28f
         const val MIN_WORLD_WIDTH = 1.56f
 
         const val PRESET_SIDE_YAW = 0f
         const val PRESET_THREE_QUARTER_YAW = 32f
         const val PRESET_FRONT_YAW = 86f
+
+        fun clampPitchDeg(raw: Float): Float = raw.coerceIn(MIN_PITCH_DEG, MAX_PITCH_DEG)
 
         fun normalizeYawDeg(raw: Float): Float {
             var a = raw % 360f
@@ -189,10 +234,27 @@ class MutablePose3D {
         val hipZ = lateral.hipHalfWidth
         val shZ = lateral.shoulderHalfWidth
         val stanceZ = lateral.stanceHalfWidth
-        val kneeZ = stanceZ + lateral.kneeOutZ
         val toeZ = stanceZ + lateral.toeOutZ
         val gripZ = lateral.gripHalfWidth
-        val elbowZ = maxOf(shZ + lateral.elbowFlareZ, gripZ * 0.72f)
+
+        // Modulate knee tracking and elbow flare by actual joint flexion so locked-out limbs stay aligned.
+        val kneeBend = jointFlexionFactor(
+            pose.ankle.x, pose.ankle.y,
+            pose.knee.x, pose.knee.y,
+            pose.hip.x, pose.hip.y
+        )
+        val straightKneeZ = stanceZ + (hipZ - stanceZ) * 0.494f
+        val bentKneeZ = stanceZ + lateral.kneeOutZ
+        val kneeZ = straightKneeZ + (bentKneeZ - straightKneeZ) * kneeBend
+
+        val elbowBend = jointFlexionFactor(
+            pose.shoulder.x, pose.shoulder.y,
+            pose.nearElbow.x, pose.nearElbow.y,
+            pose.nearHand.x, pose.nearHand.y
+        )
+        val straightElbowZ = shZ + (gripZ - shZ) * 0.517f
+        val flaredElbowZ = maxOf(shZ + lateral.elbowFlareZ, gripZ * 0.72f)
+        val elbowZ = straightElbowZ + (flaredElbowZ - straightElbowZ) * elbowBend
 
         // Right side (+Z) directly from evaluated near chain.
         rightHeel.set(pose.heel.x, pose.heel.y, stanceZ)
@@ -235,5 +297,21 @@ class MutablePose3D {
         if (pose.hasBarbell) {
             barbellCenter.set(pose.barbellCenter.x, pose.barbellCenter.y, 0f)
         }
+    }
+
+    private fun jointFlexionFactor(
+        ax: Float, ay: Float,
+        bx: Float, by: Float,
+        cx: Float, cy: Float
+    ): Float {
+        val v1x = bx - ax
+        val v1y = by - ay
+        val v2x = cx - bx
+        val v2y = cy - by
+        val len1 = hypot(v1x, v1y)
+        val len2 = hypot(v2x, v2y)
+        if (len1 < 1e-4f || len2 < 1e-4f) return 0f
+        val dot = ((v1x * v2x + v1y * v2y) / (len1 * len2)).coerceIn(-1f, 1f)
+        return ((1f - dot) / 0.25f).coerceIn(0f, 1f)
     }
 }
