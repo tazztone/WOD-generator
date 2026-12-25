@@ -93,6 +93,7 @@ private const val PRESET_NONE = -1
 private const val PRESET_SIDE = 0
 private const val PRESET_THREE_QUARTER = 1
 private const val PRESET_FRONT = 2
+private const val AUTO_ROTATE_DEG_PER_SEC = 6f
 private val SPEED_STEPS = floatArrayOf(1f, 0.5f, 0.25f)
 private val SPEED_LABELS = arrayOf("1×", "0.5×", "0.25×")
 
@@ -136,6 +137,9 @@ fun ExerciseAnimationStage(
     }
     var orbitAnimJob by remember(spec.exerciseId) { mutableStateOf<Job?>(null) }
     var isOrbiting by remember(spec.exerciseId) { mutableStateOf(false) }
+    var isAutoRotating by remember(spec.exerciseId, reducedMotion) {
+        mutableStateOf(!reducedMotion)
+    }
     var isPlaying by remember(spec.exerciseId, reducedMotion) {
         mutableStateOf(!reducedMotion)
     }
@@ -149,9 +153,10 @@ fun ExerciseAnimationStage(
         mutableIntStateOf(KinematicsEvaluator.resolvePhaseIndex(spec.phases, initialT))
     }
 
-    // Recomputes preset chip selection only when crossing a preset threshold, not every drag frame.
+    // Recomputes preset chip selection only when crossing a preset threshold, not during passive auto-rotation.
     val activePreset by remember(spec.exerciseId) {
         derivedStateOf {
+            if (isAutoRotating) return@derivedStateOf PRESET_NONE
             val yaw = StageCamera3D.normalizeYawDeg(yawState.floatValue)
             when {
                 StageCamera3D.isNearAngle(yaw, StageCamera3D.PRESET_SIDE_YAW) -> PRESET_SIDE
@@ -162,10 +167,14 @@ fun ExerciseAnimationStage(
         }
     }
 
-    val isCameraModified by remember(spec.exerciseId) {
+    val isCameraModified by remember(spec.exerciseId, reducedMotion) {
         derivedStateOf {
-            !StageCamera3D.isNearAngle(yawState.floatValue, spec.lateral.defaultYawDeg, 3f) ||
-                abs(pitchState.floatValue - StageCamera3D.DEFAULT_PITCH_DEG) > 2f
+            if (reducedMotion) {
+                !StageCamera3D.isNearAngle(yawState.floatValue, spec.lateral.defaultYawDeg, 3f) ||
+                    abs(pitchState.floatValue - StageCamera3D.DEFAULT_PITCH_DEG) > 2f
+            } else {
+                !isAutoRotating || abs(pitchState.floatValue - StageCamera3D.DEFAULT_PITCH_DEG) > 2f
+            }
         }
     }
 
@@ -224,6 +233,11 @@ fun ExerciseAnimationStage(
                     val nextPhaseIdx = KinematicsEvaluator.resolvePhaseIndex(spec.phases, nextT)
                     if (nextPhaseIdx != activePhaseIndex) {
                         activePhaseIndex = nextPhaseIdx
+                    }
+                    if (isAutoRotating && !isOrbiting && !isScrubbing && orbitAnimJob?.isActive != true) {
+                        yawState.floatValue = StageCamera3D.normalizeYawDeg(
+                            yawState.floatValue + AUTO_ROTATE_DEG_PER_SEC * dtSec
+                        )
                     }
                 }
             }
@@ -365,6 +379,7 @@ fun ExerciseAnimationStage(
                                 }
                                 if (dragStart != null) {
                                     orbitAnimJob?.cancel()
+                                    isAutoRotating = false
                                     isOrbiting = true
                                     yawState.floatValue = StageCamera3D.normalizeYawDeg(
                                         yawState.floatValue - overX * 0.45f
@@ -474,6 +489,7 @@ fun ExerciseAnimationStage(
                     ) {
                         IconButton(
                             onClick = {
+                                isAutoRotating = !reducedMotion
                                 animateCameraTo(spec.lateral.defaultYawDeg, StageCamera3D.DEFAULT_PITCH_DEG)
                             },
                             modifier = Modifier.testTag("anim_reset_view_button")
@@ -607,21 +623,30 @@ fun ExerciseAnimationStage(
             AnglePresetChip(
                 label = ui.animViewSide,
                 selected = activePreset == PRESET_SIDE,
-                onClick = { animateCameraTo(StageCamera3D.PRESET_SIDE_YAW, StageCamera3D.DEFAULT_PITCH_DEG) },
+                onClick = {
+                    isAutoRotating = false
+                    animateCameraTo(StageCamera3D.PRESET_SIDE_YAW, StageCamera3D.DEFAULT_PITCH_DEG)
+                },
                 tag = "anim_angle_side",
                 modifier = Modifier.weight(1f)
             )
             AnglePresetChip(
                 label = ui.animViewThreeQuarter,
                 selected = activePreset == PRESET_THREE_QUARTER,
-                onClick = { animateCameraTo(StageCamera3D.PRESET_THREE_QUARTER_YAW, StageCamera3D.DEFAULT_PITCH_DEG) },
+                onClick = {
+                    isAutoRotating = false
+                    animateCameraTo(StageCamera3D.PRESET_THREE_QUARTER_YAW, StageCamera3D.DEFAULT_PITCH_DEG)
+                },
                 tag = "anim_angle_3q",
                 modifier = Modifier.weight(1f)
             )
             AnglePresetChip(
                 label = ui.animViewFront,
                 selected = activePreset == PRESET_FRONT,
-                onClick = { animateCameraTo(StageCamera3D.PRESET_FRONT_YAW, StageCamera3D.DEFAULT_PITCH_DEG) },
+                onClick = {
+                    isAutoRotating = false
+                    animateCameraTo(StageCamera3D.PRESET_FRONT_YAW, StageCamera3D.DEFAULT_PITCH_DEG)
+                },
                 tag = "anim_angle_front",
                 modifier = Modifier.weight(1f)
             )
