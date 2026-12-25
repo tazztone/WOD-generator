@@ -121,8 +121,8 @@ internal object SquatAnimations {
         viewport = WorldRect(minX = -0.88f, minY = -0.10f, maxX = 0.96f, maxY = 2.42f),
         motionPathTarget = MotionPathTarget.HAND,
         lateral = airSquat.lateral.copy(
-            gripHalfWidth = 0.42f,
-            elbowFlareZ = 0.22f,
+            gripHalfWidth = 0.39f,
+            elbowFlareZ = 0.20f,
             defaultYawDeg = 32f
         )
     ) { kf ->

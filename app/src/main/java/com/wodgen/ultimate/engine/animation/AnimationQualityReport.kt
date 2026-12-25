@@ -3,6 +3,7 @@ package com.wodgen.ultimate.engine.animation
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
+import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -39,6 +40,13 @@ object AnimationQualityScorer {
         val bendFlipCount: Int,
         val maxSpineKinkDeg: Float,
         val maxNeckKinkDeg: Float,
+        val maxKneeHyperextDeg: Float,
+        val maxKneeFlexDeg: Float,
+        val maxElbowFlexDeg: Float,
+        val maxElbowReverseDeg: Float,
+        val worstAnkleAngleDeg: Float,
+        val maxHipHyperextDeg: Float,
+        val maxBoneStretch3DRatio: Float,
         val heightFillRatio: Float,
         val minEdgeMarginRatio: Float
     )
@@ -86,14 +94,14 @@ object AnimationQualityScorer {
         for (i in 0 until n) {
             val t = i / n.toFloat()
             KinematicsEvaluator.evaluateInto(spec, t, poses2D[i])
-            poses3D[i].liftFrom(poses2D[i], spec.lateral)
+            poses3D[i].liftFrom(poses2D[i], spec.lateral, spec.skeleton)
         }
 
         // 1. All-joint loop closure (t = 0 vs t = 0.9999) + velocity seam.
         val endBuf = MutableEvaluatedPose()
         val end3D = MutablePose3D()
         KinematicsEvaluator.evaluateInto(spec, 0.9999f, endBuf)
-        end3D.liftFrom(endBuf, spec.lateral)
+        end3D.liftFrom(endBuf, spec.lateral, spec.skeleton)
         val start3D = poses3D[0]
         val loopPairs = listOf(
             "hip" to dist3D(start3D.hipCenter, end3D.hipCenter),
@@ -171,6 +179,43 @@ object AnimationQualityScorer {
         var maxSpineKinkT = 0f
         var maxNeckKink = 0f
         var maxNeckKinkT = 0f
+
+        var maxKneeHyperext = 0f
+        var worstKneeHyperextT = 0f
+        var worstKneeHyperextSide = ""
+        var maxKneeFlex = 0f
+        var worstKneeFlexT = 0f
+        var worstKneeFlexSide = ""
+
+        var worstAnkleDev = 0f
+        var worstAnkleAngle = 90f
+        var worstAnkleT = 0f
+        var worstAnkleDetail = ""
+
+        var maxElbowFlex = 0f
+        var worstElbowFlexT = 0f
+        var worstElbowFlexSide = ""
+        var maxElbowReverse = 0f
+        var worstElbowRevT = 0f
+        var worstElbowRevSide = ""
+
+        var maxHipFlex = 0f
+        var worstHipFlexT = 0f
+        var worstHipFlexSide = ""
+        var maxHipHyperext = 0f
+        var worstHipHyperextT = 0f
+        var worstHipHyperextSide = ""
+
+        var worstShoulderDeadZoneDepth = 0f
+        var worstShoulderAngle = 0f
+        var worstShoulderT = 0f
+        var worstShoulderSide = ""
+
+        var maxBoneStretch3D = 0f
+        var worstBoneStretchT = 0f
+        var worstBoneStretchDetail = ""
+
+        val isBackRack = (spec.prop as? EquipmentProp.Barbell)?.mount == BarbellMount.BACK_RACK
 
         var minScreenX = Float.POSITIVE_INFINITY
         var maxScreenX = Float.NEGATIVE_INFINITY
@@ -384,6 +429,102 @@ object AnimationQualityScorer {
             )
             if (neckKink > maxNeckKink) { maxNeckKink = neckKink; maxNeckKinkT = t }
 
+            val facingSign = if (p2.invertedFacingForward) -1f else 1f
+
+            // Anatomical knee ROM: signed posterior flexion (negative = anterior hyperextension / ostrich knee).
+            val nearKneeFlex = -facingSign * signedAngleDeg2D(
+                p2.knee.x - p2.hip.x, p2.knee.y - p2.hip.y,
+                p2.ankle.x - p2.knee.x, p2.ankle.y - p2.knee.y
+            )
+            if (-nearKneeFlex > maxKneeHyperext) { maxKneeHyperext = -nearKneeFlex; worstKneeHyperextT = t; worstKneeHyperextSide = "right" }
+            if (nearKneeFlex > maxKneeFlex) { maxKneeFlex = nearKneeFlex; worstKneeFlexT = t; worstKneeFlexSide = "right" }
+
+            val farKneeFlex = -facingSign * signedAngleDeg2D(
+                p2.farKnee.x - p2.farHip.x, p2.farKnee.y - p2.farHip.y,
+                p2.farAnkle.x - p2.farKnee.x, p2.farAnkle.y - p2.farKnee.y
+            )
+            if (-farKneeFlex > maxKneeHyperext) { maxKneeHyperext = -farKneeFlex; worstKneeHyperextT = t; worstKneeHyperextSide = "left" }
+            if (farKneeFlex > maxKneeFlex) { maxKneeFlex = farKneeFlex; worstKneeFlexT = t; worstKneeFlexSide = "left" }
+
+            // Anatomical ankle/foot ROM: neutral standing = +90 deg, plantarflex down to ~15 deg, dorsiflex up to ~140 deg.
+            val nearAnkle = facingSign * signedAngleDeg2D(
+                p2.ankle.x - p2.knee.x, p2.ankle.y - p2.knee.y,
+                p2.toe.x - p2.heel.x, p2.toe.y - p2.heel.y
+            )
+            val nearAnkleDev = ankleViolationDeg(nearAnkle)
+            if (nearAnkleDev > worstAnkleDev) {
+                worstAnkleDev = nearAnkleDev
+                worstAnkleAngle = nearAnkle
+                worstAnkleT = t
+                worstAnkleDetail = describeAnkleViolation("Right", nearAnkle)
+            }
+            val farAnkle = facingSign * signedAngleDeg2D(
+                p2.farAnkle.x - p2.farKnee.x, p2.farAnkle.y - p2.farKnee.y,
+                p2.farToe.x - p2.farHeel.x, p2.farToe.y - p2.farHeel.y
+            )
+            val farAnkleDev = ankleViolationDeg(farAnkle)
+            if (farAnkleDev > worstAnkleDev) {
+                worstAnkleDev = farAnkleDev
+                worstAnkleAngle = farAnkle
+                worstAnkleT = t
+                worstAnkleDetail = describeAnkleViolation("Left", farAnkle)
+            }
+
+            // Anatomical elbow ROM: over-flexion and reverse sagittal bend (skip reverse on external-rotation BACK_RACK).
+            val nearElbowSigned = facingSign * signedAngleDeg2D(
+                p2.nearElbow.x - p2.shoulder.x, p2.nearElbow.y - p2.shoulder.y,
+                p2.nearHand.x - p2.nearElbow.x, p2.nearHand.y - p2.nearElbow.y
+            )
+            val nearElbowAbs = abs(nearElbowSigned)
+            if (nearElbowAbs > maxElbowFlex) { maxElbowFlex = nearElbowAbs; worstElbowFlexT = t; worstElbowFlexSide = "right" }
+            if (!isBackRack && -nearElbowSigned > maxElbowReverse) {
+                maxElbowReverse = -nearElbowSigned; worstElbowRevT = t; worstElbowRevSide = "right"
+            }
+
+            val farElbowSigned = facingSign * signedAngleDeg2D(
+                p2.farElbow.x - p2.farShoulder.x, p2.farElbow.y - p2.farShoulder.y,
+                p2.farHand.x - p2.farElbow.x, p2.farHand.y - p2.farElbow.y
+            )
+            val farElbowAbs = abs(farElbowSigned)
+            if (farElbowAbs > maxElbowFlex) { maxElbowFlex = farElbowAbs; worstElbowFlexT = t; worstElbowFlexSide = "left" }
+            if (!isBackRack && -farElbowSigned > maxElbowReverse) {
+                maxElbowReverse = -farElbowSigned; worstElbowRevT = t; worstElbowRevSide = "left"
+            }
+
+            // Anatomical hip ROM: anterior flexion (+0..162 deg) and posterior extension (-48..0 deg).
+            val spineDownX = p2.hip.x - p2.midSpine.x
+            val spineDownY = p2.hip.y - p2.midSpine.y
+            val nearHipFlex = facingSign * signedAngleDeg2D(spineDownX, spineDownY, p2.knee.x - p2.hip.x, p2.knee.y - p2.hip.y)
+            if (nearHipFlex > maxHipFlex) { maxHipFlex = nearHipFlex; worstHipFlexT = t; worstHipFlexSide = "right" }
+            if (-nearHipFlex > maxHipHyperext) { maxHipHyperext = -nearHipFlex; worstHipHyperextT = t; worstHipHyperextSide = "right" }
+
+            val farHipFlex = facingSign * signedAngleDeg2D(spineDownX, spineDownY, p2.farKnee.x - p2.farHip.x, p2.farKnee.y - p2.farHip.y)
+            if (farHipFlex > maxHipFlex) { maxHipFlex = farHipFlex; worstHipFlexT = t; worstHipFlexSide = "left" }
+            if (-farHipFlex > maxHipHyperext) { maxHipHyperext = -farHipFlex; worstHipHyperextT = t; worstHipHyperextSide = "left" }
+
+            // Anatomical shoulder ROM: posterior dead-zone hyperextension behind the back (-142..-82 deg).
+            val torsoDownX = p2.midSpine.x - p2.shoulder.x
+            val torsoDownY = p2.midSpine.y - p2.shoulder.y
+            val nearShAng = facingSign * signedAngleDeg2D(torsoDownX, torsoDownY, p2.nearElbow.x - p2.shoulder.x, p2.nearElbow.y - p2.shoulder.y)
+            val nearShDepth = shoulderDeadZoneDepth(nearShAng)
+            if (nearShDepth > worstShoulderDeadZoneDepth) {
+                worstShoulderDeadZoneDepth = nearShDepth; worstShoulderAngle = nearShAng; worstShoulderT = t; worstShoulderSide = "right"
+            }
+            val farShAng = facingSign * signedAngleDeg2D(torsoDownX, torsoDownY, p2.farElbow.x - p2.farShoulder.x, p2.farElbow.y - p2.farShoulder.y)
+            val farShDepth = shoulderDeadZoneDepth(farShAng)
+            if (farShDepth > worstShoulderDeadZoneDepth) {
+                worstShoulderDeadZoneDepth = farShDepth; worstShoulderAngle = farShAng; worstShoulderT = t; worstShoulderSide = "left"
+            }
+
+            // 3D lifted bone-length integrity check (catches rubbery stretching from large Z offsets/abduction/twist).
+            checkBoneStretch3D(p3, sk) { label, ratioErr ->
+                if (ratioErr > maxBoneStretch3D) {
+                    maxBoneStretch3D = ratioErr
+                    worstBoneStretchT = t
+                    worstBoneStretchDetail = "$label 3D length distorts ${(ratioErr * 100f).toInt()}%"
+                }
+            }
+
             // Self-collision: hands inside head sphere; knees deep inside upper torso.
             val handHeadTol = sk.headRadius * 0.78f
             val rHandHead = handHeadTol - dist3D(p3.rightHand, p3.head)
@@ -526,7 +667,7 @@ object AnimationQualityScorer {
         if (maxSpineKink > 48f) {
             findings += QualityFinding(
                 category = "spine_rom",
-                severity = Severity.INFO,
+                severity = if (maxSpineKink > 55f) Severity.WARN else Severity.INFO,
                 t = maxSpineKinkT,
                 detail = "Sharp lumbar/thoracic bend (${maxSpineKink.toInt()}°)"
             )
@@ -534,9 +675,81 @@ object AnimationQualityScorer {
         if (maxNeckKink > 55f) {
             findings += QualityFinding(
                 category = "neck_rom",
-                severity = Severity.INFO,
+                severity = if (maxNeckKink > 60f) Severity.WARN else Severity.INFO,
                 t = maxNeckKinkT,
                 detail = "Sharp neck angle (${maxNeckKink.toInt()}°)"
+            )
+        }
+        if (maxKneeHyperext > 8f) {
+            findings += QualityFinding(
+                category = "knee_rom",
+                severity = if (maxKneeHyperext > 18f) Severity.CRITICAL else Severity.WARN,
+                t = worstKneeHyperextT,
+                detail = "Impossible $worstKneeHyperextSide knee hyperextension (${maxKneeHyperext.toInt()}° backwards)"
+            )
+        }
+        if (maxKneeFlex > 158f) {
+            findings += QualityFinding(
+                category = "knee_rom",
+                severity = if (maxKneeFlex > 168f) Severity.CRITICAL else Severity.WARN,
+                t = worstKneeFlexT,
+                detail = "Extreme $worstKneeFlexSide knee over-flexion (${maxKneeFlex.toInt()}°)"
+            )
+        }
+        if (worstAnkleDev > 0f) {
+            findings += QualityFinding(
+                category = "ankle_rom",
+                severity = if (worstAnkleAngle < -5f || worstAnkleAngle > 165f) Severity.CRITICAL else Severity.WARN,
+                t = worstAnkleT,
+                detail = worstAnkleDetail
+            )
+        }
+        if (maxElbowFlex > 158f) {
+            findings += QualityFinding(
+                category = "elbow_rom",
+                severity = if (maxElbowFlex > 168f) Severity.CRITICAL else Severity.WARN,
+                t = worstElbowFlexT,
+                detail = "Extreme $worstElbowFlexSide elbow over-flexion (${maxElbowFlex.toInt()}°)"
+            )
+        }
+        if (maxElbowReverse > 14f) {
+            findings += QualityFinding(
+                category = "elbow_rom",
+                severity = if (maxElbowReverse > 35f) Severity.CRITICAL else Severity.WARN,
+                t = worstElbowRevT,
+                detail = "Backwards $worstElbowRevSide elbow bend (${maxElbowReverse.toInt()}°)"
+            )
+        }
+        if (maxHipFlex > 162f) {
+            findings += QualityFinding(
+                category = "hip_rom",
+                severity = if (maxHipFlex > 172f) Severity.CRITICAL else Severity.WARN,
+                t = worstHipFlexT,
+                detail = "Extreme $worstHipFlexSide hip over-flexion (${maxHipFlex.toInt()}°)"
+            )
+        }
+        if (maxHipHyperext > 48f) {
+            findings += QualityFinding(
+                category = "hip_rom",
+                severity = if (maxHipHyperext > 62f) Severity.CRITICAL else Severity.WARN,
+                t = worstHipHyperextT,
+                detail = "Impossible $worstHipHyperextSide hip hyperextension (${maxHipHyperext.toInt()}° behind spine)"
+            )
+        }
+        if (worstShoulderDeadZoneDepth > 0f) {
+            findings += QualityFinding(
+                category = "shoulder_rom",
+                severity = if (worstShoulderAngle in -135f..-95f) Severity.CRITICAL else Severity.WARN,
+                t = worstShoulderT,
+                detail = "Impossible $worstShoulderSide shoulder posterior hyperextension (${worstShoulderAngle.toInt()}°)"
+            )
+        }
+        if (maxBoneStretch3D > 0.16f) {
+            findings += QualityFinding(
+                category = "bone_stretch_3d",
+                severity = if (maxBoneStretch3D > 0.28f) Severity.CRITICAL else Severity.WARN,
+                t = worstBoneStretchT,
+                detail = worstBoneStretchDetail
             )
         }
 
@@ -587,6 +800,13 @@ object AnimationQualityScorer {
                 bendFlipCount = bendFlips,
                 maxSpineKinkDeg = maxSpineKink,
                 maxNeckKinkDeg = maxNeckKink,
+                maxKneeHyperextDeg = maxKneeHyperext,
+                maxKneeFlexDeg = maxKneeFlex,
+                maxElbowFlexDeg = maxElbowFlex,
+                maxElbowReverseDeg = maxElbowReverse,
+                worstAnkleAngleDeg = worstAnkleAngle,
+                maxHipHyperextDeg = maxHipHyperext,
+                maxBoneStretch3DRatio = maxBoneStretch3D,
                 heightFillRatio = heightFill,
                 minEdgeMarginRatio = minEdgeRatio
             ),
@@ -629,6 +849,53 @@ object AnimationQualityScorer {
         if (l1 < 1e-4f || l2 < 1e-4f) return 0f
         val dot = ((x1 * x2 + y1 * y2) / (l1 * l2)).coerceIn(-1f, 1f)
         return acos(dot) * RAD_TO_DEG
+    }
+
+    private fun signedAngleDeg2D(x1: Float, y1: Float, x2: Float, y2: Float): Float {
+        val l1 = hypot(x1, y1); val l2 = hypot(x2, y2)
+        if (l1 < 1e-4f || l2 < 1e-4f) return 0f
+        return atan2(x1 * y2 - y1 * x2, x1 * x2 + y1 * y2) * RAD_TO_DEG
+    }
+
+    // Valid anatomical ankle angle between shin (knee->ankle) and foot (heel->toe) is [8°, 145°] (90° = standing flat).
+    private fun ankleViolationDeg(angleDeg: Float): Float = when {
+        angleDeg < 8f -> 8f - angleDeg
+        angleDeg > 145f -> angleDeg - 145f
+        else -> 0f
+    }
+
+    private fun describeAnkleViolation(side: String, angleDeg: Float): String = when {
+        angleDeg < -5f -> "$side foot reversed/inverted relative to shin (${angleDeg.toInt()}°)"
+        angleDeg < 8f -> "$side ankle over-plantarflexed (${angleDeg.toInt()}°)"
+        else -> "$side ankle over-dorsiflexed into shin (${angleDeg.toInt()}°)"
+    }
+
+    // Impossible posterior shoulder hyperextension dead-zone behind back: (-142°, -82°).
+    private fun shoulderDeadZoneDepth(angleDeg: Float): Float {
+        if (angleDeg <= -142f || angleDeg >= -82f) return 0f
+        return min(angleDeg - (-142f), (-82f) - angleDeg)
+    }
+
+    private fun checkBoneStretch3D(
+        p3: MutablePose3D,
+        sk: Skeleton,
+        onStretch: (label: String, ratioErr: Float) -> Unit
+    ) {
+        fun check(label: String, a: MutableVec3, b: MutableVec3, expected: Float) {
+            if (expected <= 1e-4f) return
+            val err = abs(dist3D(a, b) - expected) / expected
+            if (err > 0.16f) onStretch(label, err)
+        }
+        check("right_upper_arm", p3.rightShoulder, p3.rightElbow, sk.upperArm)
+        check("left_upper_arm", p3.leftShoulder, p3.leftElbow, sk.upperArm)
+        check("right_forearm", p3.rightElbow, p3.rightHand, sk.forearm)
+        check("left_forearm", p3.leftElbow, p3.leftHand, sk.forearm)
+        check("right_thigh", p3.rightHip, p3.rightKnee, sk.thigh)
+        check("left_thigh", p3.leftHip, p3.leftKnee, sk.thigh)
+        check("right_shin", p3.rightKnee, p3.rightAnkle, sk.shin)
+        check("left_shin", p3.leftKnee, p3.leftAnkle, sk.shin)
+        check("lower_spine", p3.hipCenter, p3.midSpine, sk.lowerSpine)
+        check("upper_spine", p3.midSpine, p3.shoulderCenter, sk.upperSpine)
     }
 
     private fun distPointToSegment3D(p: MutableVec3, a: MutableVec3, b: MutableVec3): Float {

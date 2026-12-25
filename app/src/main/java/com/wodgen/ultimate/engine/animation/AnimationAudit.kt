@@ -72,7 +72,7 @@ object AnimationAudit {
         for (i in 0..sampleCount) {
             val t = i / sampleCount.toFloat()
             KinematicsEvaluator.evaluateInto(spec, t, poseBuf)
-            pose3D.liftFrom(poseBuf, spec.lateral)
+            pose3D.liftFrom(poseBuf, spec.lateral, spec.skeleton)
 
             // Full-body continuity check across hip, both arms, and both legs (skip wrap seam checked by loop closure).
             if (hasPrev && i < sampleCount) {

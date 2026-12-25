@@ -149,29 +149,29 @@ internal object GymnasticsSkillsAnimations {
             anchorX = -0.04f, anchorY = 1.50f,
             shinAngle = 86f, thighRelAngle = 6f, footAngle = 0f,
             lumbarAngle = 88f, thoracicRelAngle = 0f, neckRelAngle = 4f,
-            handTargetX = 0.12f, handTargetY = 2.04f, armBendDir = 1f,
-            farHandTargetX = 0.12f, farHandTargetY = 1.88f, farArmBendDir = 1f
+            handTargetX = 0.12f, handTargetY = 2.04f, armBendDir = -1f,
+            farHandTargetX = 0.12f, farHandTargetY = 1.88f, farArmBendDir = -1f
         )
         val kneeTuckClamp = PoseAngles(
             anchorX = -0.04f, anchorY = 1.62f,
             shinAngle = 65f, thighRelAngle = 110f,
             lumbarAngle = 82f, thoracicRelAngle = -4f, neckRelAngle = 8f,
-            handTargetX = 0.12f, handTargetY = 1.98f, armBendDir = 1f,
-            farHandTargetX = 0.12f, farHandTargetY = 1.82f, farArmBendDir = 1f
+            handTargetX = 0.12f, handTargetY = 1.98f, armBendDir = -1f,
+            farHandTargetX = 0.12f, farHandTargetY = 1.82f, farArmBendDir = -1f
         )
         val reachHighRight = PoseAngles(
             anchorX = -0.02f, anchorY = 1.98f,
             shinAngle = 86f, thighRelAngle = 8f,
             lumbarAngle = 88f, thoracicRelAngle = 0f, neckRelAngle = 6f,
-            handTargetX = 0.12f, handTargetY = 2.50f, armBendDir = 1f,
-            farHandTargetX = 0.12f, farHandTargetY = 2.18f, farArmBendDir = 1f
+            handTargetX = 0.12f, handTargetY = 2.50f, armBendDir = -1f,
+            farHandTargetX = 0.12f, farHandTargetY = 2.18f, farArmBendDir = -1f
         )
         val climbPeak = PoseAngles(
             anchorX = -0.02f, anchorY = 2.10f,
             shinAngle = 92f, thighRelAngle = 4f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 4f,
-            handTargetX = 0.12f, handTargetY = 2.52f, armBendDir = 1f,
-            farHandTargetX = 0.12f, farHandTargetY = 2.40f, farArmBendDir = 1f
+            handTargetX = 0.12f, handTargetY = 2.52f, armBendDir = -1f,
+            farHandTargetX = 0.12f, farHandTargetY = 2.40f, farArmBendDir = -1f
         )
         val grip = setOf(Contact.BAR_GRIP)
         ExerciseAnimationSpec(
@@ -217,16 +217,16 @@ internal object GymnasticsSkillsAnimations {
             anchorX = -0.78f, handAnchorX = 0.48f,
             shinAngle = 21f, thighRelAngle = 0f,
             lumbarAngle = 21f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.48f, handTargetY = 0.085f, armBendDir = 1f,
-            farHandTargetX = 0.48f, farHandTargetY = 0.085f, farArmBendDir = 1f,
+            handTargetX = 0.48f, handTargetY = 0.085f, armBendDir = -1f,
+            farHandTargetX = 0.48f, farHandTargetY = 0.085f, farArmBendDir = -1f,
             footAngle = 72f
         )
         val rowRight = plankBase.copy(
-            handTargetX = 0.18f, handTargetY = 0.44f, armBendDir = 1f,
+            handTargetX = 0.18f, handTargetY = 0.44f, armBendDir = -1f,
             torsoTwistDeg = -10f
         )
         val rowLeft = plankBase.copy(
-            farHandTargetX = 0.18f, farHandTargetY = 0.44f, farArmBendDir = 1f,
+            farHandTargetX = 0.18f, farHandTargetY = 0.44f, farArmBendDir = -1f,
             torsoTwistDeg = 10f
         )
         val contacts = setOf(Contact.TOES_PINNED, Contact.HANDS_PINNED)

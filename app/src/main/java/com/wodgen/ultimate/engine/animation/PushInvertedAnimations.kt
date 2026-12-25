@@ -90,13 +90,13 @@ internal object PushInvertedAnimations {
             anchorX = 0.08f, anchorY = 0.54f,
             thighRelAngle = 0f, shinAngle = -85f, footAngle = 0f,
             lumbarAngle = 180f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = -0.42f, handTargetY = 1.09f, armBendDir = 1f
+            handTargetX = -0.42f, handTargetY = 1.09f, armBendDir = -1f
         )
         val touchChest = PoseAngles(
             anchorX = 0.08f, anchorY = 0.54f,
             thighRelAngle = 0f, shinAngle = -85f, footAngle = 0f,
             lumbarAngle = 180f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = -0.34f, handTargetY = 0.675f, armBendDir = 1f
+            handTargetX = -0.34f, handTargetY = 0.675f, armBendDir = -1f
         )
         ExerciseAnimationSpec(
             exerciseId = "bench_press",
@@ -142,13 +142,13 @@ internal object PushInvertedAnimations {
             anchorX = 0.00f, anchorY = 0.57f, handAnchorX = 0.02f,
             shinAngle = 92f, thighRelAngle = 0f,
             lumbarAngle = 92f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            armBendDir = -1f, footAngle = 0f
+            armBendDir = 1f, footAngle = 0f
         )
         val bottom = PoseAngles(
             anchorX = -0.02f, anchorY = 0.34f, handAnchorX = 0.02f,
             shinAngle = 92f, thighRelAngle = 0f,
             lumbarAngle = 92f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            armBendDir = -1f, footAngle = 0f
+            armBendDir = 1f, footAngle = 0f
         )
         val hands = setOf(Contact.HANDS_PINNED)
         ExerciseAnimationSpec(
@@ -194,7 +194,7 @@ internal object PushInvertedAnimations {
             shinAngle = 86f, thighRelAngle = 0f,
             farThighRelAngle = 98f, farShinAngle = 96f,
             lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            armBendDir = -1f, farArmBendDir = -1f
+            armBendDir = 1f, farArmBendDir = 1f
         )
         val midBalance = PoseAngles(
             anchorX = 0.03f, anchorY = 0.57f, handAnchorX = 0.03f,
@@ -203,7 +203,7 @@ internal object PushInvertedAnimations {
             shinAngle = 88f, thighRelAngle = 0f,
             farThighRelAngle = 90f, farShinAngle = 88f,
             lumbarAngle = 87f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            armBendDir = -1f, farArmBendDir = -1f
+            armBendDir = 1f, farArmBendDir = 1f
         )
         val stepLeftLift = PoseAngles(
             anchorX = 0.00f, anchorY = 0.56f, handAnchorX = 0.00f,
@@ -212,7 +212,7 @@ internal object PushInvertedAnimations {
             shinAngle = 96f, thighRelAngle = 0f,
             farThighRelAngle = 86f, farShinAngle = 84f,
             lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            armBendDir = -1f, farArmBendDir = -1f
+            armBendDir = 1f, farArmBendDir = 1f
         )
         val hands = setOf(Contact.HANDS_PINNED)
         ExerciseAnimationSpec(
@@ -251,22 +251,22 @@ internal object PushInvertedAnimations {
         // Wall on left at x = -0.82f.
         // Start: prone plank on floor, toes near wall (-0.72), hands at +0.62.
         val plankStart = PoseAngles(
-            anchorX = 0.14f, anchorY = 0.44f,
-            thighRelAngle = -163f, shinAngle = -163f, footAngle = -65f,
+            anchorX = 0.28f, anchorY = 0.44f,
+            thighRelAngle = -163f, shinAngle = -163f, footAngle = -75f,
             lumbarAngle = 14f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.62f, handTargetY = 0.02f, armBendDir = 1f
+            handTargetX = 0.76f, handTargetY = 0.02f, armBendDir = -1f
         )
         val climbMid = PoseAngles(
-            anchorX = 0.00f, anchorY = 0.82f,
-            thighRelAngle = 142f, shinAngle = 142f, footAngle = -35f,
+            anchorX = 0.16f, anchorY = 0.82f,
+            thighRelAngle = 142f, shinAngle = 142f, footAngle = -140f,
             lumbarAngle = -30f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.34f, handTargetY = 0.02f, armBendDir = 1f
+            handTargetX = 0.50f, handTargetY = 0.02f, armBendDir = -1f
         )
         val wallHandstand = PoseAngles(
-            anchorX = -0.56f, anchorY = 1.08f,
-            thighRelAngle = 98f, shinAngle = 96f, footAngle = -10f,
+            anchorX = -0.48f, anchorY = 1.08f,
+            thighRelAngle = 98f, shinAngle = 96f, footAngle = 165f,
             lumbarAngle = -86f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = -0.50f, handTargetY = 0.02f, armBendDir = 1f
+            handTargetX = -0.42f, handTargetY = 0.02f, armBendDir = -1f
         )
         val hands = setOf(Contact.HANDS_PINNED)
         ExerciseAnimationSpec(
@@ -409,20 +409,20 @@ internal object PushInvertedAnimations {
             handTargetX = 0.06f, handTargetY = 0.90f, armBendDir = -1f
         )
         val squatHands = PoseAngles(
-            anchorX = -0.22f, anchorY = 0.86f,
-            thighRelAngle = -56f, shinAngle = -126f, footAngle = 0f,
-            lumbarAngle = -39f, thoracicRelAngle = 0f, neckRelAngle = 16f,
+            anchorX = -0.22f, anchorY = 0.85f,
+            thighRelAngle = -54f, shinAngle = -126f, footAngle = 0f,
+            lumbarAngle = -33f, thoracicRelAngle = 0f, neckRelAngle = 14f,
             handTargetX = 0.34f, handTargetY = 0.02f, armBendDir = -1f
         )
         val kickBack = PoseAngles(
-            anchorX = -0.30f, anchorY = 0.72f,
-            thighRelAngle = -150f, shinAngle = -176f, footAngle = -16f,
-            lumbarAngle = -24f, thoracicRelAngle = 0f, neckRelAngle = 14f,
+            anchorX = -0.30f, anchorY = 0.80f,
+            thighRelAngle = -142f, shinAngle = -168f, footAngle = -52f,
+            lumbarAngle = -30f, thoracicRelAngle = 0f, neckRelAngle = 14f,
             handTargetX = 0.28f, handTargetY = 0.02f, armBendDir = -1f
         )
         val chestFloor = PoseAngles(
-            anchorX = -0.34f, anchorY = 0.16f,
-            thighRelAngle = -173f, shinAngle = -175f, footAngle = -16f,
+            anchorX = -0.34f, anchorY = 0.19f,
+            thighRelAngle = -175f, shinAngle = -176f, footAngle = -152f,
             lumbarAngle = 4f, thoracicRelAngle = 4f, neckRelAngle = 6f,
             handTargetX = 0.24f, handTargetY = 0.02f, armBendDir = -1f
         )
@@ -484,20 +484,20 @@ internal object PushInvertedAnimations {
             shoulderAngle = -85f, elbowRelAngle = 10f
         )
         val squatHands = PoseAngles(
-            anchorX = -0.32f, anchorY = 0.86f,
-            thighRelAngle = -56f, shinAngle = -126f, footAngle = 0f,
-            lumbarAngle = -39f, thoracicRelAngle = 0f, neckRelAngle = 16f,
+            anchorX = -0.32f, anchorY = 0.85f,
+            thighRelAngle = -54f, shinAngle = -126f, footAngle = 0f,
+            lumbarAngle = -33f, thoracicRelAngle = 0f, neckRelAngle = 14f,
             handTargetX = 0.24f, handTargetY = 0.02f, armBendDir = -1f
         )
         val kickBack = PoseAngles(
-            anchorX = -0.40f, anchorY = 0.72f,
-            thighRelAngle = -150f, shinAngle = -176f, footAngle = -16f,
-            lumbarAngle = -24f, thoracicRelAngle = 0f, neckRelAngle = 14f,
+            anchorX = -0.40f, anchorY = 0.80f,
+            thighRelAngle = -142f, shinAngle = -168f, footAngle = -52f,
+            lumbarAngle = -30f, thoracicRelAngle = 0f, neckRelAngle = 14f,
             handTargetX = 0.18f, handTargetY = 0.02f, armBendDir = -1f
         )
         val burpeeFloor = PoseAngles(
-            anchorX = -0.44f, anchorY = 0.16f,
-            thighRelAngle = -173f, shinAngle = -175f, footAngle = -16f,
+            anchorX = -0.44f, anchorY = 0.19f,
+            thighRelAngle = -175f, shinAngle = -176f, footAngle = -152f,
             lumbarAngle = 4f, thoracicRelAngle = 4f, neckRelAngle = 6f,
             handTargetX = 0.14f, handTargetY = 0.02f, armBendDir = -1f
         )

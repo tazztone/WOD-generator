@@ -252,17 +252,17 @@ internal object HingeRowAnimations {
         val tall = PoseAngles(
             anchorX = 0f, shinAngle = 88f, thighRelAngle = 6f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = -0.056f, handTargetY = 1.659f, armBendDir = 1f, footAngle = 0f
+            handTargetX = -0.056f, handTargetY = 1.659f, armBendDir = -1f, footAngle = 0f
         )
         val mid = PoseAngles(
             anchorX = 0f, shinAngle = 87f, thighRelAngle = 36f,
             lumbarAngle = 52f, thoracicRelAngle = 1f, neckRelAngle = 0f,
-            handTargetX = 0.182f, handTargetY = 1.467f, armBendDir = 1f, footAngle = 0f
+            handTargetX = 0.182f, handTargetY = 1.467f, armBendDir = -1f, footAngle = 0f
         )
         val bottom = PoseAngles(
             anchorX = 0f, shinAngle = 87f, thighRelAngle = 64f,
             lumbarAngle = 18f, thoracicRelAngle = 1f, neckRelAngle = 0f,
-            handTargetX = 0.297f, handTargetY = 0.988f, armBendDir = 1f, footAngle = 0f
+            handTargetX = 0.297f, handTargetY = 0.988f, armBendDir = -1f, footAngle = 0f
         )
         val feet = setOf(Contact.FEET_FLAT)
         ExerciseAnimationSpec(
@@ -361,22 +361,22 @@ internal object HingeRowAnimations {
         val sumoBottom = PoseAngles(
             anchorX = 0f, shinAngle = 78f, thighRelAngle = 84f,
             lumbarAngle = 40f, thoracicRelAngle = 2f, neckRelAngle = 4f,
-            handTargetX = 0.165f, handTargetY = 0.430f, armBendDir = 1f, footAngle = 0f
+            handTargetX = 0.165f, handTargetY = 0.430f, armBendDir = -1f, footAngle = 0f
         )
         val passKnee = PoseAngles(
             anchorX = 0f, shinAngle = 86f, thighRelAngle = 36f,
             lumbarAngle = 66f, thoracicRelAngle = 1f, neckRelAngle = 2f,
-            handTargetX = 0.175f, handTargetY = 0.860f, armBendDir = 1f, footAngle = 0f
+            handTargetX = 0.175f, handTargetY = 0.860f, armBendDir = -1f, footAngle = 0f
         )
         val hipExtend = PoseAngles(
             anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.180f, handTargetY = 0.960f, armBendDir = 1f, footAngle = 0f
+            handTargetX = 0.180f, handTargetY = 0.960f, armBendDir = -1f, footAngle = 0f
         )
         val highPull = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.185f, handTargetY = 1.340f, armBendDir = 1f, footAngle = 0f
+            handTargetX = 0.185f, handTargetY = 1.340f, armBendDir = -1f, footAngle = 0f
         )
         val feet = setOf(Contact.FEET_FLAT)
         ExerciseAnimationSpec(
@@ -424,12 +424,12 @@ internal object HingeRowAnimations {
         val hang = PoseAngles(
             anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.125f, handTargetY = 0.910f, armBendDir = 1f, footAngle = 0f
+            handTargetX = 0.125f, handTargetY = 0.910f, armBendDir = -1f, footAngle = 0f
         )
         val topPull = PoseAngles(
             anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.135f, handTargetY = 1.320f, armBendDir = 1f, footAngle = 0f
+            handTargetX = 0.135f, handTargetY = 1.320f, armBendDir = -1f, footAngle = 0f
         )
         val feet = setOf(Contact.FEET_FLAT)
         ExerciseAnimationSpec(
@@ -445,7 +445,7 @@ internal object HingeRowAnimations {
             lateral = LateralProfile(
                 stanceHalfWidth = 0.145f,
                 gripHalfWidth = 0.22f,
-                elbowFlareZ = 0.22f,
+                elbowFlareZ = 0.25f,
                 defaultYawDeg = 32f
             ),
             keyframes = listOf(

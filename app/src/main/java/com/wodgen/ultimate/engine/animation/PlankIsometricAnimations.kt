@@ -64,7 +64,7 @@ internal object PlankIsometricAnimations {
             anchorX = -0.04f, anchorY = 0.34f,
             thighRelAngle = -164.5f, shinAngle = -164.5f, footAngle = -74.5f,
             lumbarAngle = 15.5f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = -140f, elbowRelAngle = -50f,
+            shoulderAngle = -162f, elbowRelAngle = 8f,
             farShoulderAngle = -90f, farElbowRelAngle = 0f,
             bodyRollDeg = -90f,
             nearHandZOffset = -0.08f
@@ -113,7 +113,7 @@ internal object PlankIsometricAnimations {
             thighRelAngle = 180f, shinAngle = 180f, footAngle = -90f,
             farThighRelAngle = 180f, farShinAngle = 180f, farFootAngle = -90f,
             lumbarAngle = 0f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = -155f, elbowRelAngle = -50f,
+            shoulderAngle = -175f, elbowRelAngle = 8f,
             farShoulderAngle = -90f, farElbowRelAngle = 0f,
             bodyRollDeg = -90f,
             nearHandZOffset = -0.09f
@@ -266,13 +266,13 @@ internal object PlankIsometricAnimations {
         // Supine hollow: torso left (-X), legs right (+X), arms overhead left (-X).
         val rockBack = PoseAngles(
             anchorX = 0.04f, anchorY = 0.16f,
-            thighRelAngle = 32f, shinAngle = 32f, footAngle = 15f,
+            thighRelAngle = 32f, shinAngle = 32f, footAngle = 72f,
             lumbarAngle = 176f, thoracicRelAngle = -14f, neckRelAngle = -10f,
             shoulderAngle = 158f, elbowRelAngle = 0f
         )
         val rockForward = PoseAngles(
             anchorX = -0.04f, anchorY = 0.11f,
-            thighRelAngle = 10f, shinAngle = 10f, footAngle = 8f,
+            thighRelAngle = 10f, shinAngle = 10f, footAngle = 50f,
             lumbarAngle = 152f, thoracicRelAngle = -16f, neckRelAngle = -10f,
             shoulderAngle = 136f, elbowRelAngle = 0f
         )
@@ -304,13 +304,13 @@ internal object PlankIsometricAnimations {
     val superman: ExerciseAnimationSpec = run {
         val restProne = PoseAngles(
             anchorX = -0.04f, anchorY = 0.14f,
-            thighRelAngle = 179f, shinAngle = 179f, footAngle = 0f,
+            thighRelAngle = 179f, shinAngle = 179f, footAngle = -145f,
             lumbarAngle = 3f, thoracicRelAngle = 2f, neckRelAngle = 0f,
             shoulderAngle = 2f, elbowRelAngle = 0f
         )
         val fullArch = PoseAngles(
             anchorX = -0.04f, anchorY = 0.14f,
-            thighRelAngle = 160f, shinAngle = 158f, footAngle = 0f,
+            thighRelAngle = 160f, shinAngle = 158f, footAngle = -165f,
             lumbarAngle = 24f, thoracicRelAngle = 12f, neckRelAngle = 2f,
             shoulderAngle = 38f, elbowRelAngle = 0f
         )
@@ -400,19 +400,19 @@ internal object PlankIsometricAnimations {
         // Shoulders at (+0.32, 0.54), hands planted straight down at (+0.32, 0.02) via IK!
         val quadruped = PoseAngles(
             anchorX = -0.20f, anchorY = 0.56f,
-            thighRelAngle = -90f, shinAngle = 180f, footAngle = 0f,
-            farThighRelAngle = -90f, farShinAngle = 180f, farFootAngle = 0f,
+            thighRelAngle = -90f, shinAngle = 180f, footAngle = -140f,
+            farThighRelAngle = -90f, farShinAngle = 180f, farFootAngle = -140f,
             lumbarAngle = 0f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.32f, handTargetY = 0.02f, armBendDir = -1f,
             farHandTargetX = 0.32f, farHandTargetY = 0.02f, farArmBendDir = -1f
         )
         val extendRightArmLeftLeg = quadruped.copy(
             handTargetX = 0.88f, handTargetY = 0.58f, armBendDir = -1f,
-            farThighRelAngle = 178f, farShinAngle = 178f, farFootAngle = 0f
+            farThighRelAngle = 178f, farShinAngle = 178f, farFootAngle = -140f
         )
         val extendLeftArmRightLeg = quadruped.copy(
             farHandTargetX = 0.88f, farHandTargetY = 0.58f, farArmBendDir = -1f,
-            thighRelAngle = 178f, shinAngle = 178f, footAngle = 0f
+            thighRelAngle = 178f, shinAngle = 178f, footAngle = -140f
         )
         val hands = setOf(Contact.HANDS_PINNED)
         ExerciseAnimationSpec(
@@ -451,14 +451,14 @@ internal object PlankIsometricAnimations {
     val flutterKick: ExerciseAnimationSpec = run {
         val rightUp = PoseAngles(
             anchorX = 0.04f, anchorY = 0.13f,
-            thighRelAngle = 42f, shinAngle = 42f, footAngle = 18f,
-            farThighRelAngle = 8f, farShinAngle = 8f, farFootAngle = 10f,
+            thighRelAngle = 42f, shinAngle = 42f, footAngle = 82f,
+            farThighRelAngle = 8f, farShinAngle = 8f, farFootAngle = 48f,
             lumbarAngle = 172f, thoracicRelAngle = -14f, neckRelAngle = -12f,
             shoulderAngle = -8f, elbowRelAngle = 6f
         )
         val leftUp = rightUp.copy(
-            thighRelAngle = 8f, shinAngle = 8f, footAngle = 10f,
-            farThighRelAngle = 42f, farShinAngle = 42f, farFootAngle = 18f
+            thighRelAngle = 8f, shinAngle = 8f, footAngle = 48f,
+            farThighRelAngle = 42f, farShinAngle = 42f, farFootAngle = 82f
         )
         ExerciseAnimationSpec(
             exerciseId = "flutter_kick",
@@ -466,7 +466,7 @@ internal object PlankIsometricAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.None,
-            viewport = WorldRect(minX = -0.84f, minY = -0.06f, maxX = 1.16f, maxY = 0.90f),
+            viewport = WorldRect(minX = -0.84f, minY = -0.06f, maxX = 1.16f, maxY = 1.04f),
             teachingFrameT = 0.25f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.FOOT,
@@ -489,13 +489,13 @@ internal object PlankIsometricAnimations {
         val rightKneeIn = PoseAngles(
             anchorX = 0.06f, anchorY = 0.14f,
             thighRelAngle = 112f, shinAngle = 14f, footAngle = 72f,
-            farThighRelAngle = 14f, farShinAngle = 12f, farFootAngle = 10f,
+            farThighRelAngle = 14f, farShinAngle = 12f, farFootAngle = 55f,
             lumbarAngle = 154f, thoracicRelAngle = -20f, neckRelAngle = -14f,
-            shoulderAngle = 120f, elbowRelAngle = -126f,
+            shoulderAngle = 48f, elbowRelAngle = 120f,
             torsoTwistDeg = -28f
         )
         val leftKneeIn = rightKneeIn.copy(
-            thighRelAngle = 14f, shinAngle = 12f, footAngle = 10f,
+            thighRelAngle = 14f, shinAngle = 12f, footAngle = 55f,
             farThighRelAngle = 112f, farShinAngle = 14f, farFootAngle = 72f,
             torsoTwistDeg = 28f
         )

@@ -41,6 +41,7 @@ object KinematicsEvaluator {
         val phaseIdx = resolvePhaseIndex(spec.phases, t)
         out.phaseIndex = phaseIdx
         out.phaseKey = spec.phases[phaseIdx].phaseKey
+        out.invertedFacingForward = (spec.anchorMode == AnchorMode.HANDS_PINNED_INVERTED)
 
         val kfs = spec.keyframes
         require(kfs.size >= 2) { "ExerciseAnimationSpec ${spec.exerciseId} needs at least 2 keyframes" }
@@ -753,7 +754,7 @@ object KinematicsEvaluator {
         for (i in 0 until sampleCount) {
             val t = i / sampleCount.toFloat()
             evaluateInto(spec, t, buffer)
-            pose3D.liftFrom(buffer, spec.lateral)
+            pose3D.liftFrom(buffer, spec.lateral, spec.skeleton)
             readDriverJointInto(spec.motionPathTarget, buffer, joint2D)
             readDriverJoint3DInto(spec.motionPathTarget, pose3D, spec.prop, joint3D)
             points.add(joint2D.toVec2())

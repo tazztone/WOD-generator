@@ -16,12 +16,12 @@ internal object DynamicCoreAnimations {
     val legRaise: ExerciseAnimationSpec = run {
         val lowHover = PoseAngles(
             anchorX = 0.04f, anchorY = 0.13f,
-            thighRelAngle = 10f, shinAngle = 10f, footAngle = 15f,
+            thighRelAngle = 10f, shinAngle = 10f, footAngle = 55f,
             lumbarAngle = 178f, thoracicRelAngle = 0f, neckRelAngle = -4f,
             shoulderAngle = -6f, elbowRelAngle = 4f
         )
         val vertical = lowHover.copy(
-            thighRelAngle = 88f, shinAngle = 88f, footAngle = 68f
+            thighRelAngle = 88f, shinAngle = 88f, footAngle = 135f
         )
         ExerciseAnimationSpec(
             exerciseId = "leg_raise",
@@ -99,7 +99,7 @@ internal object DynamicCoreAnimations {
     val tuckCrunch: ExerciseAnimationSpec = run {
         val openHollow = PoseAngles(
             anchorX = 0.02f, anchorY = 0.14f,
-            thighRelAngle = 14f, shinAngle = 14f, footAngle = 12f,
+            thighRelAngle = 14f, shinAngle = 14f, footAngle = 55f,
             lumbarAngle = 166f, thoracicRelAngle = -10f, neckRelAngle = -8f,
             shoulderAngle = 152f, elbowRelAngle = 0f
         )
@@ -192,9 +192,9 @@ internal object DynamicCoreAnimations {
     val windshieldWiper: ExerciseAnimationSpec = run {
         val center = PoseAngles(
             anchorX = 0.04f, anchorY = 0.14f,
-            thighRelAngle = 90f, shinAngle = 90f, footAngle = 72f,
+            thighRelAngle = 90f, shinAngle = 90f, footAngle = 135f,
             lumbarAngle = 179f, thoracicRelAngle = 0f, neckRelAngle = -4f,
-            shoulderAngle = -14f, elbowRelAngle = 0f,
+            handTargetX = 0.05f, handTargetY = 0.12f, armBendDir = -1f,
             legSweepZDeg = 0f
         )
         val sweepRight = center.copy(legSweepZDeg = 46f)
@@ -211,7 +211,7 @@ internal object DynamicCoreAnimations {
             motionPathTarget = MotionPathTarget.FOOT,
             lateral = LateralProfile(
                 stanceHalfWidth = 0.07f,
-                gripHalfWidth = 0.44f,
+                gripHalfWidth = 0.36f,
                 defaultYawDeg = 48f
             ),
             keyframes = listOf(
@@ -235,28 +235,28 @@ internal object DynamicCoreAnimations {
         // Shoulders anchored near (-0.42, 0.54); hands grip bench head end at (-0.64, 0.44).
         val topCandlestick = PoseAngles(
             anchorX = -0.26f, anchorY = 1.03f,
-            thighRelAngle = 74f, shinAngle = 74f, footAngle = 55f,
+            thighRelAngle = 74f, shinAngle = 74f, footAngle = 114f,
             lumbarAngle = -108f, thoracicRelAngle = 0f, neckRelAngle = -55f,
-            handTargetX = -0.64f, handTargetY = 0.44f, armBendDir = 1f
+            handTargetX = -0.68f, handTargetY = 0.44f, armBendDir = -1f
         )
         val midLever = PoseAngles(
             anchorX = -0.02f, anchorY = 0.86f,
-            thighRelAngle = 38f, shinAngle = 38f, footAngle = 25f,
+            thighRelAngle = 38f, shinAngle = 38f, footAngle = 78f,
             lumbarAngle = -142f, thoracicRelAngle = 0f, neckRelAngle = -28f,
-            handTargetX = -0.64f, handTargetY = 0.44f, armBendDir = 1f
+            handTargetX = -0.68f, handTargetY = 0.44f, armBendDir = -1f
         )
         val lowHover = PoseAngles(
             anchorX = 0.08f, anchorY = 0.62f,
-            thighRelAngle = 10f, shinAngle = 10f, footAngle = 8f,
+            thighRelAngle = 10f, shinAngle = 10f, footAngle = 50f,
             lumbarAngle = -170f, thoracicRelAngle = 0f, neckRelAngle = -6f,
-            handTargetX = -0.64f, handTargetY = 0.44f, armBendDir = 1f
+            handTargetX = -0.68f, handTargetY = 0.44f, armBendDir = -1f
         )
         ExerciseAnimationSpec(
             exerciseId = "dragon_flag",
             cycleDurationMs = 3600,
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
-            prop = EquipmentProp.Bench(x = -0.04f, length = 1.24f, height = 0.44f, width = 0.32f, hasRack = false),
+            prop = EquipmentProp.Bench(x = -0.08f, length = 1.24f, height = 0.44f, width = 0.32f, hasRack = false),
             viewport = WorldRect(minX = -0.96f, minY = -0.10f, maxX = 1.28f, maxY = 2.15f),
             teachingFrameT = 0.50f,
             formGuide = FormGuide.PLANK_ALIGNMENT,
@@ -286,19 +286,19 @@ internal object DynamicCoreAnimations {
     val abRollout: ExerciseAnimationSpec = run {
         val kneelStart = PoseAngles(
             anchorX = -0.42f, anchorY = 0.56f,
-            thighRelAngle = -90f, shinAngle = 178f, footAngle = 0f,
+            thighRelAngle = -90f, shinAngle = 178f, footAngle = -148f,
             lumbarAngle = 12f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.05f, handTargetY = 0.09f, armBendDir = -1f
         )
         val midRoll = PoseAngles(
             anchorX = -0.15f, anchorY = 0.47f,
-            thighRelAngle = -128f, shinAngle = 178f, footAngle = 0f,
+            thighRelAngle = -128f, shinAngle = 178f, footAngle = -148f,
             lumbarAngle = 12f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.50f, handTargetY = 0.09f, armBendDir = -1f
         )
         val fullExtend = PoseAngles(
             anchorX = -0.01f, anchorY = 0.285f,
-            thighRelAngle = -158f, shinAngle = 178f, footAngle = 0f,
+            thighRelAngle = -158f, shinAngle = 178f, footAngle = -148f,
             lumbarAngle = 12f, thoracicRelAngle = 2f, neckRelAngle = -2f,
             handTargetX = 0.88f, handTargetY = 0.09f, armBendDir = -1f
         )
@@ -344,7 +344,7 @@ internal object DynamicCoreAnimations {
             anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             shoulderAngle = -90f, elbowRelAngle = 0f,
-            farShoulderAngle = -120f, farElbowRelAngle = -120f,
+            farShoulderAngle = -102f, farElbowRelAngle = 28f,
             lateralBendDeg = 0f, footAngle = 0f
         )
         val bendRight = upright.copy(lateralBendDeg = 24f)
@@ -532,7 +532,7 @@ internal object DynamicCoreAnimations {
             farThighRelAngle = 0f, farShinAngle = 0f, farFootAngle = 70f,
             lumbarAngle = 178f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = -0.48f, handTargetY = 0.72f, armBendDir = -1f,
-            farHandTargetX = -0.26f, farHandTargetY = 0.04f, farArmBendDir = 1f
+            farHandTargetX = 0.06f, farHandTargetY = 0.10f, farArmBendDir = -1f
         )
         val handPost = PoseAngles(
             anchorX = 0.04f, anchorY = 0.15f,
@@ -540,47 +540,47 @@ internal object DynamicCoreAnimations {
             farThighRelAngle = 0f, farShinAngle = 0f, farFootAngle = 70f,
             lumbarAngle = 140f, thoracicRelAngle = 0f, neckRelAngle = 6f,
             handTargetX = -0.36f, handTargetY = 1.04f, armBendDir = -1f,
-            farHandTargetX = -0.48f, farHandTargetY = 0.03f, farArmBendDir = 1f
+            farHandTargetX = -0.24f, farHandTargetY = 0.03f, farArmBendDir = -1f
         )
         val hipBridge = PoseAngles(
-            anchorX = 0.04f, anchorY = 0.30f,
+            anchorX = 0.04f, anchorY = 0.34f,
             thighRelAngle = 22f, shinAngle = -60f, footAngle = 0f,
-            farThighRelAngle = -12f, farShinAngle = -12f, farFootAngle = 12f,
+            farThighRelAngle = -4f, farShinAngle = -4f, farFootAngle = 36f,
             lumbarAngle = 152f, thoracicRelAngle = 0f, neckRelAngle = 6f,
-            handTargetX = -0.42f, handTargetY = 1.09f, armBendDir = -1f,
-            farHandTargetX = -0.50f, farHandTargetY = 0.03f, farArmBendDir = 1f
+            handTargetX = -0.42f, handTargetY = 1.12f, armBendDir = -1f,
+            farHandTargetX = -0.32f, farHandTargetY = 0.03f, farArmBendDir = -1f
         )
         val kneeTuck = PoseAngles(
-            anchorX = 0.04f, anchorY = 0.33f,
+            anchorX = 0.04f, anchorY = 0.40f,
             thighRelAngle = 16f, shinAngle = -62f, footAngle = 0f,
-            farThighRelAngle = 42f, farShinAngle = -84f, farFootAngle = 0f,
+            farThighRelAngle = 40f, farShinAngle = -96f, farFootAngle = 0f,
             lumbarAngle = 156f, thoracicRelAngle = 0f, neckRelAngle = 5f,
-            handTargetX = -0.44f, handTargetY = 1.09f, armBendDir = -1f,
-            farHandTargetX = -0.50f, farHandTargetY = 0.03f, farArmBendDir = 1f
+            handTargetX = -0.44f, handTargetY = 1.15f, armBendDir = -1f,
+            farHandTargetX = -0.26f, farHandTargetY = 0.03f, farArmBendDir = -1f
         )
         val legSweep = PoseAngles(
-            anchorX = 0.04f, anchorY = 0.35f,
+            anchorX = 0.04f, anchorY = 0.44f,
             thighRelAngle = 14f, shinAngle = -62f, footAngle = 0f,
-            farThighRelAngle = -26f, farShinAngle = -172f, farFootAngle = 0f,
-            lumbarAngle = 158f, thoracicRelAngle = 0f, neckRelAngle = 5f,
-            handTargetX = -0.44f, handTargetY = 1.09f, armBendDir = -1f,
-            farHandTargetX = -0.48f, farHandTargetY = 0.03f, farArmBendDir = 1f
+            farThighRelAngle = -16f, farShinAngle = -164f, farFootAngle = -36f,
+            lumbarAngle = 168f, thoracicRelAngle = 0f, neckRelAngle = 5f,
+            handTargetX = -0.44f, handTargetY = 1.10f, armBendDir = -1f,
+            farHandTargetX = -0.24f, farHandTargetY = 0.04f, farArmBendDir = -1f
         )
         val halfKneel = PoseAngles(
-            anchorX = 0.00f, anchorY = 0.52f,
+            anchorX = 0.00f, anchorY = 0.57f,
             thighRelAngle = -2f, shinAngle = -90f, footAngle = 0f,
-            farThighRelAngle = -84f, farShinAngle = -180f, farFootAngle = 0f,
+            farThighRelAngle = -72f, farShinAngle = -178f, farFootAngle = -42f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 4f,
-            handTargetX = 0.00f, handTargetY = 1.59f, armBendDir = -1f,
-            farHandTargetX = -0.10f, farHandTargetY = 0.52f, farArmBendDir = 1f
+            handTargetX = 0.00f, handTargetY = 1.61f, armBendDir = -1f,
+            farHandTargetX = -0.10f, farHandTargetY = 0.52f, farArmBendDir = -1f
         )
         val lungeStandMid = PoseAngles(
-            anchorX = 0.00f, anchorY = 0.88f,
+            anchorX = 0.00f, anchorY = 0.905f,
             thighRelAngle = -52f, shinAngle = -92f, footAngle = 0f,
-            farThighRelAngle = -102f, farShinAngle = -134f, farFootAngle = 0f,
+            farThighRelAngle = -102f, farShinAngle = -140f, farFootAngle = -20f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 2f,
-            handTargetX = 0.00f, handTargetY = 1.96f, armBendDir = -1f,
-            farHandTargetX = -0.06f, farHandTargetY = 0.86f, farArmBendDir = 1f
+            handTargetX = 0.00f, handTargetY = 1.98f, armBendDir = -1f,
+            farHandTargetX = -0.06f, farHandTargetY = 0.86f, farArmBendDir = -1f
         )
         val standTall = PoseAngles(
             anchorX = 0.00f, anchorY = 0.95f,
@@ -588,7 +588,7 @@ internal object DynamicCoreAnimations {
             farThighRelAngle = -90f, farShinAngle = -90f, farFootAngle = 0f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.00f, handTargetY = 2.04f, armBendDir = -1f,
-            farHandTargetX = -0.04f, farHandTargetY = 0.92f, farArmBendDir = 1f
+            farHandTargetX = -0.04f, farHandTargetY = 0.92f, farArmBendDir = -1f
         )
         val feetAndPostHand = setOf(Contact.FEET_FLAT, Contact.HANDS_PINNED)
         ExerciseAnimationSpec(
@@ -644,24 +644,24 @@ internal object DynamicCoreAnimations {
 
     // 12. GHD Sit-Up (MachineRig.GHD full hyperextension back to explosive upright touch)
     val ghdSitup: ExerciseAnimationSpec = run {
-        // GHD hip pad sits at x = +0.06, y = 0.90m; rear footplate rollers at x = -0.56, y = 0.64m.
+        // GHD hip pad sits at x = -0.06, y = 0.90m; front footplate rollers at x = +0.56, y = 0.64m (+X facing).
         val uprightTouch = PoseAngles(
-            anchorX = 0.12f, anchorY = 0.94f,
-            thighRelAngle = -168f, shinAngle = -146f, footAngle = -72f,
-            lumbarAngle = 104f, thoracicRelAngle = 14f, neckRelAngle = 4f,
-            shoulderAngle = -160f, elbowRelAngle = -8f
+            anchorX = -0.18f, anchorY = 0.94f,
+            thighRelAngle = -12f, shinAngle = -34f, footAngle = 56f,
+            lumbarAngle = 76f, thoracicRelAngle = -10f, neckRelAngle = -4f,
+            shoulderAngle = -18f, elbowRelAngle = 10f
         )
         val overheadMid = PoseAngles(
-            anchorX = 0.14f, anchorY = 0.94f,
-            thighRelAngle = -168f, shinAngle = -146f, footAngle = -72f,
-            lumbarAngle = 31f, thoracicRelAngle = 1f, neckRelAngle = 0f,
-            shoulderAngle = 70f, elbowRelAngle = -4f
+            anchorX = -0.18f, anchorY = 0.94f,
+            thighRelAngle = -12f, shinAngle = -34f, footAngle = 56f,
+            lumbarAngle = 148f, thoracicRelAngle = -2f, neckRelAngle = -4f,
+            shoulderAngle = 115f, elbowRelAngle = 6f
         )
         val deepExtend = PoseAngles(
-            anchorX = 0.16f, anchorY = 0.94f,
-            thighRelAngle = -162f, shinAngle = -152f, footAngle = -72f,
-            lumbarAngle = -42f, thoracicRelAngle = -12f, neckRelAngle = -4f,
-            shoulderAngle = -60f, elbowRelAngle = 0f
+            anchorX = -0.18f, anchorY = 0.94f,
+            thighRelAngle = -14f, shinAngle = -30f, footAngle = 60f,
+            lumbarAngle = 204f, thoracicRelAngle = 10f, neckRelAngle = 4f,
+            shoulderAngle = 232f, elbowRelAngle = 4f
         )
         ExerciseAnimationSpec(
             exerciseId = "ghd_situp",
@@ -669,7 +669,7 @@ internal object DynamicCoreAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.MachineRig(type = MachineType.GHD, anchorX = 0f),
-            viewport = WorldRect(minX = -0.92f, minY = -0.10f, maxX = 1.38f, maxY = 2.16f),
+            viewport = WorldRect(minX = -1.38f, minY = -0.10f, maxX = 0.92f, maxY = 2.16f),
             teachingFrameT = 0.48f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HAND,

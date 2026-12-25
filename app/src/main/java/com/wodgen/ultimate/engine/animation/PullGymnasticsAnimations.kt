@@ -15,9 +15,9 @@ internal object PullGymnasticsAnimations {
             footAngle = 69f, propSwingAngle = -4f, armBendDir = -1f
         )
         val top = PoseAngles(
-            anchorX = 0.65f, shinAngle = 132f, thighRelAngle = 0f,
-            lumbarAngle = 132f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            footAngle = 42f, propSwingAngle = 3f, armBendDir = -1f
+            anchorX = 0.65f, shinAngle = 136f, thighRelAngle = 0f,
+            lumbarAngle = 136f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            footAngle = 46f, propSwingAngle = 2f, armBendDir = -1f
         )
         val grip = setOf(Contact.HEELS_PINNED, Contact.RINGS_GRIP)
         ExerciseAnimationSpec(
@@ -65,19 +65,19 @@ internal object PullGymnasticsAnimations {
         val barAnchor = Vec2(0.08f, 2.38f)
         val deadHang = PoseAngles(
             anchorX = 0.04f, anchorY = 1.82f,
-            shinAngle = 112f, thighRelAngle = -20f,
+            shinAngle = 76f, thighRelAngle = 18f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             footAngle = -25f, armBendDir = -1f
         )
         val midPull = PoseAngles(
             anchorX = -0.04f, anchorY = 2.08f,
-            shinAngle = 114f, thighRelAngle = -18f,
+            shinAngle = 76f, thighRelAngle = 20f,
             lumbarAngle = 94f, thoracicRelAngle = 2f, neckRelAngle = -2f,
             footAngle = -25f, armBendDir = -1f
         )
         val chinOver = PoseAngles(
             anchorX = -0.08f, anchorY = 2.31f, // chin clearly clears bar at 2.38 with front clearance
-            shinAngle = 116f, thighRelAngle = -18f,
+            shinAngle = 74f, thighRelAngle = 22f,
             lumbarAngle = 96f, thoracicRelAngle = 3f, neckRelAngle = -4f,
             footAngle = -25f, armBendDir = -1f
         )
@@ -217,13 +217,13 @@ internal object PullGymnasticsAnimations {
             anchorX = -0.04f, anchorY = 1.85f,
             shinAngle = 186f, thighRelAngle = 2f,
             lumbarAngle = 110f, thoracicRelAngle = -6f, neckRelAngle = -4f,
-            footAngle = 0f, armBendDir = -1f
+            footAngle = 80f, armBendDir = -1f
         )
         val barTap = PoseAngles(
             anchorX = -0.14f, anchorY = 1.88f,
-            shinAngle = 285f, thighRelAngle = 0f,
+            shinAngle = 272f, thighRelAngle = 0f,
             lumbarAngle = 136f, thoracicRelAngle = -10f, neckRelAngle = -6f,
-            footAngle = -15f, armBendDir = -1f
+            footAngle = 195f, armBendDir = -1f
         )
         val grip = setOf(Contact.BAR_GRIP)
         ExerciseAnimationSpec(

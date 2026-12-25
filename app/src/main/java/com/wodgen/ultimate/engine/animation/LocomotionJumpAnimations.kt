@@ -322,7 +322,7 @@ internal object LocomotionJumpAnimations {
     val buttKicks: ExerciseAnimationSpec = run {
         val rightKick = PoseAngles(
             anchorX = 0f, anchorY = 0.97f,
-            thighRelAngle = -96f, shinAngle = 150f, footAngle = 0f,
+            thighRelAngle = -96f, shinAngle = 150f, footAngle = -135f,
             farThighRelAngle = -90f, farShinAngle = -90f, farFootAngle = 0f,
             lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 2f,
             shoulderAngle = -118f, elbowRelAngle = 88f,
@@ -339,7 +339,7 @@ internal object LocomotionJumpAnimations {
         val leftKick = PoseAngles(
             anchorX = 0f, anchorY = 0.97f,
             thighRelAngle = -90f, shinAngle = -90f, footAngle = 0f,
-            farThighRelAngle = -96f, farShinAngle = 150f, farFootAngle = 0f,
+            farThighRelAngle = -96f, farShinAngle = 150f, farFootAngle = -135f,
             lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 2f,
             shoulderAngle = -56f, elbowRelAngle = 88f,
             farShoulderAngle = -118f, farElbowRelAngle = 88f
@@ -449,11 +449,11 @@ internal object LocomotionJumpAnimations {
             farShoulderAngle = -130f, farElbowRelAngle = 58f
         )
         val lineTouch = PoseAngles(
-            anchorX = 0.36f, anchorY = 0.57f,
-            thighRelAngle = -18f, shinAngle = -124f, footAngle = 0f,
-            farThighRelAngle = -112f, farShinAngle = -168f, farFootAngle = 0f,
-            lumbarAngle = -10f, thoracicRelAngle = 0f, neckRelAngle = 14f,
-            handTargetX = 0.80f, handTargetY = 0.02f, armBendDir = -1f,
+            anchorX = 0.36f, anchorY = 0.605f,
+            thighRelAngle = -30f, shinAngle = -134f, footAngle = 0f,
+            farThighRelAngle = -108f, farShinAngle = -170f, farFootAngle = -35f,
+            lumbarAngle = -2f, thoracicRelAngle = 0f, neckRelAngle = 12f,
+            handTargetX = 0.84f, handTargetY = 0.02f, armBendDir = -1f,
             farShoulderAngle = -132f, farElbowRelAngle = 30f
         )
         val midRise = PoseAngles(
@@ -625,14 +625,14 @@ internal object LocomotionJumpAnimations {
             anchorX = 0f, anchorY = 1.06f,
             thighRelAngle = -90f, shinAngle = -90f, footAngle = -14f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = 0f, elbowRelAngle = 0f,
+            shoulderAngle = 18f, elbowRelAngle = 20f,
             lateralAbduction = 0.75f
         )
         val wideOpen = PoseAngles(
             anchorX = 0f, anchorY = 0.93f,
             thighRelAngle = -86f, shinAngle = -94f, footAngle = 0f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = 86f, elbowRelAngle = 6f,
+            shoulderAngle = 82f, elbowRelAngle = 22f,
             lateralAbduction = 1f
         )
         ExerciseAnimationSpec(
@@ -647,7 +647,7 @@ internal object LocomotionJumpAnimations {
             motionPathTarget = MotionPathTarget.HAND,
             lateral = LateralProfile(
                 stanceHalfWidth = 0.11f,
-                gripHalfWidth = 0.21f,
+                gripHalfWidth = 0.16f,
                 defaultYawDeg = 68f
             ),
             keyframes = listOf(
@@ -728,20 +728,20 @@ internal object LocomotionJumpAnimations {
             shoulderAngle = -84f, elbowRelAngle = 10f
         )
         val squatHands = PoseAngles(
-            anchorX = -0.56f, anchorY = 0.86f,
-            thighRelAngle = -56f, shinAngle = -126f, footAngle = 0f,
-            lumbarAngle = -39f, thoracicRelAngle = 0f, neckRelAngle = 16f,
+            anchorX = -0.56f, anchorY = 0.85f,
+            thighRelAngle = -54f, shinAngle = -126f, footAngle = 0f,
+            lumbarAngle = -33f, thoracicRelAngle = 0f, neckRelAngle = 14f,
             handTargetX = 0.00f, handTargetY = 0.02f, armBendDir = -1f
         )
         val kickBack = PoseAngles(
-            anchorX = -0.64f, anchorY = 0.72f,
-            thighRelAngle = -150f, shinAngle = -176f, footAngle = -16f,
-            lumbarAngle = -24f, thoracicRelAngle = 0f, neckRelAngle = 14f,
+            anchorX = -0.64f, anchorY = 0.80f,
+            thighRelAngle = -142f, shinAngle = -168f, footAngle = -52f,
+            lumbarAngle = -30f, thoracicRelAngle = 0f, neckRelAngle = 14f,
             handTargetX = -0.06f, handTargetY = 0.02f, armBendDir = -1f
         )
         val proneFloor = PoseAngles(
-            anchorX = -0.68f, anchorY = 0.16f,
-            thighRelAngle = -173f, shinAngle = -175f, footAngle = -16f,
+            anchorX = -0.68f, anchorY = 0.19f,
+            thighRelAngle = -175f, shinAngle = -176f, footAngle = -152f,
             lumbarAngle = 4f, thoracicRelAngle = 4f, neckRelAngle = 6f,
             handTargetX = -0.10f, handTargetY = 0.02f, armBendDir = -1f
         )
@@ -868,25 +868,25 @@ internal object LocomotionJumpAnimations {
     // 15. Bear Crawl (Hovering-knee flat-back crawl with contralateral alternating hand & foot strides)
     val bearCrawl: ExerciseAnimationSpec = run {
         val strideA = PoseAngles(
-            anchorX = -0.22f, anchorY = 0.52f,
-            thighRelAngle = -74f, shinAngle = -172f, footAngle = 0f,
-            farThighRelAngle = -110f, farShinAngle = -172f, farFootAngle = 0f,
+            anchorX = -0.22f, anchorY = 0.57f,
+            thighRelAngle = -74f, shinAngle = -176f, footAngle = -152f,
+            farThighRelAngle = -110f, farShinAngle = -176f, farFootAngle = -152f,
             lumbarAngle = 0f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.22f, handTargetY = 0.02f, armBendDir = -1f,
             farHandTargetX = 0.42f, farHandTargetY = 0.08f, farArmBendDir = -1f
         )
         val strideMid = PoseAngles(
-            anchorX = -0.22f, anchorY = 0.52f,
-            thighRelAngle = -92f, shinAngle = -176f, footAngle = 0f,
-            farThighRelAngle = -92f, farShinAngle = -176f, farFootAngle = 0f,
+            anchorX = -0.22f, anchorY = 0.57f,
+            thighRelAngle = -92f, shinAngle = -178f, footAngle = -152f,
+            farThighRelAngle = -92f, farShinAngle = -178f, farFootAngle = -152f,
             lumbarAngle = 0f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.32f, handTargetY = 0.02f, armBendDir = -1f,
             farHandTargetX = 0.32f, farHandTargetY = 0.02f, farArmBendDir = -1f
         )
         val strideB = PoseAngles(
-            anchorX = -0.22f, anchorY = 0.52f,
-            thighRelAngle = -110f, shinAngle = -172f, footAngle = 0f,
-            farThighRelAngle = -74f, farShinAngle = -172f, farFootAngle = 0f,
+            anchorX = -0.22f, anchorY = 0.57f,
+            thighRelAngle = -110f, shinAngle = -176f, footAngle = -152f,
+            farThighRelAngle = -74f, farShinAngle = -176f, farFootAngle = -152f,
             lumbarAngle = 0f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.42f, handTargetY = 0.08f, armBendDir = -1f,
             farHandTargetX = 0.22f, farHandTargetY = 0.02f, farArmBendDir = -1f
@@ -921,24 +921,24 @@ internal object LocomotionJumpAnimations {
     // 16. Mountain Climber (High plank rapidly driving alternating knees toward chest)
     val mountainClimber: ExerciseAnimationSpec = run {
         val rightDrive = PoseAngles(
-            anchorX = -0.16f, anchorY = 0.48f,
-            thighRelAngle = -18f, shinAngle = -160f, footAngle = 0f,
-            farThighRelAngle = -150f, farShinAngle = -154f, farFootAngle = 0f,
-            lumbarAngle = 8f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            anchorX = -0.16f, anchorY = 0.53f,
+            thighRelAngle = -22f, shinAngle = -164f, footAngle = -144f,
+            farThighRelAngle = -158f, farShinAngle = -162f, farFootAngle = -142f,
+            lumbarAngle = 4f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.34f, handTargetY = 0.02f, armBendDir = -1f,
             farHandTargetX = 0.34f, farHandTargetY = 0.02f, farArmBendDir = -1f
         )
         val midSwitch = PoseAngles(
-            anchorX = -0.16f, anchorY = 0.51f,
-            thighRelAngle = -90f, shinAngle = -179f, footAngle = 0f,
-            farThighRelAngle = -90f, farShinAngle = -179f, farFootAngle = 0f,
-            lumbarAngle = 6f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            anchorX = -0.16f, anchorY = 0.56f,
+            thighRelAngle = -96f, shinAngle = -178f, footAngle = -156f,
+            farThighRelAngle = -96f, farShinAngle = -178f, farFootAngle = -156f,
+            lumbarAngle = 0f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.34f, handTargetY = 0.02f, armBendDir = -1f,
             farHandTargetX = 0.34f, farHandTargetY = 0.02f, farArmBendDir = -1f
         )
         val leftDrive = rightDrive.copy(
-            thighRelAngle = -150f, shinAngle = -154f, footAngle = 0f,
-            farThighRelAngle = -18f, farShinAngle = -160f, farFootAngle = 0f
+            thighRelAngle = -158f, shinAngle = -162f, footAngle = -142f,
+            farThighRelAngle = -22f, farShinAngle = -164f, farFootAngle = -144f
         )
         val hands = setOf(Contact.HANDS_PINNED)
         ExerciseAnimationSpec(
@@ -947,7 +947,7 @@ internal object LocomotionJumpAnimations {
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.None,
-            viewport = WorldRect(minX = -1.16f, minY = -0.10f, maxX = 0.96f, maxY = 0.96f),
+            viewport = WorldRect(minX = -1.28f, minY = -0.10f, maxX = 0.96f, maxY = 0.96f),
             teachingFrameT = 0.00f,
             formGuide = FormGuide.PLANK_ALIGNMENT,
             motionPathTarget = MotionPathTarget.FOOT,

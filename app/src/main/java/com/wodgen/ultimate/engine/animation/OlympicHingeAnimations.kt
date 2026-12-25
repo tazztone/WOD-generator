@@ -301,12 +301,12 @@ internal object OlympicHingeAnimations {
         val catchRack = PoseAngles(
             anchorX = 0f, shinAngle = 78f, thighRelAngle = 46f,
             lumbarAngle = 80f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.08f, handTargetY = 1.38f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.12f, handTargetY = 1.38f, armBendDir = -1f, footAngle = 0f
         )
         val standRack = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.09f, handTargetY = 1.50f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.13f, handTargetY = 1.49f, armBendDir = -1f, footAngle = 0f
         )
         ExerciseAnimationSpec(
             exerciseId = "db_clean",
@@ -366,20 +366,20 @@ internal object OlympicHingeAnimations {
             handTargetX = 0.38f, handTargetY = 1.24f, armBendDir = -1f
         )
         val hingeDown = PoseAngles(
-            anchorX = -0.03f, anchorY = 0.802f,
+            anchorX = -0.03f, anchorY = 0.835f,
             thighRelAngle = -56f, shinAngle = -124f, footAngle = 0f,
-            lumbarAngle = -34f, thoracicRelAngle = 0f, neckRelAngle = 14f,
+            lumbarAngle = -37f, thoracicRelAngle = 0f, neckRelAngle = 14f,
             handTargetX = 0.30f, handTargetY = 0.07f, armBendDir = -1f
         )
         val kickBack = PoseAngles(
-            anchorX = -0.30f, anchorY = 0.70f,
-            thighRelAngle = -148f, shinAngle = -176f, footAngle = -16f,
-            lumbarAngle = -22f, thoracicRelAngle = 0f, neckRelAngle = 14f,
+            anchorX = -0.30f, anchorY = 0.82f,
+            thighRelAngle = -144f, shinAngle = -168f, footAngle = -50f,
+            lumbarAngle = -31f, thoracicRelAngle = 0f, neckRelAngle = 14f,
             handTargetX = 0.30f, handTargetY = 0.07f, armBendDir = -1f
         )
         val proneBottom = PoseAngles(
             anchorX = -0.34f, anchorY = 0.21f,
-            thighRelAngle = -173f, shinAngle = -175f, footAngle = -12f,
+            thighRelAngle = -175f, shinAngle = -176f, footAngle = -152f,
             lumbarAngle = 4f, thoracicRelAngle = 4f, neckRelAngle = 6f,
             handTargetX = 0.30f, handTargetY = 0.07f, armBendDir = -1f
         )
@@ -574,13 +574,13 @@ internal object OlympicHingeAnimations {
         // Prone on floor: feet extend left (-X), chest/head extend right (+X) and lift cleanly into arch.
         val proneFlat = PoseAngles(
             anchorX = -0.04f, anchorY = 0.14f,
-            thighRelAngle = 179f, shinAngle = 180f, footAngle = 0f,
+            thighRelAngle = 179f, shinAngle = 180f, footAngle = -140f,
             lumbarAngle = 4f, thoracicRelAngle = 2f, neckRelAngle = 0f,
             shoulderAngle = 35f, elbowRelAngle = 132f
         )
         val archPeak = PoseAngles(
             anchorX = -0.04f, anchorY = 0.14f,
-            thighRelAngle = 178f, shinAngle = 180f, footAngle = 0f,
+            thighRelAngle = 178f, shinAngle = 180f, footAngle = -140f,
             lumbarAngle = 24f, thoracicRelAngle = 14f, neckRelAngle = 0f,
             shoulderAngle = 62f, elbowRelAngle = 128f
         )

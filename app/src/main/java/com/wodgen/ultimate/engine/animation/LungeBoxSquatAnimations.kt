@@ -22,13 +22,13 @@ internal object LungeBoxSquatAnimations {
         )
         val strideIn = PoseAngles(
             anchorX = 0.26f, shinAngle = 86f, thighRelAngle = 46f,
-            farAnchorX = -0.26f, farAnchorY = 0f, farLegBendDir = 1f, farFootAngle = -28f,
+            farAnchorX = -0.26f, farAnchorY = 0f, farLegBendDir = 1f, farFootAngle = -38f,
             lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 2f,
             shoulderAngle = -88f, elbowRelAngle = 4f, footAngle = 0f
         )
         val bottom = PoseAngles(
             anchorX = 0.30f, shinAngle = 86f, thighRelAngle = 92f,
-            farAnchorX = -0.35f, farAnchorY = 0f, farLegBendDir = 1f, farFootAngle = -45f,
+            farAnchorX = -0.35f, farAnchorY = 0f, farLegBendDir = 1f, farFootAngle = -68f,
             lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 2f,
             shoulderAngle = -88f, elbowRelAngle = 4f, footAngle = 0f
         )
@@ -131,7 +131,7 @@ internal object LungeBoxSquatAnimations {
         val rightLunge = PoseAngles(
             anchorX = 0f, anchorY = 0.62f,
             thighRelAngle = -10f, shinAngle = -92f, footAngle = 0f,
-            farThighRelAngle = -102f, farShinAngle = -168f, farFootAngle = -10f,
+            farThighRelAngle = -102f, farShinAngle = -174f, farFootAngle = -42f,
             lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 2f,
             shoulderAngle = -124f, elbowRelAngle = 85f,
             farShoulderAngle = -35f, farElbowRelAngle = 85f
@@ -154,7 +154,7 @@ internal object LungeBoxSquatAnimations {
         )
         val leftLunge = PoseAngles(
             anchorX = 0f, anchorY = 0.62f,
-            thighRelAngle = -102f, shinAngle = -168f, footAngle = -10f,
+            thighRelAngle = -102f, shinAngle = -174f, footAngle = -42f,
             farThighRelAngle = -10f, farShinAngle = -92f, farFootAngle = 0f,
             lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 2f,
             shoulderAngle = -35f, elbowRelAngle = 85f,
@@ -314,7 +314,7 @@ internal object LungeBoxSquatAnimations {
         val hDrive = PoseAngles(
             anchorX = 0.06f, anchorY = 1.42f,
             thighRelAngle = -54f, shinAngle = -92f, footAngle = 0f,
-            farThighRelAngle = -114f, farShinAngle = -155f, farFootAngle = 0f,
+            farThighRelAngle = -114f, farShinAngle = -155f, farFootAngle = -45f,
             lumbarAngle = 84f, thoracicRelAngle = 0f, neckRelAngle = 2f,
             shoulderAngle = -70f, elbowRelAngle = 35f
         )
@@ -387,7 +387,7 @@ internal object LungeBoxSquatAnimations {
         val leftDrive = PoseAngles(
             anchorX = -0.20f, anchorY = 1.38f,
             thighRelAngle = -52f, shinAngle = -92f, footAngle = 0f,
-            farThighRelAngle = -114f, farShinAngle = -155f, farFootAngle = 0f,
+            farThighRelAngle = -114f, farShinAngle = -155f, farFootAngle = -45f,
             lumbarAngle = 84f, thoracicRelAngle = 0f, neckRelAngle = 2f,
             shoulderAngle = -72f, elbowRelAngle = 32f
         )
@@ -406,16 +406,16 @@ internal object LungeBoxSquatAnimations {
             shoulderAngle = -70f, elbowRelAngle = 32f
         )
         val rightStepOut = PoseAngles(
-            anchorX = 0.42f, anchorY = 1.04f,
+            anchorX = 0.42f, anchorY = 1.00f,
             thighRelAngle = -68f, shinAngle = -96f, footAngle = 0f,
-            farThighRelAngle = -66f, farShinAngle = -168f, farFootAngle = 0f,
+            farThighRelAngle = -48f, farShinAngle = -168f, farFootAngle = -36f,
             lumbarAngle = 82f, thoracicRelAngle = 0f, neckRelAngle = 2f,
             shoulderAngle = -64f, elbowRelAngle = 40f
         )
         val rightLiftOff = PoseAngles(
             anchorX = 0.64f, anchorY = 0.96f,
             thighRelAngle = -90f, shinAngle = -90f, footAngle = 0f,
-            farThighRelAngle = -64f, farShinAngle = -168f, farFootAngle = 0f,
+            farThighRelAngle = -64f, farShinAngle = -168f, farFootAngle = -36f,
             lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 1f,
             shoulderAngle = -76f, elbowRelAngle = 24f
         )

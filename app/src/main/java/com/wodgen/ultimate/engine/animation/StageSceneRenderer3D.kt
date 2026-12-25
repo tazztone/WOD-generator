@@ -406,7 +406,7 @@ object StageSceneRenderer3D {
         motionPath: MotionPathData
     ) {
         KinematicsEvaluator.evaluateInto(spec, t, poseBuffer)
-        pool.pose3D.liftFrom(poseBuffer, spec.lateral)
+        pool.pose3D.liftFrom(poseBuffer, spec.lateral, spec.skeleton)
         pool.camera.configure(
             viewport = spec.viewport,
             canvasWidth = canvas.width,

@@ -804,6 +804,34 @@ class ExerciseAnimationTest {
                     m.maxPropWallBenchPenMeters <= 0.02f
                 )
                 assertEquals("$id airborne contact-tag frames", 0, m.airborneContactFrames)
+                assertTrue(
+                    "$id knee hyperextension ${m.maxKneeHyperextDeg}° > 8°",
+                    m.maxKneeHyperextDeg <= 8f
+                )
+                assertTrue(
+                    "$id knee over-flexion ${m.maxKneeFlexDeg}° > 158°",
+                    m.maxKneeFlexDeg <= 158f
+                )
+                assertTrue(
+                    "$id elbow over-flexion ${m.maxElbowFlexDeg}° > 158°",
+                    m.maxElbowFlexDeg <= 158f
+                )
+                assertTrue(
+                    "$id backwards elbow bend ${m.maxElbowReverseDeg}° > 14°",
+                    m.maxElbowReverseDeg <= 14f
+                )
+                assertTrue(
+                    "$id ankle angle ${m.worstAnkleAngleDeg}° outside [8°, 145°]",
+                    m.worstAnkleAngleDeg in 8f..145f
+                )
+                assertTrue(
+                    "$id hip hyperextension ${m.maxHipHyperextDeg}° > 48°",
+                    m.maxHipHyperextDeg <= 48f
+                )
+                assertTrue(
+                    "$id 3D bone stretch ${(m.maxBoneStretch3DRatio * 100f).toInt()}% > 16%",
+                    m.maxBoneStretch3DRatio <= 0.16f
+                )
                 val blockingFindings = summary.findings.filter {
                     it.severity == AnimationQualityScorer.Severity.CRITICAL ||
                         it.severity == AnimationQualityScorer.Severity.WARN
@@ -816,6 +844,58 @@ class ExerciseAnimationTest {
             }
         }
         assertEquals("All 113 specs evaluated across packs", 113, evaluated)
+    }
+
+    @Test
+    fun animationQualityScorerDetectsAnatomicalRomAnd3DBoneStretchViolations() {
+        val base = ExerciseAnimationCatalog.packs
+            .flatMap { it.specs }
+            .first { it.exerciseId == "air_squat" }
+
+        val badKnee = base.copy(
+            keyframes = base.keyframes.map { kf ->
+                kf.copy(pose = kf.pose.copy(shinAngle = 90f, thighRelAngle = -35f))
+            }
+        )
+        val kneeSummary = AnimationQualityScorer.evaluate(badKnee, sampleCount = 24)
+        assertTrue(
+            "Expected knee_rom finding for hyperextended knee, got ${kneeSummary.findings}",
+            kneeSummary.findings.any { it.category == "knee_rom" }
+        )
+
+        val badAnkle = base.copy(
+            anchorMode = AnchorMode.FREE_ROOT_HIP,
+            keyframes = base.keyframes.map { kf ->
+                kf.copy(pose = kf.pose.copy(anchorY = 1.0f, shinAngle = -90f, thighRelAngle = 0f, footAngle = 180f))
+            }
+        )
+        val ankleSummary = AnimationQualityScorer.evaluate(badAnkle, sampleCount = 24)
+        assertTrue(
+            "Expected ankle_rom finding for reversed foot, got ${ankleSummary.findings}",
+            ankleSummary.findings.any { it.category == "ankle_rom" }
+        )
+
+        val badElbow = base.copy(
+            keyframes = base.keyframes.map { kf ->
+                kf.copy(pose = kf.pose.copy(shoulderAngle = -75f, elbowRelAngle = -65f))
+            }
+        )
+        val elbowSummary = AnimationQualityScorer.evaluate(badElbow, sampleCount = 24)
+        assertTrue(
+            "Expected elbow_rom finding for backwards elbow, got ${elbowSummary.findings}",
+            elbowSummary.findings.any { it.category == "elbow_rom" }
+        )
+
+        val badStretch = base.copy(
+            keyframes = base.keyframes.map { kf ->
+                kf.copy(pose = kf.pose.copy(nearHandZOffset = 0.75f))
+            }
+        )
+        val stretchSummary = AnimationQualityScorer.evaluate(badStretch, sampleCount = 24)
+        assertTrue(
+            "Expected bone_stretch_3d finding for extreme Z lateral offset, got ${stretchSummary.findings}",
+            stretchSummary.findings.any { it.category == "bone_stretch_3d" }
+        )
     }
 
     @Test

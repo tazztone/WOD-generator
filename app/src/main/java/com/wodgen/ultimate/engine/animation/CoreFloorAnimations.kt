@@ -105,13 +105,13 @@ internal object CoreFloorAnimations {
             anchorX = 0f, anchorY = 0.095f,
             shinAngle = 6f, thighRelAngle = 10f,
             lumbarAngle = 164f, thoracicRelAngle = 4f, neckRelAngle = -14f,
-            shoulderAngle = 172f, elbowRelAngle = 4f, footAngle = -16f
+            shoulderAngle = 172f, elbowRelAngle = 4f, footAngle = 48f
         )
         val pike = PoseAngles(
             anchorX = 0f, anchorY = 0.095f,
             shinAngle = 58f, thighRelAngle = 62f,
             lumbarAngle = 106f, thoracicRelAngle = -12f, neckRelAngle = -8f,
-            shoulderAngle = 46f, elbowRelAngle = 4f, footAngle = -10f
+            shoulderAngle = 46f, elbowRelAngle = 4f, footAngle = 100f
         )
         ExerciseAnimationSpec(
             exerciseId = "v_up",

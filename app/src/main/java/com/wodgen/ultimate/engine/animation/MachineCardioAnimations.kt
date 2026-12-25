@@ -14,25 +14,25 @@ internal object MachineCardioAnimations {
         // Rower monorail at y = 0.28m, sliding seat top at y = 0.34m, foot stretchers at x = +0.42..0.48m, flywheel hub at (+0.68, 0.58).
         val catchPos = PoseAngles(
             anchorX = -0.02f, anchorY = 0.36f,
-            thighRelAngle = 40f, shinAngle = -72f, footAngle = -48f,
+            thighRelAngle = 40f, shinAngle = -72f, footAngle = 55f,
             lumbarAngle = 60f, thoracicRelAngle = -2f, neckRelAngle = 4f,
             handTargetX = 0.54f, handTargetY = 0.59f, armBendDir = -1f
         )
         val legDrive = PoseAngles(
             anchorX = -0.18f, anchorY = 0.36f,
-            thighRelAngle = 28f, shinAngle = -52f, footAngle = -48f,
+            thighRelAngle = 28f, shinAngle = -52f, footAngle = 55f,
             lumbarAngle = 78f, thoracicRelAngle = 0f, neckRelAngle = 2f,
             handTargetX = 0.34f, handTargetY = 0.62f, armBendDir = -1f
         )
         val finishPull = PoseAngles(
             anchorX = -0.38f, anchorY = 0.36f,
-            thighRelAngle = 6f, shinAngle = -24f, footAngle = -48f,
+            thighRelAngle = 6f, shinAngle = -24f, footAngle = 55f,
             lumbarAngle = 112f, thoracicRelAngle = 0f, neckRelAngle = -8f,
             handTargetX = -0.24f, handTargetY = 0.70f, armBendDir = -1f
         )
         val armsAway = PoseAngles(
             anchorX = -0.28f, anchorY = 0.36f,
-            thighRelAngle = 21f, shinAngle = -42f, footAngle = -48f,
+            thighRelAngle = 21f, shinAngle = -42f, footAngle = 55f,
             lumbarAngle = 76f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.32f, handTargetY = 0.62f, armBendDir = -1f
         )
@@ -77,22 +77,22 @@ internal object MachineCardioAnimations {
         val rightDown = PoseAngles(
             anchorX = -0.28f, anchorY = 0.92f,
             thighRelAngle = -35f, shinAngle = -115f, footAngle = 0f,
-            farThighRelAngle = -19f, farShinAngle = -148f, farFootAngle = 4f,
+            farThighRelAngle = -19f, farShinAngle = -148f, farFootAngle = -12f,
             lumbarAngle = 72f, thoracicRelAngle = 0f, neckRelAngle = 4f,
             handTargetX = 0.16f, handTargetY = 1.24f, armBendDir = -1f,
             farHandTargetX = 0.39f, farHandTargetY = 1.22f, farArmBendDir = -1f
         )
         val midPedalA = PoseAngles(
             anchorX = -0.28f, anchorY = 0.92f,
-            thighRelAngle = -5f, shinAngle = -118f, footAngle = 4f,
-            farThighRelAngle = -46f, farShinAngle = -143f, farFootAngle = 0f,
+            thighRelAngle = -5f, shinAngle = -118f, footAngle = 0f,
+            farThighRelAngle = -46f, farShinAngle = -143f, farFootAngle = -10f,
             lumbarAngle = 72f, thoracicRelAngle = 0f, neckRelAngle = 4f,
             handTargetX = 0.275f, handTargetY = 1.24f, armBendDir = -1f,
             farHandTargetX = 0.275f, farHandTargetY = 1.24f, farArmBendDir = -1f
         )
         val leftDown = PoseAngles(
             anchorX = -0.28f, anchorY = 0.92f,
-            thighRelAngle = -19f, shinAngle = -148f, footAngle = 4f,
+            thighRelAngle = -19f, shinAngle = -148f, footAngle = -12f,
             farThighRelAngle = -35f, farShinAngle = -115f, farFootAngle = 0f,
             lumbarAngle = 72f, thoracicRelAngle = 0f, neckRelAngle = 4f,
             handTargetX = 0.39f, handTargetY = 1.22f, armBendDir = -1f,
@@ -100,8 +100,8 @@ internal object MachineCardioAnimations {
         )
         val midPedalB = PoseAngles(
             anchorX = -0.28f, anchorY = 0.92f,
-            thighRelAngle = -46f, shinAngle = -143f, footAngle = 0f,
-            farThighRelAngle = -5f, farShinAngle = -118f, farFootAngle = 4f,
+            thighRelAngle = -46f, shinAngle = -143f, footAngle = -10f,
+            farThighRelAngle = -5f, farShinAngle = -118f, farFootAngle = 0f,
             lumbarAngle = 72f, thoracicRelAngle = 0f, neckRelAngle = 4f,
             handTargetX = 0.275f, handTargetY = 1.24f, armBendDir = -1f,
             farHandTargetX = 0.275f, farHandTargetY = 1.24f, farArmBendDir = -1f

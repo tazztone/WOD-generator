@@ -587,6 +587,7 @@ class MutableEvaluatedPose {
     var lateralAbduction: Float = 0f
     var lateralOffsetZ: Float = 0f
     var ropePhaseDeg: Float = 0f
+    var invertedFacingForward: Boolean = false
 
     fun toImmutable(spec: ExerciseAnimationSpec): EvaluatedPose = EvaluatedPose(
         t = t,

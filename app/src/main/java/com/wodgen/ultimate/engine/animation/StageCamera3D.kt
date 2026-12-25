@@ -256,7 +256,7 @@ class MutablePose3D {
     val headRight = MutableVec3(0f, 0f, 1f)
     val headUp = MutableVec3(0f, 1f, 0f)
 
-    fun liftFrom(pose: MutableEvaluatedPose, lateral: LateralProfile) {
+    fun liftFrom(pose: MutableEvaluatedPose, lateral: LateralProfile, skeleton: Skeleton = DEFAULT_SKELETON) {
         val hipZ = lateral.hipHalfWidth
         val shZ = lateral.shoulderHalfWidth
         val abd = pose.lateralAbduction
@@ -316,6 +316,12 @@ class MutablePose3D {
         leftElbow.set(pose.farElbow.x, pose.farElbow.y, -leftElbowZ + pose.farHandZOffset * 0.45f)
         leftHand.set(pose.farHand.x, pose.farHand.y, -gripZ + pose.farHandZOffset)
 
+        // Preserve exact 3D anatomical limb lengths when lateral flare/abduction/cross-midline Z offsets are active.
+        constrainTwoBone3D(rightHip, rightKnee, rightAnkle, skeleton.thigh, skeleton.shin)
+        constrainTwoBone3D(leftHip, leftKnee, leftAnkle, skeleton.thigh, skeleton.shin)
+        constrainTwoBone3D(rightShoulder, rightElbow, rightHand, skeleton.upperArm, skeleton.forearm)
+        constrainTwoBone3D(leftShoulder, leftElbow, leftHand, skeleton.upperArm, skeleton.forearm)
+
         // Midline spine & head at z = 0.
         hipCenter.set(pose.hip.x, pose.hip.y, 0f)
         midSpine.set(pose.midSpine.x, pose.midSpine.y, 0f)
@@ -324,9 +330,10 @@ class MutablePose3D {
         head.set(pose.head.x, pose.head.y, 0f)
 
         // Initialize un-rotated sagittal local frames for torso rings & head visor.
-        setSagittalForward(hipCenter, midSpine, hipForward)
+        val fwdSign = if (pose.invertedFacingForward) -1f else 1f
+        setSagittalForward(hipCenter, midSpine, hipForward, fwdSign)
         hipRight.set(0f, 0f, 1f)
-        setSagittalForward(midSpine, shoulderCenter, shoulderForward)
+        setSagittalForward(midSpine, shoulderCenter, shoulderForward, fwdSign)
         midSpineForward.set(
             (hipForward.x + shoulderForward.x) * 0.5f,
             (hipForward.y + shoulderForward.y) * 0.5f,
@@ -340,7 +347,7 @@ class MutablePose3D {
         val hdy = head.y - neckTop.y
         val hLen = hypot(hdx, hdy).coerceAtLeast(1e-3f)
         headUp.set(hdx / hLen, hdy / hLen, 0f)
-        headForward.set(hdy / hLen, -hdx / hLen, 0f)
+        headForward.set((hdy / hLen) * fwdSign, (-hdx / hLen) * fwdSign, 0f)
         headRight.set(0f, 0f, 1f)
 
         // Optional lower-body frontal-plane leg sweep around hip X axis (e.g., supine windshield wipers).
@@ -518,11 +525,61 @@ class MutablePose3D {
         )
     }
 
-    private fun setSagittalForward(a: MutableVec3, b: MutableVec3, out: MutableVec3) {
+    private fun setSagittalForward(a: MutableVec3, b: MutableVec3, out: MutableVec3, sign: Float = 1f) {
         val dx = b.x - a.x
         val dy = b.y - a.y
         val len = hypot(dx, dy).coerceAtLeast(1e-3f)
-        out.set(dy / len, -dx / len, 0f)
+        out.set((dy / len) * sign, (-dx / len) * sign, 0f)
+    }
+
+    /**
+     * Projects [mid] onto the exact 3D circle of points at distance [l1] from [root] and [l2] from [end],
+     * preserving the desired 3D flare/bend pole direction while eliminating lateral Z bone stretching.
+     */
+    private fun constrainTwoBone3D(
+        root: MutableVec3,
+        mid: MutableVec3,
+        end: MutableVec3,
+        l1: Float,
+        l2: Float
+    ) {
+        val dx = end.x - root.x
+        val dy = end.y - root.y
+        val dz = end.z - root.z
+        val rawD = hypot(hypot(dx, dy), dz)
+        if (rawD < 1e-4f) return
+        val ux = dx / rawD
+        val uy = dy / rawD
+        val uz = dz / rawD
+
+        val maxD = (l1 + l2) * 0.999f
+        val minD = (abs(l1 - l2) * 1.005f).coerceAtLeast(1e-3f)
+        if (rawD >= maxD) {
+            val ratio = l1 / (l1 + l2)
+            mid.set(root.x + dx * ratio, root.y + dy * ratio, root.z + dz * ratio)
+            return
+        }
+        val d = rawD.coerceAtLeast(minD)
+        val a = (l1 * l1 + d * d - l2 * l2) / (2f * d)
+        val h = sqrt((l1 * l1 - a * a).coerceAtLeast(0f))
+        val cx = root.x + ux * a
+        val cy = root.y + uy * a
+        val cz = root.z + uz * a
+
+        val rx = mid.x - cx
+        val ry = mid.y - cy
+        val rz = mid.z - cz
+        val dot = rx * ux + ry * uy + rz * uz
+        val px = rx - ux * dot
+        val py = ry - uy * dot
+        val pz = rz - uz * dot
+        val pLen = hypot(hypot(px, py), pz)
+        if (pLen > 1e-4f) {
+            val scale = h / pLen
+            mid.set(cx + px * scale, cy + py * scale, cz + pz * scale)
+        } else {
+            mid.set(cx, cy, cz)
+        }
     }
 
     private fun normalizeDir(v: MutableVec3) {
@@ -616,5 +673,9 @@ class MutablePose3D {
         if (len1 < 1e-4f || len2 < 1e-4f) return 0f
         val dot = ((v1x * v2x + v1y * v2y) / (len1 * len2)).coerceIn(-1f, 1f)
         return ((1f - dot) / 0.25f).coerceIn(0f, 1f)
+    }
+
+    companion object {
+        private val DEFAULT_SKELETON = Skeleton()
     }
 }

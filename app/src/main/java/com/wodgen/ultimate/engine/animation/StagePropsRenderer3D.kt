@@ -463,17 +463,17 @@ internal object StagePropsRenderer3D {
                 pool.addBarPlate(pool.scratchDir3D, 0f, 0.21f, cam)
             }
             MachineType.GHD -> {
-                pool.addRigStrut(ax - 0.65f, 0.03f, -0.24f, ax + 0.48f, 0.03f, -0.24f, 3.5f, 0.85f, cam)
-                pool.addRigStrut(ax - 0.65f, 0.03f, 0.24f, ax + 0.48f, 0.03f, 0.24f, 3.5f, 0.85f, cam)
-                pool.addRigStrut(ax + 0.05f, 0.03f, -0.20f, ax + 0.05f, 0.86f, -0.20f, 4f, 0.9f, cam)
-                pool.addRigStrut(ax + 0.05f, 0.03f, 0.20f, ax + 0.05f, 0.86f, 0.20f, 4f, 0.9f, cam)
+                pool.addRigStrut(ax - 0.48f, 0.03f, -0.24f, ax + 0.65f, 0.03f, -0.24f, 3.5f, 0.85f, cam)
+                pool.addRigStrut(ax - 0.48f, 0.03f, 0.24f, ax + 0.65f, 0.03f, 0.24f, 3.5f, 0.85f, cam)
+                pool.addRigStrut(ax - 0.05f, 0.03f, -0.20f, ax - 0.05f, 0.86f, -0.20f, 4f, 0.9f, cam)
+                pool.addRigStrut(ax - 0.05f, 0.03f, 0.20f, ax - 0.05f, 0.86f, 0.20f, 4f, 0.9f, cam)
                 submitBox3D(
-                    x0 = ax - 0.10f, x1 = ax + 0.22f, y0 = 0.72f, y1 = 0.90f, z0 = -0.24f, z1 = 0.24f,
+                    x0 = ax - 0.22f, x1 = ax + 0.10f, y0 = 0.72f, y1 = 0.90f, z0 = -0.24f, z1 = 0.24f,
                     topAccent = false, topBias = -0.015f, cam = cam, pool = pool
                 )
-                pool.addRigStrut(ax - 0.56f, 0.03f, -0.20f, ax - 0.56f, 0.78f, -0.20f, 3.5f, 0.85f, cam)
-                pool.addRigStrut(ax - 0.56f, 0.03f, 0.20f, ax - 0.56f, 0.78f, 0.20f, 3.5f, 0.85f, cam)
-                pool.addRigStrut(ax - 0.56f, 0.64f, -0.24f, ax - 0.56f, 0.64f, 0.24f, 4f, 0.95f, cam)
+                pool.addRigStrut(ax + 0.56f, 0.03f, -0.20f, ax + 0.56f, 0.78f, -0.20f, 3.5f, 0.85f, cam)
+                pool.addRigStrut(ax + 0.56f, 0.03f, 0.20f, ax + 0.56f, 0.78f, 0.20f, 3.5f, 0.85f, cam)
+                pool.addRigStrut(ax + 0.56f, 0.64f, -0.24f, ax + 0.56f, 0.64f, 0.24f, 4f, 0.95f, cam)
             }
             MachineType.SLED -> {
                 val x0 = ax - 0.34f
