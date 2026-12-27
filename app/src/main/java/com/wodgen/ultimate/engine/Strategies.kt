@@ -314,6 +314,8 @@ object LadderStrategy : WorkoutStrategy {
 
     data class LadderOption(val scheme: String, val rounds: Int, val totalReps: Int)
 
+    val catalog: List<LadderOption> get() = allOptions
+
     private val allOptions = listOf(
         LadderOption("1-2-3-4-5", 5, 15),
         LadderOption("5-4-3-2-1", 5, 15),

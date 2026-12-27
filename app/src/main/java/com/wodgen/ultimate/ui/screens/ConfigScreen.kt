@@ -53,13 +53,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.AutoFixHigh
+import com.wodgen.ultimate.data.Exercise
 import com.wodgen.ultimate.data.Locales
+import com.wodgen.ultimate.data.LocalesCritique
 import com.wodgen.ultimate.data.LocalesUi
+import com.wodgen.ultimate.data.RepValue
 import com.wodgen.ultimate.data.StrengthConfig
 import com.wodgen.ultimate.data.StrengthSessionCheckpoint
 import com.wodgen.ultimate.data.TrainingMode
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.data.WorkoutConfig
+import com.wodgen.ultimate.data.WorkoutExercise
+import com.wodgen.ultimate.engine.WorkoutCritique
+import com.wodgen.ultimate.ui.BuildSubMode
 import com.wodgen.ultimate.ui.ResumeCandidate
 import com.wodgen.ultimate.ui.components.InfoTipButton
 import com.wodgen.ultimate.ui.components.WodButton
@@ -81,7 +89,14 @@ fun ConfigScreen(
     validExercisesCount: Int,
     resumeCandidate: ResumeCandidate?,
     strengthResumeCandidate: StrengthSessionCheckpoint? = null,
+    buildSubMode: BuildSubMode = BuildSubMode.AUTO,
+    customDraft: Workout? = null,
+    liveCustomCritique: WorkoutCritique? = null,
+    allExercises: List<Exercise> = emptyList(),
+    isExerciseSafe: (Exercise) -> Boolean = { true },
+    lastWorkout: Workout? = null,
     onSelectMode: (TrainingMode) -> Unit,
+    onSelectSubMode: (BuildSubMode) -> Unit = {},
     onUpdateConfig: ((WorkoutConfig) -> WorkoutConfig) -> Unit,
     onUpdateStrengthConfig: ((StrengthConfig) -> StrengthConfig) -> Unit,
     onSelectStrengthSplit: (String) -> Unit = { split -> onUpdateStrengthConfig { it.copy(split = split) } },
@@ -93,10 +108,24 @@ fun ConfigScreen(
     onResumeStrengthSession: () -> Unit = {},
     onDismissStrengthCheckpoint: () -> Unit = {},
     onShowInfo: (String) -> Unit,
-    onShowStyleInfo: (String) -> Unit
+    onShowStyleInfo: (String) -> Unit,
+    onShowExerciseInfo: (Exercise) -> Unit = {},
+    onUpdateCustomDraft: ((Workout) -> Workout) -> Unit = {},
+    onAddCustomExercise: (Exercise, Boolean) -> Unit = { _, _ -> },
+    onRemoveCustomExercise: (Int) -> Unit = {},
+    onClearCustomBuyIn: () -> Unit = {},
+    onMoveCustomExercise: (Int, Int) -> Unit = { _, _ -> },
+    onUpdateCustomExercise: (Int, (WorkoutExercise) -> WorkoutExercise) -> Unit = { _, _ -> },
+    onUpdateCustomBuyInReps: (RepValue) -> Unit = {},
+    onApplyCustomStarter: (String) -> Unit = {},
+    onCloneWorkoutToCustom: (Workout) -> Unit = {},
+    onClearCustomDraft: () -> Unit = {},
+    onInspectCustomCritique: () -> Unit = {},
+    onPreviewCustomDraft: () -> Unit = {}
 ) {
     val t = Locales.get(lang)
     val ui = LocalesUi.get(lang)
+    val c = LocalesCritique.get(lang)
     val accent = LocalModeAccent.current
     val activeMode = TrainingMode.fromId(config.mode)
     val canGenerate = validExercisesCount > 0
@@ -120,6 +149,14 @@ fun ConfigScreen(
                 activeMode = activeMode,
                 ui = ui,
                 onSelectMode = onSelectMode
+            )
+
+            // Sub-mode toggle: Auto Generate vs Custom & Critique
+            BuildSubModeStrip(
+                activeSubMode = buildSubMode,
+                autoLabel = c.subModeAuto,
+                customLabel = c.subModeCustom,
+                onSelectSubMode = onSelectSubMode
             )
 
             // Resumable WOD Timer Banner
@@ -222,6 +259,27 @@ fun ConfigScreen(
                 }
             }
 
+            if (buildSubMode == BuildSubMode.CUSTOM && customDraft != null) {
+                CustomBuilderContent(
+                    draft = customDraft,
+                    config = config,
+                    lang = lang,
+                    allExercises = allExercises,
+                    isExerciseSafe = isExerciseSafe,
+                    lastWorkout = lastWorkout,
+                    onUpdateDraft = onUpdateCustomDraft,
+                    onAddExercise = onAddCustomExercise,
+                    onRemoveExercise = onRemoveCustomExercise,
+                    onClearBuyIn = onClearCustomBuyIn,
+                    onMoveExercise = onMoveCustomExercise,
+                    onUpdateExercise = onUpdateCustomExercise,
+                    onUpdateBuyInReps = onUpdateCustomBuyInReps,
+                    onApplyStarter = onApplyCustomStarter,
+                    onCloneWorkout = onCloneWorkoutToCustom,
+                    onClearDraft = onClearCustomDraft,
+                    onShowExerciseInfo = onShowExerciseInfo
+                )
+            } else {
             if (activeMode == TrainingMode.STRENGTH) {
                 StrengthConfigSection(
                     config = config,
@@ -693,86 +751,165 @@ fun ConfigScreen(
             }
 
             Spacer(Modifier.height(8.dp))
+            }
         }
 
-        // Sticky Bottom Action Dock: Pool Status + Primary Generate + Reset
-        Surface(
-            color = WodColors.Canvas.copy(alpha = 0.96f),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+        if (buildSubMode == BuildSubMode.CUSTOM && customDraft != null) {
+            LiveCustomCritiqueDock(
+                draft = customDraft,
+                critique = liveCustomCritique,
+                lang = lang,
+                onInspectCritique = onInspectCustomCritique,
+                onPreviewAndStart = onPreviewCustomDraft
+            )
+        } else {
+            // Sticky Bottom Action Dock: Pool Status + Primary Generate + Reset
+            Surface(
+                color = WodColors.Canvas.copy(alpha = 0.96f),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                HorizontalDivider(color = WodColors.Line)
                 Column(
-                    modifier = Modifier
-                        .widthIn(max = 760.dp)
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (!canGenerate) {
-                        Text(
-                            text = ui.noMatchingMovements,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = WodColors.Coral,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    HorizontalDivider(color = WodColors.Line)
+                    Column(
+                        modifier = Modifier
+                            .widthIn(max = 760.dp)
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        WodButton(
-                            onClick = onGenerate,
-                            enabled = canGenerate,
-                            minHeight = 50.dp,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("generate_button")
-                        ) {
-                            Icon(
-                                imageVector = if (activeMode == TrainingMode.STRENGTH) Icons.Default.FitnessCenter else Icons.Default.Bolt,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
+                        if (!canGenerate) {
                             Text(
-                                text = if (activeMode == TrainingMode.STRENGTH) ui.generateStrength else t.generate,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                text = ui.noMatchingMovements,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = WodColors.Coral,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = WodColors.Canvas.copy(alpha = 0.22f)
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            WodButton(
+                                onClick = onGenerate,
+                                enabled = canGenerate,
+                                minHeight = 50.dp,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("generate_button")
                             ) {
+                                Icon(
+                                    imageVector = if (activeMode == TrainingMode.STRENGTH) Icons.Default.FitnessCenter else Icons.Default.Bolt,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
                                 Text(
-                                    text = "$validExercisesCount",
-                                    fontFamily = MonoFont,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
-                                    color = if (canGenerate) WodColors.Canvas else WodColors.Coral,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    text = if (activeMode == TrainingMode.STRENGTH) ui.generateStrength else t.generate,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = WodColors.Canvas.copy(alpha = 0.22f)
+                                ) {
+                                    Text(
+                                        text = "$validExercisesCount",
+                                        fontFamily = MonoFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp,
+                                        color = if (canGenerate) WodColors.Canvas else WodColors.Coral,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            WodButton(
+                                onClick = onReset,
+                                variant = WodButtonVariant.SECONDARY,
+                                minHeight = 50.dp,
+                                contentPadding = PaddingValues(horizontal = 14.dp),
+                                modifier = Modifier.testTag("reset_config_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = ui.resetConfig,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
-                        WodButton(
-                            onClick = onReset,
-                            variant = WodButtonVariant.SECONDARY,
-                            minHeight = 50.dp,
-                            contentPadding = PaddingValues(horizontal = 14.dp),
-                            modifier = Modifier.testTag("reset_config_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = ui.resetConfig,
-                                modifier = Modifier.size(20.dp)
-                            )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BuildSubModeStrip(
+    activeSubMode: BuildSubMode,
+    autoLabel: String,
+    customLabel: String,
+    onSelectSubMode: (BuildSubMode) -> Unit
+) {
+    val accent = LocalModeAccent.current
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = WodColors.Panel,
+        border = BorderStroke(1.dp, WodColors.Line),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            listOf(
+                Triple(BuildSubMode.AUTO, autoLabel, Icons.Default.AutoFixHigh),
+                Triple(BuildSubMode.CUSTOM, customLabel, Icons.Default.Analytics)
+            ).forEach { (mode, label, icon) ->
+                val isSelected = activeSubMode == mode
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .semantics {
+                            role = Role.Tab
+                            selected = isSelected
                         }
+                        .clickable { onSelectSubMode(mode) }
+                        .testTag(if (mode == BuildSubMode.AUTO) "build_submode_auto" else "build_submode_custom"),
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isSelected) accent.soft else androidx.compose.ui.graphics.Color.Transparent,
+                    border = if (isSelected) BorderStroke(1.dp, accent.border) else null
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = if (isSelected) accent.primary else WodColors.InkMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (isSelected) accent.primary else WodColors.InkMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }

@@ -33,6 +33,8 @@ class WodStorage(context: Context) {
         private const val KEY_PRS = "wod_lift_prs_v1"
         private const val KEY_TIMER = "wod_timer_v1"
         private const val KEY_STRENGTH_SESSION = "wod_strength_session_v1"
+        private const val KEY_CUSTOM_WOD_DRAFT = "wod_custom_wod_draft_v1"
+        private const val KEY_CUSTOM_STRENGTH_DRAFT = "wod_custom_strength_draft_v1"
         private const val KEY_LANG = "wod_lang"
         private const val KEY_UNIT = "wod_unit"
         private const val KEY_NOTIF_ASKED = "wod_notif_asked"
@@ -386,6 +388,22 @@ class WodStorage(context: Context) {
 
     fun clearStrengthSessionCheckpoint() {
         prefs.edit().remove(KEY_STRENGTH_SESSION).apply()
+    }
+
+    fun loadCustomDraft(mode: TrainingMode): Workout? {
+        val key = if (mode == TrainingMode.STRENGTH) KEY_CUSTOM_STRENGTH_DRAFT else KEY_CUSTOM_WOD_DRAFT
+        val raw = prefs.getString(key, null) ?: return null
+        return runCatching { sanitizeWorkout(compactJson.decodeFromString<Workout>(raw)) }.getOrNull()
+    }
+
+    fun saveCustomDraft(mode: TrainingMode, workout: Workout) {
+        val key = if (mode == TrainingMode.STRENGTH) KEY_CUSTOM_STRENGTH_DRAFT else KEY_CUSTOM_WOD_DRAFT
+        prefs.edit().putString(key, compactJson.encodeToString(sanitizeWorkout(workout))).apply()
+    }
+
+    fun clearCustomDraft(mode: TrainingMode) {
+        val key = if (mode == TrainingMode.STRENGTH) KEY_CUSTOM_STRENGTH_DRAFT else KEY_CUSTOM_WOD_DRAFT
+        prefs.edit().remove(key).apply()
     }
 
     fun exportBackupJson(

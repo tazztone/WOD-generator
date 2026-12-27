@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
@@ -77,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wodgen.ultimate.data.HistoryEntry
 import com.wodgen.ultimate.data.Locales
+import com.wodgen.ultimate.data.LocalesCritique
 import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.TrainingMode
 import com.wodgen.ultimate.data.Workout
@@ -194,6 +196,7 @@ fun HistoryScreen(
     onRenameSaved: (id: String, title: String) -> Unit,
     onPreviewWorkout: (Workout) -> Unit,
     onStartWorkout: (Workout) -> Unit,
+    onCritiqueWorkout: (Workout) -> Unit = {},
     onClearHistory: () -> Unit,
     onNotify: (String) -> Unit,
     onBack: () -> Unit
@@ -204,6 +207,7 @@ fun HistoryScreen(
     val scope = rememberCoroutineScope()
     val t = Locales.get(lang)
     val ui = LocalesUi.get(lang)
+    val c = LocalesCritique.get(lang)
     val accent = LocalModeAccent.current
     var activeTab by rememberSaveable { mutableStateOf("history") }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -978,6 +982,16 @@ fun HistoryScreen(
                                         Text(ui.view, style = MaterialTheme.typography.labelMedium)
                                     }
                                     WodButton(
+                                        onClick = { onCritiqueWorkout(entry.toWorkout()) },
+                                        variant = WodButtonVariant.GHOST,
+                                        minHeight = 48.dp,
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                        modifier = Modifier.testTag("history_critique_${entry.id}")
+                                    ) {
+                                        Icon(Icons.Default.Analytics, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Text(c.critiqueButton, style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    WodButton(
                                         onClick = { onStartWorkout(entry.toWorkout()) },
                                         variant = WodButtonVariant.SECONDARY,
                                         minHeight = 48.dp,
@@ -1103,6 +1117,15 @@ fun HistoryScreen(
                                 ) {
                                     Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Text(t.startWorkout, style = MaterialTheme.typography.labelMedium)
+                                }
+                                WodButton(
+                                    onClick = { onCritiqueWorkout(w) },
+                                    variant = WodButtonVariant.GHOST,
+                                    minHeight = 48.dp,
+                                    contentPadding = PaddingValues(horizontal = 14.dp),
+                                    modifier = Modifier.testTag("saved_critique_${w.id}")
+                                ) {
+                                    Icon(Icons.Default.Analytics, contentDescription = c.critiqueButton, modifier = Modifier.size(18.dp))
                                 }
                                 WodButton(
                                     onClick = { onPreviewWorkout(w) },

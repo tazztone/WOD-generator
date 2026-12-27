@@ -161,6 +161,33 @@ object StrengthGenerator {
         }
     }
 
+    data class StrengthPrescription(
+        val sets: Int,
+        val repRange: String,
+        val restSeconds: Int,
+        val rpeTarget: String
+    )
+
+    fun isMetconDrill(ex: Exercise): Boolean =
+        ex.pattern == "Cardio" || ex.id in STRENGTH_EXCLUDED_IDS
+
+    fun defaultPrescription(
+        goal: String,
+        role: String,
+        difficulty: String,
+        isFirstPrimary: Boolean = false
+    ): StrengthPrescription {
+        val rx = prescribe(goal, role, difficulty, isFirstPrimary)
+        return StrengthPrescription(rx.sets, rx.repRange, rx.restSeconds, rx.rpeTarget)
+    }
+
+    fun buildWarmupForWorkout(
+        split: String,
+        focusArea: String?,
+        exercises: List<WorkoutExercise>,
+        forbiddenTags: Set<String>
+    ): List<String> = buildWarmupSteps(split, focusArea, exercises, forbiddenTags)
+
     fun isStrengthEligible(
         ex: Exercise,
         config: WorkoutConfig,

@@ -14,8 +14,10 @@ import com.wodgen.ultimate.data.ExerciseRepository
 import com.wodgen.ultimate.data.HistoryEntry
 import com.wodgen.ultimate.data.LiftPR
 import com.wodgen.ultimate.data.Locales
+import com.wodgen.ultimate.data.LocalesCritique
 import com.wodgen.ultimate.data.LocalesExtras
 import com.wodgen.ultimate.data.LocalesUi
+import com.wodgen.ultimate.data.RepValue
 import com.wodgen.ultimate.data.StrengthConfig
 import com.wodgen.ultimate.data.StrengthSessionCheckpoint
 import com.wodgen.ultimate.data.StrengthSessionState
@@ -25,12 +27,18 @@ import com.wodgen.ultimate.data.TimerState
 import com.wodgen.ultimate.data.TrainingMode
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.data.WorkoutConfig
+import com.wodgen.ultimate.data.WorkoutExercise
 import com.wodgen.ultimate.engine.Calculator
+import com.wodgen.ultimate.engine.CritiqueFix
+import com.wodgen.ultimate.engine.CritiqueOptions
 import com.wodgen.ultimate.engine.EngineUtils
+import com.wodgen.ultimate.engine.FlowRules
 import com.wodgen.ultimate.engine.ScalingEngine
 import com.wodgen.ultimate.engine.StrengthGenerator
 import com.wodgen.ultimate.engine.StrengthSessionEngine
 import com.wodgen.ultimate.engine.TimerEngine
+import com.wodgen.ultimate.engine.WorkoutAnalyzer
+import com.wodgen.ultimate.engine.WorkoutCritique
 import com.wodgen.ultimate.engine.WorkoutGenerator
 import com.wodgen.ultimate.storage.WodStorage
 import com.wodgen.ultimate.timer.TimerBus
@@ -47,9 +55,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+enum class BuildSubMode { AUTO, CUSTOM }
+
 sealed class Screen {
     data object Config : Screen()
     data object Preview : Screen()
+    data object Critique : Screen()
     data object ActiveTimer : Screen()
     data object ActiveStrength : Screen()
     data object Guide : Screen()
@@ -64,6 +75,7 @@ data class ResumeCandidate(
 
 data class WodUiState(
     val screen: Screen = Screen.Config,
+    val buildSubMode: BuildSubMode = BuildSubMode.AUTO,
     val guideTab: GuideTab = GuideTab.EXERCISES,
     val lang: String = "en",
     val unit: String = "kg",
@@ -83,7 +95,31 @@ data class WodUiState(
     val prefsOpen: Boolean = false,
     val resumeCandidate: ResumeCandidate? = null,
     val strengthResumeCandidate: StrengthSessionCheckpoint? = null,
-    val validExercisesCount: Int = 0
+    val validExercisesCount: Int = 0,
+    val customWodDraft: Workout = Workout(
+        id = "custom-wod-draft",
+        mode = TrainingMode.WOD.id,
+        template = "AMRAP",
+        timeCap = 15,
+        difficulty = "Rx",
+        focus = "Balanced"
+    ),
+    val customStrengthDraft: Workout = Workout(
+        id = "custom-str-draft",
+        mode = TrainingMode.STRENGTH.id,
+        template = "Full Body",
+        timeCap = 45,
+        difficulty = "Rx",
+        focus = "Hypertrophy",
+        strengthSplit = "Full Body",
+        strengthGoal = "Hypertrophy"
+    ),
+    val liveCustomCritique: WorkoutCritique? = null,
+    val critiqueTarget: Workout? = null,
+    val critiqueResult: WorkoutCritique? = null,
+    val critiqueOptions: CritiqueOptions = CritiqueOptions(),
+    val critiqueCanUndo: Boolean = false,
+    val critiqueOriginIsCustom: Boolean = false
 )
 
 class WodViewModel(application: Application) : AndroidViewModel(application) {
@@ -99,6 +135,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
     private var strengthJob: Job? = null
     private var noticeJob: Job? = null
     private var configSaveJob: Job? = null
+    private var draftSaveJob: Job? = null
     private var historySaveJob: Job? = null
     private val historyLock = Any()
     private var historyGeneration: Long = 0L
@@ -113,6 +150,8 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
     private var resultSavedForActiveRun: Boolean = false
     private var timerReturnScreen: Screen = Screen.Preview
     private var strengthReturnScreen: Screen = Screen.Preview
+    private var critiqueReturnScreen: Screen = Screen.Config
+    private val critiqueUndoStack = ArrayDeque<Workout>()
 
     private val _uiState = MutableStateFlow(WodUiState())
     val uiState: StateFlow<WodUiState> = _uiState.asStateFlow()
@@ -124,7 +163,12 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         val history = storage.loadHistory()
         val saved = storage.loadSavedWorkouts()
         val prs = storage.loadLiftPRs()
+        val wodDraft = storage.loadCustomDraft(TrainingMode.WOD) ?: defaultCustomDraft(TrainingMode.WOD, cfg)
+        val strDraft = storage.loadCustomDraft(TrainingMode.STRENGTH) ?: defaultCustomDraft(TrainingMode.STRENGTH, cfg)
         audioCoach.volume = cfg.volume
+
+        val activeDraft = if (TrainingMode.fromId(cfg.mode) == TrainingMode.STRENGTH) strDraft else wodDraft
+        val initialCritique = evaluateWorkout(activeDraft, cfg, CritiqueOptions(), history)
 
         _uiState.value = WodUiState(
             screen = Screen.Config,
@@ -137,7 +181,10 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
             exerciseGuides = ExerciseRepository.loadExerciseGuides(application, lang),
             resumeCandidate = findResumeCandidate(saved),
             strengthResumeCandidate = storage.loadStrengthSessionCheckpoint(),
-            validExercisesCount = countValidExercises(cfg)
+            validExercisesCount = countValidExercises(cfg),
+            customWodDraft = wodDraft,
+            customStrengthDraft = strDraft,
+            liveCustomCritique = initialCritique
         )
         if (storage.lastLoadError) {
             showNotice(LocalesUi.get(lang).storageWarning)
@@ -345,9 +392,20 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         strengthEngine?.audioSettings = next.audioSettings
         val count = countValidExercises(next)
         _uiState.update { current ->
+            val draft = if (TrainingMode.fromId(next.mode) == TrainingMode.STRENGTH) {
+                current.customStrengthDraft
+            } else {
+                current.customWodDraft
+            }
+            val refreshedLive = evaluateWorkout(draft, next, current.critiqueOptions, current.history)
+            val refreshedCritique = current.critiqueTarget?.let {
+                evaluateWorkout(it, next, current.critiqueOptions, current.history)
+            }
             current.copy(
                 config = next,
-                validExercisesCount = count
+                validExercisesCount = count,
+                liveCustomCritique = refreshedLive,
+                critiqueResult = refreshedCritique
             )
         }
         configSaveJob?.cancel()
@@ -1247,10 +1305,404 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         return sb.toString().trim()
     }
 
+    // ---- Custom Workout Builder & Offline Critique ----
+
+    fun exerciseMap(): Map<String, Exercise> = exerciseMap
+
+    private fun defaultCustomDraft(mode: TrainingMode, cfg: WorkoutConfig): Workout =
+        if (mode == TrainingMode.STRENGTH) {
+            Workout(
+                id = "custom-str-${UUID.randomUUID()}",
+                mode = TrainingMode.STRENGTH.id,
+                template = cfg.strengthConfig.split,
+                timeCap = cfg.strengthConfig.duration,
+                difficulty = cfg.difficulty,
+                focus = cfg.strengthConfig.goal,
+                strengthSplit = cfg.strengthConfig.split,
+                strengthGoal = cfg.strengthConfig.goal,
+                strengthFocus = cfg.strengthConfig.focusArea
+            )
+        } else {
+            val tpl = cfg.templateType.takeIf { it != "Random" } ?: "AMRAP"
+            Workout(
+                id = "custom-wod-${UUID.randomUUID()}",
+                mode = TrainingMode.WOD.id,
+                template = tpl,
+                timeCap = cfg.duration,
+                rounds = when (tpl) {
+                    "RFT" -> 4
+                    "EMOM", "Death By" -> cfg.duration
+                    "Tabata" -> cfg.duration.coerceIn(4, 20) * 2
+                    "Chipper" -> 1
+                    "Ladder" -> 3
+                    else -> null
+                },
+                ladderScheme = if (tpl == "Ladder") "21-15-9" else null,
+                isPartner = cfg.isPartner,
+                difficulty = cfg.difficulty,
+                focus = cfg.focus
+            )
+        }
+
+    private fun recentSessionsForMode(mode: TrainingMode, history: List<HistoryEntry>): List<List<String>> =
+        history.filter { TrainingMode.fromId(it.mode) == mode }
+            .take(3)
+            .map { h -> h.exercises.map { it.exercise.id } + listOfNotNull(h.buyIn?.exercise?.id) }
+
+    private fun evaluateWorkout(
+        workout: Workout,
+        config: WorkoutConfig,
+        options: CritiqueOptions,
+        history: List<HistoryEntry>
+    ): WorkoutCritique {
+        val recent = recentSessionsForMode(TrainingMode.fromId(workout.mode), history)
+        return WorkoutAnalyzer.analyze(workout, config, options, exercises, injuryMap, recent)
+    }
+
+    private fun scheduleDraftSave(mode: TrainingMode, draft: Workout) {
+        draftSaveJob?.cancel()
+        draftSaveJob = viewModelScope.launch(Dispatchers.IO) {
+            delay(200L)
+            storage.saveCustomDraft(mode, draft)
+        }
+    }
+
+    fun setBuildSubMode(subMode: BuildSubMode) {
+        _uiState.update { state ->
+            val draft = if (TrainingMode.fromId(state.config.mode) == TrainingMode.STRENGTH) {
+                state.customStrengthDraft
+            } else {
+                state.customWodDraft
+            }
+            state.copy(
+                buildSubMode = subMode,
+                liveCustomCritique = evaluateWorkout(draft, state.config, state.critiqueOptions, state.history)
+            )
+        }
+    }
+
+    fun updateCustomDraft(transform: (Workout) -> Workout) {
+        val state = _uiState.value
+        val mode = TrainingMode.fromId(state.config.mode)
+        val current = if (mode == TrainingMode.STRENGTH) state.customStrengthDraft else state.customWodDraft
+        val updated = transform(current)
+        val live = evaluateWorkout(updated, state.config, state.critiqueOptions, state.history)
+        _uiState.update { s ->
+            if (mode == TrainingMode.STRENGTH) {
+                s.copy(customStrengthDraft = updated, liveCustomCritique = live)
+            } else {
+                s.copy(customWodDraft = updated, liveCustomCritique = live)
+            }
+        }
+        scheduleDraftSave(mode, updated)
+    }
+
+    fun addExerciseToCustomDraft(exercise: Exercise, asBuyIn: Boolean = false) {
+        updateCustomDraft { draft ->
+            val mode = TrainingMode.fromId(draft.mode)
+            if (asBuyIn && mode == TrainingMode.WOD) {
+                val buyInReps = com.wodgen.ultimate.engine.WorkoutFixer.defaultBuyInReps(
+                    exercise, draft.difficulty, draft.timeCap, draft.isPartner
+                )
+                draft.copy(buyIn = WorkoutExercise(exercise = exercise, reps = buyInReps))
+            } else {
+                val slot = WorkoutAnalyzer.makeCustomWorkoutExercise(
+                    exercise = exercise,
+                    mode = mode,
+                    template = draft.template,
+                    difficulty = draft.difficulty,
+                    duration = draft.timeCap,
+                    isPartner = draft.isPartner,
+                    ladderScheme = draft.ladderScheme,
+                    strengthGoal = draft.strengthGoal ?: "Hypertrophy",
+                    index = draft.exercises.size
+                )
+                draft.copy(exercises = draft.exercises + slot)
+            }
+        }
+    }
+
+    fun removeExerciseFromCustomDraft(index: Int) {
+        updateCustomDraft { draft ->
+            if (index !in draft.exercises.indices) draft
+            else draft.copy(exercises = draft.exercises.toMutableList().apply { removeAt(index) }.toList())
+        }
+    }
+
+    fun clearBuyInFromCustomDraft() {
+        updateCustomDraft { it.copy(buyIn = null) }
+    }
+
+    fun moveCustomExercise(fromIndex: Int, toIndex: Int) {
+        updateCustomDraft { draft ->
+            if (fromIndex !in draft.exercises.indices || toIndex !in draft.exercises.indices || fromIndex == toIndex) {
+                draft
+            } else {
+                val list = draft.exercises.toMutableList()
+                val item = list.removeAt(fromIndex)
+                list.add(toIndex, item)
+                draft.copy(exercises = list.toList())
+            }
+        }
+    }
+
+    fun updateCustomExercise(index: Int, transform: (WorkoutExercise) -> WorkoutExercise) {
+        updateCustomDraft { draft ->
+            if (index !in draft.exercises.indices) draft
+            else {
+                val list = draft.exercises.toMutableList()
+                list[index] = transform(list[index])
+                draft.copy(exercises = list.toList())
+            }
+        }
+    }
+
+    fun updateCustomBuyInReps(reps: RepValue) {
+        updateCustomDraft { draft ->
+            val cur = draft.buyIn ?: return@updateCustomDraft draft
+            draft.copy(buyIn = cur.copy(reps = reps))
+        }
+    }
+
+    fun applyStarterCustomDraft(presetId: String) {
+        val state = _uiState.value
+        val mode = TrainingMode.fromId(state.config.mode)
+        val starter = WorkoutAnalyzer.buildStarterWorkout(presetId, mode, state.config, exercises, injuryMap)
+        updateCustomDraft { starter }
+    }
+
+    fun clearCustomDraft() {
+        val state = _uiState.value
+        val mode = TrainingMode.fromId(state.config.mode)
+        val fresh = defaultCustomDraft(mode, state.config)
+        storage.clearCustomDraft(mode)
+        updateCustomDraft { fresh }
+        showNotice(LocalesCritique.get(state.lang).draftClearedNotice)
+    }
+
+    fun cloneWorkoutToCustomDraft(workout: Workout) {
+        val targetMode = TrainingMode.fromId(workout.mode)
+        val cloned = workout.copy(id = "custom-${UUID.randomUUID()}")
+        val state = _uiState.value
+        val nextCfg = if (TrainingMode.fromId(state.config.mode) != targetMode) {
+            state.config.copy(mode = targetMode.id)
+        } else {
+            state.config
+        }
+        val live = evaluateWorkout(cloned, nextCfg, state.critiqueOptions, state.history)
+        _uiState.update { s ->
+            val updated = if (targetMode == TrainingMode.STRENGTH) {
+                s.copy(
+                    config = nextCfg,
+                    validExercisesCount = countValidExercises(nextCfg),
+                    customStrengthDraft = cloned,
+                    liveCustomCritique = live,
+                    buildSubMode = BuildSubMode.CUSTOM,
+                    screen = Screen.Config
+                )
+            } else {
+                s.copy(
+                    config = nextCfg,
+                    validExercisesCount = countValidExercises(nextCfg),
+                    customWodDraft = cloned,
+                    liveCustomCritique = live,
+                    buildSubMode = BuildSubMode.CUSTOM,
+                    screen = Screen.Config
+                )
+            }
+            updated
+        }
+        scheduleDraftSave(targetMode, cloned)
+        showNotice(LocalesCritique.get(state.lang).clonedToBuilderNotice)
+    }
+
+    fun previewCustomDraft() {
+        val state = _uiState.value
+        val mode = TrainingMode.fromId(state.config.mode)
+        val draft = if (mode == TrainingMode.STRENGTH) state.customStrengthDraft else state.customWodDraft
+        if (draft.exercises.isEmpty()) {
+            showNotice(LocalesCritique.get(state.lang).addAtLeastOneMove)
+            return
+        }
+        val prepared = prepareWorkoutForPreview(draft, state.config)
+        _uiState.update { it.copy(workout = prepared, screen = Screen.Preview) }
+    }
+
+    private fun prepareWorkoutForPreview(source: Workout, cfg: WorkoutConfig): Workout {
+        val forbidden = EngineUtils.buildForbiddenTags(cfg.avoid, injuryMap)
+        val isStrength = TrainingMode.fromId(source.mode) == TrainingMode.STRENGTH
+        val warmup = if (source.warmup.isNotEmpty()) {
+            source.warmup
+        } else if (isStrength && cfg.strengthConfig.includeWarmup) {
+            StrengthGenerator.buildWarmupForWorkout(
+                source.strengthSplit ?: source.template,
+                source.strengthFocus,
+                source.exercises,
+                forbidden
+            )
+        } else if (!isStrength && cfg.includeWarmup) {
+            FlowRules.generateWarmupLogic(source.exercises, cfg, forbidden)
+        } else {
+            emptyList()
+        }
+        val strengthBlock = if (!isStrength && source.strength == null && cfg.includeStrength) {
+            FlowRules.generateStrengthLogic(source.exercises, cfg, forbidden)
+        } else {
+            source.strength
+        }
+        return source.copy(
+            generatedAt = source.generatedAt.ifEmpty { WorkoutGenerator.nowIso() },
+            warmup = warmup,
+            strength = strengthBlock
+        )
+    }
+
+    fun openCritique(workout: Workout, returnScreen: Screen, originIsCustom: Boolean = false) {
+        val state = _uiState.value
+        if (workout.exercises.isEmpty()) {
+            showNotice(LocalesCritique.get(state.lang).addAtLeastOneMove)
+            return
+        }
+        critiqueReturnScreen = returnScreen
+        critiqueUndoStack.clear()
+        val result = evaluateWorkout(workout, state.config, state.critiqueOptions, state.history)
+        _uiState.update {
+            it.copy(
+                critiqueTarget = workout,
+                critiqueResult = result,
+                critiqueCanUndo = false,
+                critiqueOriginIsCustom = originIsCustom,
+                screen = Screen.Critique
+            )
+        }
+    }
+
+    fun closeCritique() {
+        val dest = critiqueReturnScreen
+        _uiState.update { it.copy(screen = dest) }
+    }
+
+    fun toggleCritiqueProfileCheck() {
+        _uiState.update { state ->
+            val nextOpts = state.critiqueOptions.copy(
+                checkEquipmentAndInjuries = !state.critiqueOptions.checkEquipmentAndInjuries
+            )
+            val draft = if (TrainingMode.fromId(state.config.mode) == TrainingMode.STRENGTH) {
+                state.customStrengthDraft
+            } else {
+                state.customWodDraft
+            }
+            state.copy(
+                critiqueOptions = nextOpts,
+                liveCustomCritique = evaluateWorkout(draft, state.config, nextOpts, state.history),
+                critiqueResult = state.critiqueTarget?.let { evaluateWorkout(it, state.config, nextOpts, state.history) }
+            )
+        }
+    }
+
+    private fun syncMutatedCritiqueWorkout(updated: Workout, state: WodUiState) {
+        val nextCritique = evaluateWorkout(updated, state.config, state.critiqueOptions, state.history)
+        val mode = TrainingMode.fromId(updated.mode)
+        val isSaved = state.savedWorkouts.any { it.id == updated.id }
+        val updatedSaved = if (isSaved) {
+            state.savedWorkouts.map { if (it.id == updated.id) updated else it }
+        } else {
+            state.savedWorkouts
+        }
+        if (isSaved) {
+            storage.saveSavedWorkouts(updatedSaved)
+        }
+        if (state.critiqueOriginIsCustom) {
+            scheduleDraftSave(mode, updated)
+        }
+        _uiState.update { s ->
+            val syncedWodDraft = if (s.critiqueOriginIsCustom && mode == TrainingMode.WOD) updated else s.customWodDraft
+            val syncedStrDraft = if (s.critiqueOriginIsCustom && mode == TrainingMode.STRENGTH) updated else s.customStrengthDraft
+            val syncedPreview = if (s.workout?.id == updated.id) updated else s.workout
+            val activeDraft = if (TrainingMode.fromId(s.config.mode) == TrainingMode.STRENGTH) syncedStrDraft else syncedWodDraft
+            s.copy(
+                critiqueTarget = updated,
+                critiqueResult = nextCritique,
+                critiqueCanUndo = critiqueUndoStack.isNotEmpty(),
+                workout = syncedPreview,
+                savedWorkouts = updatedSaved,
+                customWodDraft = syncedWodDraft,
+                customStrengthDraft = syncedStrDraft,
+                liveCustomCritique = evaluateWorkout(activeDraft, s.config, s.critiqueOptions, s.history)
+            )
+        }
+    }
+
+    fun applyCritiqueFix(fix: CritiqueFix) {
+        val state = _uiState.value
+        val target = state.critiqueTarget ?: return
+        val beforeScore = state.critiqueResult?.score ?: 0
+        val updated = WorkoutAnalyzer.applyFix(target, fix, state.config, exercises, injuryMap)
+        if (updated == target) return
+        critiqueUndoStack.addLast(target)
+        if (critiqueUndoStack.size > 15) critiqueUndoStack.removeFirst()
+        syncMutatedCritiqueWorkout(updated, state)
+        val afterScore = _uiState.value.critiqueResult?.score ?: beforeScore
+        val c = LocalesCritique.get(state.lang)
+        showNotice(
+            if (afterScore != beforeScore) String.format(c.scoreDeltaNoticeFmt, beforeScore, afterScore)
+            else c.fixAppliedNotice
+        )
+    }
+
+    fun applyAllCritiqueFixes() {
+        val state = _uiState.value
+        val target = state.critiqueTarget ?: return
+        val beforeScore = state.critiqueResult?.score ?: 0
+        val recent = recentSessionsForMode(TrainingMode.fromId(target.mode), state.history)
+        val updated = WorkoutAnalyzer.applyAllFixes(
+            workout = target,
+            config = state.config,
+            options = state.critiqueOptions,
+            allExercises = exercises,
+            injuryMap = injuryMap,
+            recentExerciseIds = recent
+        )
+        if (updated == target) return
+        critiqueUndoStack.addLast(target)
+        if (critiqueUndoStack.size > 15) critiqueUndoStack.removeFirst()
+        syncMutatedCritiqueWorkout(updated, state)
+        val afterScore = _uiState.value.critiqueResult?.score ?: beforeScore
+        val c = LocalesCritique.get(state.lang)
+        showNotice(String.format(c.scoreDeltaNoticeFmt, beforeScore, afterScore))
+    }
+
+    fun undoCritiqueFix() {
+        val state = _uiState.value
+        if (critiqueUndoStack.isEmpty()) return
+        val prev = critiqueUndoStack.removeLast()
+        syncMutatedCritiqueWorkout(prev, state)
+        showNotice(LocalesCritique.get(state.lang).fixRevertedNotice)
+    }
+
+    fun runCritiquedWorkout() {
+        val state = _uiState.value
+        val target = state.critiqueTarget ?: return
+        if (target.exercises.isEmpty()) {
+            showNotice(LocalesCritique.get(state.lang).addAtLeastOneMove)
+            return
+        }
+        val prepared = prepareWorkoutForPreview(target, state.config)
+        _uiState.update { it.copy(workout = prepared, screen = Screen.Preview) }
+    }
+
+    fun editCritiquedWorkoutInBuilder() {
+        val target = _uiState.value.critiqueTarget ?: return
+        cloneWorkoutToCustomDraft(target)
+    }
+
     override fun onCleared() {
         super.onCleared()
         configSaveJob?.cancel()
         storage.saveConfig(_uiState.value.config)
+        draftSaveJob?.cancel()
+        storage.saveCustomDraft(TrainingMode.WOD, _uiState.value.customWodDraft)
+        storage.saveCustomDraft(TrainingMode.STRENGTH, _uiState.value.customStrengthDraft)
         historySaveJob?.cancel()
         synchronized(historyLock) {
             if (historyDirty) {

@@ -88,6 +88,7 @@ import com.wodgen.ultimate.ui.components.WodModal
 import com.wodgen.ultimate.ui.screens.ActiveStrengthScreen
 import com.wodgen.ultimate.ui.screens.ActiveTimerScreen
 import com.wodgen.ultimate.ui.screens.ConfigScreen
+import com.wodgen.ultimate.ui.screens.CritiqueScreen
 import com.wodgen.ultimate.ui.screens.GuideScreen
 import com.wodgen.ultimate.ui.screens.GuideTab
 import com.wodgen.ultimate.ui.screens.HistoryScreen
@@ -125,6 +126,8 @@ private fun WodGenApp(viewModel: WodViewModel) {
     val activeMode = when (state.screen) {
         Screen.Preview, Screen.ActiveTimer, Screen.ActiveStrength ->
             TrainingMode.fromId(state.workout?.mode ?: state.config.mode)
+        Screen.Critique ->
+            TrainingMode.fromId(state.critiqueTarget?.mode ?: state.config.mode)
         else -> TrainingMode.fromId(state.config.mode)
     }
 
@@ -226,6 +229,8 @@ private fun WodGenAppContent(
                     val activeMode = when (state.screen) {
                         Screen.Preview, Screen.ActiveTimer, Screen.ActiveStrength ->
                             TrainingMode.fromId(state.workout?.mode ?: state.config.mode)
+                        Screen.Critique ->
+                            TrainingMode.fromId(state.critiqueTarget?.mode ?: state.config.mode)
                         else -> TrainingMode.fromId(state.config.mode)
                     }
                     WodTopBar(
@@ -258,13 +263,25 @@ private fun WodGenAppContent(
                     .padding(innerPadding)
             ) {
                 val renderConfig: @Composable () -> Unit = {
+                    val activeCustomDraft = if (TrainingMode.fromId(state.config.mode) == TrainingMode.STRENGTH) {
+                        state.customStrengthDraft
+                    } else {
+                        state.customWodDraft
+                    }
                     ConfigScreen(
                         config = state.config,
                         lang = state.lang,
                         validExercisesCount = state.validExercisesCount,
                         resumeCandidate = state.resumeCandidate,
                         strengthResumeCandidate = state.strengthResumeCandidate,
+                        buildSubMode = state.buildSubMode,
+                        customDraft = activeCustomDraft,
+                        liveCustomCritique = state.liveCustomCritique,
+                        allExercises = viewModel.allExercises(),
+                        isExerciseSafe = { ex -> viewModel.isExerciseValidForConfig(ex, state.config) },
+                        lastWorkout = state.workout,
                         onSelectMode = viewModel::setTrainingMode,
+                        onSelectSubMode = viewModel::setBuildSubMode,
                         onUpdateConfig = viewModel::updateConfig,
                         onUpdateStrengthConfig = viewModel::updateStrengthConfig,
                         onSelectStrengthSplit = viewModel::selectStrengthSplit,
@@ -276,7 +293,26 @@ private fun WodGenAppContent(
                         onResumeStrengthSession = viewModel::resumeSavedStrengthSession,
                         onDismissStrengthCheckpoint = viewModel::dismissStrengthResumeCheckpoint,
                         onShowInfo = viewModel::showInfo,
-                        onShowStyleInfo = viewModel::showStyleInfo
+                        onShowStyleInfo = viewModel::showStyleInfo,
+                        onShowExerciseInfo = viewModel::showExerciseInfo,
+                        onUpdateCustomDraft = viewModel::updateCustomDraft,
+                        onAddCustomExercise = viewModel::addExerciseToCustomDraft,
+                        onRemoveCustomExercise = viewModel::removeExerciseFromCustomDraft,
+                        onClearCustomBuyIn = viewModel::clearBuyInFromCustomDraft,
+                        onMoveCustomExercise = viewModel::moveCustomExercise,
+                        onUpdateCustomExercise = viewModel::updateCustomExercise,
+                        onUpdateCustomBuyInReps = viewModel::updateCustomBuyInReps,
+                        onApplyCustomStarter = viewModel::applyStarterCustomDraft,
+                        onCloneWorkoutToCustom = viewModel::cloneWorkoutToCustomDraft,
+                        onClearCustomDraft = viewModel::clearCustomDraft,
+                        onInspectCustomCritique = {
+                            viewModel.openCritique(
+                                workout = activeCustomDraft,
+                                returnScreen = Screen.Config,
+                                originIsCustom = true
+                            )
+                        },
+                        onPreviewCustomDraft = viewModel::previewCustomDraft
                     )
                 }
                 AnimatedContent(
@@ -288,6 +324,31 @@ private fun WodGenAppContent(
                 ) { targetScreen ->
                     when (targetScreen) {
                         Screen.Config -> renderConfig()
+                        Screen.Critique -> {
+                            val target = state.critiqueTarget
+                            val result = state.critiqueResult
+                            if (target != null && result != null) {
+                                CritiqueScreen(
+                                    workout = target,
+                                    critique = result,
+                                    options = state.critiqueOptions,
+                                    canUndo = state.critiqueCanUndo,
+                                    isSaved = state.savedWorkouts.any { it.id == target.id },
+                                    exerciseMap = viewModel.exerciseMap(),
+                                    lang = state.lang,
+                                    onBack = viewModel::closeCritique,
+                                    onToggleProfileCheck = viewModel::toggleCritiqueProfileCheck,
+                                    onApplyFix = viewModel::applyCritiqueFix,
+                                    onApplyAllFixes = viewModel::applyAllCritiqueFixes,
+                                    onUndo = viewModel::undoCritiqueFix,
+                                    onRunInPreview = viewModel::runCritiquedWorkout,
+                                    onToggleSave = { viewModel.toggleSaveWorkout(target) },
+                                    onEditCustom = viewModel::editCritiquedWorkoutInBuilder
+                                )
+                            } else {
+                                renderConfig()
+                            }
+                        }
                         Screen.Preview -> {
                             val w = state.workout
                             if (w != null) {
@@ -312,6 +373,13 @@ private fun WodGenAppContent(
                                     onShowInfo = viewModel::showInfo,
                                     onShowStyleInfo = viewModel::showStyleInfo,
                                     onShowExerciseInfo = viewModel::showExerciseInfo,
+                                    onCritique = {
+                                        viewModel.openCritique(
+                                            workout = w,
+                                            returnScreen = Screen.Preview,
+                                            originIsCustom = false
+                                        )
+                                    },
                                     onNotify = viewModel::showNotice
                                 )
                             } else {
@@ -400,6 +468,13 @@ private fun WodGenAppContent(
                             onRenameSaved = viewModel::renameSavedWorkout,
                             onPreviewWorkout = viewModel::previewWorkout,
                             onStartWorkout = { startWorkoutWithNotifPrompt(it, Screen.History) },
+                            onCritiqueWorkout = { w ->
+                                viewModel.openCritique(
+                                    workout = w,
+                                    returnScreen = Screen.History,
+                                    originIsCustom = false
+                                )
+                            },
                             onClearHistory = viewModel::clearHistory,
                             onNotify = viewModel::showNotice,
                             onBack = { viewModel.navigate(Screen.Config) }
@@ -552,7 +627,7 @@ private fun WodBottomNav(
     onSelectHistory: () -> Unit,
     onSelectCalc: () -> Unit
 ) {
-    val isBuild = current == Screen.Config || current == Screen.Preview
+    val isBuild = current == Screen.Config || current == Screen.Preview || current == Screen.Critique
     val isGuide = current == Screen.Guide
     val isHistory = current == Screen.History
     val isCalc = current == Screen.Calculator

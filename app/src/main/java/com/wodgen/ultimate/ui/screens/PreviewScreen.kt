@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import com.wodgen.ultimate.data.Exercise
 import com.wodgen.ultimate.data.LiftPR
 import com.wodgen.ultimate.data.Locales
+import com.wodgen.ultimate.data.LocalesCritique
 import com.wodgen.ultimate.data.LocalesExtras
 import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.TrainingMode
@@ -105,6 +107,7 @@ fun PreviewScreen(
     onShowInfo: (String) -> Unit,
     onShowStyleInfo: (String) -> Unit,
     onShowExerciseInfo: (Exercise) -> Unit,
+    onCritique: () -> Unit = {},
     onNotify: (String) -> Unit = {}
 ) {
     BackHandler { onBack() }
@@ -112,6 +115,7 @@ fun PreviewScreen(
     val context = LocalContext.current
     val t = Locales.get(lang)
     val ui = LocalesUi.get(lang)
+    val c = LocalesCritique.get(lang)
     val accent = LocalModeAccent.current
     val isStrength = TrainingMode.fromId(workout.mode) == TrainingMode.STRENGTH
     var swapIndex by remember { mutableIntStateOf(-1) }
@@ -320,7 +324,18 @@ fun PreviewScreen(
                     Text(t.back, style = MaterialTheme.typography.titleMedium)
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onCritique,
+                        modifier = Modifier.testTag("preview_critique_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Analytics,
+                            contentDescription = c.critiqueButton,
+                            tint = accent.primary,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
                     IconButton(
                         onClick = {
                             val sendIntent = Intent().apply {
