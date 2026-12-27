@@ -1,6 +1,7 @@
 package com.wodgen.ultimate.engine
 
 import com.wodgen.ultimate.data.Exercise
+import com.wodgen.ultimate.data.HistoryEntry
 import com.wodgen.ultimate.data.RepValue
 import com.wodgen.ultimate.data.StrengthConfig
 import com.wodgen.ultimate.data.TrainingMode
@@ -11,6 +12,15 @@ import java.security.SecureRandom
 import java.util.UUID
 
 /**
+ * High-level strength split programs grouping related training days.
+ */
+enum class SplitProgram(val id: String, val days: List<String>) {
+    FULL_BODY("full_body", listOf("Full Body")),
+    UPPER_LOWER("upper_lower", listOf("Upper", "Lower")),
+    PUSH_PULL_LEGS("ppl", listOf("Push", "Pull", "Legs"))
+}
+
+/**
  * Pure Kotlin structured Strength Training workout generator.
  * Produces split-based, goal-prescribed strength sessions ordered from primary compounds
  * to accessories and isolations, with optional muscle focus area emphasis, superset pairing,
@@ -19,7 +29,8 @@ import java.util.UUID
 object StrengthGenerator {
     private val random = SecureRandom()
 
-    val SPLITS: List<String> = listOf("Full Body", "Upper", "Lower", "Push", "Pull", "Legs", "Glutes")
+    val SPLITS: List<String> = listOf("Full Body", "Upper", "Lower", "Push", "Pull", "Legs")
+    val LEGACY_SPLITS: Set<String> = setOf("Glutes")
     val GOALS: List<String> = listOf("Strength", "Hypertrophy", "Powerbuilding", "Endurance")
     val FOCUS_AREAS: List<String> = listOf(
         "Glutes", "Core", "Arms", "Shoulders", "Back", "Chest", "Quads", "Hamstrings"
@@ -94,10 +105,47 @@ object StrengthGenerator {
         val rpeTarget: String
     )
 
+    fun programForSplit(split: String): SplitProgram = when (split) {
+        "Upper", "Lower", "Glutes" -> SplitProgram.UPPER_LOWER
+        "Push", "Pull", "Legs" -> SplitProgram.PUSH_PULL_LEGS
+        else -> SplitProgram.FULL_BODY
+    }
+
+    /**
+     * Normalizes persisted or user-supplied split + focusArea pairs.
+     * Legacy "Glutes" split transparently migrates to "Lower" with "Glutes" muscle emphasis.
+     */
+    fun normalizeSplitAndFocus(split: String, focusArea: String?): Pair<String, String?> {
+        if (split == "Glutes") {
+            return "Lower" to "Glutes"
+        }
+        val safeSplit = split.takeIf { it in SPLITS } ?: "Full Body"
+        val compatible = compatibleFocusAreas(safeSplit)
+        val safeFocus = focusArea?.takeIf { it in FOCUS_AREAS && it in compatible }
+        return safeSplit to safeFocus
+    }
+
+    /**
+     * Suggests the next training day in a multi-day [SplitProgram] based on the most recent
+     * logged strength session matching that program (history is newest-first).
+     */
+    fun suggestedNextDay(program: SplitProgram, history: List<HistoryEntry>): String? {
+        if (program.days.size <= 1) return null
+        val lastMatchingSplit = history.firstNotNullOfOrNull { entry ->
+            if (TrainingMode.fromId(entry.mode) != TrainingMode.STRENGTH) return@firstNotNullOfOrNull null
+            val rawSplit = entry.strengthSplit ?: entry.template
+            val (normalized, _) = normalizeSplitAndFocus(rawSplit, entry.strengthFocus)
+            normalized.takeIf { it in program.days }
+        } ?: return null
+        val idx = program.days.indexOf(lastMatchingSplit)
+        if (idx < 0) return null
+        return program.days[(idx + 1) % program.days.size]
+    }
+
     fun compatibleFocusAreas(split: String): Set<String> = when (split) {
         "Full Body" -> FOCUS_AREAS.toSet()
         "Lower", "Legs" -> setOf("Glutes", "Quads", "Hamstrings", "Core")
-        "Glutes" -> setOf("Hamstrings", "Quads", "Core")
+        "Glutes" -> setOf("Glutes", "Hamstrings", "Quads", "Core")
         "Upper" -> setOf("Chest", "Back", "Shoulders", "Arms", "Core")
         "Push" -> setOf("Chest", "Shoulders", "Arms", "Core")
         "Pull" -> setOf("Back", "Arms", "Shoulders", "Core")
@@ -222,8 +270,7 @@ object StrengthGenerator {
         injuryMap: Map<String, List<String>>
     ): Int {
         val forbidden = EngineUtils.buildForbiddenTags(config.avoid, injuryMap)
-        val split = config.strengthConfig.split
-        val focus = config.strengthConfig.focusArea?.takeIf { it in compatibleFocusAreas(split) }
+        val (split, focus) = normalizeSplitAndFocus(config.strengthConfig.split, config.strengthConfig.focusArea)
         val pool = exerciseDb.filter { isStrengthEligible(it, config, forbidden) }
         val splitMatched = pool.filter { matchesSplit(it, split, focus) }
         return if (splitMatched.isNotEmpty()) splitMatched.size else pool.size
@@ -236,9 +283,8 @@ object StrengthGenerator {
         recentExerciseIds: List<List<String>> = emptyList()
     ): Workout {
         val sc = config.strengthConfig
-        val split = sc.split.takeIf { it in SPLITS } ?: "Full Body"
+        val (split, focusArea) = normalizeSplitAndFocus(sc.split, sc.focusArea)
         val goal = sc.goal.takeIf { it in GOALS } ?: "Hypertrophy"
-        val focusArea = sc.focusArea?.takeIf { it in FOCUS_AREAS && it in compatibleFocusAreas(split) }
         val duration = sc.duration.coerceIn(20, 90)
         val forbiddenTags = EngineUtils.buildForbiddenTags(config.avoid, injuryMap)
 
@@ -247,14 +293,7 @@ object StrengthGenerator {
             .distinctBy { it.id }
 
         val primarySplitPool = eligibleAll.filter { matchesSplit(it, split, focusArea) }
-        val splitPool = when {
-            split == "Glutes" && primarySplitPool.size < recommendedExerciseCount(sc) -> {
-                val lowerFallback = eligibleAll.filter { it.pattern in LOWER_PATTERNS || it.pattern == "Core" }
-                (primarySplitPool + lowerFallback).distinctBy { it.id }.ifEmpty { eligibleAll }
-            }
-            primarySplitPool.isNotEmpty() -> primarySplitPool
-            else -> eligibleAll
-        }
+        val splitPool = if (primarySplitPool.isNotEmpty()) primarySplitPool else eligibleAll
 
         val targetCount = minOf(recommendedExerciseCount(sc), splitPool.size.coerceAtLeast(1))
         val slotPlan = buildSlotPlan(split, targetCount, focusArea)
@@ -476,17 +515,10 @@ object StrengthGenerator {
                 if (ex.id in PRIMARY_COMPOUND_IDS) weight *= 1.8
             }
 
-            // Glutes split: prioritize primary glute movers and alternate Squat <-> Hinge across early slots
-            if (split == "Glutes") {
-                if (ex.muscles.firstOrNull() == "glutes") {
-                    weight *= 3.8
-                } else if ("glutes" in ex.muscles) {
-                    weight *= 1.6
-                } else {
-                    weight *= 0.25
-                }
+            // Glutes emphasis on Lower/Legs: prioritize primary glute movers and alternate Squat <-> Hinge
+            if ((split == "Lower" || split == "Legs") && focusArea == "Glutes") {
                 if (lastPattern != null && ex.pattern != lastPattern && ex.pattern in LOWER_PATTERNS) {
-                    weight *= 1.6
+                    weight *= 1.5
                 }
             }
 

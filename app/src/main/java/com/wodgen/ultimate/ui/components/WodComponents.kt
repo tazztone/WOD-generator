@@ -238,9 +238,10 @@ fun WodSwitch(
 fun InfoTipButton(
     contentDescription: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     tint: Color = WodColors.InkDim
 ) {
-    IconButton(onClick = onClick) {
+    IconButton(onClick = onClick, modifier = modifier) {
         Icon(
             imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
             contentDescription = contentDescription,

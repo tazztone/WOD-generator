@@ -59,7 +59,9 @@ import com.wodgen.ultimate.data.LiftPR
 import com.wodgen.ultimate.data.Locales
 import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.PlateCount
+import com.wodgen.ultimate.data.TermId
 import com.wodgen.ultimate.engine.Calculator
+import com.wodgen.ultimate.ui.components.InfoTipButton
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodButtonVariant
 import com.wodgen.ultimate.ui.components.WodCard
@@ -122,6 +124,7 @@ fun OneRepMaxScreen(
     liftPRs: List<LiftPR>,
     onSavePR: (lift: String, weight: Double, reps: Int, unit: String, estimated1RM: Int) -> Unit,
     onDeletePR: (String) -> Unit,
+    onShowTerm: (String) -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
@@ -219,6 +222,22 @@ fun OneRepMaxScreen(
         ) {
             // Unified Weight & Reps Workbench Card
             WodCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = t.estimated1RM,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = accent.primary
+                    )
+                    InfoTipButton(
+                        contentDescription = "${t.estimated1RM} ${ui.infoTitle}",
+                        onClick = { onShowTerm(TermId.ONE_RM) },
+                        modifier = Modifier.testTag("one_rm_info_tip")
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)

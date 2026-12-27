@@ -4,18 +4,17 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.HorizontalDivider
@@ -33,15 +32,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wodgen.ultimate.data.AppLocale
 import com.wodgen.ultimate.data.Exercise
 import com.wodgen.ultimate.data.LiftPR
-import com.wodgen.ultimate.data.AppLocale
+import com.wodgen.ultimate.data.TermId
 import com.wodgen.ultimate.data.UiStrings
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.engine.Calculator
 import com.wodgen.ultimate.engine.EngineUtils
 import com.wodgen.ultimate.engine.StrengthGenerator
 import com.wodgen.ultimate.ui.components.ExerciseAnimationThumbnail
+import com.wodgen.ultimate.ui.components.TappableTermBadge
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodCard
 import com.wodgen.ultimate.ui.theme.LocalModeAccent
@@ -49,6 +50,7 @@ import com.wodgen.ultimate.ui.theme.MonoFont
 import com.wodgen.ultimate.ui.theme.WodColors
 import kotlin.math.roundToLong
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StrengthPreviewCard(
     workout: Workout,
@@ -59,6 +61,7 @@ internal fun StrengthPreviewCard(
     ui: UiStrings,
     onSwapClick: (Int) -> Unit,
     onShowExerciseInfo: (Exercise) -> Unit,
+    onShowTerm: (String) -> Unit = {},
     onStart: () -> Unit
 ) {
     val accent = LocalModeAccent.current
@@ -91,49 +94,46 @@ internal fun StrengthPreviewCard(
                     color = accent.primary
                 )
             }
-            Text(
+            TappableTermBadge(
                 text = workout.difficulty,
-                fontFamily = MonoFont,
-                fontSize = 11.sp,
-                color = WodColors.InkMuted
+                contentDescription = "${workout.difficulty} ${ui.infoTitle}",
+                onClick = { onShowTerm(TermId.DIFFICULTY) },
+                textColor = WodColors.InkMuted,
+                bgColor = WodColors.Canvas,
+                borderColor = WodColors.LineStrong,
+                modifier = Modifier.testTag("preview_strength_difficulty_tip")
             )
         }
 
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             text = workout.title?.takeIf { it.isNotBlank() } ?: splitLabel,
             style = MaterialTheme.typography.displayLarge,
             color = WodColors.Ink
         )
         if (focusLabel != null) {
-            Spacer(Modifier.height(6.dp))
-            Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = accent.soft,
-                border = BorderStroke(1.dp, accent.border),
+            TappableTermBadge(
+                text = String.format(ui.focusBadgeFmt, focusLabel),
+                contentDescription = "$focusLabel ${ui.infoTitle}",
+                onClick = { onShowTerm(TermId.MUSCLE_EMPHASIS) },
+                textColor = accent.primary,
+                bgColor = accent.soft,
+                borderColor = accent.border,
                 modifier = Modifier.testTag("preview_focus_badge")
-            ) {
-                Text(
-                    text = String.format(ui.focusBadgeFmt, focusLabel),
-                    fontFamily = MonoFont,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    color = accent.primary,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                )
-            }
+            )
         }
-        Spacer(Modifier.height(6.dp))
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
+            TappableTermBadge(
                 text = goalLabel,
-                fontFamily = MonoFont,
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-                color = accent.primary
+                contentDescription = "$goalLabel ${ui.infoTitle}",
+                onClick = { onShowTerm(TermId.STRENGTH_GOALS) },
+                textColor = accent.primary,
+                bgColor = accent.soft,
+                borderColor = accent.border,
+                modifier = Modifier.testTag("preview_strength_goal_tip")
             )
             Text("·", color = WodColors.InkDim)
             Text(
@@ -181,34 +181,33 @@ internal fun StrengthPreviewCard(
                 )
 
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    // Role + Superset badges row
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    // Role + Superset + RPE tappable badges row
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.Center,
+                        itemVerticalAlignment = Alignment.CenterVertically
                     ) {
                         if (item.supersetGroup != null) {
-                            Surface(
-                                shape = RoundedCornerShape(5.dp),
-                                color = accent.soft,
-                                border = BorderStroke(1.dp, accent.border)
-                            ) {
-                                Text(
-                                    text = String.format(ui.supersetBadgeFmt, item.supersetGroup),
-                                    fontFamily = MonoFont,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 9.sp,
-                                    color = accent.primary,
-                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                                )
-                            }
+                            TappableTermBadge(
+                                text = String.format(ui.supersetBadgeFmt, item.supersetGroup),
+                                contentDescription = "${ui.supersetAccessories} ${ui.infoTitle}",
+                                onClick = { onShowTerm(TermId.SUPERSETS) },
+                                textColor = accent.primary,
+                                bgColor = accent.soft,
+                                borderColor = accent.border,
+                                modifier = Modifier.testTag("preview_superset_tip_$idx")
+                            )
                         }
                         if (roleLabel != null) {
-                            Text(
+                            TappableTermBadge(
                                 text = roleLabel.uppercase(),
-                                fontFamily = MonoFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp,
-                                color = if (item.role == "primary") accent.primary else WodColors.InkDim
+                                contentDescription = "$roleLabel ${ui.infoTitle}",
+                                onClick = { onShowTerm(TermId.EXERCISE_ROLES) },
+                                textColor = if (item.role == "primary") accent.primary else WodColors.InkMuted,
+                                bgColor = if (item.role == "primary") accent.soft else WodColors.Canvas,
+                                borderColor = if (item.role == "primary") accent.border else WodColors.Line,
+                                showHelpIcon = false,
+                                modifier = Modifier.testTag("preview_role_tip_$idx")
                             )
                         }
                         if (focusArea != null && StrengthGenerator.matchesFocus(item.exercise, focusArea)) {
@@ -223,17 +222,19 @@ internal fun StrengthPreviewCard(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 9.sp,
                                     color = accent.primary,
-                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                                 )
                             }
                         }
                         if (item.rpeTarget != null) {
-                            Text("·", color = WodColors.InkDim, fontSize = 10.sp)
-                            Text(
+                            TappableTermBadge(
                                 text = item.rpeTarget,
-                                fontFamily = MonoFont,
-                                fontSize = 10.sp,
-                                color = WodColors.InkMuted
+                                contentDescription = "${item.rpeTarget} ${ui.infoTitle}",
+                                onClick = { onShowTerm(TermId.RPE) },
+                                textColor = WodColors.InkMuted,
+                                bgColor = WodColors.Canvas,
+                                borderColor = WodColors.LineStrong,
+                                modifier = Modifier.testTag("preview_rpe_tip_$idx")
                             )
                         }
                     }

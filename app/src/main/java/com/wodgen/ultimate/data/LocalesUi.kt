@@ -190,7 +190,17 @@ data class UiStrings(
     val focusBadgeFmt: String,
     val focusSplitSwitchedFmt: String,
     val focusHitTag: String,
-    val focusAreaNames: Map<String, String>
+    val focusAreaNames: Map<String, String>,
+    val splitProgramNames: Map<String, String>,
+    val sessionDayLabel: String,
+    val nextUpBadge: String,
+    val optionalEmphasisLabel: String,
+    val optionalEmphasisSub: String,
+    val goalShortNames: Map<String, String>,
+    val goalSubtitles: Map<String, String>,
+    val gymAndSafetyLabel: String,
+    val noJointFiltersLabel: String,
+    val guideStrengthQuickTitle: String
 )
 
 object LocalesUi {
@@ -315,7 +325,7 @@ object LocalesUi {
         guideTitle = "Training Guide",
         guideSub = "Browse all movements with form cues and learn every workout style.",
         guideExercisesTab = "Exercises",
-        guideStylesTab = "Styles & Terms",
+        guideStylesTab = "Formats",
         guideSearchHint = "Search exercise, pattern, or gear...",
         guideAllFilter = "All",
         guideFormCues = "Key Form Cues",
@@ -426,7 +436,31 @@ object LocalesUi {
             "Chest" to "Chest",
             "Quads" to "Quads",
             "Hamstrings" to "Hamstrings"
-        )
+        ),
+        splitProgramNames = mapOf(
+            "full_body" to "Full Body",
+            "upper_lower" to "Upper / Lower",
+            "ppl" to "Push / Pull / Legs"
+        ),
+        sessionDayLabel = "Today's Day",
+        nextUpBadge = "NEXT",
+        optionalEmphasisLabel = "Optional Emphasis",
+        optionalEmphasisSub = "Balanced by default",
+        goalShortNames = mapOf(
+            "Strength" to "Strength",
+            "Hypertrophy" to "Hypertrophy",
+            "Powerbuilding" to "Powerbuilding",
+            "Endurance" to "Endurance"
+        ),
+        goalSubtitles = mapOf(
+            "Strength" to "Heavy · 3–6 reps · 3m rest",
+            "Hypertrophy" to "Muscle · 8–12 reps · 90s",
+            "Powerbuilding" to "Heavy main + Muscle acc.",
+            "Endurance" to "Stamina · 15+ reps · 45s"
+        ),
+        gymAndSafetyLabel = "Gym & Safety",
+        noJointFiltersLabel = "No injury filters",
+        guideStrengthQuickTitle = "Strength Goals & Splits"
     )
 
     private val de = en.copy(
@@ -547,7 +581,7 @@ object LocalesUi {
         guideTitle = "Trainings-Guide",
         guideSub = "Entdecke alle Übungen mit Technik-Tipps und jedes Workout-Format.",
         guideExercisesTab = "Übungen",
-        guideStylesTab = "Formate & Begriffe",
+        guideStylesTab = "Formate",
         guideSearchHint = "Übung, Muster oder Gerät suchen...",
         guideAllFilter = "Alle",
         guideFormCues = "Technik-Tipps",
@@ -658,7 +692,31 @@ object LocalesUi {
             "Chest" to "Brust",
             "Quads" to "Quads",
             "Hamstrings" to "Beinbeuger"
-        )
+        ),
+        splitProgramNames = mapOf(
+            "full_body" to "Ganzkörper",
+            "upper_lower" to "Ober / Unter",
+            "ppl" to "Push / Pull / Beine"
+        ),
+        sessionDayLabel = "Heutiger Tag",
+        nextUpBadge = "DRAN",
+        optionalEmphasisLabel = "Optionaler Fokus",
+        optionalEmphasisSub = "Standard: Ausgewogen",
+        goalShortNames = mapOf(
+            "Strength" to "Kraft",
+            "Hypertrophy" to "Hypertrophie",
+            "Powerbuilding" to "Powerbuilding",
+            "Endurance" to "Ausdauer"
+        ),
+        goalSubtitles = mapOf(
+            "Strength" to "Schwer · 3–6 Wdh · 3m Pause",
+            "Hypertrophy" to "Muskel · 8–12 Wdh · 90s",
+            "Powerbuilding" to "Schwere Basis + Muskel-Acc.",
+            "Endurance" to "Ausdauer · 15+ Wdh · 45s"
+        ),
+        gymAndSafetyLabel = "Geräte & Schutz",
+        noJointFiltersLabel = "Keine Verletzungsfilter",
+        guideStrengthQuickTitle = "Kraft-Ziele & Splits"
     )
 
     private val es = en.copy(
@@ -778,7 +836,7 @@ object LocalesUi {
         guideTitle = "Guía de Entrenamiento",
         guideSub = "Explora todos los ejercicios con claves técnicas y cada estilo de WOD.",
         guideExercisesTab = "Ejercicios",
-        guideStylesTab = "Estilos y Términos",
+        guideStylesTab = "Formatos",
         guideSearchHint = "Buscar ejercicio, patrón o equipo...",
         guideAllFilter = "Todos",
         guideFormCues = "Claves de Técnica",
@@ -889,7 +947,31 @@ object LocalesUi {
             "Chest" to "Pecho",
             "Quads" to "Cuádriceps",
             "Hamstrings" to "Isquios"
-        )
+        ),
+        splitProgramNames = mapOf(
+            "full_body" to "Cuerpo Completo",
+            "upper_lower" to "Superior / Inferior",
+            "ppl" to "Empuje / Tirón / Piernas"
+        ),
+        sessionDayLabel = "Día de hoy",
+        nextUpBadge = "SIG.",
+        optionalEmphasisLabel = "Énfasis Opcional",
+        optionalEmphasisSub = "Equilibrado por defecto",
+        goalShortNames = mapOf(
+            "Strength" to "Fuerza",
+            "Hypertrophy" to "Hipertrofia",
+            "Powerbuilding" to "Powerbuilding",
+            "Endurance" to "Resistencia"
+        ),
+        goalSubtitles = mapOf(
+            "Strength" to "Pesado · 3–6 reps · 3m",
+            "Hypertrophy" to "Músculo · 8–12 reps · 90s",
+            "Powerbuilding" to "Base pesada + Hipertrofia",
+            "Endurance" to "Resistencia · 15+ reps · 45s"
+        ),
+        gymAndSafetyLabel = "Equipo y Lesiones",
+        noJointFiltersLabel = "Sin filtros de lesión",
+        guideStrengthQuickTitle = "Objetivos y Divisiones"
     )
 
     private val fr = en.copy(
@@ -1009,7 +1091,7 @@ object LocalesUi {
         guideTitle = "Guide d'Entraînement",
         guideSub = "Parcourez tous les mouvements avec repères techniques et chaque format WOD.",
         guideExercisesTab = "Exercices",
-        guideStylesTab = "Formats & Termes",
+        guideStylesTab = "Formats",
         guideSearchHint = "Rechercher exercice, schéma ou matériel...",
         guideAllFilter = "Tous",
         guideFormCues = "Repères Techniques",
@@ -1120,7 +1202,31 @@ object LocalesUi {
             "Chest" to "Pecs",
             "Quads" to "Quads",
             "Hamstrings" to "Ischios"
-        )
+        ),
+        splitProgramNames = mapOf(
+            "full_body" to "Full Body",
+            "upper_lower" to "Haut / Bas",
+            "ppl" to "Push / Pull / Jambes"
+        ),
+        sessionDayLabel = "Séance du jour",
+        nextUpBadge = "SUIV.",
+        optionalEmphasisLabel = "Priorité Optionnelle",
+        optionalEmphasisSub = "Équilibré par défaut",
+        goalShortNames = mapOf(
+            "Strength" to "Force",
+            "Hypertrophy" to "Hypertrophie",
+            "Powerbuilding" to "Powerbuilding",
+            "Endurance" to "Endurance"
+        ),
+        goalSubtitles = mapOf(
+            "Strength" to "Lourd · 3–6 reps · 3m",
+            "Hypertrophy" to "Volume · 8–12 reps · 90s",
+            "Powerbuilding" to "Base lourde + Accessoires",
+            "Endurance" to "Endurance · 15+ reps · 45s"
+        ),
+        gymAndSafetyLabel = "Matériel & Sécurité",
+        noJointFiltersLabel = "Aucun filtre blessure",
+        guideStrengthQuickTitle = "Objectifs & Splits Force"
     )
 
     private val pt = en.copy(
@@ -1240,7 +1346,7 @@ object LocalesUi {
         guideTitle = "Guia de Treino",
         guideSub = "Explore todos os exercícios com dicas técnicas e cada formato de WOD.",
         guideExercisesTab = "Exercícios",
-        guideStylesTab = "Estilos e Termos",
+        guideStylesTab = "Formatos",
         guideSearchHint = "Buscar exercício, padrão ou equipamento...",
         guideAllFilter = "Todos",
         guideFormCues = "Dicas de Execução",
@@ -1351,7 +1457,31 @@ object LocalesUi {
             "Chest" to "Peito",
             "Quads" to "Quadríceps",
             "Hamstrings" to "Posteriores"
-        )
+        ),
+        splitProgramNames = mapOf(
+            "full_body" to "Corpo Inteiro",
+            "upper_lower" to "Superiores / Inferiores",
+            "ppl" to "Push / Pull / Pernas"
+        ),
+        sessionDayLabel = "Dia de hoje",
+        nextUpBadge = "PRÓX",
+        optionalEmphasisLabel = "Ênfase Opcional",
+        optionalEmphasisSub = "Equilibrado por padrão",
+        goalShortNames = mapOf(
+            "Strength" to "Força",
+            "Hypertrophy" to "Hipertrofia",
+            "Powerbuilding" to "Powerbuilding",
+            "Endurance" to "Resistência"
+        ),
+        goalSubtitles = mapOf(
+            "Strength" to "Pesado · 3–6 reps · 3m",
+            "Hypertrophy" to "Músculo · 8–12 reps · 90s",
+            "Powerbuilding" to "Base pesada + Hipertrofia",
+            "Endurance" to "Resistência · 15+ reps · 45s"
+        ),
+        gymAndSafetyLabel = "Equipamento e Lesões",
+        noJointFiltersLabel = "Sem filtros de lesão",
+        guideStrengthQuickTitle = "Objetivos e Divisões"
     )
 
     fun get(lang: String): UiStrings = when (lang) {

@@ -60,6 +60,7 @@ class WodStorage(context: Context) {
 
         private val ALLOWED_MODES = setOf("WOD", "STRENGTH")
         private val ALLOWED_SPLITS = StrengthGenerator.SPLITS.toSet()
+        private val ALLOWED_HISTORY_SPLITS = StrengthGenerator.SPLITS.toSet() + StrengthGenerator.LEGACY_SPLITS
         private val ALLOWED_GOALS = StrengthGenerator.GOALS.toSet()
         private val ALLOWED_STRENGTH_FOCUS = StrengthGenerator.FOCUS_AREAS.toSet()
         private val ALLOWED_DIFFICULTIES = setOf("Rx", "Scaled", "Beginner")
@@ -97,9 +98,7 @@ class WodStorage(context: Context) {
         }
 
         fun sanitizeStrengthConfig(sc: StrengthConfig): StrengthConfig {
-            val safeSplit = sc.split.takeIf { it in ALLOWED_SPLITS } ?: "Full Body"
-            val compatible = StrengthGenerator.compatibleFocusAreas(safeSplit)
-            val safeFocus = sc.focusArea?.takeIf { it in ALLOWED_STRENGTH_FOCUS && it in compatible }
+            val (safeSplit, safeFocus) = StrengthGenerator.normalizeSplitAndFocus(sc.split, sc.focusArea)
             return sc.copy(
                 split = safeSplit,
                 goal = sc.goal.takeIf { it in ALLOWED_GOALS } ?: "Hypertrophy",
@@ -140,7 +139,7 @@ class WodStorage(context: Context) {
         fun sanitizeStrengthCheckpoint(cp: StrengthSessionCheckpoint): StrengthSessionCheckpoint? {
             if (cp.state.isFinished || cp.state.exercises.isEmpty()) return null
             val safeWorkout = sanitizeWorkout(cp.workout)
-            val safeSplit = cp.state.split.takeIf { it in ALLOWED_SPLITS } ?: "Full Body"
+            val safeSplit = cp.state.split.takeIf { it in ALLOWED_HISTORY_SPLITS } ?: "Full Body"
             val safeState = cp.state.copy(
                 workoutId = cp.state.workoutId.trim().take(80),
                 split = safeSplit,
@@ -163,7 +162,7 @@ class WodStorage(context: Context) {
             val safeMode = entry.mode.takeIf { it in ALLOWED_MODES } ?: TrainingMode.WOD.id
             val isStrength = safeMode == TrainingMode.STRENGTH.id
             val safeTemplate = if (isStrength) {
-                entry.template.takeIf { it in ALLOWED_SPLITS } ?: entry.strengthSplit?.takeIf { it in ALLOWED_SPLITS } ?: "Full Body"
+                entry.template.takeIf { it in ALLOWED_HISTORY_SPLITS } ?: entry.strengthSplit?.takeIf { it in ALLOWED_HISTORY_SPLITS } ?: "Full Body"
             } else {
                 entry.template.takeIf { it in ALLOWED_TEMPLATES && it != "Random" } ?: "AMRAP"
             }
@@ -181,7 +180,7 @@ class WodStorage(context: Context) {
                 rounds = entry.rounds?.coerceIn(1, 500),
                 difficulty = entry.difficulty.takeIf { it in ALLOWED_DIFFICULTIES } ?: "Rx",
                 focus = safeFocus,
-                strengthSplit = if (isStrength) (entry.strengthSplit?.takeIf { it in ALLOWED_SPLITS } ?: safeTemplate) else null,
+                strengthSplit = if (isStrength) (entry.strengthSplit?.takeIf { it in ALLOWED_HISTORY_SPLITS } ?: safeTemplate) else null,
                 strengthGoal = if (isStrength) (entry.strengthGoal?.takeIf { it in ALLOWED_GOALS } ?: safeFocus) else null,
                 strengthFocus = if (isStrength) entry.strengthFocus?.takeIf { it in ALLOWED_STRENGTH_FOCUS } else null,
                 score = entry.score.trim().take(MAX_SCORE_LEN).ifEmpty { "Completed" },
@@ -196,7 +195,7 @@ class WodStorage(context: Context) {
             val safeMode = workout.mode.takeIf { it in ALLOWED_MODES } ?: TrainingMode.WOD.id
             val isStrength = safeMode == TrainingMode.STRENGTH.id
             val safeTemplate = if (isStrength) {
-                workout.template.takeIf { it in ALLOWED_SPLITS } ?: workout.strengthSplit?.takeIf { it in ALLOWED_SPLITS } ?: "Full Body"
+                workout.template.takeIf { it in ALLOWED_HISTORY_SPLITS } ?: workout.strengthSplit?.takeIf { it in ALLOWED_HISTORY_SPLITS } ?: "Full Body"
             } else {
                 workout.template.takeIf { it in ALLOWED_TEMPLATES && it != "Random" } ?: "AMRAP"
             }
@@ -214,7 +213,7 @@ class WodStorage(context: Context) {
                 rounds = workout.rounds?.coerceIn(1, 500),
                 difficulty = workout.difficulty.takeIf { it in ALLOWED_DIFFICULTIES } ?: "Rx",
                 focus = safeFocus,
-                strengthSplit = if (isStrength) (workout.strengthSplit?.takeIf { it in ALLOWED_SPLITS } ?: safeTemplate) else null,
+                strengthSplit = if (isStrength) (workout.strengthSplit?.takeIf { it in ALLOWED_HISTORY_SPLITS } ?: safeTemplate) else null,
                 strengthGoal = if (isStrength) (workout.strengthGoal?.takeIf { it in ALLOWED_GOALS } ?: safeFocus) else null,
                 strengthFocus = if (isStrength) workout.strengthFocus?.takeIf { it in ALLOWED_STRENGTH_FOCUS } else null
             )

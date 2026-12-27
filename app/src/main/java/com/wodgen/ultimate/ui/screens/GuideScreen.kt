@@ -14,6 +14,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -71,11 +73,14 @@ import com.wodgen.ultimate.data.Exercise
 import com.wodgen.ultimate.data.ExerciseGuideEntry
 import com.wodgen.ultimate.data.LocalesCritique
 import com.wodgen.ultimate.data.LocalesUi
+import com.wodgen.ultimate.data.TermId
 import com.wodgen.ultimate.data.WorkoutGuide
 import com.wodgen.ultimate.engine.EngineUtils
+import com.wodgen.ultimate.engine.StrengthGenerator
 import com.wodgen.ultimate.ui.components.CustomExerciseModal
 import com.wodgen.ultimate.ui.components.ExerciseAnimationThumbnail
 import com.wodgen.ultimate.ui.components.GuideBadge
+import com.wodgen.ultimate.ui.components.TappableTermBadge
 import com.wodgen.ultimate.ui.components.ThumbnailAnimationScope
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodButtonVariant
@@ -90,6 +95,7 @@ enum class GuideTab { EXERCISES, STYLES }
 private val PATTERN_ORDER = listOf("Squat", "Hinge", "Push", "Pull", "Core", "Cardio")
 private val EQUIPMENT_ORDER = listOf("Bodyweight", "Barbell", "Dumbbell", "Kettlebell", "PullupBar", "Rings", "Box", "JumpRope", "Machine")
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GuideScreen(
     exercises: List<Exercise>,
@@ -98,6 +104,7 @@ fun GuideScreen(
     activeTab: GuideTab,
     onSelectTab: (GuideTab) -> Unit,
     onSelectExercise: (Exercise) -> Unit,
+    onShowTerm: (String) -> Unit = {},
     onSaveCustomExercise: ((Exercise) -> Unit)? = null,
     onDeleteCustomExercise: ((String) -> Unit)? = null,
     onBack: () -> Unit
@@ -581,45 +588,105 @@ fun GuideScreen(
                         }
                     }
 
-                    item(key = "terms_header") {
-                        Column(modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)) {
+                    item(key = "strength_quick_reference") {
+                        Column(
+                            modifier = Modifier.padding(top = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                             HorizontalDivider(color = WodColors.Line)
-                            Spacer(Modifier.height(10.dp))
-                            Text(
-                                text = ui.guideCoreTermsTitle,
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = WodColors.Ink
-                            )
-                        }
-                    }
-
-                    items(workoutGuide.terms, key = { it.id }) { term ->
-                        WodCard(contentPadding = PaddingValues(14.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = term.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = WodColors.Ink,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                GuideBadge(
-                                    text = term.badge,
-                                    textColor = WodColors.InkMuted,
-                                    bgColor = WodColors.Canvas,
-                                    borderColor = WodColors.LineStrong
-                                )
+                            WodCard(modifier = Modifier.testTag("guide_strength_quick_card")) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = ui.guideStrengthQuickTitle,
+                                        fontFamily = DisplayFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 22.sp,
+                                        color = WodColors.Ink,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TappableTermBadge(
+                                        text = ui.goalLabel,
+                                        contentDescription = "${ui.goalLabel} ${ui.infoTitle}",
+                                        onClick = { onShowTerm(TermId.STRENGTH_GOALS) },
+                                        textColor = accent.primary,
+                                        bgColor = accent.soft,
+                                        borderColor = accent.border
+                                    )
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    StrengthGenerator.GOALS.forEach { goalKey ->
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = WodColors.Canvas,
+                                            border = BorderStroke(1.dp, WodColors.Line),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = ui.goalShortNames[goalKey] ?: goalKey,
+                                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = WodColors.Ink
+                                                )
+                                                Text(
+                                                    text = ui.goalSubtitles[goalKey].orEmpty(),
+                                                    fontFamily = MonoFont,
+                                                    fontSize = 11.sp,
+                                                    color = WodColors.InkMuted
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    TappableTermBadge(
+                                        text = ui.splitLabel,
+                                        contentDescription = "${ui.splitLabel} ${ui.infoTitle}",
+                                        onClick = { onShowTerm(TermId.STRENGTH_SPLITS) },
+                                        textColor = WodColors.InkMuted,
+                                        bgColor = WodColors.Canvas,
+                                        borderColor = WodColors.LineStrong
+                                    )
+                                    TappableTermBadge(
+                                        text = "RPE",
+                                        contentDescription = "RPE ${ui.infoTitle}",
+                                        onClick = { onShowTerm(TermId.RPE) },
+                                        textColor = WodColors.InkMuted,
+                                        bgColor = WodColors.Canvas,
+                                        borderColor = WodColors.LineStrong
+                                    )
+                                    TappableTermBadge(
+                                        text = ui.supersetAccessories,
+                                        contentDescription = "${ui.supersetAccessories} ${ui.infoTitle}",
+                                        onClick = { onShowTerm(TermId.SUPERSETS) },
+                                        textColor = WodColors.InkMuted,
+                                        bgColor = WodColors.Canvas,
+                                        borderColor = WodColors.LineStrong
+                                    )
+                                    TappableTermBadge(
+                                        text = ui.optionalEmphasisLabel,
+                                        contentDescription = "${ui.optionalEmphasisLabel} ${ui.infoTitle}",
+                                        onClick = { onShowTerm(TermId.MUSCLE_EMPHASIS) },
+                                        textColor = WodColors.InkMuted,
+                                        bgColor = WodColors.Canvas,
+                                        borderColor = WodColors.LineStrong
+                                    )
+                                }
                             }
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = term.summary,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = WodColors.InkMuted
-                            )
                         }
                     }
                 }

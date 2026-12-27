@@ -43,6 +43,7 @@ import com.wodgen.ultimate.data.Exercise
 import com.wodgen.ultimate.data.ExerciseGuideEntry
 import com.wodgen.ultimate.data.Locales
 import com.wodgen.ultimate.data.LocalesUi
+import com.wodgen.ultimate.data.TermId
 import com.wodgen.ultimate.data.WorkoutGuide
 import com.wodgen.ultimate.engine.EngineUtils
 import com.wodgen.ultimate.engine.animation.ExerciseAnimationCatalog
@@ -57,6 +58,7 @@ fun ExerciseDetailModal(
     exercise: Exercise?,
     guideEntry: ExerciseGuideEntry?,
     lang: String,
+    onShowTerm: (String) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     if (exercise == null) return
@@ -89,11 +91,20 @@ fun ExerciseDetailModal(
         scrollable = true
     ) {
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            GuideBadge(text = patternLabel, textColor = accent.primary, bgColor = accent.soft, borderColor = accent.border)
+            TappableTermBadge(
+                text = patternLabel,
+                contentDescription = "$patternLabel ${ui.infoTitle}",
+                onClick = { onShowTerm(TermId.PATTERNS) },
+                textColor = accent.primary,
+                bgColor = accent.soft,
+                borderColor = accent.border,
+                modifier = Modifier.testTag("exercise_detail_pattern_tip")
+            )
             GuideBadge(text = equipLabel, textColor = WodColors.Ink, bgColor = WodColors.Canvas, borderColor = WodColors.LineStrong)
             GuideBadge(
                 text = intensityLabel,
@@ -102,11 +113,14 @@ fun ExerciseDetailModal(
                 borderColor = if (exercise.intensity == "VeryHigh") WodColors.CoralBorder else WodColors.Line
             )
             if ("skill" in exercise.tags) {
-                GuideBadge(
+                TappableTermBadge(
                     text = ui.guideSkillBadge,
+                    contentDescription = "${ui.guideSkillBadge} ${ui.infoTitle}",
+                    onClick = { onShowTerm(TermId.SKILL) },
                     textColor = WodColors.Amber,
                     bgColor = WodColors.Amber.copy(alpha = 0.14f),
-                    borderColor = WodColors.Amber.copy(alpha = 0.35f)
+                    borderColor = WodColors.Amber.copy(alpha = 0.35f),
+                    modifier = Modifier.testTag("exercise_detail_skill_tip")
                 )
             }
             jointLoadLabels.forEach { joint ->

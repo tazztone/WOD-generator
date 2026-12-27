@@ -258,7 +258,16 @@ class StrengthEngineTest {
     }
 
     @Test
-    fun `glutes split emphasizes glute exercises across equipment profiles and respects bench and injuries`() {
+    fun `legacy glutes split normalizes to Lower plus Glutes emphasis and respects bench and injuries`() {
+        val migrated = WodStorage.sanitizeConfig(
+            WorkoutConfig(
+                mode = TrainingMode.STRENGTH.id,
+                strengthConfig = StrengthConfig(split = "Glutes", goal = "Hypertrophy")
+            )
+        )
+        assertEquals("Lower", migrated.strengthConfig.split)
+        assertEquals("Glutes", migrated.strengthConfig.focusArea)
+
         val profiles = listOf(
             EquipmentConfig(),
             EquipmentConfig(barbell = false, pullupBar = false, rings = false, box = false, jumpRope = false, machine = false, bench = true),
@@ -272,8 +281,10 @@ class StrengthEngineTest {
             )
             repeat(20) {
                 val w = StrengthGenerator.generateWorkout(cfg, db, injuries)
+                assertEquals("Lower", w.strengthSplit)
+                assertEquals("Glutes", w.strengthFocus)
                 val gluteCount = w.exercises.count { StrengthGenerator.matchesFocus(it.exercise, "Glutes") }
-                assertTrue("Profile $idx Glutes split should have >= 3 glute lifts (got $gluteCount)", gluteCount >= 3)
+                assertTrue("Profile $idx Glutes emphasis should have >= 3 glute lifts (got $gluteCount)", gluteCount >= 3)
             }
         }
 
@@ -293,6 +304,37 @@ class StrengthEngineTest {
                 assertTrue("${we.exercise.id} must respect injury tags", we.exercise.tags.none { it in forbidden })
             }
         }
+    }
+
+    @Test
+    fun `split program grouping and history-based next day suggestion cycle cleanly`() {
+        assertEquals(SplitProgram.FULL_BODY, StrengthGenerator.programForSplit("Full Body"))
+        assertEquals(SplitProgram.UPPER_LOWER, StrengthGenerator.programForSplit("Upper"))
+        assertEquals(SplitProgram.UPPER_LOWER, StrengthGenerator.programForSplit("Lower"))
+        assertEquals(SplitProgram.UPPER_LOWER, StrengthGenerator.programForSplit("Glutes"))
+        assertEquals(SplitProgram.PUSH_PULL_LEGS, StrengthGenerator.programForSplit("Push"))
+        assertEquals(SplitProgram.PUSH_PULL_LEGS, StrengthGenerator.programForSplit("Pull"))
+        assertEquals(SplitProgram.PUSH_PULL_LEGS, StrengthGenerator.programForSplit("Legs"))
+
+        assertEquals(null, StrengthGenerator.suggestedNextDay(SplitProgram.FULL_BODY, emptyList()))
+        assertEquals(null, StrengthGenerator.suggestedNextDay(SplitProgram.UPPER_LOWER, emptyList()))
+
+        val wodEntry = HistoryEntry(id = "w1", mode = TrainingMode.WOD.id, template = "AMRAP")
+        val upperEntry = HistoryEntry(id = "s1", mode = TrainingMode.STRENGTH.id, template = "Upper", strengthSplit = "Upper")
+        val lowerEntry = HistoryEntry(id = "s2", mode = TrainingMode.STRENGTH.id, template = "Lower", strengthSplit = "Lower")
+        val legacyGlutesEntry = HistoryEntry(id = "s3", mode = TrainingMode.STRENGTH.id, template = "Glutes", strengthSplit = "Glutes")
+        val pushEntry = HistoryEntry(id = "s4", mode = TrainingMode.STRENGTH.id, template = "Push", strengthSplit = "Push")
+        val pullEntry = HistoryEntry(id = "s5", mode = TrainingMode.STRENGTH.id, template = "Pull", strengthSplit = "Pull")
+        val legsEntry = HistoryEntry(id = "s6", mode = TrainingMode.STRENGTH.id, template = "Legs", strengthSplit = "Legs")
+
+        // Newest-first history order: ignores WOD and unrelated program splits
+        assertEquals("Lower", StrengthGenerator.suggestedNextDay(SplitProgram.UPPER_LOWER, listOf(wodEntry, pushEntry, upperEntry)))
+        assertEquals("Upper", StrengthGenerator.suggestedNextDay(SplitProgram.UPPER_LOWER, listOf(lowerEntry, upperEntry)))
+        assertEquals("Upper", StrengthGenerator.suggestedNextDay(SplitProgram.UPPER_LOWER, listOf(legacyGlutesEntry)))
+
+        assertEquals("Pull", StrengthGenerator.suggestedNextDay(SplitProgram.PUSH_PULL_LEGS, listOf(wodEntry, pushEntry)))
+        assertEquals("Legs", StrengthGenerator.suggestedNextDay(SplitProgram.PUSH_PULL_LEGS, listOf(pullEntry, pushEntry)))
+        assertEquals("Push", StrengthGenerator.suggestedNextDay(SplitProgram.PUSH_PULL_LEGS, listOf(legsEntry, pullEntry)))
     }
 
     @Test

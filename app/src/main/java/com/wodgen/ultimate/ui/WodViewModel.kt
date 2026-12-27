@@ -12,6 +12,7 @@ import com.wodgen.ultimate.data.EquipmentProfile
 import com.wodgen.ultimate.data.Exercise
 import com.wodgen.ultimate.data.ExerciseGuideEntry
 import com.wodgen.ultimate.data.ExerciseRepository
+import com.wodgen.ultimate.data.GlossaryCatalog
 import com.wodgen.ultimate.data.HistoryEntry
 import com.wodgen.ultimate.data.LiftPR
 import com.wodgen.ultimate.data.Locales
@@ -25,6 +26,7 @@ import com.wodgen.ultimate.data.StrengthSessionState
 import com.wodgen.ultimate.data.TimerCheckpoint
 import com.wodgen.ultimate.data.TimerEvent
 import com.wodgen.ultimate.data.TimerState
+import com.wodgen.ultimate.data.TooltipSheetData
 import com.wodgen.ultimate.data.TrainingMode
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.data.WorkoutConfig
@@ -36,6 +38,7 @@ import com.wodgen.ultimate.engine.EngineUtils
 import com.wodgen.ultimate.engine.FlowRules
 import com.wodgen.ultimate.engine.ParsedWorkoutDraft
 import com.wodgen.ultimate.engine.ScalingEngine
+import com.wodgen.ultimate.engine.SplitProgram
 import com.wodgen.ultimate.engine.StrengthGenerator
 import com.wodgen.ultimate.engine.StrengthSessionEngine
 import com.wodgen.ultimate.engine.TimerEngine
@@ -93,7 +96,7 @@ data class WodUiState(
     val phaseDuration: Int = 10,
     val strengthSession: StrengthSessionState? = null,
     val notice: String? = null,
-    val infoDialogText: String? = null,
+    val activeTooltip: TooltipSheetData? = null,
     val selectedExerciseInfo: Exercise? = null,
     val selectedStyleInfoId: String? = null,
     val exerciseGuides: Map<String, ExerciseGuideEntry> = emptyMap(),
@@ -129,7 +132,8 @@ data class WodUiState(
     val customExercises: List<Exercise> = emptyList(),
     val gymProfiles: List<EquipmentProfile> = EquipmentProfile.builtInDefaults(),
     val editingBlueprintId: String? = null,
-    val weeklyLoadSummary: WeeklyLoadSummary = WeeklyLoadSummary()
+    val weeklyLoadSummary: WeeklyLoadSummary = WeeklyLoadSummary(),
+    val suggestedNextSplitDays: Map<String, String> = emptyMap()
 )
 
 class WodViewModel(application: Application) : AndroidViewModel(application) {
@@ -204,7 +208,8 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
             allExercises = exercises,
             customExercises = customExercisesList,
             gymProfiles = profiles,
-            weeklyLoadSummary = weeklySummary
+            weeklyLoadSummary = weeklySummary,
+            suggestedNextSplitDays = computeSuggestedNextDays(history)
         )
         if (storage.lastLoadError) {
             showNotice(LocalesUi.get(lang).storageWarning)
@@ -329,11 +334,25 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun showInfo(text: String) {
-        _uiState.update { it.copy(infoDialogText = text) }
+        val ui = LocalesUi.get(_uiState.value.lang)
+        _uiState.update {
+            it.copy(
+                activeTooltip = GlossaryCatalog.fromPlainText(
+                    title = ui.infoTitle,
+                    badge = "",
+                    body = text
+                )
+            )
+        }
+    }
+
+    fun showTerm(termId: String) {
+        val tooltip = GlossaryCatalog.get(termId, _uiState.value.lang) ?: return
+        _uiState.update { it.copy(activeTooltip = tooltip) }
     }
 
     fun clearInfo() {
-        _uiState.update { it.copy(infoDialogText = null) }
+        _uiState.update { it.copy(activeTooltip = null) }
     }
 
     fun showExerciseInfo(exercise: Exercise) {
@@ -389,11 +408,17 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         updateConfig { it.copy(strengthConfig = transform(it.strengthConfig)) }
     }
 
+    fun selectStrengthProgram(program: SplitProgram) {
+        val currentSplit = _uiState.value.config.strengthConfig.split
+        if (StrengthGenerator.programForSplit(currentSplit) == program) return
+        val nextDay = _uiState.value.suggestedNextSplitDays[program.id] ?: program.days.first()
+        selectStrengthSplit(nextDay)
+    }
+
     fun selectStrengthSplit(split: String) {
         updateStrengthConfig { sc ->
-            val compatible = StrengthGenerator.compatibleFocusAreas(split)
-            val nextFocus = sc.focusArea?.takeIf { it in compatible }
-            sc.copy(split = split, focusArea = nextFocus)
+            val (safeSplit, safeFocus) = StrengthGenerator.normalizeSplitAndFocus(split, sc.focusArea)
+            sc.copy(split = safeSplit, focusArea = safeFocus)
         }
     }
 
@@ -409,12 +434,13 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             val targetSplit = StrengthGenerator.naturalSplitForFocus(area)
             updateStrengthConfig { it.copy(split = targetSplit, focusArea = area) }
-            val ui = LocalesUi.get(_uiState.value.lang)
-            val splitLabel = ui.splitNames[targetSplit] ?: targetSplit
-            val focusLabel = ui.focusAreaNames[area] ?: area
-            showNotice(String.format(ui.focusSplitSwitchedFmt, splitLabel, focusLabel))
         }
     }
+
+    private fun computeSuggestedNextDays(history: List<HistoryEntry>): Map<String, String> =
+        SplitProgram.entries.mapNotNull { program ->
+            StrengthGenerator.suggestedNextDay(program, history)?.let { next -> program.id to next }
+        }.toMap()
 
     fun updateConfig(transform: (WorkoutConfig) -> WorkoutConfig) {
         val next = WodStorage.sanitizeConfig(transform(_uiState.value.config))
@@ -1140,6 +1166,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
             state.copy(
                 history = updated,
                 weeklyLoadSummary = weekly,
+                suggestedNextSplitDays = computeSuggestedNextDays(updated),
                 liveCustomCritique = evaluateWorkout(draft, state.config, state.critiqueOptions, updated),
                 critiqueResult = state.critiqueTarget?.let { evaluateWorkout(it, state.config, state.critiqueOptions, updated) }
             )
@@ -1182,6 +1209,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
             state.copy(
                 history = emptyList(),
                 weeklyLoadSummary = WeeklyLoadSummary(),
+                suggestedNextSplitDays = emptyMap(),
                 liveCustomCritique = evaluateWorkout(draft, state.config, state.critiqueOptions, emptyList()),
                 critiqueResult = state.critiqueTarget?.let { evaluateWorkout(it, state.config, state.critiqueOptions, emptyList()) }
             )
@@ -1305,6 +1333,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
                     customExercises = customExercisesList,
                     gymProfiles = profiles,
                     weeklyLoadSummary = weekly,
+                    suggestedNextSplitDays = computeSuggestedNextDays(loadedHistory),
                     resumeCandidate = findResumeCandidate(saved),
                     strengthResumeCandidate = storage.loadStrengthSessionCheckpoint(),
                     validExercisesCount = countValidExercises(cfg),

@@ -64,6 +64,7 @@ import com.wodgen.ultimate.data.Locales
 import com.wodgen.ultimate.data.LocalesCritique
 import com.wodgen.ultimate.data.LocalesExtras
 import com.wodgen.ultimate.data.LocalesUi
+import com.wodgen.ultimate.data.TermId
 import com.wodgen.ultimate.data.TrainingMode
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.data.WorkoutConfig
@@ -74,6 +75,7 @@ import com.wodgen.ultimate.engine.ScalingEngine
 import com.wodgen.ultimate.storage.WodStorage
 import com.wodgen.ultimate.ui.components.ExerciseAnimationThumbnail
 import com.wodgen.ultimate.ui.components.InfoTipButton
+import com.wodgen.ultimate.ui.components.TappableTermBadge
 import com.wodgen.ultimate.ui.components.ThumbnailAnimationScope
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodButtonVariant
@@ -104,7 +106,7 @@ fun PreviewScreen(
     onToggleSave: () -> Unit,
     onRenameSaved: (String) -> Unit,
     onReroll: () -> Unit,
-    onShowInfo: (String) -> Unit,
+    onShowTerm: (String) -> Unit,
     onShowStyleInfo: (String) -> Unit,
     onShowExerciseInfo: (Exercise) -> Unit,
     onCritique: () -> Unit = {},
@@ -405,6 +407,7 @@ fun PreviewScreen(
                     ui = ui,
                     onSwapClick = { swapIndex = it },
                     onShowExerciseInfo = onShowExerciseInfo,
+                    onShowTerm = onShowTerm,
                     onStart = onStart
                 )
             } else {
@@ -421,19 +424,36 @@ fun PreviewScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = WodColors.InkMuted
                             )
-                            IconButton(onClick = { onShowInfo(t.metconText) }) {
-                                Icon(Icons.Default.Info, contentDescription = t.metconTitle, tint = WodColors.InkDim, modifier = Modifier.size(16.dp))
+                            InfoTipButton(
+                                contentDescription = t.metconTitle,
+                                onClick = { onShowTerm(TermId.PART_B) }
+                            )
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TappableTermBadge(
+                                text = workout.difficulty,
+                                contentDescription = "${workout.difficulty} ${ui.infoTitle}",
+                                onClick = { onShowTerm(TermId.DIFFICULTY) },
+                                textColor = WodColors.InkMuted,
+                                bgColor = WodColors.Canvas,
+                                borderColor = WodColors.LineStrong,
+                                modifier = Modifier.testTag("preview_wod_difficulty_tip")
+                            )
+                            if (workout.isPartner) {
+                                TappableTermBadge(
+                                    text = ui.partnerLabel,
+                                    contentDescription = "${ui.partnerLabel} ${ui.infoTitle}",
+                                    onClick = { onShowTerm(TermId.PARTNER) },
+                                    textColor = accent.primary,
+                                    bgColor = accent.soft,
+                                    borderColor = accent.border,
+                                    modifier = Modifier.testTag("preview_wod_partner_tip")
+                                )
                             }
                         }
-                        Text(
-                            text = buildString {
-                                append(workout.difficulty)
-                                if (workout.isPartner) append(" · ${ui.partnerLabel}")
-                            },
-                            fontFamily = MonoFont,
-                            fontSize = 11.sp,
-                            color = WodColors.InkMuted
-                        )
                     }
 
                     Row(
@@ -496,21 +516,15 @@ fun PreviewScreen(
                                     contentDescription = "$buyInName ${ui.infoTitle}"
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(ui.buyIn, style = MaterialTheme.typography.labelSmall, color = accent.primary)
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(
-                                            text = "?",
-                                            fontFamily = MonoFont,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp,
-                                            color = accent.primary.copy(alpha = 0.85f),
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(4.dp))
-                                                .clickable { onShowInfo(t.ttBuyIn) }
-                                                .padding(horizontal = 4.dp)
-                                        )
-                                    }
+                                    TappableTermBadge(
+                                        text = ui.buyIn,
+                                        contentDescription = "${ui.buyIn} ${ui.infoTitle}",
+                                        onClick = { onShowTerm(TermId.BUY_IN) },
+                                        textColor = accent.primary,
+                                        bgColor = WodColors.Canvas,
+                                        borderColor = accent.border,
+                                        modifier = Modifier.testTag("preview_buyin_tip")
+                                    )
                                     Text(
                                         text = buyInName,
                                         style = MaterialTheme.typography.titleMedium,
@@ -622,9 +636,10 @@ fun PreviewScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = WodColors.InkMuted
                             )
-                            IconButton(onClick = { onShowInfo(t.strengthText) }) {
-                                Icon(Icons.Default.Info, contentDescription = t.strengthTitle, tint = WodColors.InkDim, modifier = Modifier.size(16.dp))
-                            }
+                            InfoTipButton(
+                                contentDescription = t.strengthTitle,
+                                onClick = { onShowTerm(TermId.PART_A) }
+                            )
                         }
                         Text(
                             text = LocalesExtras.strengthName(strength, lang),
@@ -652,9 +667,10 @@ fun PreviewScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(t.warmup, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
-                        IconButton(onClick = { onShowInfo(t.warmupText) }) {
-                            Icon(Icons.Default.Info, contentDescription = t.warmupTitle, tint = WodColors.InkDim, modifier = Modifier.size(16.dp))
-                        }
+                        InfoTipButton(
+                            contentDescription = t.warmupTitle,
+                            onClick = { onShowTerm(TermId.WARMUP) }
+                        )
                     }
                     workout.warmup.forEachIndexed { idx, raw ->
                         if (idx > 0) HorizontalDivider(color = WodColors.Line)

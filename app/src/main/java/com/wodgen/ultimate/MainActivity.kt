@@ -84,7 +84,7 @@ import com.wodgen.ultimate.ui.WodViewModel
 import com.wodgen.ultimate.ui.components.ExerciseDetailModal
 import com.wodgen.ultimate.ui.components.PreferencesDialog
 import com.wodgen.ultimate.ui.components.StyleInfoModal
-import com.wodgen.ultimate.ui.components.WodModal
+import com.wodgen.ultimate.ui.components.TermTooltipBottomSheet
 import com.wodgen.ultimate.ui.screens.ActiveStrengthScreen
 import com.wodgen.ultimate.ui.screens.ActiveTimerScreen
 import com.wodgen.ultimate.ui.screens.ConfigScreen
@@ -164,25 +164,12 @@ private fun WodGenAppContent(
 
     val ui = LocalesUi.get(state.lang)
 
-    // Info tooltip modal
-    WodModal(
-        open = state.infoDialogText != null,
-        onDismiss = viewModel::clearInfo,
-        title = ui.infoTitle,
-        closeContentDescription = ui.close
-    ) {
-        Text(
-            text = state.infoDialogText.orEmpty(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = WodColors.InkMuted
-        )
-    }
-
     // Exercise detail modal
     ExerciseDetailModal(
         exercise = state.selectedExerciseInfo,
         guideEntry = state.selectedExerciseInfo?.let { state.exerciseGuides[it.id] },
         lang = state.lang,
+        onShowTerm = viewModel::showTerm,
         onDismiss = viewModel::clearExerciseInfo
     )
 
@@ -192,6 +179,14 @@ private fun WodGenAppContent(
         lang = state.lang,
         onDismiss = viewModel::clearStyleInfo,
         onOpenStylesGuide = { viewModel.openGuide(GuideTab.STYLES) }
+    )
+
+    // Contextual term tooltip bottom sheet (placed after modals so it layers cleanly on top)
+    TermTooltipBottomSheet(
+        tooltip = state.activeTooltip,
+        lang = state.lang,
+        onDismiss = viewModel::clearInfo,
+        onOpenFormatsGuide = { viewModel.openGuide(GuideTab.STYLES) }
     )
 
     // Preferences dialog
@@ -282,10 +277,12 @@ private fun WodGenAppContent(
                         editingBlueprintId = state.editingBlueprintId,
                         isExerciseSafe = { ex -> viewModel.isExerciseValidForConfig(ex, state.config) },
                         lastWorkout = state.workout,
+                        suggestedNextSplitDays = state.suggestedNextSplitDays,
                         onSelectMode = viewModel::setTrainingMode,
                         onSelectSubMode = viewModel::setBuildSubMode,
                         onUpdateConfig = viewModel::updateConfig,
                         onUpdateStrengthConfig = viewModel::updateStrengthConfig,
+                        onSelectStrengthProgram = viewModel::selectStrengthProgram,
                         onSelectStrengthSplit = viewModel::selectStrengthSplit,
                         onSelectStrengthFocus = viewModel::selectStrengthFocusArea,
                         onApplyEquipmentProfile = viewModel::applyEquipmentProfile,
@@ -300,7 +297,7 @@ private fun WodGenAppContent(
                         onDismissCheckpoint = viewModel::dismissResumeCheckpoint,
                         onResumeStrengthSession = viewModel::resumeSavedStrengthSession,
                         onDismissStrengthCheckpoint = viewModel::dismissStrengthResumeCheckpoint,
-                        onShowInfo = viewModel::showInfo,
+                        onShowTerm = viewModel::showTerm,
                         onShowStyleInfo = viewModel::showStyleInfo,
                         onShowExerciseInfo = viewModel::showExerciseInfo,
                         onUpdateCustomDraft = viewModel::updateCustomDraft,
@@ -386,7 +383,7 @@ private fun WodGenAppContent(
                                     onToggleSave = { viewModel.toggleSaveWorkout(w) },
                                     onRenameSaved = { title -> viewModel.renameSavedWorkout(w.id, title) },
                                     onReroll = viewModel::generateWorkout,
-                                    onShowInfo = viewModel::showInfo,
+                                    onShowTerm = viewModel::showTerm,
                                     onShowStyleInfo = viewModel::showStyleInfo,
                                     onShowExerciseInfo = viewModel::showExerciseInfo,
                                     onCritique = {
@@ -409,6 +406,7 @@ private fun WodGenAppContent(
                             activeTab = state.guideTab,
                             onSelectTab = viewModel::setGuideTab,
                             onSelectExercise = viewModel::showExerciseInfo,
+                            onShowTerm = viewModel::showTerm,
                             onSaveCustomExercise = viewModel::saveCustomExercise,
                             onDeleteCustomExercise = viewModel::deleteCustomExercise,
                             onBack = { viewModel.navigate(Screen.Config) }
@@ -467,7 +465,8 @@ private fun WodGenAppContent(
                                     onVolumeChange = { vol ->
                                         viewModel.updateConfig { cfg -> cfg.copy(volume = vol) }
                                     },
-                                    onShowExerciseInfoById = viewModel::showExerciseInfoById
+                                    onShowExerciseInfoById = viewModel::showExerciseInfoById,
+                                    onShowTerm = viewModel::showTerm
                                 )
                             } else {
                                 renderConfig()
@@ -505,6 +504,7 @@ private fun WodGenAppContent(
                             liftPRs = state.liftPRs,
                             onSavePR = viewModel::saveLiftPR,
                             onDeletePR = viewModel::deleteLiftPR,
+                            onShowTerm = viewModel::showTerm,
                             onBack = { viewModel.navigate(Screen.Config) }
                         )
                     }

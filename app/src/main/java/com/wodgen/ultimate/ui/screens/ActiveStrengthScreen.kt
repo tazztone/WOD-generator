@@ -15,6 +15,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -86,10 +88,12 @@ import com.wodgen.ultimate.data.Locales
 import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.LoggedSet
 import com.wodgen.ultimate.data.StrengthSessionState
+import com.wodgen.ultimate.data.TermId
 import com.wodgen.ultimate.data.UiStrings
 import com.wodgen.ultimate.data.WorkoutConfig
 import com.wodgen.ultimate.engine.Calculator
 import com.wodgen.ultimate.engine.StrengthSessionEngine
+import com.wodgen.ultimate.ui.components.TappableTermBadge
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodButtonVariant
 import com.wodgen.ultimate.ui.components.WodCard
@@ -117,7 +121,8 @@ fun ActiveStrengthScreen(
     onExitDiscard: () -> Unit,
     onToggleAudio: (String) -> Unit,
     onVolumeChange: (Float) -> Unit,
-    onShowExerciseInfoById: (String) -> Unit
+    onShowExerciseInfoById: (String) -> Unit,
+    onShowTerm: (String) -> Unit = {}
 ) {
     val t = Locales.get(lang)
     val ui = LocalesUi.get(lang)
@@ -355,6 +360,7 @@ fun ActiveStrengthScreen(
                             onRemoveLastSet = { onRemoveSet(exIdx, ex.sets.lastIndex) },
                             onStartRest = { onStartRest(ex.restSeconds) },
                             onShowInfo = { onShowExerciseInfoById(ex.exerciseId) },
+                            onShowTerm = onShowTerm,
                             onOpenPlates = {
                                 plateLoaderWeight = ex.sets.lastOrNull { (it.weight ?: 0.0) > 0.0 }?.weight
                                 showPlateLoader = true
@@ -387,6 +393,7 @@ fun ActiveStrengthScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StrengthExerciseCard(
     exerciseIndex: Int,
@@ -400,6 +407,7 @@ private fun StrengthExerciseCard(
     onRemoveLastSet: () -> Unit,
     onStartRest: () -> Unit,
     onShowInfo: () -> Unit,
+    onShowTerm: (String) -> Unit,
     onOpenPlates: () -> Unit
 ) {
     val accent = LocalModeAccent.current
@@ -416,26 +424,22 @@ private fun StrengthExerciseCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.Center,
+                    itemVerticalAlignment = Alignment.CenterVertically
                 ) {
                     if (exercise.supersetGroup != null) {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = accent.soft,
-                            border = BorderStroke(1.dp, accent.border)
-                        ) {
-                            Text(
-                                text = String.format(ui.supersetBadgeFmt, exercise.supersetGroup),
-                                fontFamily = MonoFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp,
-                                color = accent.primary,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
+                        TappableTermBadge(
+                            text = String.format(ui.supersetBadgeFmt, exercise.supersetGroup),
+                            contentDescription = "${ui.supersetAccessories} ${ui.infoTitle}",
+                            onClick = { onShowTerm(TermId.SUPERSETS) },
+                            textColor = accent.primary,
+                            bgColor = accent.soft,
+                            borderColor = accent.border,
+                            modifier = Modifier.testTag("active_superset_tip_$exerciseIndex")
+                        )
                     }
                     Text(
                         text = roleLabel.uppercase(),
@@ -445,7 +449,15 @@ private fun StrengthExerciseCard(
                         color = if (exercise.role == "primary") accent.primary else WodColors.InkDim
                     )
                     if (exercise.rpeTarget != null) {
-                        Text("· ${exercise.rpeTarget}", fontFamily = MonoFont, fontSize = 10.sp, color = WodColors.InkMuted)
+                        TappableTermBadge(
+                            text = exercise.rpeTarget,
+                            contentDescription = "${exercise.rpeTarget} ${ui.infoTitle}",
+                            onClick = { onShowTerm(TermId.RPE) },
+                            textColor = WodColors.InkMuted,
+                            bgColor = WodColors.Canvas,
+                            borderColor = WodColors.LineStrong,
+                            modifier = Modifier.testTag("active_rpe_tip_$exerciseIndex")
+                        )
                     }
                 }
                 Text(
