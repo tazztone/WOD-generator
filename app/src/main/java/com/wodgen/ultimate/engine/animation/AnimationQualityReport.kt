@@ -4,9 +4,11 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 
 /**
  * Non-blocking biomechanical & visual quality analyzer used to triage all 128 specs
@@ -230,6 +232,7 @@ object AnimationQualityScorer {
         val benchProp: EquipmentProp.Bench? = when (val p = spec.prop) {
             is EquipmentProp.Bench -> p
             is EquipmentProp.Barbell -> p.bench
+            is EquipmentProp.Dumbbell -> p.bench
             else -> null
         }
         // Determine which side of a Wall the athlete starts on (+1 or -1).
@@ -580,21 +583,38 @@ object AnimationQualityScorer {
                 }
             }
 
-            // Extended prop clearance: Bench pad solid-volume interior check (feet/knees/elbows).
+            // Extended prop clearance: Bench pad solid-volume interior check (flat seat + inclined backrest).
             if (benchProp != null) {
-                val x0 = benchProp.x - benchProp.length * 0.5f + 0.02f
-                val x1 = benchProp.x + benchProp.length * 0.5f - 0.02f
                 val yTop = benchProp.height - 0.02f
                 val yBot = (benchProp.height - 0.065f).coerceAtLeast(0.05f) + 0.01f
                 val zHalf = benchProp.width * 0.5f - 0.02f
+                val seatX0 = if (benchProp.inclineDeg > 1f) benchProp.x - 0.02f + 0.02f else benchProp.x - benchProp.length * 0.5f + 0.02f
+                val seatX1 = benchProp.x + benchProp.length * 0.5f - 0.02f
                 val checkPts = arrayOf("r_knee" to p3.rightKnee, "l_knee" to p3.leftKnee, "r_ankle" to p3.rightAnkle, "r_hand" to p3.rightHand)
                 for ((label, pt) in checkPts) {
-                    if (pt.x in x0..x1 && pt.y in yBot..yTop && abs(pt.z) <= zHalf) {
+                    if (pt.x in seatX0..seatX1 && pt.y in yBot..yTop && abs(pt.z) <= zHalf) {
                         val pen = min(yTop - pt.y, pt.y - yBot)
                         if (pen > maxWallBenchPen) {
                             maxWallBenchPen = pen
                             worstPropT = t
                             worstPropDetail = "$label clips inside Bench pad (${fmt(pen)}m)"
+                        }
+                    }
+                    if (benchProp.inclineDeg > 1f && abs(pt.z) <= zHalf) {
+                        val rad = benchProp.inclineDeg.coerceIn(10f, 78f) * (PI / 180.0).toFloat()
+                        val alongX = -cos(rad); val alongY = sin(rad)
+                        val normX = sin(rad); val normY = cos(rad)
+                        val dx = pt.x - (benchProp.x - 0.02f)
+                        val dy = pt.y - benchProp.height
+                        val s = dx * alongX + dy * alongY
+                        val nDist = dx * normX + dy * normY
+                        if (s in 0.02f..0.70f && nDist in -0.055f..-0.015f) {
+                            val pen = min(-0.015f - nDist, nDist - (-0.055f))
+                            if (pen > maxWallBenchPen) {
+                                maxWallBenchPen = pen
+                                worstPropT = t
+                                worstPropDetail = "$label clips inside inclined Bench backrest (${fmt(pen)}m)"
+                            }
                         }
                     }
                 }
@@ -1142,8 +1162,7 @@ object AnimationQualityScorer {
             SegmentEasing.HOLD -> 0f
             SegmentEasing.EASE_IN -> u * u
             SegmentEasing.EASE_OUT, SegmentEasing.BALLISTIC -> 1f - (1f - u) * (1f - u)
-            SegmentEasing.EASE_IN_OUT ->
-                if (u < 0.5f) 2f * u * u else 1f - (-2f * u + 2f) * (-2f * u + 2f) / 2f
+            SegmentEasing.EASE_IN_OUT -> u * u * (3f - 2f * u)
         }
         val a = kfA.pose
         val b = kfB.pose

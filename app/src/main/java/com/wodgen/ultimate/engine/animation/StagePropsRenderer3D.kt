@@ -199,18 +199,18 @@ internal object StagePropsRenderer3D {
                     light = cam.faceLight(normX, normY, 0f), isTopAccent = false, depthBias = -0.024f, cam = cam
                 )
             }
-            // Underside face of backrest.
+            // Underside face of backrest (positive depthBias so rear views occlude torso cleanly).
             if (cam.isFaceVisible((bot0x + bot1x) * 0.5f, (bot0y + bot1y) * 0.5f, 0f, -normX, -normY, 0f)) {
                 pool.addQuad3D(
                     bot0x, bot0y, z0, bot1x, bot1y, z0, bot1x, bot1y, z1, bot0x, bot0y, z1,
-                    light = cam.faceLight(-normX, -normY, 0f), isTopAccent = false, depthBias = -0.020f, cam = cam
+                    light = cam.faceLight(-normX, -normY, 0f), isTopAccent = false, depthBias = 0.014f, cam = cam
                 )
             }
             // Top edge cap at head end of backrest.
             if (cam.isFaceVisible((top1x + bot1x) * 0.5f, (top1y + bot1y) * 0.5f, 0f, alongX, alongY, 0f)) {
                 pool.addQuad3D(
                     bot1x, bot1y, z0, top1x, top1y, z0, top1x, top1y, z1, bot1x, bot1y, z1,
-                    light = cam.faceLight(alongX, alongY, 0f), isTopAccent = false, depthBias = -0.020f, cam = cam
+                    light = cam.faceLight(alongX, alongY, 0f), isTopAccent = false, depthBias = 0f, cam = cam
                 )
             }
             // +Z and -Z side faces of backrest pad.
@@ -219,13 +219,13 @@ internal object StagePropsRenderer3D {
             if (cam.isFaceVisible(midBx, midBy, z1, 0f, 0f, 1f)) {
                 pool.addQuad3D(
                     bot0x, bot0y, z1, bot1x, bot1y, z1, top1x, top1y, z1, top0x, top0y, z1,
-                    light = cam.faceLight(0f, 0f, 1f), isTopAccent = false, depthBias = -0.018f, cam = cam
+                    light = cam.faceLight(0f, 0f, 1f), isTopAccent = false, depthBias = 0f, cam = cam
                 )
             }
             if (cam.isFaceVisible(midBx, midBy, z0, 0f, 0f, -1f)) {
                 pool.addQuad3D(
                     bot0x, bot0y, z0, bot1x, bot1y, z0, top1x, top1y, z0, top0x, top0y, z0,
-                    light = cam.faceLight(0f, 0f, -1f), isTopAccent = false, depthBias = -0.018f, cam = cam
+                    light = cam.faceLight(0f, 0f, -1f), isTopAccent = false, depthBias = 0f, cam = cam
                 )
             }
             // Diagonal steel ladder support strut behind backrest.
@@ -780,7 +780,8 @@ internal object StagePropsRenderer3D {
         canvas: StageCanvas,
         prim: Primitive3D,
         cam: StageCamera3D,
-        pool: RenderPool3D
+        pool: RenderPool3D,
+        accentArgb: Int = StagePalette.VOLT
     ) {
         val pA = pool.pA; val pB = pool.pB; val pC = pool.pC; val pD = pool.pD
         cam.projectInto(prim.ax, prim.ay, prim.az, pA)
@@ -799,7 +800,7 @@ internal object StagePropsRenderer3D {
             0.94f
         )
         val strokeColor = if (prim.flag) {
-            StagePalette.withAlpha(StagePalette.VOLT, 0.62f)
+            StagePalette.withAlpha(accentArgb, 0.62f)
         } else {
             StagePalette.withAlpha(StagePalette.STAGE_RIG, 0.45f + 0.40f * prim.light)
         }
@@ -847,7 +848,8 @@ internal object StagePropsRenderer3D {
         halfThickness: Float,
         shade: Float,
         cam: StageCamera3D,
-        pool: RenderPool3D
+        pool: RenderPool3D,
+        accentArgb: Int = StagePalette.VOLT
     ) {
         val halfThick = halfThickness.coerceAtLeast(0.014f)
         val frontSign = if (cam.eyeZ >= wz) 1f else -1f
@@ -909,7 +911,7 @@ internal object StagePropsRenderer3D {
         canvas.strokePolygon(frontX, frontY, DISC_SEGMENTS, StagePalette.withAlpha(StagePalette.INK_MUTED, 0.82f), canvas.dpToPx(1.3f), roundJoin = true)
 
         cam.projectInto(wx, wy, frontZ, scratch)
-        canvas.fillCircle(scratch.x, scratch.y, canvas.dpToPx(2.3f), StagePalette.withAlpha(StagePalette.VOLT, 0.72f + 0.28f * shade))
+        canvas.fillCircle(scratch.x, scratch.y, canvas.dpToPx(2.3f), StagePalette.withAlpha(accentArgb, 0.72f + 0.28f * shade))
     }
 
     /**
@@ -924,7 +926,8 @@ internal object StagePropsRenderer3D {
         halfThickness: Float,
         shade: Float,
         cam: StageCamera3D,
-        pool: RenderPool3D
+        pool: RenderPool3D,
+        accentArgb: Int = StagePalette.VOLT
     ) {
         val halfThick = halfThickness.coerceAtLeast(0.040f)
         val frontSign = if (cam.eyeZ >= wz) 1f else -1f
@@ -981,7 +984,7 @@ internal object StagePropsRenderer3D {
 
         buildXYDiscPoly(wx, wy, frontZ, radius * 0.22f, cam, scratch, frontX, frontY)
         canvas.fillPolygon(frontX, frontY, DISC_SEGMENTS, StagePalette.PANEL_HOVER)
-        canvas.strokePolygon(frontX, frontY, DISC_SEGMENTS, StagePalette.withAlpha(StagePalette.VOLT, 0.70f), canvas.dpToPx(1.2f), roundJoin = true)
+        canvas.strokePolygon(frontX, frontY, DISC_SEGMENTS, StagePalette.withAlpha(accentArgb, 0.70f), canvas.dpToPx(1.2f), roundJoin = true)
     }
 
     fun drawRingLoop3D(
@@ -1229,7 +1232,8 @@ internal object StagePropsRenderer3D {
         handleHeight: Float,
         shade: Float,
         cam: StageCamera3D,
-        pool: RenderPool3D
+        pool: RenderPool3D,
+        accentArgb: Int = StagePalette.VOLT
     ) {
         val dLen = hypot(hypot(dirX, dirY), dirZ).coerceAtLeast(1e-4f)
         val dx = dirX / dLen; val dy = dirY / dLen; val dz = dirZ / dLen
@@ -1281,8 +1285,8 @@ internal object StagePropsRenderer3D {
             canvas.drawLine(xs[1], ys[1], xs[2], ys[2], rigColor, hornPx, roundCap = true)
             canvas.drawLine(xs[3], ys[3], xs[4], ys[4], rigColor, hornPx, roundCap = true)
             canvas.drawLine(xs[4], ys[4], xs[5], ys[5], rigColor, hornPx, roundCap = true)
-            // Top grip bar with subtle volt grip highlight.
-            canvas.drawLine(xs[2], ys[2], xs[3], ys[3], StagePalette.lerpArgb(rigColor, StagePalette.VOLT, 0.58f), hornPx * 1.08f, roundCap = true)
+            // Top grip bar with subtle accent grip highlight.
+            canvas.drawLine(xs[2], ys[2], xs[3], ys[3], StagePalette.lerpArgb(rigColor, accentArgb, 0.58f), hornPx * 1.08f, roundCap = true)
         }
 
         fun drawSculptedBell() {
@@ -1332,7 +1336,7 @@ internal object StagePropsRenderer3D {
                 StagePalette.withAlpha(StagePalette.WHITE, (0.12f + 0.10f * shade).coerceIn(0f, 0.22f))
             )
             // Subtle competition weight band accent dot.
-            canvas.fillCircle(pool.pB.x, pool.pB.y, canvas.dpToPx(2.1f), StagePalette.withAlpha(StagePalette.VOLT, 0.78f))
+            canvas.fillCircle(pool.pB.x, pool.pB.y, canvas.dpToPx(2.1f), StagePalette.withAlpha(accentArgb, 0.78f))
         }
 
         if (handleBehindBell) {
@@ -1355,7 +1359,8 @@ internal object StagePropsRenderer3D {
         radius: Float,
         shade: Float,
         cam: StageCamera3D,
-        pool: RenderPool3D
+        pool: RenderPool3D,
+        accentArgb: Int = StagePalette.VOLT
     ) {
         val center = pool.pA
         cam.projectInto(wx, wy, wz, center)
@@ -1377,7 +1382,7 @@ internal object StagePropsRenderer3D {
         val seamSegs = 16
         val step = (2.0 * PI / seamSegs).toFloat()
         val p0 = pool.pB; val p1 = pool.pC
-        val seamColor = StagePalette.withAlpha(StagePalette.VOLT, 0.72f)
+        val seamColor = StagePalette.withAlpha(accentArgb, 0.72f)
         val seamStroke = canvas.dpToPx(1.6f)
         for (i in 0 until seamSegs) {
             val a0 = i * step

@@ -363,8 +363,16 @@ data class MotionPathData(
     val points3D: List<Vec3> = emptyList(),
     /** Index of the peak excursion along the primary axis (e.g., squat bottom, pull peak). */
     val peakIndex: Int = -1,
-    /** Normalized unit direction vector approaching [peakIndex] in world space (Y-UP). */
-    val approachDir: Vec2 = Vec2()
+    /** Normalized unit direction vector approaching [peakIndex] in 2D world space (Y-UP). */
+    val approachDir: Vec2 = Vec2(),
+    /** Normalized 3D unit direction vector approaching [peakIndex] (preserves lateral Z travel). */
+    val approachDir3D: Vec3 = Vec3(),
+    /** Optional second 3D motion path for bilateral abduction or alternating left/right limb reps. */
+    val secondaryPoints3D: List<Vec3> = emptyList(),
+    val secondaryPeakIndex: Int = -1,
+    val secondaryApproachDir3D: Vec3 = Vec3(),
+    /** True when paths track independent right/left limbs rather than a single midpoint. */
+    val isBilateralLimb: Boolean = false
 )
 
 /**

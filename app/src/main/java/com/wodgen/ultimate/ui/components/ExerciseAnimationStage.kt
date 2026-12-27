@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
@@ -356,7 +357,8 @@ fun ExerciseAnimationStage(
                             pitchDeg = activePitch,
                             poseBuffer = poseBuffer,
                             pool = renderPool,
-                            motionPath = motionPath
+                            motionPath = motionPath,
+                            accentArgb = accent.primary.toArgb()
                         )
                     }
                     drawScrubTrack(t, spec.phases, isScrubbing, isPlaying, accentColor = accent.primary)

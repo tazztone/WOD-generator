@@ -514,7 +514,8 @@ object StageSceneRenderer3D {
         pitchDeg: Float,
         poseBuffer: MutableEvaluatedPose,
         pool: RenderPool3D,
-        motionPath: MotionPathData
+        motionPath: MotionPathData,
+        accentArgb: Int = StagePalette.VOLT
     ) {
         KinematicsEvaluator.evaluateInto(spec, t, poseBuffer)
         pool.pose3D.liftFrom(poseBuffer, spec.lateral, spec.skeleton)
@@ -527,9 +528,9 @@ object StageSceneRenderer3D {
         )
 
         drawStageEnvironment3D(canvas, spec.viewport, spec.lateral, poseBuffer, pool)
-        drawMotionPathArc3D(canvas, motionPath, spec.motionPathTarget, spec.prop, t, poseBuffer.phaseKey, pool)
-        drawPoseAndProps3D(canvas, spec.prop, poseBuffer, spec.skeleton, spec.lateral, pool)
-        drawFormGuide3D(canvas, spec.formGuide, spec.prop, poseBuffer, spec.viewport, spec.lateral, pool)
+        drawMotionPathArc3D(canvas, motionPath, spec.motionPathTarget, spec.prop, t, poseBuffer, pool, accentArgb)
+        drawPoseAndProps3D(canvas, spec.prop, poseBuffer, spec.skeleton, spec.lateral, pool, accentArgb)
+        drawFormGuide3D(canvas, spec.formGuide, spec.prop, poseBuffer, spec.viewport, spec.lateral, pool, accentArgb)
     }
 
     /**
@@ -544,7 +545,8 @@ object StageSceneRenderer3D {
         yawDeg: Float,
         pitchDeg: Float,
         poseBuffer: MutableEvaluatedPose,
-        pool: RenderPool3D
+        pool: RenderPool3D,
+        accentArgb: Int = StagePalette.VOLT
     ) {
         KinematicsEvaluator.evaluateInto(spec, t, poseBuffer)
         pool.pose3D.liftFrom(poseBuffer, spec.lateral, spec.skeleton)
@@ -567,7 +569,7 @@ object StageSceneRenderer3D {
             strokePx = canvas.dpToPx(1.2f)
         )
         drawFloorShadow3D(canvas, poseBuffer, spec.lateral, pool)
-        drawPoseAndProps3D(canvas, spec.prop, poseBuffer, spec.skeleton, spec.lateral, pool)
+        drawPoseAndProps3D(canvas, spec.prop, poseBuffer, spec.skeleton, spec.lateral, pool, accentArgb)
     }
 
     fun drawStageEnvironment3D(
@@ -674,8 +676,9 @@ object StageSceneRenderer3D {
         target: MotionPathTarget,
         prop: EquipmentProp,
         t: Float = 0f,
-        phaseKey: PhaseKey = PhaseKey.SET,
-        pool: RenderPool3D
+        pose: MutableEvaluatedPose,
+        pool: RenderPool3D,
+        accentArgb: Int = StagePalette.VOLT
     ) {
         val pts3D = motionPath.points3D
         val pts2D = motionPath.points
@@ -685,65 +688,99 @@ object StageSceneRenderer3D {
         val cam = pool.camera
         val pA = pool.pA
         val pB = pool.pB
+        val phaseKey = pose.phaseKey
 
-        for (i in 0 until count) {
-            if (pts3D.isNotEmpty()) {
-                val pt = pts3D[i]
-                cam.projectInto(pt.x, pt.y, pt.z, pA)
-            } else {
-                val pt = pts2D[i]
-                cam.projectInto(pt.x, pt.y, 0f, pA)
+        fun drawPathTrack(track3D: List<Vec3>, peakIdx: Int, dir3D: Vec3, fallbackDir2D: Vec2, use2DFallback: Boolean) {
+            val n = if (track3D.isNotEmpty()) track3D.size else pts2D.size
+            if (n == 0) return
+            for (i in 0 until n) {
+                if (track3D.isNotEmpty()) {
+                    val pt = track3D[i]
+                    cam.projectInto(pt.x, pt.y, pt.z, pA)
+                } else if (use2DFallback) {
+                    val pt = pts2D[i]
+                    cam.projectInto(pt.x, pt.y, 0f, pA)
+                }
+                val sampleT = i / n.toFloat()
+                val behind = KinematicsEvaluator.wrapUnit(t - sampleT)
+                val wake = if (behind <= 0.24f) 1f - (behind / 0.24f) else 0f
+                val dotAlpha = 0.15f + 0.57f * wake * wake
+                val dotRadius = canvas.dpToPx(1.3f + 0.85f * wake)
+                canvas.fillCircle(pA.x, pA.y, dotRadius, StagePalette.withAlpha(accentArgb, dotAlpha))
             }
-            val sampleT = i / count.toFloat()
-            val behind = KinematicsEvaluator.wrapUnit(t - sampleT)
-            val wake = if (behind <= 0.24f) 1f - (behind / 0.24f) else 0f
-            val dotAlpha = 0.15f + 0.57f * wake * wake
-            val dotRadius = canvas.dpToPx(1.3f + 0.85f * wake)
-            canvas.fillCircle(pA.x, pA.y, dotRadius, StagePalette.withAlpha(StagePalette.VOLT, dotAlpha))
+
+            val hasDir3D = hypot(hypot(dir3D.x, dir3D.y), dir3D.z) > 0.5f
+            val hasDir2D = hypot(fallbackDir2D.x, fallbackDir2D.y) > 0.5f
+            if (peakIdx in 0 until n && (hasDir3D || hasDir2D)) {
+                val peakX: Float
+                val peakY: Float
+                val peakZ: Float
+                if (track3D.isNotEmpty()) {
+                    val pt = track3D[peakIdx]
+                    peakX = pt.x; peakY = pt.y; peakZ = pt.z
+                } else {
+                    val pt = pts2D[peakIdx]
+                    peakX = pt.x; peakY = pt.y; peakZ = 0f
+                }
+                val dx = if (hasDir3D) dir3D.x else fallbackDir2D.x
+                val dy = if (hasDir3D) dir3D.y else fallbackDir2D.y
+                val dz = if (hasDir3D) dir3D.z else 0f
+                cam.projectInto(peakX, peakY, peakZ, pA)
+                cam.projectInto(peakX - dx * 0.08f, peakY - dy * 0.08f, peakZ - dz * 0.08f, pB)
+                val sdx = pA.x - pB.x
+                val sdy = pA.y - pB.y
+                val sLen = hypot(sdx, sdy)
+                if (sLen > 1f) {
+                    val sx = sdx / sLen
+                    val sy = sdy / sLen
+                    val wingLen = canvas.dpToPx(5f)
+                    val backX = -sx * wingLen * 0.82f
+                    val backY = -sy * wingLen * 0.82f
+                    val perpX = -sy * wingLen * 0.58f
+                    val perpY = sx * wingLen * 0.58f
+                    val chevronColor = StagePalette.withAlpha(accentArgb, 0.68f)
+                    val chevronStroke = canvas.dpToPx(1.5f)
+                    canvas.drawLine(pA.x + backX + perpX, pA.y + backY + perpY, pA.x, pA.y, chevronColor, chevronStroke, roundCap = true)
+                    canvas.drawLine(pA.x + backX - perpX, pA.y + backY - perpY, pA.x, pA.y, chevronColor, chevronStroke, roundCap = true)
+                }
+            }
         }
 
-        val peakIdx = motionPath.peakIndex
-        val dir = motionPath.approachDir
-        if (peakIdx in 0 until count && hypot(dir.x, dir.y) > 0.5f) {
-            val peakX: Float
-            val peakY: Float
-            val peakZ: Float
-            if (pts3D.isNotEmpty()) {
-                val pt = pts3D[peakIdx]
-                peakX = pt.x; peakY = pt.y; peakZ = pt.z
-            } else {
-                val pt = pts2D[peakIdx]
-                peakX = pt.x; peakY = pt.y; peakZ = 0f
-            }
-            cam.projectInto(peakX, peakY, peakZ, pA)
-            cam.projectInto(peakX - dir.x * 0.08f, peakY - dir.y * 0.08f, peakZ, pB)
-            val sdx = pA.x - pB.x
-            val sdy = pA.y - pB.y
-            val sLen = hypot(sdx, sdy)
-            if (sLen > 1f) {
-                val sx = sdx / sLen
-                val sy = sdy / sLen
-                val wingLen = canvas.dpToPx(5f)
-                val backX = -sx * wingLen * 0.82f
-                val backY = -sy * wingLen * 0.82f
-                val perpX = -sy * wingLen * 0.58f
-                val perpY = sx * wingLen * 0.58f
-                val chevronColor = StagePalette.withAlpha(StagePalette.VOLT, 0.68f)
-                val chevronStroke = canvas.dpToPx(1.5f)
-                canvas.drawLine(pA.x + backX + perpX, pA.y + backY + perpY, pA.x, pA.y, chevronColor, chevronStroke, roundCap = true)
-                canvas.drawLine(pA.x + backX - perpX, pA.y + backY - perpY, pA.x, pA.y, chevronColor, chevronStroke, roundCap = true)
-            }
+        drawPathTrack(pts3D, motionPath.peakIndex, motionPath.approachDir3D, motionPath.approachDir, use2DFallback = true)
+        if (motionPath.isBilateralLimb && motionPath.secondaryPoints3D.isNotEmpty()) {
+            drawPathTrack(
+                motionPath.secondaryPoints3D,
+                motionPath.secondaryPeakIndex,
+                motionPath.secondaryApproachDir3D,
+                Vec2(),
+                use2DFallback = false
+            )
         }
 
-        if (KinematicsEvaluator.readDriverJoint3DInto(target, pool.pose3D, prop, pool.scratchJoint3D)) {
-            val j = pool.scratchJoint3D
-            cam.projectInto(j.x, j.y, j.z, pA)
-            val isPeakPhase = phaseKey == PhaseKey.BOTTOM || phaseKey == PhaseKey.SQUEEZE || phaseKey == PhaseKey.LOCKOUT
-            val haloDp = if (isPeakPhase) 7.0f else 5.6f
-            val haloAlpha = if (isPeakPhase) 0.38f else 0.26f
-            val coreDp = if (isPeakPhase) 3.0f else 2.6f
-            canvas.fillCircle(pA.x, pA.y, canvas.dpToPx(haloDp), StagePalette.withAlpha(StagePalette.VOLT, haloAlpha))
-            canvas.fillCircle(pA.x, pA.y, canvas.dpToPx(coreDp), StagePalette.VOLT)
+        val isPeakPhase = phaseKey == PhaseKey.BOTTOM || phaseKey == PhaseKey.SQUEEZE || phaseKey == PhaseKey.LOCKOUT
+        val haloDp = if (isPeakPhase) 7.0f else 5.6f
+        val haloAlpha = if (isPeakPhase) 0.38f else 0.26f
+        val coreDp = if (isPeakPhase) 3.0f else 2.6f
+
+        fun drawDriverHalo(pt: MutableVec3) {
+            cam.projectInto(pt.x, pt.y, pt.z, pA)
+            canvas.fillCircle(pA.x, pA.y, canvas.dpToPx(haloDp), StagePalette.withAlpha(accentArgb, haloAlpha))
+            canvas.fillCircle(pA.x, pA.y, canvas.dpToPx(coreDp), accentArgb)
+        }
+
+        val p3 = pool.pose3D
+        if (motionPath.isBilateralLimb && target == MotionPathTarget.HAND) {
+            val rPlanted = Contact.HANDS_PINNED in pose.activeContacts && isHandOnSupportSurface(p3.rightHand, prop)
+            val lPlanted = Contact.HANDS_PINNED in pose.activeContacts && isHandOnSupportSurface(p3.leftHand, prop)
+            if (!rPlanted) drawDriverHalo(p3.rightHand)
+            if (!lPlanted) drawDriverHalo(p3.leftHand)
+        } else if (motionPath.isBilateralLimb && target == MotionPathTarget.FOOT) {
+            val rGrounded = isFootPointOnSurface(p3.rightToe, prop, tol = 0.08f) || isFootPointOnSurface(p3.rightHeel, prop, tol = 0.08f)
+            val lGrounded = isFootPointOnSurface(p3.leftToe, prop, tol = 0.08f) || isFootPointOnSurface(p3.leftHeel, prop, tol = 0.08f)
+            if (!rGrounded || (rGrounded && lGrounded)) drawDriverHalo(p3.rightToe)
+            if (!lGrounded || (rGrounded && lGrounded)) drawDriverHalo(p3.leftToe)
+        } else if (KinematicsEvaluator.readDriverJoint3DInto(target, p3, prop, pool.scratchJoint3D)) {
+            drawDriverHalo(pool.scratchJoint3D)
         }
     }
 
@@ -754,12 +791,13 @@ object StageSceneRenderer3D {
         pose: MutableEvaluatedPose,
         viewport: WorldRect,
         lateral: LateralProfile,
-        pool: RenderPool3D
+        pool: RenderPool3D,
+        accentArgb: Int = StagePalette.VOLT
     ) {
         val cam = pool.camera
         val pA = pool.pA
         val pB = pool.pB
-        val guideColor = StagePalette.withAlpha(StagePalette.VOLT, 0.68f)
+        val guideColor = StagePalette.withAlpha(accentArgb, 0.68f)
         val guideStroke = canvas.dpToPx(1.5f)
         val yawRad = cam.yawDeg * (PI / 180.0).toFloat()
 
@@ -784,7 +822,7 @@ object StageSceneRenderer3D {
                         val hipZ = sideSign * lateral.hipHalfWidth
                         cam.projectInto(pose.hip.x, pose.knee.y, hipZ, pA)
                         cam.projectInto(pose.hip.x, pose.hip.y, hipZ, pB)
-                        canvas.drawLine(pA.x, pA.y, pB.x, pB.y, StagePalette.withAlpha(StagePalette.VOLT, 0.85f), guideStroke)
+                        canvas.drawLine(pA.x, pA.y, pB.x, pB.y, StagePalette.withAlpha(accentArgb, 0.85f), guideStroke)
                     }
                 }
             }
@@ -814,7 +852,7 @@ object StageSceneRenderer3D {
                 }
                 canvas.drawLine(
                     pA.x + nx, pA.y + ny, pB.x + nx, pB.y + ny,
-                    StagePalette.withAlpha(StagePalette.VOLT, 0.68f * frontFade),
+                    StagePalette.withAlpha(accentArgb, 0.68f * frontFade),
                     guideStroke,
                     dashed = true
                 )
@@ -840,7 +878,7 @@ object StageSceneRenderer3D {
                 cam.projectInto(lineX, topY, 0f, pB)
                 canvas.drawLine(
                     pA.x, pA.y, pB.x, pB.y,
-                    StagePalette.withAlpha(StagePalette.VOLT, 0.52f * frontFade),
+                    StagePalette.withAlpha(accentArgb, 0.52f * frontFade),
                     guideStroke,
                     dashed = true
                 )
@@ -861,7 +899,8 @@ object StageSceneRenderer3D {
         pose: MutableEvaluatedPose,
         skeleton: Skeleton,
         lateral: LateralProfile,
-        pool: RenderPool3D
+        pool: RenderPool3D,
+        accentArgb: Int = StagePalette.VOLT
     ) {
         val cam = pool.camera
         val p3 = pool.pose3D
@@ -958,14 +997,14 @@ object StageSceneRenderer3D {
             val limbColor = StagePalette.lerpArgb(StagePalette.FIGURE_FAR, StagePalette.INK, shade)
 
             when (prim.kind) {
-                PrimKind.QUAD_3D -> StagePropsRenderer3D.drawQuad3D(canvas, prim, cam, pool)
+                PrimKind.QUAD_3D -> StagePropsRenderer3D.drawQuad3D(canvas, prim, cam, pool, accentArgb)
                 PrimKind.WALL_QUAD -> StagePropsRenderer3D.drawWallQuad3D(canvas, prim, cam, pool)
                 PrimKind.VOLT_LINE -> {
                     cam.projectInto(prim.ax, prim.ay, prim.az, pA)
                     cam.projectInto(prim.bx, prim.by, prim.bz, pB)
                     canvas.drawLine(
                         pA.x, pA.y, pB.x, pB.y,
-                        argb = StagePalette.withAlpha(StagePalette.VOLT, prim.rB),
+                        argb = StagePalette.withAlpha(accentArgb, prim.rB),
                         strokePx = canvas.dpToPx(prim.rA),
                         roundCap = true
                     )
@@ -992,7 +1031,7 @@ object StageSceneRenderer3D {
                     cam.projectInto(prim.ax, prim.ay, prim.az, pA)
                     cam.projectInto(prim.bx, prim.by, prim.bz, pB)
                     val ropeColor = if (prim.flag) {
-                        StagePalette.lerpArgb(StagePalette.FIGURE_FAR, StagePalette.VOLT, (shade * 0.7f + 0.3f).coerceIn(0f, 1f))
+                        StagePalette.lerpArgb(StagePalette.FIGURE_FAR, accentArgb, (shade * 0.7f + 0.3f).coerceIn(0f, 1f))
                     } else {
                         StagePalette.lerpArgb(StagePalette.FIGURE_FAR, StagePalette.STAGE_RIG, (shade * 0.65f + 0.35f).coerceIn(0f, 1f))
                     }
@@ -1072,10 +1111,10 @@ object StageSceneRenderer3D {
                     )
                 }
                 PrimKind.BAR_PLATE -> StagePropsRenderer3D.drawBarbellPlate3D(
-                    canvas, prim.ax, prim.ay, prim.az, prim.rA, prim.rB, shade, cam, pool
+                    canvas, prim.ax, prim.ay, prim.az, prim.rA, prim.rB, shade, cam, pool, accentArgb
                 )
                 PrimKind.FLYWHEEL -> StagePropsRenderer3D.drawFlywheel3D(
-                    canvas, prim.ax, prim.ay, prim.az, prim.rA, prim.rB, shade, cam, pool
+                    canvas, prim.ax, prim.ay, prim.az, prim.rA, prim.rB, shade, cam, pool, accentArgb
                 )
                 PrimKind.RING_STRAP -> {
                     cam.projectInto(prim.ax, prim.ay, prim.az, pA)
@@ -1084,7 +1123,7 @@ object StageSceneRenderer3D {
                     canvas.drawLine(pA.x, pA.y, pB.x, pB.y, strapColor, canvas.dpToPx(2.2f))
                 }
                 PrimKind.RING_LOOP -> {
-                    val ringColor = StagePalette.lerpArgb(StagePalette.FIGURE_FAR, StagePalette.VOLT, (shade * 0.75f + 0.25f).coerceIn(0f, 1f))
+                    val ringColor = StagePalette.lerpArgb(StagePalette.FIGURE_FAR, accentArgb, (shade * 0.75f + 0.25f).coerceIn(0f, 1f))
                     StagePropsRenderer3D.drawRingLoop3D(canvas, prim.ax, prim.ay, prim.az, prim.rA, ringColor, cam, pool)
                 }
                 PrimKind.DUMBBELL -> {
@@ -1099,16 +1138,16 @@ object StageSceneRenderer3D {
                         canvas, prim.ax, prim.ay, prim.az,
                         prim.bx, prim.by, prim.bz,
                         prim.cx, prim.cy, prim.cz,
-                        prim.rA, prim.rB, shade, cam, pool
+                        prim.rA, prim.rB, shade, cam, pool, accentArgb
                     )
                 }
-                PrimKind.MED_BALL -> StagePropsRenderer3D.drawMedBall3D(canvas, prim.ax, prim.ay, prim.az, prim.rA, shade, cam, pool)
-                PrimKind.CONTACT_RING -> drawContactRing3D(canvas, prim, shade, cam, pool)
+                PrimKind.MED_BALL -> StagePropsRenderer3D.drawMedBall3D(canvas, prim.ax, prim.ay, prim.az, prim.rA, shade, cam, pool, accentArgb)
+                PrimKind.CONTACT_RING -> drawContactRing3D(canvas, prim, shade, cam, pool, accentArgb)
                 PrimKind.CONTACT_DOT -> {
                     cam.projectInto(prim.ax, prim.ay, prim.az, pA)
                     val symAlpha = (prim.rA * (0.68f + 0.32f * shade)).coerceIn(0f, 1f)
                     canvas.fillCircle(pA.x, pA.y, canvas.dpToPx(3.6f), StagePalette.withAlpha(StagePalette.CANVAS, 0.68f * symAlpha))
-                    canvas.fillCircle(pA.x, pA.y, canvas.dpToPx(2.4f), StagePalette.withAlpha(StagePalette.VOLT, symAlpha))
+                    canvas.fillCircle(pA.x, pA.y, canvas.dpToPx(2.4f), StagePalette.withAlpha(accentArgb, symAlpha))
                 }
             }
         }
@@ -1738,26 +1777,26 @@ object StageSceneRenderer3D {
         }
     }
 
+    private fun resolveBench(prop: EquipmentProp): EquipmentProp.Bench? = when (prop) {
+        is EquipmentProp.Bench -> prop
+        is EquipmentProp.Barbell -> prop.bench
+        is EquipmentProp.Dumbbell -> prop.bench
+        else -> null
+    }
+
     private fun resolveHorizontalContactY(pt: MutableVec3, prop: EquipmentProp, tol: Float = 0.09f): Float? {
         if (pt.y <= tol) return 0.005f
+        resolveBench(prop)?.let { b ->
+            val halfL = b.length * 0.5f + 0.10f
+            if (pt.x in (b.x - halfL)..(b.x + halfL) && abs(pt.y - b.height) <= tol + 0.03f) {
+                return b.height + 0.005f
+            }
+        }
         return when (prop) {
             is EquipmentProp.PlyoBox -> {
                 val halfW = prop.width * 0.5f + 0.10f
                 if (pt.x in (prop.x - halfW)..(prop.x + halfW) && abs(pt.y - prop.height) <= tol + 0.03f) {
                     prop.height + 0.005f
-                } else null
-            }
-            is EquipmentProp.Bench -> {
-                val halfL = prop.length * 0.5f + 0.10f
-                if (pt.x in (prop.x - halfL)..(prop.x + halfL) && abs(pt.y - prop.height) <= tol + 0.03f) {
-                    prop.height + 0.005f
-                } else null
-            }
-            is EquipmentProp.Barbell -> {
-                val b = prop.bench ?: return null
-                val halfL = b.length * 0.5f + 0.10f
-                if (pt.x in (b.x - halfL)..(b.x + halfL) && abs(pt.y - b.height) <= tol + 0.03f) {
-                    b.height + 0.005f
                 } else null
             }
             else -> null
@@ -1781,19 +1820,14 @@ object StageSceneRenderer3D {
 
     private fun clampRingXToSurface(x: Float, surfY: Float, radius: Float, prop: EquipmentProp): Float {
         if (surfY <= 0.02f) return x
+        resolveBench(prop)?.let { b ->
+            val halfL = (b.length * 0.5f - radius).coerceAtLeast(0f)
+            return x.coerceIn(b.x - halfL, b.x + halfL)
+        }
         return when (prop) {
             is EquipmentProp.PlyoBox -> {
                 val halfW = (prop.width * 0.5f - radius).coerceAtLeast(0f)
                 x.coerceIn(prop.x - halfW, prop.x + halfW)
-            }
-            is EquipmentProp.Bench -> {
-                val halfL = (prop.length * 0.5f - radius).coerceAtLeast(0f)
-                x.coerceIn(prop.x - halfL, prop.x + halfL)
-            }
-            is EquipmentProp.Barbell -> {
-                val b = prop.bench ?: return x
-                val halfL = (b.length * 0.5f - radius).coerceAtLeast(0f)
-                x.coerceIn(b.x - halfL, b.x + halfL)
             }
             else -> x
         }
@@ -1859,7 +1893,8 @@ object StageSceneRenderer3D {
         prim: Primitive3D,
         shade: Float,
         cam: StageCamera3D,
-        pool: RenderPool3D
+        pool: RenderPool3D,
+        accentArgb: Int = StagePalette.VOLT
     ) {
         val cx = prim.ax; val cy = prim.ay; val cz = prim.az
         val dirX = prim.bx; val dirZ = prim.bz
@@ -1881,10 +1916,10 @@ object StageSceneRenderer3D {
             xs[i] = scratch.x
             ys[i] = scratch.y
         }
-        canvas.fillPolygon(xs, ys, SHADOW_SEGMENTS, StagePalette.withAlpha(StagePalette.VOLT, (0.14f * alpha).coerceIn(0f, 0.20f)))
+        canvas.fillPolygon(xs, ys, SHADOW_SEGMENTS, StagePalette.withAlpha(accentArgb, (0.14f * alpha).coerceIn(0f, 0.20f)))
         canvas.strokePolygon(
             xs, ys, SHADOW_SEGMENTS,
-            StagePalette.withAlpha(StagePalette.VOLT, (0.88f * alpha).coerceIn(0f, 0.95f)),
+            StagePalette.withAlpha(accentArgb, (0.88f * alpha).coerceIn(0f, 0.95f)),
             canvas.dpToPx(1.5f),
             roundJoin = true
         )
@@ -1900,19 +1935,14 @@ object StageSceneRenderer3D {
         tol: Float = 0.09f
     ): Boolean {
         if (pt.y <= tol) return true
+        resolveBench(prop)?.let { b ->
+            val halfL = b.length * 0.5f + 0.10f
+            if (pt.x in (b.x - halfL)..(b.x + halfL) && abs(pt.y - b.height) <= tol + 0.03f) return true
+        }
         return when (prop) {
             is EquipmentProp.PlyoBox -> {
                 val halfW = prop.width * 0.5f + 0.10f
                 pt.x in (prop.x - halfW)..(prop.x + halfW) && abs(pt.y - prop.height) <= tol + 0.03f
-            }
-            is EquipmentProp.Bench -> {
-                val halfL = prop.length * 0.5f + 0.10f
-                pt.x in (prop.x - halfL)..(prop.x + halfL) && abs(pt.y - prop.height) <= tol + 0.03f
-            }
-            is EquipmentProp.Barbell -> {
-                val b = prop.bench ?: return false
-                val halfL = b.length * 0.5f + 0.10f
-                pt.x in (b.x - halfL)..(b.x + halfL) && abs(pt.y - b.height) <= tol + 0.03f
             }
             is EquipmentProp.Wall -> abs(pt.x - prop.x) <= 0.16f
             is EquipmentProp.MachineRig -> true
@@ -1930,15 +1960,15 @@ object StageSceneRenderer3D {
         tol: Float = 0.08f
     ): Boolean {
         if (hand.y <= tol) return true
+        resolveBench(prop)?.let { b ->
+            val halfL = b.length * 0.5f + 0.12f
+            if (hand.x in (b.x - halfL)..(b.x + halfL) && abs(hand.y - b.height) <= tol + 0.04f) return true
+        }
         return when (prop) {
             is EquipmentProp.Dumbbell -> hand.y <= prop.headRadius + tol
             is EquipmentProp.PlyoBox -> {
                 val halfW = prop.width * 0.5f + 0.10f
                 hand.x in (prop.x - halfW)..(prop.x + halfW) && abs(hand.y - prop.height) <= tol + 0.03f
-            }
-            is EquipmentProp.Bench -> {
-                val halfL = prop.length * 0.5f + 0.12f
-                hand.x in (prop.x - halfL)..(prop.x + halfL) && abs(hand.y - prop.height) <= tol + 0.04f
             }
             is EquipmentProp.DipBars,
             is EquipmentProp.MachineRig,

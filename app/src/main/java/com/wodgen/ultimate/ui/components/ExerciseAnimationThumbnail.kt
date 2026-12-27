@@ -27,6 +27,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -210,7 +211,8 @@ fun ExerciseAnimationThumbnail(
                         yawDeg = spec.lateral.defaultYawDeg,
                         pitchDeg = StageCamera3D.DEFAULT_PITCH_DEG,
                         poseBuffer = resources.poseBuffer,
-                        pool = resources.renderPool
+                        pool = resources.renderPool,
+                        accentArgb = accent.primary.toArgb()
                     )
                 }
             }

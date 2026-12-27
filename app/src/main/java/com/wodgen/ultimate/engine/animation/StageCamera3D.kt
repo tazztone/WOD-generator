@@ -198,7 +198,9 @@ class StageCamera3D {
         fun autoFitViewport(spec: ExerciseAnimationSpec, sampleCount: Int = 60): WorldRect {
             val pose2D = MutableEvaluatedPose()
             val p3 = MutablePose3D()
-            val kbDir = MutableVec2()
+            val kbDir3D = MutableVec3()
+            val midElbow3D = MutableVec3()
+            val midHand3D = MutableVec3()
             val driver2D = MutableVec2()
             val sk = spec.skeleton
             val prop = spec.prop
@@ -279,25 +281,42 @@ class StageCamera3D {
                         }
                     }
                     is EquipmentProp.Kettlebell -> {
-                        val hx = when (prop.attachment) {
-                            HandAttachment.RIGHT_ONLY -> p3.rightHand.x
-                            HandAttachment.LEFT_ONLY -> p3.leftHand.x
-                            else -> (p3.rightHand.x + p3.leftHand.x) * 0.5f
+                        val offset = prop.handleHeight + prop.bodyRadius * 0.72f
+                        fun includeKb(sh: MutableVec3, el: MutableVec3, ha: MutableVec3, sideSign: Float) {
+                            KinematicsEvaluator.computeKettlebellDir3DInto(
+                                p3.kbPoseModeA, p3.kbPoseModeB, p3.kbPoseBlend,
+                                sh, el, ha, p3.shoulderForward, p3.shoulderRight, sideSign, kbDir3D
+                            )
+                            includePoint(
+                                ha.x + kbDir3D.x * offset,
+                                ha.y + kbDir3D.y * offset,
+                                ha.z + kbDir3D.z * offset,
+                                prop.bodyRadius, prop.bodyRadius, prop.bodyRadius
+                            )
                         }
-                        val hy = when (prop.attachment) {
-                            HandAttachment.RIGHT_ONLY -> p3.rightHand.y
-                            HandAttachment.LEFT_ONLY -> p3.leftHand.y
-                            else -> (p3.rightHand.y + p3.leftHand.y) * 0.5f
+                        when (prop.attachment) {
+                            HandAttachment.RIGHT_ONLY ->
+                                includeKb(p3.rightShoulder, p3.rightElbow, p3.rightHand, 1f)
+                            HandAttachment.LEFT_ONLY ->
+                                includeKb(p3.leftShoulder, p3.leftElbow, p3.leftHand, -1f)
+                            HandAttachment.BOTH_HANDS -> {
+                                includeKb(p3.rightShoulder, p3.rightElbow, p3.rightHand, 1f)
+                                includeKb(p3.leftShoulder, p3.leftElbow, p3.leftHand, -1f)
+                            }
+                            HandAttachment.CENTERED_BOTH -> {
+                                midElbow3D.set(
+                                    (p3.rightElbow.x + p3.leftElbow.x) * 0.5f,
+                                    (p3.rightElbow.y + p3.leftElbow.y) * 0.5f,
+                                    (p3.rightElbow.z + p3.leftElbow.z) * 0.5f
+                                )
+                                midHand3D.set(
+                                    (p3.rightHand.x + p3.leftHand.x) * 0.5f,
+                                    (p3.rightHand.y + p3.leftHand.y) * 0.5f,
+                                    (p3.rightHand.z + p3.leftHand.z) * 0.5f
+                                )
+                                includeKb(p3.shoulderCenter, midElbow3D, midHand3D, 0f)
+                            }
                         }
-                        val hz = when (prop.attachment) {
-                            HandAttachment.RIGHT_ONLY -> p3.rightHand.z
-                            HandAttachment.LEFT_ONLY -> p3.leftHand.z
-                            else -> (p3.rightHand.z + p3.leftHand.z) * 0.5f
-                        }
-                        KinematicsEvaluator.computeKettlebellDirInto(p3.shoulderCenter.x, p3.shoulderCenter.y, hx, hy, kbDir)
-                        val bx = hx + kbDir.x * (prop.handleHeight + prop.bodyRadius * 0.72f)
-                        val by = hy + kbDir.y * (prop.handleHeight + prop.bodyRadius * 0.72f)
-                        includePoint(bx, by, hz, prop.bodyRadius, prop.bodyRadius, prop.bodyRadius)
                     }
                     is EquipmentProp.MedBall -> {
                         val bx = if (p3.hasPropTarget) p3.propTarget.x else (p3.rightHand.x + p3.leftHand.x) * 0.5f

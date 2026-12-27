@@ -785,6 +785,8 @@ object KinematicsEvaluator {
                         out.set(pose3D.leftHand.x, pose3D.leftHand.y, pose3D.leftHand.z)
                     prop is EquipmentProp.Kettlebell && prop.attachment == HandAttachment.RIGHT_ONLY ->
                         out.set(pose3D.rightHand.x, pose3D.rightHand.y, pose3D.rightHand.z)
+                    prop is EquipmentProp.Kettlebell && prop.attachment == HandAttachment.LEFT_ONLY ->
+                        out.set(pose3D.leftHand.x, pose3D.leftHand.y, pose3D.leftHand.z)
                     else -> out.set(
                         (pose3D.rightHand.x + pose3D.leftHand.x) * 0.5f,
                         (pose3D.rightHand.y + pose3D.leftHand.y) * 0.5f,
@@ -819,66 +821,130 @@ object KinematicsEvaluator {
         val joint3D = MutableVec3()
         val points = ArrayList<Vec2>(sampleCount)
         val points3D = ArrayList<Vec3>(sampleCount)
+        val canTrackBilateralHand = spec.motionPathTarget == MotionPathTarget.HAND &&
+            spec.prop !is EquipmentProp.Barbell &&
+            spec.prop !is EquipmentProp.MedBall &&
+            (spec.prop !is EquipmentProp.Dumbbell || spec.prop.attachment == HandAttachment.BOTH_HANDS) &&
+            (spec.prop !is EquipmentProp.Kettlebell || spec.prop.attachment == HandAttachment.BOTH_HANDS)
+        val canTrackBilateralFoot = spec.motionPathTarget == MotionPathTarget.FOOT
+        val rightLimb3D = if (canTrackBilateralHand || canTrackBilateralFoot) ArrayList<Vec3>(sampleCount) else null
+        val leftLimb3D = if (canTrackBilateralHand || canTrackBilateralFoot) ArrayList<Vec3>(sampleCount) else null
+        var hasPropFlight = false
+
         for (i in 0 until sampleCount) {
             val t = i / sampleCount.toFloat()
             evaluateInto(spec, t, buffer)
             pose3D.liftFrom(buffer, spec.lateral, spec.skeleton)
+            if (pose3D.hasPropTarget) hasPropFlight = true
             readDriverJointInto(spec.motionPathTarget, buffer, joint2D)
             readDriverJoint3DInto(spec.motionPathTarget, pose3D, spec.prop, joint3D)
             points.add(joint2D.toVec2())
             points3D.add(joint3D.toVec3())
+            if (canTrackBilateralHand) {
+                rightLimb3D!!.add(pose3D.rightHand.toVec3())
+                leftLimb3D!!.add(pose3D.leftHand.toVec3())
+            } else if (canTrackBilateralFoot) {
+                rightLimb3D!!.add(pose3D.rightToe.toVec3())
+                leftLimb3D!!.add(pose3D.leftToe.toVec3())
+            }
         }
 
-        val start = points3D.first()
+        var useBilateral = false
+        if (!hasPropFlight && rightLimb3D != null && leftLimb3D != null) {
+            var maxAsym = 0f
+            var minRz = Float.POSITIVE_INFINITY
+            var maxRz = Float.NEGATIVE_INFINITY
+            for (i in 0 until sampleCount) {
+                val r = rightLimb3D[i]
+                val l = leftLimb3D[i]
+                val asym = hypot(hypot(r.x - l.x, r.y - l.y), r.z + l.z)
+                if (asym > maxAsym) maxAsym = asym
+                if (r.z < minRz) minRz = r.z
+                if (r.z > maxRz) maxRz = r.z
+            }
+            val zSweep = maxRz - minRz
+            useBilateral = if (canTrackBilateralHand) {
+                zSweep > 0.14f || maxAsym > 0.14f
+            } else {
+                maxAsym > 0.18f
+            }
+        }
+
+        val finalPrimary3D = if (useBilateral) rightLimb3D!! else points3D
+        val finalSecondary3D = if (useBilateral) leftLimb3D!! else emptyList()
+
+        val peakIdx = findPeakExcursionIndex(finalPrimary3D)
+        val approachDir3D = computeApproachDir3D(finalPrimary3D, peakIdx)
+        val approachDir2D = computeApproachDir2D(points, finalPrimary3D, peakIdx)
+        val secondaryPeakIdx = if (useBilateral) findPeakExcursionIndex(finalSecondary3D) else -1
+        val secondaryApproachDir3D = if (useBilateral) computeApproachDir3D(finalSecondary3D, secondaryPeakIdx) else Vec3()
+
+        return MotionPathData(
+            points = points,
+            points3D = finalPrimary3D,
+            peakIndex = peakIdx,
+            approachDir = approachDir2D,
+            approachDir3D = approachDir3D,
+            secondaryPoints3D = finalSecondary3D,
+            secondaryPeakIndex = secondaryPeakIdx,
+            secondaryApproachDir3D = secondaryApproachDir3D,
+            isBilateralLimb = useBilateral
+        )
+    }
+
+    private fun findPeakExcursionIndex(pts: List<Vec3>): Int {
+        if (pts.isEmpty()) return -1
+        val start = pts.first()
         var peakIdx = 0
         var maxDistSq = -1f
-        for (i in 1 until points3D.size) {
-            val dx = points3D[i].x - start.x
-            val dy = points3D[i].y - start.y
-            val dz = points3D[i].z - start.z
+        for (i in 1 until pts.size) {
+            val dx = pts[i].x - start.x
+            val dy = pts[i].y - start.y
+            val dz = pts[i].z - start.z
             val dSq = dx * dx + dy * dy + dz * dz
             if (dSq > maxDistSq) {
                 maxDistSq = dSq
                 peakIdx = i
             }
         }
+        return peakIdx
+    }
 
-        var approachDir = Vec2()
+    private fun computeApproachDir3D(pts: List<Vec3>, peakIdx: Int): Vec3 {
+        if (peakIdx !in pts.indices || pts.size < 2) return Vec3()
+        for (back in 1..10) {
+            val prevIdx = (peakIdx - back + pts.size) % pts.size
+            val dx = pts[peakIdx].x - pts[prevIdx].x
+            val dy = pts[peakIdx].y - pts[prevIdx].y
+            val dz = pts[peakIdx].z - pts[prevIdx].z
+            val len = hypot(hypot(dx, dy), dz)
+            if (len > 0.012f || (back >= 4 && len > 0.002f)) {
+                return Vec3(dx / len, dy / len, dz / len)
+            }
+        }
+        return Vec3()
+    }
+
+    private fun computeApproachDir2D(points: List<Vec2>, points3D: List<Vec3>, peakIdx: Int): Vec2 {
+        if (peakIdx !in points.indices) return Vec2()
         for (back in 1..4) {
             val prevIdx = (peakIdx - back + points.size) % points.size
             val dx = points[peakIdx].x - points[prevIdx].x
             val dy = points[peakIdx].y - points[prevIdx].y
             val len = hypot(dx, dy)
-            if (len > 0.015f) {
-                approachDir = Vec2(dx / len, dy / len)
-                break
-            }
+            if (len > 0.015f) return Vec2(dx / len, dy / len)
         }
-        if (approachDir.x == 0f && approachDir.y == 0f) {
-            for (back in 1..10) {
-                val prevIdx = (peakIdx - back + points3D.size) % points3D.size
-                val dx = points3D[peakIdx].x - points3D[prevIdx].x
-                val dy = points3D[peakIdx].y - points3D[prevIdx].y
-                val len = hypot(dx, dy)
-                if (len > 0.002f) {
-                    approachDir = Vec2(dx / len, dy / len)
-                    break
-                }
-                val dz = points3D[peakIdx].z - points3D[prevIdx].z
-                val lenZy = hypot(dz, dy)
-                if (lenZy > 0.002f) {
-                    approachDir = Vec2(dz / lenZy, dy / lenZy)
-                    break
-                }
-            }
+        for (back in 1..10) {
+            val prevIdx = (peakIdx - back + points3D.size) % points3D.size
+            val dx = points3D[peakIdx].x - points3D[prevIdx].x
+            val dy = points3D[peakIdx].y - points3D[prevIdx].y
+            val len = hypot(dx, dy)
+            if (len > 0.002f) return Vec2(dx / len, dy / len)
+            val dz = points3D[peakIdx].z - points3D[prevIdx].z
+            val lenZy = hypot(dz, dy)
+            if (lenZy > 0.002f) return Vec2(dz / lenZy, dy / lenZy)
         }
-
-        return MotionPathData(
-            points = points,
-            points3D = points3D,
-            peakIndex = peakIdx,
-            approachDir = approachDir
-        )
+        return Vec2()
     }
 
     /**
@@ -961,10 +1027,7 @@ object KinematicsEvaluator {
         SegmentEasing.HOLD -> 0f
         SegmentEasing.EASE_IN -> u * u
         SegmentEasing.EASE_OUT -> 1f - (1f - u) * (1f - u)
-        SegmentEasing.EASE_IN_OUT -> {
-            if (u < 0.5f) 2f * u * u
-            else 1f - (-2f * u + 2f) * (-2f * u + 2f) / 2f
-        }
+        SegmentEasing.EASE_IN_OUT -> u * u * (3f - 2f * u)
         SegmentEasing.BALLISTIC -> 1f - (1f - u) * (1f - u)
     }
 
