@@ -47,6 +47,7 @@ import com.wodgen.ultimate.data.WorkoutGuide
 import com.wodgen.ultimate.engine.EngineUtils
 import com.wodgen.ultimate.engine.animation.ExerciseAnimationCatalog
 import com.wodgen.ultimate.engine.animation.KinematicsEvaluator
+import com.wodgen.ultimate.ui.theme.LocalModeAccent
 import com.wodgen.ultimate.ui.theme.MonoFont
 import com.wodgen.ultimate.ui.theme.WodColors
 
@@ -61,6 +62,7 @@ fun ExerciseDetailModal(
     if (exercise == null) return
     val t = Locales.get(lang)
     val ui = LocalesUi.get(lang)
+    val accent = LocalModeAccent.current
     val displayName = EngineUtils.getExerciseName(exercise, lang)
     val patternLabel = ui.patternNames[exercise.pattern] ?: exercise.pattern
     val equipLabel = ui.equipmentNames[exercise.equipment] ?: exercise.equipment
@@ -91,7 +93,7 @@ fun ExerciseDetailModal(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            GuideBadge(text = patternLabel, textColor = WodColors.Volt, bgColor = WodColors.VoltSoft, borderColor = WodColors.VoltBorder)
+            GuideBadge(text = patternLabel, textColor = accent.primary, bgColor = accent.soft, borderColor = accent.border)
             GuideBadge(text = equipLabel, textColor = WodColors.Ink, bgColor = WodColors.Canvas, borderColor = WodColors.LineStrong)
             GuideBadge(
                 text = intensityLabel,
@@ -150,7 +152,7 @@ fun ExerciseDetailModal(
                 Text(
                     text = ui.guideFormCues,
                     style = MaterialTheme.typography.labelMedium,
-                    color = WodColors.Volt
+                    color = accent.primary
                 )
                 Spacer(Modifier.height(10.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -159,12 +161,12 @@ fun ExerciseDetailModal(
                         val isActive = inspectT != null && activeCueIndex == idx
                         if (inspectT != null) {
                             val bgColor by animateColorAsState(
-                                targetValue = if (isActive) WodColors.VoltSoft else WodColors.Canvas.copy(alpha = 0.55f),
+                                targetValue = if (isActive) accent.soft else WodColors.Canvas.copy(alpha = 0.55f),
                                 animationSpec = tween(150),
                                 label = "cue_bg_$idx"
                             )
                             val borderColor by animateColorAsState(
-                                targetValue = if (isActive) WodColors.VoltBorder else WodColors.Line,
+                                targetValue = if (isActive) accent.border else WodColors.Line,
                                 animationSpec = tween(150),
                                 label = "cue_border_$idx"
                             )
@@ -199,7 +201,7 @@ fun ExerciseDetailModal(
                                         fontFamily = MonoFont,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
-                                        color = if (isActive) WodColors.Volt else WodColors.Volt.copy(alpha = 0.65f)
+                                        color = if (isActive) accent.primary else accent.primary.copy(alpha = 0.65f)
                                     )
                                     Text(
                                         text = cue,
@@ -210,7 +212,7 @@ fun ExerciseDetailModal(
                                     Icon(
                                         imageVector = Icons.Rounded.MyLocation,
                                         contentDescription = null,
-                                        tint = if (isActive) WodColors.Volt else WodColors.InkDim.copy(alpha = 0.65f),
+                                        tint = if (isActive) accent.primary else WodColors.InkDim.copy(alpha = 0.65f),
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -226,7 +228,7 @@ fun ExerciseDetailModal(
                                     fontFamily = MonoFont,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
-                                    color = WodColors.Volt,
+                                    color = accent.primary,
                                     modifier = Modifier.padding(top = 2.dp)
                                 )
                                 Text(
@@ -254,6 +256,7 @@ fun StyleInfoModal(
     if (styleId == null) return
     val t = Locales.get(lang)
     val ui = LocalesUi.get(lang)
+    val accent = LocalModeAccent.current
     val guide = WorkoutGuide.get(lang)
     val styleItem = guide.styleById(styleId)
 
@@ -285,7 +288,7 @@ fun StyleInfoModal(
                     Text(
                         text = ui.guideHowItWorks,
                         style = MaterialTheme.typography.labelMedium,
-                        color = WodColors.Volt
+                        color = accent.primary
                     )
                     Text(
                         text = styleItem.howItWorks,
@@ -327,7 +330,7 @@ fun StyleInfoModal(
                                     text = item.badge,
                                     fontFamily = MonoFont,
                                     fontSize = 10.sp,
-                                    color = WodColors.Volt
+                                    color = accent.primary
                                 )
                             }
                             Text(

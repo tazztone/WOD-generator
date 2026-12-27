@@ -60,8 +60,7 @@ import com.wodgen.ultimate.ui.theme.accentForMode
 import kotlin.math.roundToInt
 
 /**
- * Horizontally scrollable training-mode selector strip designed to scale cleanly
- * as new sports/disciplines are added alongside WOD and Strength.
+ * Balanced full-width training-mode selector strip for WOD Conditioning vs Strength Training.
  */
 @Composable
 internal fun TrainingModeStrip(
@@ -70,10 +69,8 @@ internal fun TrainingModeStrip(
     onSelectMode: (TrainingMode) -> Unit
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         ModePill(
             mode = TrainingMode.WOD,
@@ -82,7 +79,8 @@ internal fun TrainingModeStrip(
             icon = Icons.Default.Bolt,
             active = activeMode == TrainingMode.WOD,
             onClick = { onSelectMode(TrainingMode.WOD) },
-            testTag = "mode_tab_wod"
+            testTag = "mode_tab_wod",
+            modifier = Modifier.weight(1f)
         )
         ModePill(
             mode = TrainingMode.STRENGTH,
@@ -91,7 +89,8 @@ internal fun TrainingModeStrip(
             icon = Icons.Default.FitnessCenter,
             active = activeMode == TrainingMode.STRENGTH,
             onClick = { onSelectMode(TrainingMode.STRENGTH) },
-            testTag = "mode_tab_strength"
+            testTag = "mode_tab_strength",
+            modifier = Modifier.weight(1f)
         )
     }
 }
@@ -104,7 +103,8 @@ private fun ModePill(
     icon: ImageVector,
     active: Boolean,
     onClick: () -> Unit,
-    testTag: String
+    testTag: String,
+    modifier: Modifier = Modifier
 ) {
     val pillAccent = accentForMode(mode)
     Surface(
@@ -114,8 +114,8 @@ private fun ModePill(
             width = if (active) 1.5.dp else 1.dp,
             color = if (active) pillAccent.border else WodColors.Line
         ),
-        modifier = Modifier
-            .heightIn(min = 54.dp)
+        modifier = modifier
+            .heightIn(min = 52.dp)
             .clip(RoundedCornerShape(14.dp))
             .semantics {
                 role = Role.Tab
@@ -125,36 +125,41 @@ private fun ModePill(
             .testTag(testTag)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(9.dp))
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(if (active) pillAccent.primary else WodColors.PanelHover)
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = if (active) WodColors.Canvas else WodColors.InkMuted,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(17.dp)
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+                modifier = Modifier.weight(1f)
+            ) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = if (active) pillAccent.primary else WodColors.Ink,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
                     color = if (active) WodColors.InkMuted else WodColors.InkDim,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -177,12 +182,12 @@ internal fun StrengthConfigSection(
     // Split selector card (2 rows x 3 cols)
     WodCard {
         Text(ui.splitLabel, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         StrengthGenerator.SPLITS.chunked(3).forEachIndexed { rowIdx, rowSplits ->
-            if (rowIdx > 0) Spacer(Modifier.height(8.dp))
+            if (rowIdx > 0) Spacer(Modifier.height(6.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 rowSplits.forEach { split ->
                     val active = sc.split == split
@@ -191,14 +196,14 @@ internal fun StrengthConfigSection(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .semantics {
                                 role = Role.RadioButton
                                 selected = active
                             }
                             .clickable { onUpdateStrengthConfig { it.copy(split = split) } }
                             .testTag("split_chip_${split.lowercase().replace(' ', '_')}"),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = if (active) accent.soft else WodColors.Canvas,
                         border = BorderStroke(1.dp, if (active) accent.border else WodColors.Line)
                     ) {
@@ -220,12 +225,12 @@ internal fun StrengthConfigSection(
     // Training Goal selector card (2x2 grid)
     WodCard {
         Text(ui.goalLabel, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         StrengthGenerator.GOALS.chunked(2).forEachIndexed { rowIdx, rowGoals ->
-            if (rowIdx > 0) Spacer(Modifier.height(8.dp))
+            if (rowIdx > 0) Spacer(Modifier.height(6.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 rowGoals.forEach { goal ->
                     val active = sc.goal == goal
@@ -234,14 +239,14 @@ internal fun StrengthConfigSection(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .semantics {
                                 role = Role.RadioButton
                                 selected = active
                             }
                             .clickable { onUpdateStrengthConfig { it.copy(goal = goal) } }
                             .testTag("goal_chip_${goal.lowercase()}"),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = if (active) accent.soft else WodColors.Canvas,
                         border = BorderStroke(1.dp, if (active) accent.border else WodColors.Line)
                     ) {
@@ -261,7 +266,7 @@ internal fun StrengthConfigSection(
     }
 
     // Duration & Level card
-    WodCard(contentPadding = PaddingValues(18.dp)) {
+    WodCard(contentPadding = PaddingValues(14.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

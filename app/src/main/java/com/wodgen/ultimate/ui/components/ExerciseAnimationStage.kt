@@ -81,6 +81,7 @@ import com.wodgen.ultimate.engine.animation.MutableEvaluatedPose
 import com.wodgen.ultimate.engine.animation.RenderPool3D
 import com.wodgen.ultimate.engine.animation.StageCamera3D
 import com.wodgen.ultimate.engine.animation.StageSceneRenderer3D
+import com.wodgen.ultimate.ui.theme.LocalModeAccent
 import com.wodgen.ultimate.ui.theme.MonoFont
 import com.wodgen.ultimate.ui.theme.WodColors
 import kotlinx.coroutines.Job
@@ -121,6 +122,7 @@ fun ExerciseAnimationStage(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val ui = LocalesUi.get(lang)
+    val accent = LocalModeAccent.current
     val locale = remember(lang) { Locale.forLanguageTag(lang) }
     val reducedMotion = remember(context) { isReducedMotionEnabled(context) }
 
@@ -315,10 +317,10 @@ fun ExerciseAnimationStage(
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = WodColors.Canvas,
-            border = BorderStroke(1.dp, if (isOrbiting) WodColors.VoltBorder else WodColors.Line),
+            border = BorderStroke(1.dp, if (isOrbiting) accent.border else WodColors.Line),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(228.dp)
+                .height(220.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .testTag("exercise_animation_stage_${spec.exerciseId}")
         ) {
@@ -357,7 +359,7 @@ fun ExerciseAnimationStage(
                             motionPath = motionPath
                         )
                     }
-                    drawScrubTrack(t, spec.phases, isScrubbing, isPlaying)
+                    drawScrubTrack(t, spec.phases, isScrubbing, isPlaying, accentColor = accent.primary)
                 }
 
                 // Upper gesture layer: instant tap toggles playback; horizontal-gated drag orbits yaw + pitch
@@ -434,7 +436,7 @@ fun ExerciseAnimationStage(
                         Icon(
                             imageVector = Icons.Default.PlayArrow,
                             contentDescription = null,
-                            tint = WodColors.Volt,
+                            tint = accent.primary,
                             modifier = Modifier.size(26.dp)
                         )
                     }
@@ -459,15 +461,15 @@ fun ExerciseAnimationStage(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = WodColors.VoltSoft,
-                        border = BorderStroke(1.dp, WodColors.VoltBorder)
+                        color = accent.soft,
+                        border = BorderStroke(1.dp, accent.border)
                     ) {
                         Text(
                             text = phaseLabel,
                             fontFamily = MonoFont,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
-                            color = WodColors.Volt,
+                            color = accent.primary,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
@@ -504,7 +506,7 @@ fun ExerciseAnimationStage(
                                 Icon(
                                     imageVector = Icons.Default.Refresh,
                                     contentDescription = ui.animResetView,
-                                    tint = WodColors.Volt,
+                                    tint = accent.primary,
                                     modifier = Modifier.size(17.dp)
                                 )
                             }
@@ -525,10 +527,10 @@ fun ExerciseAnimationStage(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = if (isSlowTempo) WodColors.VoltSoft else WodColors.Panel.copy(alpha = 0.85f),
+                            color = if (isSlowTempo) accent.soft else WodColors.Panel.copy(alpha = 0.85f),
                             border = BorderStroke(
                                 1.dp,
-                                if (isSlowTempo) WodColors.VoltBorder else WodColors.LineStrong
+                                if (isSlowTempo) accent.border else WodColors.LineStrong
                             )
                         ) {
                             Text(
@@ -536,7 +538,7 @@ fun ExerciseAnimationStage(
                                 fontFamily = MonoFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
-                                color = if (isSlowTempo) WodColors.Volt else WodColors.InkMuted,
+                                color = if (isSlowTempo) accent.primary else WodColors.InkMuted,
                                 maxLines = 1,
                                 softWrap = false,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
@@ -664,6 +666,7 @@ private fun OrbitStatusRow(
     ui: UiStrings,
     modifier: Modifier = Modifier
 ) {
+    val accent = LocalModeAccent.current
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -672,7 +675,7 @@ private fun OrbitStatusRow(
         Icon(
             imageVector = Icons.Default.Refresh,
             contentDescription = null,
-            tint = if (isOrbiting) WodColors.Volt else WodColors.InkDim,
+            tint = if (isOrbiting) accent.primary else WodColors.InkDim,
             modifier = Modifier.size(13.dp)
         )
         Text(
@@ -683,7 +686,7 @@ private fun OrbitStatusRow(
             },
             fontFamily = MonoFont,
             fontSize = 10.sp,
-            color = if (isOrbiting) WodColors.Volt else WodColors.InkDim,
+            color = if (isOrbiting) accent.primary else WodColors.InkDim,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -698,6 +701,7 @@ private fun AnglePresetChip(
     tag: String,
     modifier: Modifier = Modifier
 ) {
+    val accent = LocalModeAccent.current
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -712,8 +716,8 @@ private fun AnglePresetChip(
     ) {
         Surface(
             shape = RoundedCornerShape(9.dp),
-            color = if (selected) WodColors.VoltSoft else WodColors.Canvas,
-            border = BorderStroke(1.dp, if (selected) WodColors.VoltBorder else WodColors.Line),
+            color = if (selected) accent.soft else WodColors.Canvas,
+            border = BorderStroke(1.dp, if (selected) accent.border else WodColors.Line),
             modifier = Modifier.fillMaxWidth()
         ) {
             Box(
@@ -725,7 +729,7 @@ private fun AnglePresetChip(
                     fontFamily = MonoFont,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     fontSize = 11.sp,
-                    color = if (selected) WodColors.Volt else WodColors.InkMuted,
+                    color = if (selected) accent.primary else WodColors.InkMuted,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis

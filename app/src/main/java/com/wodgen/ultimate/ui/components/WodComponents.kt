@@ -75,12 +75,12 @@ fun WodCard(
     modifier: Modifier = Modifier,
     containerColor: Color = WodColors.Panel,
     borderColor: Color = WodColors.Line,
-    contentPadding: PaddingValues = PaddingValues(18.dp),
+    contentPadding: PaddingValues = PaddingValues(14.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = containerColor,
         border = BorderStroke(1.dp, borderColor)
     ) {

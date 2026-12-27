@@ -100,35 +100,25 @@ fun ConfigScreen(
     val canGenerate = validExercisesCount > 0
     val scrollState = rememberScrollState()
 
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Column(
             modifier = Modifier
+                .weight(1f)
                 .widthIn(max = 760.dp)
                 .fillMaxWidth()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Mode Switcher Strip at top of Build
+            // Balanced full-width Mode Switcher Strip at top of Build
             TrainingModeStrip(
                 activeMode = activeMode,
                 ui = ui,
                 onSelectMode = onSelectMode
             )
-
-            // Intro header
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = if (activeMode == TrainingMode.STRENGTH) ui.strengthBuildTitle else ui.buildTitle,
-                    style = MaterialTheme.typography.displayMedium,
-                    color = WodColors.Ink
-                )
-                Text(
-                    text = if (activeMode == TrainingMode.STRENGTH) ui.strengthBuildSubtitle else ui.buildSubtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = WodColors.InkMuted
-                )
-            }
 
             // Resumable WOD Timer Banner
             if (resumeCandidate != null) {
@@ -338,7 +328,7 @@ fun ConfigScreen(
                 }
 
                 // Level, Workout Style & Focus
-                WodCard(contentPadding = PaddingValues(18.dp)) {
+                WodCard(contentPadding = PaddingValues(14.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Start
@@ -384,7 +374,7 @@ fun ConfigScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(10.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -698,74 +688,90 @@ fun ConfigScreen(
                 }
             }
 
-            // Live Pool Status & Generate CTA
-            WodCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            Spacer(Modifier.height(8.dp))
+        }
+
+        // Sticky Bottom Action Dock: Pool Status + Primary Generate + Reset
+        Surface(
+            color = WodColors.Canvas.copy(alpha = 0.96f),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                HorizontalDivider(color = WodColors.Line)
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 760.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = ui.eligiblePool,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = WodColors.InkMuted
-                    )
-                    Text(
-                        text = "$validExercisesCount ${ui.movementsCount}",
-                        fontFamily = MonoFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        color = if (canGenerate) accent.primary else WodColors.Coral
-                    )
-                }
-                if (!canGenerate) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = ui.noMatchingMovements,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = WodColors.Coral
-                    )
-                }
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    WodButton(
-                        onClick = onGenerate,
-                        enabled = canGenerate,
-                        minHeight = 52.dp,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("generate_button")
-                    ) {
-                        Icon(
-                            imageVector = if (activeMode == TrainingMode.STRENGTH) Icons.Default.FitnessCenter else Icons.Default.Bolt,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
+                    if (!canGenerate) {
                         Text(
-                            text = if (activeMode == TrainingMode.STRENGTH) ui.generateStrength else t.generate,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            text = ui.noMatchingMovements,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = WodColors.Coral,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-                    WodButton(
-                        onClick = onReset,
-                        variant = WodButtonVariant.SECONDARY,
-                        minHeight = 52.dp,
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        modifier = Modifier.testTag("reset_config_button")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = ui.resetConfig,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        WodButton(
+                            onClick = onGenerate,
+                            enabled = canGenerate,
+                            minHeight = 50.dp,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("generate_button")
+                        ) {
+                            Icon(
+                                imageVector = if (activeMode == TrainingMode.STRENGTH) Icons.Default.FitnessCenter else Icons.Default.Bolt,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = if (activeMode == TrainingMode.STRENGTH) ui.generateStrength else t.generate,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = WodColors.Canvas.copy(alpha = 0.22f)
+                            ) {
+                                Text(
+                                    text = "$validExercisesCount",
+                                    fontFamily = MonoFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    color = if (canGenerate) WodColors.Canvas else WodColors.Coral,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                        WodButton(
+                            onClick = onReset,
+                            variant = WodButtonVariant.SECONDARY,
+                            minHeight = 50.dp,
+                            contentPadding = PaddingValues(horizontal = 14.dp),
+                            modifier = Modifier.testTag("reset_config_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = ui.resetConfig,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
-
-            Spacer(Modifier.height(16.dp))
         }
     }
 }

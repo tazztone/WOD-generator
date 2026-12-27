@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.wodgen.ultimate.data.Locales
 import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.WorkoutConfig
+import com.wodgen.ultimate.ui.theme.LocalModeAccent
 import com.wodgen.ultimate.ui.theme.MonoFont
 import com.wodgen.ultimate.ui.theme.WodColors
 import kotlin.math.roundToInt
@@ -62,6 +63,7 @@ fun PreferencesDialog(
 ) {
     val t = Locales.get(lang)
     val ui = LocalesUi.get(lang)
+    val accent = LocalModeAccent.current
     WodModal(
         open = open,
         onDismiss = onDismiss,
@@ -100,10 +102,10 @@ fun PreferencesDialog(
                                     }
                                     .clickable { onSelectLang(code) },
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (active) WodColors.VoltSoft else WodColors.Canvas,
+                                color = if (active) accent.soft else WodColors.Canvas,
                                 border = BorderStroke(
                                     1.dp,
-                                    if (active) WodColors.VoltBorder else WodColors.Line
+                                    if (active) accent.border else WodColors.Line
                                 )
                             ) {
                                 Row(
@@ -114,13 +116,13 @@ fun PreferencesDialog(
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = if (active) WodColors.Volt else WodColors.InkMuted
+                                        color = if (active) accent.primary else WodColors.InkMuted
                                     )
                                     Text(
                                         text = code.uppercase(),
                                         fontFamily = MonoFont,
                                         fontSize = 11.sp,
-                                        color = if (active) WodColors.Volt.copy(alpha = 0.8f) else WodColors.InkDim
+                                        color = if (active) accent.primary.copy(alpha = 0.8f) else WodColors.InkDim
                                     )
                                 }
                             }
@@ -160,7 +162,7 @@ fun PreferencesDialog(
                                 .clickable { onSelectUnit(code) },
                             shape = RoundedCornerShape(9.dp),
                             color = if (active) WodColors.PanelHover else WodColors.Canvas,
-                            border = if (active) BorderStroke(1.dp, WodColors.VoltBorder) else null
+                            border = if (active) BorderStroke(1.dp, accent.border) else null
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -170,7 +172,7 @@ fun PreferencesDialog(
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (active) WodColors.Volt else WodColors.InkMuted,
+                                    color = if (active) accent.primary else WodColors.InkMuted,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -240,8 +242,8 @@ fun PreferencesDialog(
                         valueRange = 0f..1f,
                         steps = 9,
                         colors = SliderDefaults.colors(
-                            thumbColor = WodColors.Volt,
-                            activeTrackColor = WodColors.Volt,
+                            thumbColor = accent.primary,
+                            activeTrackColor = accent.primary,
                             inactiveTrackColor = WodColors.PanelHover
                         ),
                         modifier = Modifier
@@ -253,7 +255,7 @@ fun PreferencesDialog(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                         contentDescription = null,
-                        tint = WodColors.Volt,
+                        tint = accent.primary,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(

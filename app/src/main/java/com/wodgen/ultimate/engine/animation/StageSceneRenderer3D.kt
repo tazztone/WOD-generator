@@ -485,6 +485,44 @@ object StageSceneRenderer3D {
         drawFormGuide3D(canvas, spec.formGuide, spec.prop, poseBuffer, spec.viewport, spec.lateral, pool)
     }
 
+    /**
+     * Lightweight, zero-allocation 3D thumbnail renderer for compact exercise cards and preview rows.
+     * Omits grid lines, motion-path arcs, and form-guide overlays so the 3D figure and equipment read
+     * crisply at 48–72dp stage sizes.
+     */
+    fun renderThumbnailFrame(
+        canvas: StageCanvas,
+        spec: ExerciseAnimationSpec,
+        t: Float,
+        yawDeg: Float,
+        pitchDeg: Float,
+        poseBuffer: MutableEvaluatedPose,
+        pool: RenderPool3D
+    ) {
+        KinematicsEvaluator.evaluateInto(spec, t, poseBuffer)
+        pool.pose3D.liftFrom(poseBuffer, spec.lateral, spec.skeleton)
+        pool.camera.configure(
+            viewport = spec.viewport,
+            canvasWidth = canvas.width,
+            canvasHeight = canvas.height,
+            yawDeg = yawDeg,
+            pitchDeg = pitchDeg
+        )
+
+        val cam = pool.camera
+        val pA = pool.pA
+        val pB = pool.pB
+        cam.projectInto(spec.viewport.minX - 0.12f, 0f, 0f, pA)
+        cam.projectInto(spec.viewport.maxX + 0.12f, 0f, 0f, pB)
+        canvas.drawLine(
+            pA.x, pA.y, pB.x, pB.y,
+            argb = StagePalette.withAlpha(StagePalette.STAGE_FLOOR, 0.72f),
+            strokePx = canvas.dpToPx(1.2f)
+        )
+        drawFloorShadow3D(canvas, poseBuffer, spec.lateral, pool)
+        drawPoseAndProps3D(canvas, spec.prop, poseBuffer, spec.skeleton, spec.lateral, pool)
+    }
+
     fun drawStageEnvironment3D(
         canvas: StageCanvas,
         viewport: WorldRect,

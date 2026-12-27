@@ -69,9 +69,10 @@ import com.wodgen.ultimate.data.WorkoutConfigConstants
 import com.wodgen.ultimate.engine.EngineUtils
 import com.wodgen.ultimate.engine.Pipeline
 import com.wodgen.ultimate.engine.ScalingEngine
-import com.wodgen.ultimate.engine.animation.ExerciseAnimationCatalog
 import com.wodgen.ultimate.storage.WodStorage
+import com.wodgen.ultimate.ui.components.ExerciseAnimationThumbnail
 import com.wodgen.ultimate.ui.components.InfoTipButton
+import com.wodgen.ultimate.ui.components.ThumbnailAnimationScope
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodButtonVariant
 import com.wodgen.ultimate.ui.components.WodCard
@@ -183,59 +184,64 @@ fun PreviewScreen(
                     .padding(vertical = 24.dp)
             )
         } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 380.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                swapCandidates.forEach { ex ->
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 58.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable {
-                                onManualSwap(swapIndex, ex.id)
-                                swapIndex = -1
-                            },
-                        shape = RoundedCornerShape(12.dp),
-                        color = WodColors.Canvas,
-                        border = BorderStroke(1.dp, WodColors.Line)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+            val swapScrollState = rememberScrollState()
+            ThumbnailAnimationScope(isScrolling = swapScrollState.isScrollInProgress) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 380.dp)
+                        .verticalScroll(swapScrollState),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    swapCandidates.forEach { ex ->
+                        val exName = EngineUtils.getExerciseName(ex, lang)
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 60.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    onManualSwap(swapIndex, ex.id)
+                                    swapIndex = -1
+                                },
+                            shape = RoundedCornerShape(12.dp),
+                            color = WodColors.Canvas,
+                            border = BorderStroke(1.dp, WodColors.Line)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = EngineUtils.getExerciseName(ex, lang),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = WodColors.Ink,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                            Row(
+                                modifier = Modifier.padding(start = 8.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                ExerciseAnimationThumbnail(
+                                    exerciseId = ex.id,
+                                    size = 48.dp,
+                                    cornerRadius = 9.dp,
+                                    onClick = { onShowExerciseInfo(ex) },
+                                    contentDescription = "$exName ${ui.infoTitle}"
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(ui.equipmentNames[ex.equipment] ?: ex.equipment, style = MaterialTheme.typography.bodySmall, color = WodColors.InkMuted)
-                                    if (ex.intensity == "VeryHigh") {
-                                        Text("· ${ui.highIntensity}", style = MaterialTheme.typography.bodySmall, color = WodColors.Coral)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = exName,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = WodColors.Ink,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(ui.equipmentNames[ex.equipment] ?: ex.equipment, style = MaterialTheme.typography.bodySmall, color = WodColors.InkMuted)
+                                        if (ex.intensity == "VeryHigh") {
+                                            Text("· ${ui.highIntensity}", style = MaterialTheme.typography.bodySmall, color = WodColors.Coral)
+                                        }
                                     }
                                 }
+                                Icon(
+                                    imageVector = Icons.Default.SwapHoriz,
+                                    contentDescription = ui.swap,
+                                    tint = WodColors.InkDim,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
-                            InfoTipButton(
-                                contentDescription = "${EngineUtils.getExerciseName(ex, lang)} ${ui.infoTitle}",
-                                onClick = { onShowExerciseInfo(ex) }
-                            )
-                            Icon(
-                                imageVector = Icons.Default.SwapHoriz,
-                                contentDescription = null,
-                                tint = WodColors.InkDim,
-                                modifier = Modifier
-                                    .padding(end = 8.dp)
-                                    .size(18.dp)
-                            )
                         }
                     }
                 }
@@ -283,14 +289,20 @@ fun PreviewScreen(
         }
     }
 
+    val previewScrollState = rememberScrollState()
+
+    ThumbnailAnimationScope(
+        isScrolling = previewScrollState.isScrollInProgress,
+        paused = swapIndex >= 0
+    ) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
                 .widthIn(max = 760.dp)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .verticalScroll(previewScrollState)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Back + Actions row
             Row(
@@ -448,157 +460,122 @@ fun PreviewScreen(
 
                     // Buy-In block
                     workout.buyIn?.let { buyIn ->
-                        Spacer(Modifier.height(16.dp))
+                        val buyInName = EngineUtils.getExerciseName(buyIn.exercise, lang)
+                        Spacer(Modifier.height(12.dp))
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = accent.soft,
                             border = BorderStroke(1.dp, accent.border),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(ui.buyIn, style = MaterialTheme.typography.labelMedium, color = accent.primary)
-                                    InfoTipButton(
-                                        contentDescription = "${ui.buyIn} ${ui.infoTitle}",
-                                        onClick = { onShowInfo(t.ttBuyIn) },
-                                        tint = accent.primary.copy(alpha = 0.8f)
-                                    )
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                ExerciseAnimationThumbnail(
+                                    exerciseId = buyIn.exercise.id,
+                                    size = 48.dp,
+                                    cornerRadius = 9.dp,
+                                    onClick = { onShowExerciseInfo(buyIn.exercise) },
+                                    contentDescription = "$buyInName ${ui.infoTitle}"
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(ui.buyIn, style = MaterialTheme.typography.labelSmall, color = accent.primary)
+                                        Spacer(Modifier.width(4.dp))
                                         Text(
-                                            text = EngineUtils.getExerciseName(buyIn.exercise, lang),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = WodColors.Ink,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
+                                            text = "?",
+                                            fontFamily = MonoFont,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp,
+                                            color = accent.primary.copy(alpha = 0.85f),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .clickable { onShowInfo(t.ttBuyIn) }
+                                                .padding(horizontal = 4.dp)
                                         )
-                                        if (ExerciseAnimationCatalog.hasAnimation(buyIn.exercise.id)) {
-                                            Surface(
-                                                shape = RoundedCornerShape(5.dp),
-                                                color = accent.soft,
-                                                border = BorderStroke(1.dp, accent.border),
-                                                modifier = Modifier.testTag("preview_anim_indicator_${buyIn.exercise.id}")
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.PlayArrow,
-                                                    contentDescription = ui.animDemoBadge,
-                                                    tint = accent.primary,
-                                                    modifier = Modifier
-                                                        .padding(horizontal = 3.dp, vertical = 1.dp)
-                                                        .size(11.dp)
-                                                )
-                                            }
-                                        }
                                     }
-                                    InfoTipButton(
-                                        contentDescription = "${EngineUtils.getExerciseName(buyIn.exercise, lang)} ${ui.infoTitle}",
-                                        onClick = { onShowExerciseInfo(buyIn.exercise) },
-                                        tint = WodColors.InkMuted
-                                    )
                                     Text(
-                                        text = ScalingEngine.formatReps(buyIn.reps, buyIn.exercise),
-                                        fontFamily = MonoFont,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp,
-                                        color = accent.primary
+                                        text = buyInName,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = WodColors.Ink,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
+                                Text(
+                                    text = ScalingEngine.formatReps(buyIn.reps, buyIn.exercise),
+                                    fontFamily = MonoFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    color = accent.primary
+                                )
                             }
                         }
                     }
 
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(12.dp))
                     HorizontalDivider(color = WodColors.Line)
                     workout.exercises.forEachIndexed { idx, item ->
+                        val exName = EngineUtils.getExerciseName(item.exercise, lang)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 64.dp)
+                                .heightIn(min = 66.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .clickable { swapIndex = idx }
-                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                                .padding(vertical = 7.dp, horizontal = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
-                            ) {
+                            ExerciseAnimationThumbnail(
+                                exerciseId = item.exercise.id,
+                                size = 52.dp,
+                                cornerRadius = 10.dp,
+                                onClick = { onShowExerciseInfo(item.exercise) },
+                                contentDescription = "$exName ${ui.infoTitle}",
+                                modifier = Modifier.testTag("preview_exercise_info_${item.exercise.id}")
+                            )
+
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    text = ScalingEngine.formatReps(item.reps, item.exercise),
-                                    fontFamily = MonoFont,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp,
-                                    color = accent.primary,
-                                    textAlign = TextAlign.End,
-                                    modifier = Modifier.widthIn(min = 56.dp, max = 92.dp)
+                                    text = exName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = WodColors.Ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                                Spacer(Modifier.width(14.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Text(
-                                            text = EngineUtils.getExerciseName(item.exercise, lang),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = WodColors.Ink,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
-                                        )
-                                        if (ExerciseAnimationCatalog.hasAnimation(item.exercise.id)) {
-                                            Surface(
-                                                shape = RoundedCornerShape(5.dp),
-                                                color = accent.soft,
-                                                border = BorderStroke(1.dp, accent.border),
-                                                modifier = Modifier.testTag("preview_anim_indicator_${item.exercise.id}")
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.PlayArrow,
-                                                    contentDescription = ui.animDemoBadge,
-                                                    tint = accent.primary,
-                                                    modifier = Modifier
-                                                        .padding(horizontal = 3.dp, vertical = 1.dp)
-                                                        .size(11.dp)
-                                                )
-                                            }
-                                        }
-                                    }
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = ScalingEngine.formatReps(item.reps, item.exercise),
+                                        fontFamily = MonoFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        color = accent.primary
+                                    )
+                                    Text("·", color = WodColors.InkDim, fontSize = 11.sp)
                                     Text(
                                         text = "${ui.patternNames[item.exercise.pattern] ?: item.exercise.pattern} · ${ui.equipmentNames[item.exercise.equipment] ?: item.exercise.equipment}",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = WodColors.InkDim
+                                        color = WodColors.InkDim,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
                                     )
                                 }
                             }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                IconButton(
-                                    onClick = { onShowExerciseInfo(item.exercise) },
-                                    modifier = Modifier.testTag("preview_exercise_info_${item.exercise.id}")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Info,
-                                        contentDescription = "${EngineUtils.getExerciseName(item.exercise, lang)} ${ui.infoTitle}",
-                                        tint = WodColors.InkDim,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                                Text(ui.swap, style = MaterialTheme.typography.labelSmall, color = WodColors.InkDim)
-                                Icon(Icons.Default.SwapHoriz, contentDescription = ui.swap, tint = WodColors.InkDim, modifier = Modifier.size(16.dp))
+
+                            IconButton(onClick = { swapIndex = idx }) {
+                                Icon(
+                                    imageVector = Icons.Default.SwapHoriz,
+                                    contentDescription = ui.swap,
+                                    tint = WodColors.InkDim,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
                         }
                         HorizontalDivider(color = WodColors.Line)
@@ -689,7 +666,8 @@ fun PreviewScreen(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
         }
+    }
     }
 }

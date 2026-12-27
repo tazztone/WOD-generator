@@ -1,6 +1,11 @@
 package com.wodgen.ultimate.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,21 +27,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,8 +53,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -60,8 +70,9 @@ import com.wodgen.ultimate.data.ExerciseGuideEntry
 import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.WorkoutGuide
 import com.wodgen.ultimate.engine.EngineUtils
-import com.wodgen.ultimate.engine.animation.ExerciseAnimationCatalog
+import com.wodgen.ultimate.ui.components.ExerciseAnimationThumbnail
 import com.wodgen.ultimate.ui.components.GuideBadge
+import com.wodgen.ultimate.ui.components.ThumbnailAnimationScope
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodButtonVariant
 import com.wodgen.ultimate.ui.components.WodCard
@@ -94,6 +105,19 @@ fun GuideScreen(
     var selectedMode by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedPattern by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedEquipment by rememberSaveable { mutableStateOf<String?>(null) }
+    var filtersExpanded by rememberSaveable { mutableStateOf(false) }
+
+    val activeFilterCount = (if (selectedMode != null) 1 else 0) +
+        (if (selectedPattern != null) 1 else 0) +
+        (if (selectedEquipment != null) 1 else 0)
+    val hasAnyFilter = activeFilterCount > 0 || searchQuery.isNotBlank()
+
+    val clearAllFilters: () -> Unit = {
+        searchQuery = ""
+        selectedMode = null
+        selectedPattern = null
+        selectedEquipment = null
+    }
 
     val filteredExercises = remember(exercises, exerciseGuides, lang, searchQuery, selectedMode, selectedPattern, selectedEquipment) {
         val q = searchQuery.trim().lowercase()
@@ -111,46 +135,37 @@ fun GuideScreen(
         }.sortedBy { EngineUtils.getExerciseName(it, lang).lowercase() }
     }
 
+    val exerciseListState = rememberLazyListState()
+
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
                 .widthIn(max = 760.dp)
                 .fillMaxSize()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 14.dp)
         ) {
-            Spacer(Modifier.height(20.dp))
-            Text(
-                text = ui.guideTitle,
-                style = MaterialTheme.typography.displayMedium,
-                color = WodColors.Ink
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = ui.guideSub,
-                style = MaterialTheme.typography.bodyMedium,
-                color = WodColors.InkMuted
-            )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
 
-            // Segmented switcher: Exercises vs Styles & Terms
+            // Compact segmented switcher: Exercises (count) | Styles & Terms
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(WodColors.Panel)
                     .border(1.dp, WodColors.Line, RoundedCornerShape(12.dp))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 listOf(
-                    GuideTab.EXERCISES to ui.guideExercisesTab,
+                    GuideTab.EXERCISES to "${ui.guideExercisesTab} (${filteredExercises.size})",
                     GuideTab.STYLES to ui.guideStylesTab
                 ).forEach { (tab, label) ->
                     val active = activeTab == tab
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp)
+                            .minimumInteractiveComponentSize()
+                            .heightIn(min = 42.dp)
                             .clip(RoundedCornerShape(9.dp))
                             .semantics {
                                 role = Role.Tab
@@ -175,155 +190,237 @@ fun GuideScreen(
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(8.dp))
 
             if (activeTab == GuideTab.EXERCISES) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text(ui.guideSearchHint, color = WodColors.InkDim, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    singleLine = true,
-                    leadingIcon = {
-                        Icon(Icons.Default.Search, contentDescription = null, tint = WodColors.InkMuted, modifier = Modifier.size(20.dp))
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Default.Close, contentDescription = ui.close, tint = WodColors.InkMuted, modifier = Modifier.size(18.dp))
-                            }
-                        }
-                    },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = accent.border,
-                        unfocusedBorderColor = WodColors.LineStrong,
-                        focusedTextColor = WodColors.Ink,
-                        unfocusedTextColor = WodColors.Ink,
-                        cursorColor = accent.primary,
-                        focusedContainerColor = WodColors.Panel,
-                        unfocusedContainerColor = WodColors.Panel
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("guide_search_input")
-                )
-
-                Spacer(Modifier.height(10.dp))
-
-                // Mode filter chips (All / WOD / Strength)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChipItem(
-                        label = ui.allModes,
-                        selected = selectedMode == null,
-                        onClick = { selectedMode = null },
-                        tag = "guide_mode_all"
-                    )
-                    FilterChipItem(
-                        label = ui.modeWod,
-                        selected = selectedMode == "wod",
-                        onClick = { selectedMode = if (selectedMode == "wod") null else "wod" },
-                        tag = "guide_mode_wod"
-                    )
-                    FilterChipItem(
-                        label = ui.modeStrength,
-                        selected = selectedMode == "strength",
-                        onClick = { selectedMode = if (selectedMode == "strength") null else "strength" },
-                        tag = "guide_mode_strength"
-                    )
-                }
-
-                Spacer(Modifier.height(8.dp))
-
-                // Pattern chips
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChipItem(
-                        label = ui.guideAllFilter,
-                        selected = selectedPattern == null,
-                        onClick = { selectedPattern = null },
-                        tag = "guide_pattern_all"
-                    )
-                    PATTERN_ORDER.forEach { pattern ->
-                        FilterChipItem(
-                            label = ui.patternNames[pattern] ?: pattern,
-                            selected = selectedPattern == pattern,
-                            onClick = { selectedPattern = if (selectedPattern == pattern) null else pattern },
-                            tag = "guide_pattern_${pattern.lowercase()}"
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(8.dp))
-
-                // Equipment chips
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChipItem(
-                        label = ui.guideAllFilter,
-                        selected = selectedEquipment == null,
-                        onClick = { selectedEquipment = null },
-                        tag = "guide_equipment_all"
-                    )
-                    EQUIPMENT_ORDER.forEach { equip ->
-                        FilterChipItem(
-                            label = ui.equipmentNames[equip] ?: equip,
-                            selected = selectedEquipment == equip,
-                            onClick = { selectedEquipment = if (selectedEquipment == equip) null else equip },
-                            tag = "guide_equipment_${equip.lowercase()}"
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(10.dp))
-
+                // Unified compact Search + Filter Toggle row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "${filteredExercises.size} ${ui.movementsCount}",
-                        fontFamily = MonoFont,
-                        fontSize = 11.sp,
-                        color = WodColors.InkDim
+                    CompactSearchBar(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = ui.guideSearchHint,
+                        clearDescription = ui.close,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("guide_search_input")
                     )
-                    if (searchQuery.isNotEmpty() || selectedMode != null || selectedPattern != null || selectedEquipment != null) {
-                        WodButton(
-                            onClick = {
-                                searchQuery = ""
-                                selectedMode = null
-                                selectedPattern = null
-                                selectedEquipment = null
-                            },
-                            variant = WodButtonVariant.GHOST,
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+
+                    val filterHighlighted = filtersExpanded || activeFilterCount > 0
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (filterHighlighted) accent.soft else WodColors.Panel,
+                        border = BorderStroke(
+                            1.dp,
+                            if (filterHighlighted) accent.border else WodColors.LineStrong
+                        ),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .semantics {
+                                role = Role.Button
+                                selected = filtersExpanded
+                                contentDescription = "Filters"
+                            }
+                            .clickable { filtersExpanded = !filtersExpanded }
+                            .testTag("guide_filter_toggle")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Text(ui.guideResetFilters, style = MaterialTheme.typography.labelMedium, color = accent.primary)
+                            Icon(
+                                imageVector = Icons.Default.FilterList,
+                                contentDescription = null,
+                                tint = if (filterHighlighted) accent.primary else WodColors.InkMuted,
+                                modifier = Modifier.size(19.dp)
+                            )
+                            if (activeFilterCount > 0) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(18.dp)
+                                        .clip(CircleShape)
+                                        .background(accent.primary)
+                                ) {
+                                    Text(
+                                        text = "$activeFilterCount",
+                                        fontFamily = MonoFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp,
+                                        color = WodColors.Canvas
+                                    )
+                                }
+                            }
                         }
                     }
                 }
 
-                Spacer(Modifier.height(6.dp))
+                // Expandable compact Filter Tray (Mode + Pattern + Equipment)
+                AnimatedVisibility(
+                    visible = filtersExpanded,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = WodColors.Panel,
+                        border = BorderStroke(1.dp, WodColors.LineStrong),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            // Mode row
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                FilterChipItem(
+                                    label = ui.allModes,
+                                    selected = selectedMode == null,
+                                    onClick = { selectedMode = null },
+                                    tag = "guide_mode_all"
+                                )
+                                FilterChipItem(
+                                    label = ui.modeWod,
+                                    selected = selectedMode == "wod",
+                                    onClick = { selectedMode = if (selectedMode == "wod") null else "wod" },
+                                    tag = "guide_mode_wod"
+                                )
+                                FilterChipItem(
+                                    label = ui.modeStrength,
+                                    selected = selectedMode == "strength",
+                                    onClick = { selectedMode = if (selectedMode == "strength") null else "strength" },
+                                    tag = "guide_mode_strength"
+                                )
+                                if (hasAnyFilter) {
+                                    Spacer(Modifier.width(4.dp))
+                                    CompactResetPill(
+                                        label = ui.guideResetFilters,
+                                        onClick = clearAllFilters
+                                    )
+                                }
+                            }
+
+                            // Pattern row
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                FilterChipItem(
+                                    label = ui.guideAllFilter,
+                                    selected = selectedPattern == null,
+                                    onClick = { selectedPattern = null },
+                                    tag = "guide_pattern_all"
+                                )
+                                PATTERN_ORDER.forEach { pattern ->
+                                    FilterChipItem(
+                                        label = ui.patternNames[pattern] ?: pattern,
+                                        selected = selectedPattern == pattern,
+                                        onClick = { selectedPattern = if (selectedPattern == pattern) null else pattern },
+                                        tag = "guide_pattern_${pattern.lowercase()}"
+                                    )
+                                }
+                            }
+
+                            // Equipment row
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                FilterChipItem(
+                                    label = ui.guideAllFilter,
+                                    selected = selectedEquipment == null,
+                                    onClick = { selectedEquipment = null },
+                                    tag = "guide_equipment_all"
+                                )
+                                EQUIPMENT_ORDER.forEach { equip ->
+                                    FilterChipItem(
+                                        label = ui.equipmentNames[equip] ?: equip,
+                                        selected = selectedEquipment == equip,
+                                        onClick = { selectedEquipment = if (selectedEquipment == equip) null else equip },
+                                        tag = "guide_equipment_${equip.lowercase()}"
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Active-filter summary strip (shown only when collapsed and filtered)
+                AnimatedVisibility(
+                    visible = !filtersExpanded && activeFilterCount > 0,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            selectedMode?.let { mode ->
+                                ActiveFilterPill(
+                                    label = if (mode == "strength") ui.modeStrength else ui.modeWod,
+                                    onClear = { selectedMode = null }
+                                )
+                            }
+                            selectedPattern?.let { pattern ->
+                                ActiveFilterPill(
+                                    label = ui.patternNames[pattern] ?: pattern,
+                                    onClear = { selectedPattern = null }
+                                )
+                            }
+                            selectedEquipment?.let { equip ->
+                                ActiveFilterPill(
+                                    label = ui.equipmentNames[equip] ?: equip,
+                                    onClear = { selectedEquipment = null }
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        CompactResetPill(
+                            label = ui.guideResetFilters,
+                            onClick = clearAllFilters
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
 
                 if (filteredExercises.isEmpty()) {
                     WodCard {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 12.dp),
+                                .padding(vertical = 14.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
@@ -333,12 +430,7 @@ fun GuideScreen(
                                 color = WodColors.InkMuted
                             )
                             WodButton(
-                                onClick = {
-                                    searchQuery = ""
-                                    selectedMode = null
-                                    selectedPattern = null
-                                    selectedEquipment = null
-                                },
+                                onClick = clearAllFilters,
                                 variant = WodButtonVariant.SECONDARY
                             ) {
                                 Text(ui.guideResetFilters, style = MaterialTheme.typography.labelLarge)
@@ -346,27 +438,30 @@ fun GuideScreen(
                         }
                     }
                 } else {
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(bottom = 24.dp)
-                    ) {
-                        items(filteredExercises, key = { it.id }) { ex ->
-                            val entry = exerciseGuides[ex.id]
-                            ExerciseCatalogCard(
-                                exercise = ex,
-                                summary = entry?.summary.orEmpty(),
-                                lang = lang,
-                                onClick = { onSelectExercise(ex) }
-                            )
+                    ThumbnailAnimationScope(isScrolling = exerciseListState.isScrollInProgress) {
+                        LazyColumn(
+                            state = exerciseListState,
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(bottom = 20.dp)
+                        ) {
+                            items(filteredExercises, key = { it.id }) { ex ->
+                                val entry = exerciseGuides[ex.id]
+                                ExerciseCatalogCard(
+                                    exercise = ex,
+                                    summary = entry?.summary.orEmpty(),
+                                    lang = lang,
+                                    onClick = { onSelectExercise(ex) }
+                                )
+                            }
                         }
                     }
                 }
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 20.dp)
                 ) {
                     items(workoutGuide.styles, key = { it.id }) { style ->
                         WodCard(modifier = Modifier.testTag("guide_style_${style.id.lowercase().replace(" ", "_")}")) {
@@ -379,25 +474,25 @@ fun GuideScreen(
                                     text = style.title,
                                     fontFamily = DisplayFont,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 26.sp,
+                                    fontSize = 24.sp,
                                     color = WodColors.Ink,
                                     modifier = Modifier.weight(1f)
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 GuideBadge(
                                     text = style.badge,
-                                    textColor = WodColors.Volt,
-                                    bgColor = WodColors.VoltSoft,
-                                    borderColor = WodColors.VoltBorder
+                                    textColor = accent.primary,
+                                    bgColor = accent.soft,
+                                    borderColor = accent.border
                                 )
                             }
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(6.dp))
                             Text(
                                 text = style.summary,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = WodColors.Ink
                             )
-                            Spacer(Modifier.height(10.dp))
+                            Spacer(Modifier.height(8.dp))
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = WodColors.Canvas,
@@ -405,8 +500,8 @@ fun GuideScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
                                     Text(
                                         text = ui.guideHowItWorks,
@@ -424,9 +519,9 @@ fun GuideScreen(
                     }
 
                     item(key = "terms_header") {
-                        Column(modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)) {
+                        Column(modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)) {
                             HorizontalDivider(color = WodColors.Line)
-                            Spacer(Modifier.height(14.dp))
+                            Spacer(Modifier.height(10.dp))
                             Text(
                                 text = ui.guideCoreTermsTitle,
                                 style = MaterialTheme.typography.headlineMedium,
@@ -436,7 +531,7 @@ fun GuideScreen(
                     }
 
                     items(workoutGuide.terms, key = { it.id }) { term ->
-                        WodCard(contentPadding = PaddingValues(16.dp)) {
+                        WodCard(contentPadding = PaddingValues(14.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -456,7 +551,7 @@ fun GuideScreen(
                                     borderColor = WodColors.LineStrong
                                 )
                             }
-                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(4.dp))
                             Text(
                                 text = term.summary,
                                 style = MaterialTheme.typography.bodySmall,
@@ -471,6 +566,74 @@ fun GuideScreen(
 }
 
 @Composable
+internal fun CompactSearchBar(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    clearDescription: String,
+    modifier: Modifier = Modifier
+) {
+    val accent = LocalModeAccent.current
+    var isFocused by remember { mutableStateOf(false) }
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = WodColors.Panel,
+        border = BorderStroke(1.dp, if (isFocused) accent.border else WodColors.LineStrong),
+        modifier = modifier.height(48.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 12.dp, end = if (value.isNotEmpty()) 2.dp else 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = null,
+                tint = if (isFocused) accent.primary else WodColors.InkMuted,
+                modifier = Modifier.size(18.dp)
+            )
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (value.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = WodColors.InkDim,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = WodColors.Ink),
+                    cursorBrush = SolidColor(accent.primary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { isFocused = it.isFocused }
+                )
+            }
+            if (value.isNotEmpty()) {
+                IconButton(onClick = { onValueChange("") }) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = clearDescription,
+                        tint = WodColors.InkMuted,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun FilterChipItem(
     label: String,
     selected: Boolean,
@@ -478,13 +641,11 @@ private fun FilterChipItem(
     tag: String
 ) {
     val accent = LocalModeAccent.current
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = if (selected) accent.soft else WodColors.Panel,
-        border = BorderStroke(1.dp, if (selected) accent.border else WodColors.Line),
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(9.dp))
             .semantics {
                 role = Role.Checkbox
                 this.selected = selected
@@ -492,17 +653,82 @@ private fun FilterChipItem(
             .clickable(onClick = onClick)
             .testTag(tag)
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+        Surface(
+            shape = RoundedCornerShape(9.dp),
+            color = if (selected) accent.soft else WodColors.Canvas,
+            border = BorderStroke(1.dp, if (selected) accent.border else WodColors.Line)
         ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = if (selected) accent.primary else WodColors.InkMuted,
-                maxLines = 1
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun ActiveFilterPill(
+    label: String,
+    onClear: () -> Unit
+) {
+    val accent = LocalModeAccent.current
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(9.dp))
+            .clickable(onClick = onClear)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(9.dp),
+            color = accent.soft,
+            border = BorderStroke(1.dp, accent.border)
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 9.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = accent.primary,
+                    maxLines = 1
+                )
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = null,
+                    tint = accent.primary,
+                    modifier = Modifier.size(12.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactResetPill(
+    label: String,
+    onClick: () -> Unit
+) {
+    val accent = LocalModeAccent.current
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 4.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = accent.primary,
+            maxLines = 1
+        )
     }
 }
 
@@ -519,29 +745,35 @@ private fun ExerciseCatalogCard(
     val intensityLabel = ui.intensityNames[exercise.intensity] ?: exercise.intensity
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = WodColors.Panel,
         border = BorderStroke(1.dp, WodColors.Line),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .testTag("guide_exercise_${exercise.id}")
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            ExerciseAnimationThumbnail(
+                exerciseId = exercise.id,
+                size = 66.dp,
+                cornerRadius = 11.dp
+            )
+
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
                         text = EngineUtils.getExerciseName(exercise, lang),
@@ -551,31 +783,21 @@ private fun ExerciseCatalogCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
-                    if (ExerciseAnimationCatalog.hasAnimation(exercise.id)) {
+                    if ("skill" in exercise.tags) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = WodColors.VoltSoft,
-                            border = BorderStroke(1.dp, WodColors.VoltBorder),
-                            modifier = Modifier.testTag("guide_anim_indicator_${exercise.id}")
+                            shape = RoundedCornerShape(5.dp),
+                            color = WodColors.Amber.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, WodColors.Amber.copy(alpha = 0.35f))
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.PlayArrow,
-                                contentDescription = ui.animDemoBadge,
-                                tint = WodColors.Volt,
-                                modifier = Modifier
-                                    .padding(horizontal = 4.dp, vertical = 2.dp)
-                                    .size(12.dp)
+                            Text(
+                                text = ui.guideSkillBadge.uppercase(),
+                                fontFamily = MonoFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.sp,
+                                color = WodColors.Amber,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                             )
                         }
-                    }
-                    if ("skill" in exercise.tags) {
-                        Text(
-                            text = ui.guideSkillBadge.uppercase(),
-                            fontFamily = MonoFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            color = WodColors.Amber
-                        )
                     }
                 }
                 if (summary.isNotEmpty()) {
@@ -583,21 +805,24 @@ private fun ExerciseCatalogCard(
                         text = summary,
                         style = MaterialTheme.typography.bodySmall,
                         color = WodColors.InkMuted,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "$patternLabel · $equipLabel",
                         fontFamily = MonoFont,
                         fontSize = 11.sp,
-                        color = WodColors.InkDim
+                        color = WodColors.InkDim,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
-                    Text("·", color = WodColors.InkDim)
+                    Text("·", color = WodColors.InkDim, fontSize = 11.sp)
                     Text(
                         text = intensityLabel,
                         fontFamily = MonoFont,
@@ -606,15 +831,17 @@ private fun ExerciseCatalogCard(
                             "VeryHigh" -> WodColors.Coral
                             "High" -> WodColors.Amber
                             else -> WodColors.InkDim
-                        }
+                        },
+                        maxLines = 1
                     )
                 }
             }
+
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = ui.guideExerciseInfoLabel,
                 tint = WodColors.InkDim,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
     }

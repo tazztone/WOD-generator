@@ -40,7 +40,7 @@ import com.wodgen.ultimate.data.UiStrings
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.engine.Calculator
 import com.wodgen.ultimate.engine.EngineUtils
-import com.wodgen.ultimate.engine.animation.ExerciseAnimationCatalog
+import com.wodgen.ultimate.ui.components.ExerciseAnimationThumbnail
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodCard
 import com.wodgen.ultimate.ui.theme.LocalModeAccent
@@ -141,148 +141,115 @@ internal fun StrengthPreviewCard(
             val restSec = item.restSeconds ?: 90
             val suggestedWeight = findPrWorkingWeightHint(displayName, item.exercise.name, unit, liftPRs)
 
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
                     .clickable { onSwapClick(idx) }
-                    .padding(vertical = 10.dp, horizontal = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                    .padding(vertical = 8.dp, horizontal = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        // Role + Superset badges row
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            if (item.supersetGroup != null) {
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = accent.soft,
-                                    border = BorderStroke(1.dp, accent.border)
-                                ) {
-                                    Text(
-                                        text = String.format(ui.supersetBadgeFmt, item.supersetGroup),
-                                        fontFamily = MonoFont,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp,
-                                        color = accent.primary,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
-                                }
-                            }
-                            if (roleLabel != null) {
+                ExerciseAnimationThumbnail(
+                    exerciseId = item.exercise.id,
+                    size = 54.dp,
+                    cornerRadius = 10.dp,
+                    onClick = { onShowExerciseInfo(item.exercise) },
+                    contentDescription = "$displayName ${ui.infoTitle}",
+                    modifier = Modifier.testTag("preview_exercise_info_${item.exercise.id}")
+                )
+
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    // Role + Superset badges row
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (item.supersetGroup != null) {
+                            Surface(
+                                shape = RoundedCornerShape(5.dp),
+                                color = accent.soft,
+                                border = BorderStroke(1.dp, accent.border)
+                            ) {
                                 Text(
-                                    text = roleLabel.uppercase(),
+                                    text = String.format(ui.supersetBadgeFmt, item.supersetGroup),
                                     fontFamily = MonoFont,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp,
-                                    color = if (item.role == "primary") accent.primary else WodColors.InkDim
-                                )
-                            }
-                            if (item.rpeTarget != null) {
-                                Text("·", color = WodColors.InkDim, fontSize = 10.sp)
-                                Text(
-                                    text = item.rpeTarget,
-                                    fontFamily = MonoFont,
-                                    fontSize = 10.sp,
-                                    color = WodColors.InkMuted
+                                    fontSize = 9.sp,
+                                    color = accent.primary,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                                 )
                             }
                         }
-
-                        // Exercise name + 3D anim indicator
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
+                        if (roleLabel != null) {
                             Text(
-                                text = displayName,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = WodColors.Ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                            if (ExerciseAnimationCatalog.hasAnimation(item.exercise.id)) {
-                                Surface(
-                                    shape = RoundedCornerShape(5.dp),
-                                    color = accent.soft,
-                                    border = BorderStroke(1.dp, accent.border),
-                                    modifier = Modifier.testTag("preview_anim_indicator_${item.exercise.id}")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.PlayArrow,
-                                        contentDescription = ui.animDemoBadge,
-                                        tint = accent.primary,
-                                        modifier = Modifier
-                                            .padding(horizontal = 3.dp, vertical = 1.dp)
-                                            .size(11.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        // Prescription line: sets x reps, rest, optional suggested weight
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "$sets × $repRange",
+                                text = roleLabel.uppercase(),
                                 fontFamily = MonoFont,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = accent.primary
+                                fontSize = 10.sp,
+                                color = if (item.role == "primary") accent.primary else WodColors.InkDim
                             )
-                            Text("·", color = WodColors.InkDim)
+                        }
+                        if (item.rpeTarget != null) {
+                            Text("·", color = WodColors.InkDim, fontSize = 10.sp)
                             Text(
-                                text = String.format(ui.restShortFmt, restSec),
+                                text = item.rpeTarget,
                                 fontFamily = MonoFont,
-                                fontSize = 12.sp,
-                                color = WodColors.Rest
+                                fontSize = 10.sp,
+                                color = WodColors.InkMuted
                             )
-                            if (suggestedWeight != null) {
-                                Text("·", color = WodColors.InkDim)
-                                Text(
-                                    text = "~${Calculator.formatPlateWeight(suggestedWeight)} $unit",
-                                    fontFamily = MonoFont,
-                                    fontSize = 12.sp,
-                                    color = WodColors.InkMuted
-                                )
-                            }
                         }
                     }
 
+                    // Exercise name
+                    Text(
+                        text = displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = WodColors.Ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    // Prescription line: sets x reps, rest, optional suggested weight
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(
-                            onClick = { onShowExerciseInfo(item.exercise) },
-                            modifier = Modifier.testTag("preview_exercise_info_${item.exercise.id}")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = "$displayName ${ui.infoTitle}",
-                                tint = WodColors.InkDim,
-                                modifier = Modifier.size(18.dp)
+                        Text(
+                            text = "$sets × $repRange",
+                            fontFamily = MonoFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = accent.primary
+                        )
+                        Text("·", color = WodColors.InkDim, fontSize = 11.sp)
+                        Text(
+                            text = String.format(ui.restShortFmt, restSec),
+                            fontFamily = MonoFont,
+                            fontSize = 11.sp,
+                            color = WodColors.Rest
+                        )
+                        if (suggestedWeight != null) {
+                            Text("·", color = WodColors.InkDim, fontSize = 11.sp)
+                            Text(
+                                text = "~${Calculator.formatPlateWeight(suggestedWeight)} $unit",
+                                fontFamily = MonoFont,
+                                fontSize = 11.sp,
+                                color = WodColors.InkMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Text(ui.swap, style = MaterialTheme.typography.labelSmall, color = WodColors.InkDim)
-                        Spacer(Modifier.width(2.dp))
-                        Icon(
-                            imageVector = Icons.Default.SwapHoriz,
-                            contentDescription = ui.swap,
-                            tint = WodColors.InkDim,
-                            modifier = Modifier.size(16.dp)
-                        )
                     }
+                }
+
+                IconButton(onClick = { onSwapClick(idx) }) {
+                    Icon(
+                        imageVector = Icons.Default.SwapHoriz,
+                        contentDescription = ui.swap,
+                        tint = WodColors.InkDim,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
             HorizontalDivider(color = WodColors.Line)

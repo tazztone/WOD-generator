@@ -3,6 +3,11 @@ package com.wodgen.ultimate.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,15 +28,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.Upload
@@ -44,6 +50,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -203,12 +210,16 @@ fun HistoryScreen(
     var modeFilter by rememberSaveable { mutableStateOf("all") }
     var templateFilter by rememberSaveable { mutableStateOf("All") }
     var prOnly by rememberSaveable { mutableStateOf(false) }
+    var filtersExpanded by rememberSaveable { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<HistoryEntry?>(null) }
     var renamingWorkout by remember { mutableStateOf<Workout?>(null) }
     var pendingDeleteEntry by remember { mutableStateOf<HistoryEntry?>(null) }
     var pendingDeleteSaved by remember { mutableStateOf<Workout?>(null) }
     var importError by remember { mutableStateOf<String?>(null) }
+    val activeHistoryFilterCount = (if (modeFilter != "all") 1 else 0) +
+        (if (templateFilter != "All") 1 else 0) +
+        (if (prOnly) 1 else 0)
 
     val exportJsonLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -313,11 +324,11 @@ fun HistoryScreen(
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = MonoFont, color = WodColors.Ink),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = WodColors.VoltBorder,
+                    focusedBorderColor = accent.border,
                     unfocusedBorderColor = WodColors.LineStrong,
                     focusedContainerColor = WodColors.Canvas,
                     unfocusedContainerColor = WodColors.Canvas,
-                    cursorColor = WodColors.Volt
+                    cursorColor = accent.primary
                 ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -331,13 +342,13 @@ fun HistoryScreen(
                 minLines = 2,
                 maxLines = 4,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = WodColors.VoltBorder,
+                    focusedBorderColor = accent.border,
                     unfocusedBorderColor = WodColors.Line,
                     focusedContainerColor = WodColors.Canvas,
                     unfocusedContainerColor = WodColors.Canvas,
                     focusedTextColor = WodColors.Ink,
                     unfocusedTextColor = WodColors.Ink,
-                    cursorColor = WodColors.Volt
+                    cursorColor = accent.primary
                 ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -354,8 +365,8 @@ fun HistoryScreen(
                     }
                     .clickable { prDraft = !prDraft },
                 shape = RoundedCornerShape(12.dp),
-                color = if (prDraft) WodColors.VoltSoft else WodColors.Canvas,
-                border = BorderStroke(1.dp, if (prDraft) WodColors.VoltBorder else WodColors.Line)
+                color = if (prDraft) accent.soft else WodColors.Canvas,
+                border = BorderStroke(1.dp, if (prDraft) accent.border else WodColors.Line)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -365,12 +376,12 @@ fun HistoryScreen(
                     Text(
                         ui.personalRecord,
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (prDraft) WodColors.Volt else WodColors.InkMuted
+                        color = if (prDraft) accent.primary else WodColors.InkMuted
                     )
                     Icon(
                         Icons.Default.EmojiEvents,
                         contentDescription = null,
-                        tint = if (prDraft) WodColors.Volt else WodColors.InkMuted,
+                        tint = if (prDraft) accent.primary else WodColors.InkMuted,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -406,13 +417,13 @@ fun HistoryScreen(
                 placeholder = { Text(ui.nameWorkoutHint, color = WodColors.InkDim) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = WodColors.VoltBorder,
+                    focusedBorderColor = accent.border,
                     unfocusedBorderColor = WodColors.LineStrong,
                     focusedContainerColor = WodColors.Canvas,
                     unfocusedContainerColor = WodColors.Canvas,
                     focusedTextColor = WodColors.Ink,
                     unfocusedTextColor = WodColors.Ink,
-                    cursorColor = WodColors.Volt
+                    cursorColor = accent.primary
                 ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -532,86 +543,90 @@ fun HistoryScreen(
             modifier = Modifier
                 .widthIn(max = 760.dp)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Header
-            item(key = "header") {
+            // Compact Single-Row 4-Stat Telemetry Bar (+ optional clear button)
+            item(key = "kpi") {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = WodColors.Panel,
+                    border = BorderStroke(1.dp, WodColors.Line),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        KpiMetricCell(ui.sessions, history.size.toString(), Modifier.weight(1f))
+                        KpiDivider()
+                        KpiMetricCell(ui.minutes, totalMinutes.toString(), Modifier.weight(1f))
+                        KpiDivider()
+                        KpiMetricCell(ui.personalRecords, prCount.toString(), Modifier.weight(1f), highlight = prCount > 0)
+                        KpiDivider()
+                        KpiMetricCell(ui.dayStreak, streakDays.toString(), Modifier.weight(1f), highlight = streakDays > 0)
+                    }
+                }
+            }
+
+            // Segmented tabs + optional clear history button
+            item(key = "tabs") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(t.logbook, style = MaterialTheme.typography.displayMedium, color = WodColors.Ink)
-                        Text(ui.logbookSub, style = MaterialTheme.typography.bodySmall, color = WodColors.InkMuted)
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(WodColors.Panel)
+                            .border(1.dp, WodColors.Line, RoundedCornerShape(12.dp))
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        listOf(
+                            "history" to t.history,
+                            "saved" to "${t.saved} (${savedWorkouts.size})",
+                            "backup" to ui.backupTab
+                        ).forEach { (id, label) ->
+                            val active = activeTab == id
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .heightIn(min = 42.dp)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .semantics {
+                                        role = Role.RadioButton
+                                        selected = active
+                                    }
+                                    .clickable { activeTab = id }
+                                    .testTag("history_tab_$id"),
+                                shape = RoundedCornerShape(9.dp),
+                                color = if (active) WodColors.PanelHover else WodColors.Panel,
+                                border = if (active) BorderStroke(1.dp, accent.border) else null
+                            ) {
+                                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (active) accent.primary else WodColors.InkMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
                     }
                     if (activeTab == "history" && history.isNotEmpty()) {
                         IconButton(
                             onClick = { showClearConfirm = true },
                             modifier = Modifier.testTag("clear_history_button")
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = t.clear, tint = WodColors.Coral, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                }
-            }
-
-            // KPI Strip
-            item(key = "kpi") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        KpiTile(ui.sessions, history.size.toString(), Modifier.weight(1f))
-                        KpiTile(ui.minutes, totalMinutes.toString(), Modifier.weight(1f))
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        KpiTile(ui.personalRecords, prCount.toString(), Modifier.weight(1f))
-                        KpiTile(ui.dayStreak, streakDays.toString(), Modifier.weight(1f))
-                    }
-                }
-            }
-
-            // Segmented tabs
-            item(key = "tabs") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(WodColors.Panel)
-                        .border(1.dp, WodColors.Line, RoundedCornerShape(12.dp))
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    listOf(
-                        "history" to t.history,
-                        "saved" to "${t.saved} (${savedWorkouts.size})",
-                        "backup" to ui.backupTab
-                    ).forEach { (id, label) ->
-                        val active = activeTab == id
-                        Surface(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .semantics {
-                                    role = Role.RadioButton
-                                    selected = active
-                                }
-                                .clickable { activeTab = id }
-                                .testTag("history_tab_$id"),
-                            shape = RoundedCornerShape(9.dp),
-                            color = if (active) WodColors.PanelHover else WodColors.Panel,
-                            border = if (active) BorderStroke(1.dp, accent.border) else null
-                        ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (active) accent.primary else WodColors.InkMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                            Icon(Icons.Default.Delete, contentDescription = t.clear, tint = WodColors.Coral, modifier = Modifier.size(19.dp))
                         }
                     }
                 }
@@ -621,117 +636,177 @@ fun HistoryScreen(
             if (activeTab == "history") {
                 if (history.isNotEmpty()) {
                     item(key = "history_filters") {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            OutlinedTextField(
-                                value = searchQuery,
-                                onValueChange = { searchQuery = it },
-                                placeholder = { Text(ui.searchHint, color = WodColors.InkDim) },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Search, contentDescription = null, tint = WodColors.InkDim, modifier = Modifier.size(18.dp))
-                                },
-                                singleLine = true,
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = WodColors.VoltBorder,
-                                    unfocusedBorderColor = WodColors.Line,
-                                    focusedContainerColor = WodColors.Panel,
-                                    unfocusedContainerColor = WodColors.Panel,
-                                    focusedTextColor = WodColors.Ink,
-                                    unfocusedTextColor = WodColors.Ink,
-                                    cursorColor = WodColors.Volt
-                                ),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("history_search_input")
-                            )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                listOf(
-                                    "all" to ui.allModes,
-                                    TrainingMode.WOD.id to ui.modeWod,
-                                    TrainingMode.STRENGTH.id to ui.modeStrength
-                                ).forEach { (id, label) ->
-                                    val selectedMode = modeFilter == id
-                                    val chipAccent = when (id) {
-                                        TrainingMode.STRENGTH.id -> StrengthAccent
-                                        TrainingMode.WOD.id -> WodAccent
-                                        else -> accent
-                                    }
-                                    Surface(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .semantics {
-                                                role = Role.RadioButton
-                                                selected = selectedMode
-                                            }
-                                            .clickable {
-                                                modeFilter = id
-                                                if (id == TrainingMode.STRENGTH.id) templateFilter = "All"
-                                            }
-                                            .testTag("history_mode_$id"),
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = if (selectedMode) chipAccent.soft else WodColors.Panel,
-                                        border = BorderStroke(1.dp, if (selectedMode) chipAccent.border else WodColors.Line)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
-                                            Text(
-                                                text = label,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = if (selectedMode) chipAccent.primary else WodColors.InkMuted,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                if (modeFilter != TrainingMode.STRENGTH.id) {
-                                    WodDropdown(
-                                        selected = templateFilter,
-                                        options = TEMPLATE_FILTERS.map { it to (if (it == "All") ui.allTemplates else it) },
-                                        onSelect = { templateFilter = it },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
+                                CompactSearchBar(
+                                    value = searchQuery,
+                                    onValueChange = { searchQuery = it },
+                                    placeholder = ui.searchHint,
+                                    clearDescription = ui.close,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("history_search_input")
+                                )
+                                val filterHighlighted = filtersExpanded || activeHistoryFilterCount > 0
                                 Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (filterHighlighted) accent.soft else WodColors.Panel,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (filterHighlighted) accent.border else WodColors.LineStrong
+                                    ),
                                     modifier = Modifier
                                         .heightIn(min = 48.dp)
                                         .clip(RoundedCornerShape(12.dp))
                                         .semantics {
-                                            role = Role.Checkbox
-                                            toggleableState = if (prOnly) ToggleableState.On else ToggleableState.Off
+                                            role = Role.Button
+                                            selected = filtersExpanded
                                         }
-                                        .clickable { prOnly = !prOnly }
-                                        .testTag("history_pr_filter"),
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = if (prOnly) accent.soft else WodColors.Panel,
-                                    border = BorderStroke(1.dp, if (prOnly) accent.border else WodColors.Line)
+                                        .clickable { filtersExpanded = !filtersExpanded }
+                                        .testTag("history_filter_toggle")
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp),
+                                        modifier = Modifier.padding(horizontal = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
                                         Icon(
-                                            Icons.Default.EmojiEvents,
-                                            contentDescription = null,
-                                            tint = if (prOnly) accent.primary else WodColors.InkMuted,
-                                            modifier = Modifier.size(16.dp)
+                                            imageVector = Icons.Default.FilterList,
+                                            contentDescription = "Filters",
+                                            tint = if (filterHighlighted) accent.primary else WodColors.InkMuted,
+                                            modifier = Modifier.size(19.dp)
                                         )
-                                        Text(
-                                            ui.prsOnly,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = if (prOnly) accent.primary else WodColors.InkMuted
-                                        )
+                                        if (activeHistoryFilterCount > 0) {
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .size(18.dp)
+                                                    .clip(CircleShape)
+                                                    .background(accent.primary)
+                                            ) {
+                                                Text(
+                                                    text = "$activeHistoryFilterCount",
+                                                    fontFamily = MonoFont,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 10.sp,
+                                                    color = WodColors.Canvas
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            AnimatedVisibility(
+                                visible = filtersExpanded,
+                                enter = expandVertically() + fadeIn(),
+                                exit = shrinkVertically() + fadeOut()
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = WodColors.Panel,
+                                    border = BorderStroke(1.dp, WodColors.LineStrong),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            listOf(
+                                                "all" to ui.allModes,
+                                                TrainingMode.WOD.id to ui.modeWod,
+                                                TrainingMode.STRENGTH.id to ui.modeStrength
+                                            ).forEach { (id, label) ->
+                                                val selectedMode = modeFilter == id
+                                                val chipAccent = when (id) {
+                                                    TrainingMode.STRENGTH.id -> StrengthAccent
+                                                    TrainingMode.WOD.id -> WodAccent
+                                                    else -> accent
+                                                }
+                                                Surface(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .heightIn(min = 48.dp)
+                                                        .clip(RoundedCornerShape(10.dp))
+                                                        .semantics {
+                                                            role = Role.RadioButton
+                                                            selected = selectedMode
+                                                        }
+                                                        .clickable {
+                                                            modeFilter = id
+                                                            if (id == TrainingMode.STRENGTH.id) templateFilter = "All"
+                                                        }
+                                                        .testTag("history_mode_$id"),
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    color = if (selectedMode) chipAccent.soft else WodColors.Canvas,
+                                                    border = BorderStroke(1.dp, if (selectedMode) chipAccent.border else WodColors.Line)
+                                                ) {
+                                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
+                                                        Text(
+                                                            text = label,
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            color = if (selectedMode) chipAccent.primary else WodColors.InkMuted,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            if (modeFilter != TrainingMode.STRENGTH.id) {
+                                                WodDropdown(
+                                                    selected = templateFilter,
+                                                    options = TEMPLATE_FILTERS.map { it to (if (it == "All") ui.allTemplates else it) },
+                                                    onSelect = { templateFilter = it },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                            Surface(
+                                                modifier = Modifier
+                                                    .heightIn(min = 48.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .semantics {
+                                                        role = Role.Checkbox
+                                                        toggleableState = if (prOnly) ToggleableState.On else ToggleableState.Off
+                                                    }
+                                                    .clickable { prOnly = !prOnly }
+                                                    .testTag("history_pr_filter"),
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = if (prOnly) accent.soft else WodColors.Canvas,
+                                                border = BorderStroke(1.dp, if (prOnly) accent.border else WodColors.Line)
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.EmojiEvents,
+                                                        contentDescription = null,
+                                                        tint = if (prOnly) accent.primary else WodColors.InkMuted,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                    Text(
+                                                        ui.prsOnly,
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        color = if (prOnly) accent.primary else WodColors.InkMuted
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1090,16 +1165,42 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun KpiTile(label: String, value: String, modifier: Modifier = Modifier) {
-    WodCard(modifier = modifier, contentPadding = PaddingValues(14.dp)) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = WodColors.InkMuted)
-        Spacer(Modifier.height(4.dp))
+private fun KpiMetricCell(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    highlight: Boolean = false
+) {
+    val accent = LocalModeAccent.current
+    Column(
+        modifier = modifier.padding(horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
         Text(
             text = value,
             fontFamily = MonoFont,
             fontWeight = FontWeight.Bold,
-            fontSize = 24.sp,
-            color = WodColors.Ink
+            fontSize = 19.sp,
+            color = if (highlight) accent.primary else WodColors.Ink,
+            maxLines = 1
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = WodColors.InkDim,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
+}
+
+@Composable
+private fun KpiDivider() {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(28.dp)
+            .background(WodColors.Line)
+    )
 }

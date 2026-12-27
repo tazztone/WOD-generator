@@ -40,11 +40,15 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -91,6 +95,7 @@ import com.wodgen.ultimate.ui.screens.OneRepMaxScreen
 import com.wodgen.ultimate.ui.screens.PreviewScreen
 import com.wodgen.ultimate.ui.theme.DisplayFont
 import com.wodgen.ultimate.ui.theme.LocalModeAccent
+import com.wodgen.ultimate.ui.theme.MonoFont
 import com.wodgen.ultimate.ui.theme.WodColors
 import com.wodgen.ultimate.ui.theme.WodGenTheme
 
@@ -218,7 +223,13 @@ private fun WodGenAppContent(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
                 if (!isFullScreenSession) {
+                    val activeMode = when (state.screen) {
+                        Screen.Preview, Screen.ActiveTimer, Screen.ActiveStrength ->
+                            TrainingMode.fromId(state.workout?.mode ?: state.config.mode)
+                        else -> TrainingMode.fromId(state.config.mode)
+                    }
                     WodTopBar(
+                        modeLabel = if (activeMode == TrainingMode.STRENGTH) ui.modeStrength.uppercase() else ui.modeWod,
                         preferencesLabel = ui.preferences,
                         onBrandClick = viewModel::clearWorkoutToConfig,
                         onOpenPreferences = { viewModel.setPrefsOpen(true) }
@@ -450,12 +461,14 @@ private fun WodGenAppContent(
 
 @Composable
 private fun WodTopBar(
+    modeLabel: String,
     preferencesLabel: String,
     onBrandClick: () -> Unit,
     onOpenPreferences: () -> Unit
 ) {
+    val accent = LocalModeAccent.current
     Surface(
-        color = WodColors.Canvas.copy(alpha = 0.92f),
+        color = WodColors.Canvas.copy(alpha = 0.94f),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -463,53 +476,59 @@ private fun WodTopBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .heightIn(min = 60.dp)
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .heightIn(min = 52.dp)
+                    .padding(start = 12.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Box(
-                    contentAlignment = Alignment.CenterStart,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .clickable { onBrandClick() }
-                        .padding(horizontal = 6.dp)
+                        .padding(horizontal = 4.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.brand_wordmark),
                         fontFamily = DisplayFont,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 26.sp,
+                        fontSize = 24.sp,
                         color = WodColors.Ink
                     )
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = accent.soft,
+                        border = BorderStroke(1.dp, accent.border)
+                    ) {
+                        Text(
+                            text = modeLabel,
+                            fontFamily = MonoFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            color = accent.primary,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = WodColors.Panel,
-                    border = BorderStroke(1.dp, WodColors.Line),
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable { onOpenPreferences() }
-                        .testTag("preferences_button")
+                IconButton(
+                    onClick = onOpenPreferences,
+                    modifier = Modifier.testTag("preferences_button")
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(WodColors.Panel)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Tune,
-                            contentDescription = null,
+                            contentDescription = preferencesLabel,
                             tint = WodColors.InkMuted,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = preferencesLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = WodColors.InkMuted
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -546,12 +565,13 @@ private fun WodBottomNav(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .height(64.dp),
+                    .height(60.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BottomNavItem(
                     label = buildLabel,
-                    icon = Icons.Default.FitnessCenter,
+                    activeIcon = Icons.Filled.FitnessCenter,
+                    inactiveIcon = Icons.Outlined.FitnessCenter,
                     active = isBuild,
                     onClick = onSelectBuild,
                     modifier = Modifier
@@ -560,7 +580,8 @@ private fun WodBottomNav(
                 )
                 BottomNavItem(
                     label = guideLabel,
-                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                    activeIcon = Icons.AutoMirrored.Filled.MenuBook,
+                    inactiveIcon = Icons.AutoMirrored.Outlined.MenuBook,
                     active = isGuide,
                     onClick = onSelectGuide,
                     modifier = Modifier
@@ -569,7 +590,8 @@ private fun WodBottomNav(
                 )
                 BottomNavItem(
                     label = logbookLabel,
-                    icon = Icons.Default.History,
+                    activeIcon = Icons.Filled.History,
+                    inactiveIcon = Icons.Outlined.History,
                     active = isHistory,
                     onClick = onSelectHistory,
                     modifier = Modifier
@@ -578,7 +600,8 @@ private fun WodBottomNav(
                 )
                 BottomNavItem(
                     label = calcLabel,
-                    icon = Icons.Default.Calculate,
+                    activeIcon = Icons.Filled.Calculate,
+                    inactiveIcon = Icons.Outlined.Calculate,
                     active = isCalc,
                     onClick = onSelectCalc,
                     modifier = Modifier
@@ -593,7 +616,8 @@ private fun WodBottomNav(
 @Composable
 private fun BottomNavItem(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    activeIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    inactiveIcon: androidx.compose.ui.graphics.vector.ImageVector,
     active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -616,9 +640,14 @@ private fun BottomNavItem(
             modifier = Modifier
                 .clip(RoundedCornerShape(12.dp))
                 .background(if (active) accent.soft else androidx.compose.ui.graphics.Color.Transparent)
-                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .padding(horizontal = 14.dp, vertical = 3.dp)
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+            Icon(
+                imageVector = if (active) activeIcon else inactiveIcon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(21.dp)
+            )
         }
         Spacer(Modifier.height(2.dp))
         Text(

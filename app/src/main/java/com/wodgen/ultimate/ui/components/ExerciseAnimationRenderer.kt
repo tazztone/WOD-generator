@@ -17,7 +17,9 @@ import com.wodgen.ultimate.ui.theme.WodColors
  * Zero-allocation Android Compose [StageCanvas] adapter wrapping [DrawScope].
  * Reuses a single [Path] and dashed [PathEffect] across 60–120 Hz animation frames.
  */
-internal class ComposeStageCanvas : StageCanvas {
+internal class ComposeStageCanvas(
+    private val strokeScale: Float = 1f
+) : StageCanvas {
     private var scope: DrawScope? = null
     private val scratchPath = Path()
     private val dashEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 9f), 0f)
@@ -37,7 +39,7 @@ internal class ComposeStageCanvas : StageCanvas {
     private fun requireScope(): DrawScope =
         requireNotNull(scope) { "ComposeStageCanvas accessed outside withDrawScope" }
 
-    override fun dpToPx(dp: Float): Float = dp * requireScope().density
+    override fun dpToPx(dp: Float): Float = dp * requireScope().density * strokeScale
 
     override fun drawLine(
         x1: Float,
@@ -117,7 +119,8 @@ internal fun DrawScope.drawScrubTrack(
     t: Float,
     phases: List<PhaseWindow>,
     isScrubbing: Boolean,
-    isPlaying: Boolean
+    isPlaying: Boolean,
+    accentColor: Color = WodColors.Volt
 ) {
     val barY = size.height - 4.dp.toPx()
     val barStroke = if (isScrubbing) 4.dp.toPx() else 2.5.dp.toPx()
@@ -131,7 +134,7 @@ internal fun DrawScope.drawScrubTrack(
         strokeWidth = barStroke
     )
     drawLine(
-        color = WodColors.Volt,
+        color = accentColor,
         start = Offset(0f, barY),
         end = Offset(fillX, barY),
         strokeWidth = barStroke,
@@ -157,7 +160,7 @@ internal fun DrawScope.drawScrubTrack(
 
     if (isScrubbing || !isPlaying) {
         drawCircle(
-            color = WodColors.Volt,
+            color = accentColor,
             radius = if (isScrubbing) 5.5.dp.toPx() else 3.5.dp.toPx(),
             center = Offset(fillX.coerceIn(4.dp.toPx(), size.width - 4.dp.toPx()), barY)
         )
