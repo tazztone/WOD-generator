@@ -181,7 +181,11 @@ enum class FormGuide {
     /** Vertical midfoot plumb line for barbell deadlift / press / squat bar-path tracking. */
     BAR_PATH_LINE,
     /** Horizontal chin-clearance bar line highlighted at pull-up peak. */
-    CHIN_OVER_BAR
+    CHIN_OVER_BAR,
+    /** Dashed hip-to-shoulder neutral-spine reference line for hinges, rows, and hip thrusts. */
+    NEUTRAL_SPINE,
+    /** Vertical ear-shoulder-hip-foot alignment stack line highlighted during overhead LOCKOUT. */
+    LOCKOUT_STACK
 }
 
 /**

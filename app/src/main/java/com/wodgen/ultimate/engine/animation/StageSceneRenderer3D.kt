@@ -527,7 +527,7 @@ object StageSceneRenderer3D {
             pitchDeg = pitchDeg
         )
 
-        drawStageEnvironment3D(canvas, spec.viewport, spec.lateral, poseBuffer, pool)
+        drawStageEnvironment3D(canvas, spec.viewport, spec.lateral, poseBuffer, pool, spec.prop)
         drawMotionPathArc3D(canvas, motionPath, spec.motionPathTarget, spec.prop, t, poseBuffer, pool, accentArgb)
         drawPoseAndProps3D(canvas, spec.prop, poseBuffer, spec.skeleton, spec.lateral, pool, accentArgb)
         drawFormGuide3D(canvas, spec.formGuide, spec.prop, poseBuffer, spec.viewport, spec.lateral, pool, accentArgb)
@@ -568,7 +568,7 @@ object StageSceneRenderer3D {
             argb = StagePalette.withAlpha(StagePalette.STAGE_FLOOR, 0.72f),
             strokePx = canvas.dpToPx(1.2f)
         )
-        drawFloorShadow3D(canvas, poseBuffer, spec.lateral, pool)
+        drawFloorShadow3D(canvas, poseBuffer, spec.lateral, pool, spec.prop)
         drawPoseAndProps3D(canvas, spec.prop, poseBuffer, spec.skeleton, spec.lateral, pool, accentArgb)
     }
 
@@ -577,7 +577,8 @@ object StageSceneRenderer3D {
         viewport: WorldRect,
         lateral: LateralProfile,
         pose: MutableEvaluatedPose,
-        pool: RenderPool3D
+        pool: RenderPool3D,
+        prop: EquipmentProp = EquipmentProp.None
     ) {
         val cam = pool.camera
         val pA = pool.pA
@@ -612,17 +613,50 @@ object StageSceneRenderer3D {
             gx += stepX
         }
 
-        drawFloorShadow3D(canvas, pose, lateral, pool)
+        drawFloorShadow3D(canvas, pose, lateral, pool, prop)
     }
 
     private fun drawFloorShadow3D(
         canvas: StageCanvas,
         pose: MutableEvaluatedPose,
         lateral: LateralProfile,
-        pool: RenderPool3D
+        pool: RenderPool3D,
+        prop: EquipmentProp = EquipmentProp.None
     ) {
         val cam = pool.camera
         val p3 = pool.pose3D
+        val pA = pool.pA
+        val xs = pool.polyX
+        val ys = pool.polyY
+
+        // Subtle equipment ground shadow anchors static props (PlyoBox, Bench, DipBars, MachineRig) to the stage floor.
+        resolveBench(prop)?.let { b ->
+            buildXZEllipsePoly(b.x, 0.001f, 0f, b.length * 0.56f, b.width * 0.68f, cam, pA, xs, ys)
+            canvas.fillPolygon(xs, ys, SHADOW_SEGMENTS, StagePalette.withAlpha(StagePalette.BLACK, 0.24f))
+        }
+        when (prop) {
+            is EquipmentProp.PlyoBox -> {
+                buildXZEllipsePoly(prop.x, 0.001f, 0f, prop.width * 0.62f, prop.depth * 0.62f, cam, pA, xs, ys)
+                canvas.fillPolygon(xs, ys, SHADOW_SEGMENTS, StagePalette.withAlpha(StagePalette.BLACK, 0.28f))
+            }
+            is EquipmentProp.DipBars -> {
+                buildXZEllipsePoly(prop.x, 0.001f, 0f, 0.44f, prop.halfWidth + 0.08f, cam, pA, xs, ys)
+                canvas.fillPolygon(xs, ys, SHADOW_SEGMENTS, StagePalette.withAlpha(StagePalette.BLACK, 0.22f))
+            }
+            is EquipmentProp.MachineRig -> {
+                val (cx, rx, rz) = when (prop.type) {
+                    MachineType.ROWER -> Triple(prop.anchorX + 0.12f, 0.88f, 0.28f)
+                    MachineType.BIKE -> Triple(prop.anchorX + 0.04f, 0.58f, 0.28f)
+                    MachineType.SKIERG -> Triple(prop.anchorX + 0.36f, 0.38f, 0.32f)
+                    MachineType.GHD -> Triple(prop.anchorX + 0.08f, 0.64f, 0.30f)
+                    MachineType.SLED, MachineType.SLED_PUSH -> Triple(prop.anchorX, 0.48f, 0.30f)
+                }
+                buildXZEllipsePoly(cx, 0.001f, 0f, rx, rz, cam, pA, xs, ys)
+                canvas.fillPolygon(xs, ys, SHADOW_SEGMENTS, StagePalette.withAlpha(StagePalette.BLACK, 0.24f))
+            }
+            else -> Unit
+        }
+
         val minX = minOf(p3.rightHeel.x, p3.rightToe.x, p3.leftHeel.x, p3.leftToe.x, p3.hipCenter.x, p3.shoulderCenter.x)
         val maxX = maxOf(p3.rightHeel.x, p3.rightToe.x, p3.leftHeel.x, p3.leftToe.x, p3.hipCenter.x, p3.shoulderCenter.x)
         val minZ = minOf(p3.rightHeel.z, p3.leftHeel.z, p3.rightHand.z, p3.leftHand.z, p3.hipCenter.z)
@@ -634,10 +668,6 @@ object StageSceneRenderer3D {
         val heightFactor = (1f / (1f + minY * 1.35f)).coerceIn(0.28f, 1f)
         val radiusX = ((maxX - minX) * 0.52f + 0.14f).coerceIn(0.22f, 0.78f) * (0.68f + 0.32f * heightFactor)
         val radiusZ = maxOf((maxZ - minZ) * 0.55f + 0.12f, lateral.stanceHalfWidth + 0.14f, 0.24f) * (0.72f + 0.28f * heightFactor)
-
-        val pA = pool.pA
-        val xs = pool.polyX
-        val ys = pool.polyY
 
         buildXZEllipsePoly(centerX, 0.002f, centerZ, radiusX * 1.24f, radiusZ * 1.24f, cam, pA, xs, ys)
         canvas.fillPolygon(xs, ys, SHADOW_SEGMENTS, StagePalette.withAlpha(StagePalette.BLACK, 0.22f * heightFactor))
@@ -890,6 +920,56 @@ object StageSceneRenderer3D {
                 cam.projectInto(prop.anchor.x, prop.anchor.y, 0.42f, pB)
                 canvas.drawLine(pA.x, pA.y, pB.x, pB.y, guideColor, guideStroke, dashed = true)
             }
+
+            FormGuide.NEUTRAL_SPINE -> {
+                val active = pose.phaseKey == PhaseKey.DESCEND ||
+                    pose.phaseKey == PhaseKey.BOTTOM ||
+                    pose.phaseKey == PhaseKey.DRIVE_UP ||
+                    pose.phaseKey == PhaseKey.PULL ||
+                    pose.phaseKey == PhaseKey.SQUEEZE ||
+                    pose.phaseKey == PhaseKey.LOCKOUT
+                if (!active) return
+                val frontFade = 1f - ((abs(sin(yawRad)) - 0.72f) / 0.24f).coerceIn(0f, 1f)
+                if (frontFade <= 0.02f) return
+                val p3 = pool.pose3D
+                cam.projectInto(p3.hipCenter.x, p3.hipCenter.y, p3.hipCenter.z, pA)
+                cam.projectInto(p3.shoulderCenter.x, p3.shoulderCenter.y, p3.shoulderCenter.z, pB)
+                val dx = pB.x - pA.x
+                val dy = pB.y - pA.y
+                val len = hypot(dx, dy).coerceAtLeast(1f)
+                val lift = (0.13f * pA.scale).coerceIn(canvas.dpToPx(8f), canvas.dpToPx(22f))
+                var nx = (-dy / len) * lift
+                var ny = (dx / len) * lift
+                if (ny > 0f) {
+                    nx = -nx
+                    ny = -ny
+                }
+                canvas.drawLine(
+                    pA.x + nx, pA.y + ny, pB.x + nx, pB.y + ny,
+                    StagePalette.withAlpha(accentArgb, 0.62f * frontFade),
+                    guideStroke,
+                    dashed = true
+                )
+            }
+
+            FormGuide.LOCKOUT_STACK -> {
+                if (pose.phaseKey != PhaseKey.LOCKOUT) return
+                val frontFade = 1f - ((abs(sin(yawRad)) - 0.72f) / 0.28f).coerceIn(0f, 1f) * 0.55f
+                val p3 = pool.pose3D
+                val lineX = p3.shoulderCenter.x
+                val botY = 0.04f
+                val topY = (maxOf(p3.rightHand.y, p3.leftHand.y, p3.head.y) + 0.08f)
+                    .coerceAtMost(viewport.maxY - 0.08f)
+                    .coerceAtLeast(1.10f)
+                cam.projectInto(lineX, botY, 0f, pA)
+                cam.projectInto(lineX, topY, 0f, pB)
+                canvas.drawLine(
+                    pA.x, pA.y, pB.x, pB.y,
+                    StagePalette.withAlpha(accentArgb, 0.54f * frontFade),
+                    guideStroke,
+                    dashed = true
+                )
+            }
         }
     }
 
@@ -1059,7 +1139,11 @@ object StageSceneRenderer3D {
                 PrimKind.FOOT -> drawFoot3D(canvas, prim, limbColor, shade, cam, pool)
                 PrimKind.HAND -> drawHand3D(canvas, prim, limbColor, shade, cam, pool)
                 PrimKind.TORSO_SEGMENT -> {
-                    val torsoColor = StagePalette.lerpArgb(StagePalette.FIGURE_FAR, StagePalette.INK, (shade * 0.62f + 0.38f).coerceIn(0f, 1f))
+                    val torsoColor = if (prim.intTag == 0) {
+                        StagePalette.lerpArgb(StagePalette.FIGURE_PELVIS_FAR, StagePalette.FIGURE_PELVIS, (shade * 0.62f + 0.38f).coerceIn(0f, 1f))
+                    } else {
+                        StagePalette.lerpArgb(StagePalette.FIGURE_FAR, StagePalette.INK, (shade * 0.62f + 0.38f).coerceIn(0f, 1f))
+                    }
                     drawTorsoSegment3D(canvas, prim, torsoColor, shade, cam, pool)
                 }
                 PrimKind.HEAD -> {
@@ -1201,7 +1285,8 @@ object StageSceneRenderer3D {
             (fwdA.y + fwdB.y) * 0.5f,
             (fwdA.z + fwdB.z) * 0.5f
         )
-        val shadedFill = StagePalette.lerpArgb(StagePalette.FIGURE_FAR, color, (0.64f + 0.36f * lightMod).coerceIn(0f, 1f))
+        val darkBase = if (prim.intTag == 0) StagePalette.FIGURE_PELVIS_FAR else StagePalette.FIGURE_FAR
+        val shadedFill = StagePalette.lerpArgb(darkBase, color, (0.64f + 0.36f * lightMod).coerceIn(0f, 1f))
         val contourColor = StagePalette.withAlpha(StagePalette.CANVAS, 0.76f)
         val waistContourColor = StagePalette.withAlpha(StagePalette.CANVAS, 0.50f)
         val contourPx = canvas.dpToPx(3f)

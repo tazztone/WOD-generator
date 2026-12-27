@@ -47,6 +47,11 @@ internal object StagePropsRenderer3D {
             is EquipmentProp.PullupBar -> {
                 val barHalfZ = 0.56f
                 val gripZ = lateral.gripHalfWidth.coerceAtMost(barHalfZ - 0.06f)
+                // Grounded low-alpha vertical rig uprights + base feet so overhead bar feels anchored to floor.
+                pool.addRigStrut(prop.anchor.x, 0.01f, -barHalfZ, prop.anchor.x, prop.rigBeamY, -barHalfZ, 2.2f, 0.36f, cam)
+                pool.addRigStrut(prop.anchor.x, 0.01f, barHalfZ, prop.anchor.x, prop.rigBeamY, barHalfZ, 2.2f, 0.36f, cam)
+                pool.addRigStrut(prop.anchor.x - 0.14f, 0.01f, -barHalfZ, prop.anchor.x + 0.14f, 0.01f, -barHalfZ, 2.4f, 0.34f, cam)
+                pool.addRigStrut(prop.anchor.x - 0.14f, 0.01f, barHalfZ, prop.anchor.x + 0.14f, 0.01f, barHalfZ, 2.4f, 0.34f, cam)
                 pool.addRigStrut(prop.anchor.x, prop.rigBeamY, -barHalfZ, prop.anchor.x, prop.rigBeamY, barHalfZ, 3f, 0.65f, cam)
                 pool.addRigStrut(prop.anchor.x, prop.rigBeamY, -barHalfZ, prop.anchor.x, prop.anchor.y, -barHalfZ, 2.5f, 0.8f, cam)
                 pool.addRigStrut(prop.anchor.x, prop.rigBeamY, barHalfZ, prop.anchor.x, prop.anchor.y, barHalfZ, 2.5f, 0.8f, cam)
@@ -57,6 +62,10 @@ internal object StagePropsRenderer3D {
 
             is EquipmentProp.Rings -> {
                 val halfSpan = maxOf(lateral.gripHalfWidth + 0.22f, 0.46f)
+                pool.addRigStrut(prop.anchor.x, 0.01f, -halfSpan, prop.anchor.x, prop.rigBeamY, -halfSpan, 2.2f, 0.34f, cam)
+                pool.addRigStrut(prop.anchor.x, 0.01f, halfSpan, prop.anchor.x, prop.rigBeamY, halfSpan, 2.2f, 0.34f, cam)
+                pool.addRigStrut(prop.anchor.x - 0.14f, 0.01f, -halfSpan, prop.anchor.x + 0.14f, 0.01f, -halfSpan, 2.4f, 0.32f, cam)
+                pool.addRigStrut(prop.anchor.x - 0.14f, 0.01f, halfSpan, prop.anchor.x + 0.14f, 0.01f, halfSpan, 2.4f, 0.32f, cam)
                 pool.addRigStrut(prop.anchor.x, prop.rigBeamY, -halfSpan, prop.anchor.x, prop.rigBeamY, halfSpan, 4f, 0.9f, cam)
                 pool.addRigMount(prop.anchor.x, prop.anchor.y, -lateral.gripHalfWidth, cam)
                 pool.addRigMount(prop.anchor.x, prop.anchor.y, lateral.gripHalfWidth, cam)
@@ -136,6 +145,10 @@ internal object StagePropsRenderer3D {
 
             is EquipmentProp.ClimbingRope -> {
                 val beamHalfZ = 0.48f
+                pool.addRigStrut(prop.x, 0.01f, -beamHalfZ, prop.x, prop.topY, -beamHalfZ, 2.2f, 0.34f, cam)
+                pool.addRigStrut(prop.x, 0.01f, beamHalfZ, prop.x, prop.topY, beamHalfZ, 2.2f, 0.34f, cam)
+                pool.addRigStrut(prop.x - 0.14f, 0.01f, -beamHalfZ, prop.x + 0.14f, 0.01f, -beamHalfZ, 2.4f, 0.32f, cam)
+                pool.addRigStrut(prop.x - 0.14f, 0.01f, beamHalfZ, prop.x + 0.14f, 0.01f, beamHalfZ, 2.4f, 0.32f, cam)
                 pool.addRigStrut(prop.x, prop.topY, -beamHalfZ, prop.x, prop.topY, beamHalfZ, 3.5f, 0.85f, cam)
                 pool.addRigMount(prop.x, prop.topY, 0f, cam)
                 val segs = 6

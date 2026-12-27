@@ -52,6 +52,8 @@ object StagePalette {
     const val INK_DIM: Int = 0xFF8294AC.toInt()
     const val VOLT: Int = 0xFFD2FF3A.toInt()
     const val FIGURE_FAR: Int = 0xFF5E6F86.toInt()
+    const val FIGURE_PELVIS: Int = 0xFF9FB0C4.toInt()
+    const val FIGURE_PELVIS_FAR: Int = 0xFF475569.toInt()
     const val FIGURE_JOINT: Int = 0xFF1A222D.toInt()
     const val STAGE_FLOOR: Int = 0x38FFFFFF
     const val STAGE_RIG: Int = 0xFF7B8CA3.toInt()
