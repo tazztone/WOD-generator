@@ -2,14 +2,14 @@
 name: animation-inspection-loop
 description: >-
   Run the offline 1:1 visual inspection, biomechanical triage, and iterative
-  improvement loop for the 128 pure-Kotlin 3D exercise animations in WOD-generator.
+  improvement loop for the 150 pure-Kotlin 3D exercise animations in WOD-generator.
   Use when auditing, debugging, or polishing exercise animations, form guides,
-  props, contact dots, framing, or animation quality tests across the 14 family packs.
+  props, contact dots, framing, or animation quality tests across the 15 family packs.
 ---
 
 # 3D Animation Inspection & Improvement Loop
 
-Use this skill to systematically inspect, fix, and verify the 128 pure-Kotlin 3D
+Use this skill to systematically inspect, fix, and verify the 150 pure-Kotlin 3D
 exercise animations in `app/src/main/java/com/wodgen/ultimate/engine/animation/`
 without needing an emulator or committed binary media.
 
@@ -24,7 +24,7 @@ without needing an emulator or committed binary media.
    before committing.
 3. **Hard audit gate**: `./gradlew testDebugUnitTest` must pass with **0 hard
    audit failures** (`AnimationAudit`) and **0 primitive overflows** across all
-   128 specs.
+   150 specs.
 4. **Fix at the highest-leverage layer first**: If multiple exercises share a
    visual quirk (form guide, contact dot, prop geometry, camera framing), fix it
    once in `StageSceneRenderer3D.kt`, `StagePropsRenderer3D.kt`,
@@ -90,9 +90,9 @@ any dynamic/timing-sensitive edited specs:
 ./scripts/inspect-animations.sh --pack <pack_key> --report --sheets --diff --mp4
 ```
 > Notes on `inspect-animations.sh` flags:
-> - The script always passes `--rerun-tasks` to `:app:testDebugUnitTest`, so
->   combining modes (`--report --sheets --diff --mp4`) in a single invocation
->   avoids redundant test/compile passes.
+> - The script passes task-level `--rerun` to `:app:testDebugUnitTest` (skipping
+>   redundant full recompiles), and combining modes (`--report --sheets --diff --mp4`)
+>   in a single invocation avoids extra test passes.
 > - `--ids` overrides `--pack` (`elif` precedence), so they cannot be combined
 >   in one call. Use `--pack <pack_key> --report --sheets --diff` for a full
 >   pack, and a separate `--ids <edited_dynamic_ids> --mp4` only when you want
@@ -115,7 +115,7 @@ git commit -m "feat(animation): polish <pack_key> pack (<summary>)"
 Deterministic quality invariants from `AnimationQualityScorer` are enforced as
 hard JUnit assertions in
 `app/src/test/java/com/wodgen/ultimate/engine/animation/ExerciseAnimationTest.kt`
-(`animationQualityScorerEvaluatesAllSpecsAcrossAllFourteenPacks`):
+(`animationQualityScorerEvaluatesAllSpecsAcrossAllFifteenPacks`):
 - Zero hard audit findings (`hardFindingCount == 0`, including 3D `PlyoBox` clearance)
 - All-joint 3D loop closure `< 0.03m` (`maxLoopJointGapMeters < 0.03f`)
 - Loop-seam velocity continuity `< 0.09m/step` (`loopVelocitySeamMeters < 0.09f`)
@@ -125,7 +125,7 @@ hard JUnit assertions in
 - Stationary foot-contact drift check across `FEET_PINNED_FK`, `SEATED_HIP_ANCHOR`, and continuous-foot `FREE_ROOT_HIP` specs
 - Anatomical ROM & 3D bone integrity: knee hyperextension `<= 8°` / flexion `<= 158°`, elbow flexion `<= 158°` / 3D reverse bend `<= 14°`, ankle `[8°, 145°]`, hip hyperextension `<= 48°`, 3D shoulder ROM, and 3D bone stretch `<= 16%`
 - Auto-fitted viewports via `StageCamera3D.autoFitViewport()` in `ExerciseAnimationCatalog`
-- Zero `WARN` / `CRITICAL` quality findings across all 128 specs
+- Zero `WARN` / `CRITICAL` quality findings across all 150 specs
 
 Optionally run `./scripts/adb-reinstall.sh` on a connected Android device to
 spot-check real Compose playback on the most heavily edited animations.

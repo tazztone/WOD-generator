@@ -2,6 +2,7 @@ package com.wodgen.ultimate.ui
 
 import android.app.Application
 import android.content.Context
+import android.provider.Settings
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
@@ -53,6 +54,7 @@ class CustomCritiqueFlowRobolectricTest {
 
     private fun freshViewModel(): WodViewModel {
         val app = ApplicationProvider.getApplicationContext<Application>()
+        Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         clearPrefs(app)
         return WodViewModel(app)
     }

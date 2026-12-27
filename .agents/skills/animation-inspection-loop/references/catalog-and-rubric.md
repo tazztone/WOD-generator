@@ -1,6 +1,6 @@
 # Animation Catalog Map, Rubric & Wave Queue
 
-## 14 Family Packs (128 Specs)
+## 15 Family Packs (150 Specs)
 
 All animation pack files live under `app/src/main/java/com/wodgen/ultimate/engine/animation/`:
 
@@ -20,6 +20,7 @@ All animation pack files live under `app/src/main/java/com/wodgen/ultimate/engin
 | `squat` | `SquatAnimations.kt` | 8 | Completed (`100.0/100`; 8/8 clean) |
 | `pull_gymnastics` | `PullGymnasticsAnimations.kt` | 6 | Completed (`100.0/100`; 6/6 clean) |
 | `press_push` | `PressPushAnimations.kt` | 8 | Completed (`100.0/100`; 8/8 clean) |
+| `strength_gym` | `StrengthGymAnimations.kt` | 22 | Completed (`100.0/100`; 22/22 clean) |
 
 Shared core files:
 - `StageSceneRenderer3D.kt` — shared Compose + JVM 3D renderer (contacts, form guides, limbs, torso, head)
@@ -58,8 +59,8 @@ Evaluate every contact sheet (`sheets/<pack>/<id>.png`) across all 3 rows (`Side
 
 ---
 
-## Catalog Completion Status (14/14 Packs, 128/128 Specs Complete)
+## Catalog Completion Status (15/15 Packs, 150/150 Specs Complete)
 
-All **14 family packs (128/128 specs)** have been visually audited across Side (`0°`), 3/4, and Front (`86°`), polished, auto-fitted via `StageCamera3D.autoFitViewport()`, and verified against graduated CI quality gates:
-- **Catalog average**: `100.0 / 100` (`128/128` zero-finding clean, `0 INFO`, `0 WARN`, `0 CRITICAL`, `0 hard audit failures`).
+All **15 family packs (150/150 specs)** have been visually audited across Side (`0°`), 3/4, and Front (`86°`), polished, auto-fitted via `StageCamera3D.autoFitViewport()`, and verified against graduated CI quality gates:
+- **Catalog average**: `100.0 / 100` (`150/150` zero-finding clean, `0 INFO`, `0 WARN`, `0 CRITICAL`, `0 hard audit failures`).
 - **Maintenance workflow**: When adding a new exercise or editing any `*Animations.kt` or shared renderer file, run `./gradlew testDebugUnitTest` (enforcing the graduated CI gates) and `./scripts/inspect-animations.sh --ids <edited_ids> --report --sheets --mp4` to visually verify all 3 angles before committing.

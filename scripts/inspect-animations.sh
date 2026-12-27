@@ -23,8 +23,8 @@ usage() {
 Usage: ./scripts/inspect-animations.sh [SELECTION] [MODES] [OPTIONS]
 
 Selection (pick one; defaults to --all):
-  --all                 Export all 128 animations across 14 packs
-  --pack <csv>          One or more pack keys (e.g. squat,pull_gymnastics,olympic)
+  --all                 Export all 150 animations across 15 packs
+  --pack <csv>          One or more pack keys (e.g. squat,pull_gymnastics,strength_gym)
   --ids <csv>           Specific exercise IDs (e.g. air_squat,dl_bb,clean_bb)
 
 Modes (combine any; defaults to --report --sheets):
@@ -46,7 +46,7 @@ Options:
 Pack keys:
   squat, lunge_box, hinge_row, olympic, press_push, push_inverted,
   pull_gymnastics, gymnastics_skills, core_floor, plank_iso,
-  dynamic_core, cardio_plyo, locomotion, machine_cardio
+  dynamic_core, cardio_plyo, locomotion, machine_cardio, strength_gym
 EOF
 }
 
@@ -78,7 +78,7 @@ MODES_CSV="$(IFS=,; echo "${MODES[*]}")"
 
 GRADLE_ARGS=(
   ":app:testDebugUnitTest"
-  "--rerun-tasks"
+  "--rerun"
   "--tests" "com.wodgen.ultimate.engine.animation.AnimationInspectionExporterTest"
   "-Danim.inspect.enabled=true"
   "-Danim.inspect.outDir=$OUT_DIR"

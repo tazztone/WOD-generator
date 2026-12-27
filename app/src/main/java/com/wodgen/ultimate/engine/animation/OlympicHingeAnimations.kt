@@ -178,7 +178,7 @@ internal object OlympicHingeAnimations {
                 Keyframe(0.50f, ohsCatch, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.58f, ohsAscent, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.66f, standLockout, SegmentEasing.HOLD, feet),
-                Keyframe(0.75f, standLockout, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.73f, standLockout, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.84f, midReturn, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.91f, passKnee, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.96f, floorSetup, SegmentEasing.HOLD, onFloor),

@@ -461,7 +461,7 @@ internal object LocomotionJumpAnimations {
             thighRelAngle = -46f, shinAngle = -110f, footAngle = 0f,
             farThighRelAngle = -112f, farShinAngle = -154f, farFootAngle = -10f,
             lumbarAngle = 36f, thoracicRelAngle = 0f, neckRelAngle = 8f,
-            shoulderAngle = -110f, elbowRelAngle = 76f,
+            shoulderAngle = -96f, elbowRelAngle = 56f,
             farShoulderAngle = -94f, farElbowRelAngle = 55f
         )
         val driveBack = PoseAngles(
@@ -488,8 +488,8 @@ internal object LocomotionJumpAnimations {
                 Keyframe(0.24f, strideMid, SegmentEasing.EASE_IN_OUT, emptySet()),
                 Keyframe(0.35f, brakeMid, SegmentEasing.EASE_IN_OUT, emptySet()),
                 Keyframe(0.46f, lineTouch, SegmentEasing.HOLD, setOf(Contact.FEET_FLAT, Contact.HANDS_PINNED)),
-                Keyframe(0.54f, lineTouch, SegmentEasing.EASE_IN_OUT, emptySet()),
-                Keyframe(0.65f, midRise, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.52f, lineTouch, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.66f, midRise, SegmentEasing.EASE_IN_OUT, emptySet()),
                 Keyframe(0.76f, driveBack, SegmentEasing.EASE_IN_OUT, feet),
                 Keyframe(0.84f, driveBack, SegmentEasing.EASE_IN_OUT, emptySet()),
                 Keyframe(1.00f, startSprint, SegmentEasing.EASE_IN_OUT, emptySet())

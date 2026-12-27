@@ -77,6 +77,7 @@ import com.wodgen.ultimate.storage.WodStorage
 import com.wodgen.ultimate.ui.components.ExerciseAnimationThumbnail
 import com.wodgen.ultimate.ui.components.ExercisePickerModal
 import com.wodgen.ultimate.ui.components.PasteWorkoutModal
+import com.wodgen.ultimate.ui.components.ThumbnailAnimationScope
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodButtonVariant
 import com.wodgen.ultimate.ui.components.WodCard
@@ -549,24 +550,28 @@ fun CustomBuilderContent(
             }
         }
 
-        if (isTablet) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("custom_builder_tablet_layout"),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                Box(modifier = Modifier.weight(0.43f)) { renderLeftPane() }
-                Box(modifier = Modifier.weight(0.57f)) { renderRightPane() }
-            }
-        } else {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                renderLeftPane()
-                renderRightPane()
+        ThumbnailAnimationScope(
+            paused = pickerOpen || pasteModalOpen || (draft.exercises.isEmpty() && draft.buyIn == null)
+        ) {
+            if (isTablet) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("custom_builder_tablet_layout"),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Box(modifier = Modifier.weight(0.43f)) { renderLeftPane() }
+                    Box(modifier = Modifier.weight(0.57f)) { renderRightPane() }
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    renderLeftPane()
+                    renderRightPane()
+                }
             }
         }
     }

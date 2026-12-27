@@ -618,7 +618,7 @@ fun ExerciseAnimationStage(
 
         Spacer(Modifier.height(6.dp))
 
-        // Camera angle preset chips (Side / 3/4 / Front) with 48dp touch targets; tapping springs yaw + resets pitch.
+        // Camera angle preset chips (Side / 3/4 / Front / 360°) with 48dp touch targets; tapping springs yaw + resets pitch.
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -653,6 +653,20 @@ fun ExerciseAnimationStage(
                 },
                 tag = "anim_angle_front",
                 modifier = Modifier.weight(1f)
+            )
+            AnglePresetChip(
+                label = "360°",
+                selected = isAutoRotating,
+                onClick = {
+                    val next = !isAutoRotating
+                    isAutoRotating = next
+                    if (next) {
+                        orbitAnimJob?.cancel()
+                        isPlaying = true
+                    }
+                },
+                tag = "anim_angle_orbit",
+                modifier = Modifier.weight(0.85f)
             )
         }
     }
