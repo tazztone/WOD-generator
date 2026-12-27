@@ -13,13 +13,39 @@ import java.util.UUID
 /**
  * Pure Kotlin structured Strength Training workout generator.
  * Produces split-based, goal-prescribed strength sessions ordered from primary compounds
- * to accessories and isolations, with optional superset pairing and tailored ramp-up warmups.
+ * to accessories and isolations, with optional muscle focus area emphasis, superset pairing,
+ * and tailored ramp-up warmups.
  */
 object StrengthGenerator {
     private val random = SecureRandom()
 
-    val SPLITS: List<String> = listOf("Full Body", "Upper", "Lower", "Push", "Pull", "Legs")
+    val SPLITS: List<String> = listOf("Full Body", "Upper", "Lower", "Push", "Pull", "Legs", "Glutes")
     val GOALS: List<String> = listOf("Strength", "Hypertrophy", "Powerbuilding", "Endurance")
+    val FOCUS_AREAS: List<String> = listOf(
+        "Glutes", "Core", "Arms", "Shoulders", "Back", "Chest", "Quads", "Hamstrings"
+    )
+
+    val FOCUS_MUSCLES: Map<String, Set<String>> = mapOf(
+        "Glutes" to setOf("glutes"),
+        "Core" to setOf("core"),
+        "Arms" to setOf("biceps", "triceps", "forearms"),
+        "Shoulders" to setOf("shoulders", "rear_delts", "traps"),
+        "Back" to setOf("lats", "upper_back", "traps"),
+        "Chest" to setOf("chest"),
+        "Quads" to setOf("quads"),
+        "Hamstrings" to setOf("hamstrings")
+    )
+
+    private val FOCUS_PATTERNS: Map<String, Set<String>> = mapOf(
+        "Glutes" to setOf("Hinge", "Squat"),
+        "Core" to setOf("Core"),
+        "Arms" to setOf("Push", "Pull"),
+        "Shoulders" to setOf("Push", "Pull"),
+        "Back" to setOf("Pull", "Hinge"),
+        "Chest" to setOf("Push"),
+        "Quads" to setOf("Squat"),
+        "Hamstrings" to setOf("Hinge")
+    )
 
     // Metcon/cardio/plyo/skill drills excluded from structured strength training sessions.
     private val STRENGTH_EXCLUDED_IDS: Set<String> = setOf(
@@ -34,18 +60,20 @@ object StrengthGenerator {
         "bmu", "rmu", "kipping_pullup", "jumping_lunge", "skater_jump", "sled_drag", "sled_push"
     )
 
-    // Primary compound anchors prioritized for slot 1 (and slot 2 on Full Body / Upper / Lower).
+    // Primary compound anchors prioritized for slot 1 (and slot 2 on Full Body / Upper / Lower / Glutes).
     private val PRIMARY_COMPOUND_IDS: Set<String> = setOf(
-        "bs_bb", "fs_bb", "dl_bb", "rdl_bb", "bench_press", "db_bench_press", "incline_db_press",
+        "bs_bb", "fs_bb", "dl_bb", "rdl_bb", "db_rdl", "bench_press", "db_bench_press", "incline_db_press",
         "strict_press_bb", "push_press_bb", "push_press_db", "bent_row", "pendlay_row",
-        "strict_pullup", "pullup", "chinup", "c2b", "bb_hip_thrust", "dip_bar", "ring_dip",
-        "bulgarian_split_squat", "goblet", "kb_goblet", "db_dl", "db_row", "kb_row", "pushup"
+        "strict_pullup", "pullup", "chinup", "c2b", "bb_hip_thrust", "db_hip_thrust", "hip_thrust",
+        "dip_bar", "ring_dip", "bulgarian_split_squat", "goblet", "kb_goblet", "db_sumo_squat",
+        "kb_sumo_deadlift", "db_dl", "db_row", "kb_row", "pushup"
     )
 
     private val ISOLATION_IDS: Set<String> = setOf(
         "db_lateral_raise", "db_tricep_ext", "skull_crusher", "bb_bicep_curl", "db_bicep_curl",
         "db_hammer_curl", "db_rear_delt_fly", "bb_shrug", "standing_calf_raise",
-        "glute_bridge", "single_leg_glute_bridge", "back_extension", "superman"
+        "glute_bridge", "single_leg_glute_bridge", "frog_pump", "glute_kickback",
+        "back_extension", "superman"
     )
 
     private val UPPER_PUSH_PATTERNS = setOf("Push")
@@ -65,6 +93,36 @@ object StrengthGenerator {
         val restSeconds: Int,
         val rpeTarget: String
     )
+
+    fun compatibleFocusAreas(split: String): Set<String> = when (split) {
+        "Full Body" -> FOCUS_AREAS.toSet()
+        "Lower", "Legs" -> setOf("Glutes", "Quads", "Hamstrings", "Core")
+        "Glutes" -> setOf("Hamstrings", "Quads", "Core")
+        "Upper" -> setOf("Chest", "Back", "Shoulders", "Arms", "Core")
+        "Push" -> setOf("Chest", "Shoulders", "Arms", "Core")
+        "Pull" -> setOf("Back", "Arms", "Shoulders", "Core")
+        else -> FOCUS_AREAS.toSet()
+    }
+
+    fun naturalSplitForFocus(focusArea: String): String = when (focusArea) {
+        "Glutes", "Quads", "Hamstrings" -> "Lower"
+        "Chest", "Back", "Shoulders", "Arms" -> "Upper"
+        else -> "Full Body"
+    }
+
+    fun matchesFocus(ex: Exercise, focusArea: String?): Boolean {
+        if (focusArea.isNullOrBlank()) return false
+        val targetMuscles = FOCUS_MUSCLES[focusArea] ?: return false
+        return ex.muscles.any { it in targetMuscles }
+    }
+
+    fun isPrimaryFocusMatch(ex: Exercise, focusArea: String?): Boolean {
+        if (focusArea.isNullOrBlank()) return false
+        val targetMuscles = FOCUS_MUSCLES[focusArea] ?: return false
+        return ex.muscles.firstOrNull() in targetMuscles
+    }
+
+    fun focusQuotaForCount(targetCount: Int): Int = if (targetCount >= 5) 3 else 2
 
     fun recommendedExerciseCount(strengthConfig: StrengthConfig): Int {
         if (!strengthConfig.autoExerciseCount) {
@@ -90,7 +148,7 @@ object StrengthGenerator {
 
     fun effectiveRole(ex: Exercise): String {
         if (ex.role in setOf("primary", "compound", "accessory", "isolation")) {
-            if (ex.role == "compound" && ex.id in PRIMARY_COMPOUND_IDS && ex.equipment in setOf("Barbell", "Dumbbell", "PullupBar")) {
+            if (ex.role == "compound" && ex.id in PRIMARY_COMPOUND_IDS && ex.equipment in setOf("Barbell", "Dumbbell", "Kettlebell", "PullupBar", "Box")) {
                 return "primary"
             }
             return ex.role
@@ -117,10 +175,14 @@ object StrengthGenerator {
         return true
     }
 
-    fun matchesSplit(ex: Exercise, split: String): Boolean {
+    fun matchesSplit(ex: Exercise, split: String, focusArea: String? = null): Boolean {
+        if (focusArea != null && focusArea in compatibleFocusAreas(split) && matchesFocus(ex, focusArea)) {
+            if (focusArea == "Core" && ex.pattern == "Core") return true
+        }
         return when (split) {
             "Upper" -> ex.pattern in UPPER_PATTERNS
             "Lower", "Legs" -> ex.pattern in LOWER_PATTERNS || ex.pattern == "Core"
+            "Glutes" -> "glutes" in ex.muscles
             "Push" -> ex.pattern in UPPER_PUSH_PATTERNS
             "Pull" -> ex.pattern in UPPER_PULL_PATTERNS
             else -> ex.pattern in setOf("Squat", "Hinge", "Push", "Pull", "Core")
@@ -134,8 +196,9 @@ object StrengthGenerator {
     ): Int {
         val forbidden = EngineUtils.buildForbiddenTags(config.avoid, injuryMap)
         val split = config.strengthConfig.split
+        val focus = config.strengthConfig.focusArea?.takeIf { it in compatibleFocusAreas(split) }
         val pool = exerciseDb.filter { isStrengthEligible(it, config, forbidden) }
-        val splitMatched = pool.filter { matchesSplit(it, split) }
+        val splitMatched = pool.filter { matchesSplit(it, split, focus) }
         return if (splitMatched.isNotEmpty()) splitMatched.size else pool.size
     }
 
@@ -148,6 +211,7 @@ object StrengthGenerator {
         val sc = config.strengthConfig
         val split = sc.split.takeIf { it in SPLITS } ?: "Full Body"
         val goal = sc.goal.takeIf { it in GOALS } ?: "Hypertrophy"
+        val focusArea = sc.focusArea?.takeIf { it in FOCUS_AREAS && it in compatibleFocusAreas(split) }
         val duration = sc.duration.coerceIn(20, 90)
         val forbiddenTags = EngineUtils.buildForbiddenTags(config.avoid, injuryMap)
 
@@ -155,15 +219,24 @@ object StrengthGenerator {
             .filter { isStrengthEligible(it, config, forbiddenTags) }
             .distinctBy { it.id }
 
-        val splitPool = eligibleAll.filter { matchesSplit(it, split) }
-            .ifEmpty { eligibleAll }
+        val primarySplitPool = eligibleAll.filter { matchesSplit(it, split, focusArea) }
+        val splitPool = when {
+            split == "Glutes" && primarySplitPool.size < recommendedExerciseCount(sc) -> {
+                val lowerFallback = eligibleAll.filter { it.pattern in LOWER_PATTERNS || it.pattern == "Core" }
+                (primarySplitPool + lowerFallback).distinctBy { it.id }.ifEmpty { eligibleAll }
+            }
+            primarySplitPool.isNotEmpty() -> primarySplitPool
+            else -> eligibleAll
+        }
 
         val targetCount = minOf(recommendedExerciseCount(sc), splitPool.size.coerceAtLeast(1))
-        val slotPlan = buildSlotPlan(split, targetCount)
+        val slotPlan = buildSlotPlan(split, targetCount, focusArea)
         val recentPenalty = Pipeline.recentPenalties(recentExerciseIds)
+        val focusQuota = if (focusArea != null) focusQuotaForCount(targetCount) else 0
 
         val picked = mutableListOf<Pair<Exercise, String>>() // exercise -> slotRole
         val pickedIds = mutableSetOf<String>()
+        var focusPickedCount = 0
 
         for (slot in slotPlan) {
             val remaining = splitPool.filter { it.id !in pickedIds }
@@ -173,6 +246,10 @@ object StrengthGenerator {
             val chosen = pickForSlot(
                 pool = remaining,
                 slot = slot,
+                split = split,
+                focusArea = focusArea,
+                focusNeedActive = focusArea != null && focusPickedCount < focusQuota,
+                focusQuotaMet = focusArea != null && focusPickedCount >= focusQuota,
                 alreadyPicked = picked.map { it.first },
                 recentPenalty = recentPenalty,
                 difficulty = config.difficulty
@@ -180,6 +257,9 @@ object StrengthGenerator {
 
             picked.add(chosen to slot.slotRole)
             pickedIds.add(chosen.id)
+            if (focusArea != null && matchesFocus(chosen, focusArea)) {
+                focusPickedCount++
+            }
         }
 
         // Order: primary -> compound -> accessory -> isolation
@@ -207,7 +287,7 @@ object StrengthGenerator {
         }
 
         val warmupSteps = if (sc.includeWarmup) {
-            buildWarmupSteps(split, workoutExercises, forbiddenTags)
+            buildWarmupSteps(split, focusArea, workoutExercises, forbiddenTags)
         } else {
             emptyList()
         }
@@ -226,23 +306,24 @@ object StrengthGenerator {
             focus = goal,
             strengthSplit = split,
             strengthGoal = goal,
+            strengthFocus = focusArea,
             generatedAt = WorkoutGenerator.nowIso(),
             warmup = warmupSteps,
             strength = null
         )
     }
 
-    private fun buildSlotPlan(split: String, count: Int): List<SlotSpec> {
+    private fun buildSlotPlan(split: String, count: Int, focusArea: String?): List<SlotSpec> {
         val base: List<SlotSpec> = when (split) {
             "Full Body" -> listOf(
                 SlotSpec(setOf("Squat"), listOf("primary", "compound"), "primary"),
                 SlotSpec(setOf("Push"), listOf("primary", "compound"), "primary"),
                 SlotSpec(setOf("Pull"), listOf("primary", "compound"), "compound"),
                 SlotSpec(setOf("Hinge"), listOf("primary", "compound"), "compound"),
-                SlotSpec(setOf("Push", "Pull"), listOf("accessory", "isolation"), "accessory"),
+                SlotSpec(setOf("Push", "Pull", "Hinge", "Squat"), listOf("accessory", "isolation"), "accessory"),
                 SlotSpec(setOf("Core"), listOf("accessory", "compound"), "accessory"),
-                SlotSpec(setOf("Push", "Pull", "Squat"), listOf("isolation", "accessory"), "isolation"),
-                SlotSpec(setOf("Pull", "Push", "Core"), listOf("isolation", "accessory"), "isolation")
+                SlotSpec(setOf("Push", "Pull", "Squat", "Hinge"), listOf("isolation", "accessory"), "isolation"),
+                SlotSpec(setOf("Pull", "Push", "Core", "Hinge"), listOf("isolation", "accessory"), "isolation")
             )
             "Upper" -> listOf(
                 SlotSpec(setOf("Push"), listOf("primary", "compound"), "primary"),
@@ -262,7 +343,17 @@ object StrengthGenerator {
                 SlotSpec(setOf("Squat", "Hinge"), listOf("isolation", "accessory"), "isolation"),
                 SlotSpec(setOf("Core"), listOf("accessory", "compound"), "accessory"),
                 SlotSpec(setOf("Squat", "Hinge"), listOf("isolation", "accessory"), "isolation"),
-                SlotSpec(setOf("Core", "Squat"), listOf("accessory", "isolation"), "isolation")
+                SlotSpec(setOf("Core", "Squat", "Hinge"), listOf("accessory", "isolation"), "isolation")
+            )
+            "Glutes" -> listOf(
+                SlotSpec(setOf("Hinge", "Squat"), listOf("primary", "compound"), "primary"),
+                SlotSpec(setOf("Squat", "Hinge"), listOf("primary", "compound"), "primary"),
+                SlotSpec(setOf("Squat", "Hinge"), listOf("compound", "accessory"), "compound"),
+                SlotSpec(setOf("Hinge", "Squat"), listOf("accessory", "compound"), "accessory"),
+                SlotSpec(setOf("Hinge"), listOf("isolation", "accessory"), "isolation"),
+                SlotSpec(setOf("Squat", "Hinge"), listOf("isolation", "accessory"), "isolation"),
+                SlotSpec(setOf("Hinge", "Core"), listOf("accessory", "isolation"), "accessory"),
+                SlotSpec(setOf("Hinge", "Squat"), listOf("isolation", "accessory"), "isolation")
             )
             "Push" -> listOf(
                 SlotSpec(setOf("Push"), listOf("primary", "compound"), "primary"),
@@ -291,12 +382,38 @@ object StrengthGenerator {
                 SlotSpec(setOf("Core", "Push", "Pull"), listOf("accessory", "isolation"), "accessory")
             )
         }
-        return base.take(count)
+
+        val trimmed = base.take(count).toMutableList()
+        if (focusArea != null) {
+            val focusPatterns = FOCUS_PATTERNS[focusArea].orEmpty()
+            val quota = focusQuotaForCount(count)
+            val alreadyCapable = trimmed.count { slot -> slot.allowedPatterns.any { it in focusPatterns } }
+            if (alreadyCapable < quota && focusPatterns.isNotEmpty()) {
+                // Widen trailing accessory/compound slots so the focus quota is always structurally reachable.
+                var needed = quota - alreadyCapable
+                for (i in trimmed.indices.reversed()) {
+                    if (needed <= 0) break
+                    val slot = trimmed[i]
+                    if (slot.allowedPatterns.none { it in focusPatterns }) {
+                        trimmed[i] = slot.copy(
+                            allowedPatterns = slot.allowedPatterns + focusPatterns,
+                            preferredRoles = if (focusArea == "Core") listOf("accessory", "isolation", "compound") else slot.preferredRoles
+                        )
+                        needed--
+                    }
+                }
+            }
+        }
+        return trimmed
     }
 
     private fun pickForSlot(
         pool: List<Exercise>,
         slot: SlotSpec,
+        split: String,
+        focusArea: String?,
+        focusNeedActive: Boolean,
+        focusQuotaMet: Boolean,
         alreadyPicked: List<Exercise>,
         recentPenalty: Map<String, Double>,
         difficulty: String
@@ -304,8 +421,17 @@ object StrengthGenerator {
         val patternMatched = pool.filter { it.pattern in slot.allowedPatterns }.ifEmpty { pool }
         val pickedMuscles = alreadyPicked.flatMap { it.muscles }.toSet()
         val pickedEquip = alreadyPicked.groupingBy { it.equipment }.eachCount()
+        val lastPattern = alreadyPicked.lastOrNull()?.pattern
 
-        val scored = patternMatched.map { ex ->
+        // When focus quota is still unmet and this slot has focus candidates, restrict/strongly bias toward them.
+        val focusMatchedInSlot = if (focusNeedActive && focusArea != null) {
+            patternMatched.filter { matchesFocus(it, focusArea) }
+        } else {
+            emptyList()
+        }
+        val candidates = if (focusMatchedInSlot.isNotEmpty()) focusMatchedInSlot else patternMatched
+
+        val scored = candidates.map { ex ->
             val role = effectiveRole(ex)
             var weight = 10.0
 
@@ -317,13 +443,43 @@ object StrengthGenerator {
                 else -> 0.55
             }
 
-            // Primary slot prefers loaded compound barbells/dumbbells/pull-up bars
+            // Primary slot prefers loaded compound barbells/dumbbells/kettlebells/pull-up bars
             if (slot.slotRole == "primary") {
-                if (ex.equipment in setOf("Barbell", "Dumbbell")) weight *= 2.4
+                if (ex.equipment in setOf("Barbell", "Dumbbell", "Kettlebell")) weight *= 2.4
                 if (ex.id in PRIMARY_COMPOUND_IDS) weight *= 1.8
             }
 
-            // Isolation/accessory slot rewards hitting uncovered muscles (e.g. lateral delts, triceps, biceps, calves)
+            // Glutes split: prioritize primary glute movers and alternate Squat <-> Hinge across early slots
+            if (split == "Glutes") {
+                if (ex.muscles.firstOrNull() == "glutes") {
+                    weight *= 3.8
+                } else if ("glutes" in ex.muscles) {
+                    weight *= 1.6
+                } else {
+                    weight *= 0.25
+                }
+                if (lastPattern != null && ex.pattern != lastPattern && ex.pattern in LOWER_PATTERNS) {
+                    weight *= 1.6
+                }
+            }
+
+            // Layered Focus Area weighting: reward primary mover over secondary synergist
+            if (focusArea != null) {
+                val primaryHit = isPrimaryFocusMatch(ex, focusArea)
+                val anyHit = matchesFocus(ex, focusArea)
+                if (focusNeedActive) {
+                    weight *= when {
+                        primaryHit -> 3.6
+                        anyHit -> 1.5
+                        else -> 0.2
+                    }
+                } else if (focusQuotaMet && anyHit) {
+                    // Once 2–3 focus lifts are locked in, gently rebalance remaining slots across the split.
+                    weight *= if (primaryHit) 0.55 else 0.8
+                }
+            }
+
+            // Isolation/accessory slot rewards hitting uncovered muscles
             if (slot.slotRole in setOf("accessory", "isolation") && ex.muscles.isNotEmpty()) {
                 val freshMuscles = ex.muscles.count { it !in pickedMuscles }
                 if (freshMuscles > 0) weight *= (1.0 + 0.6 * freshMuscles)
@@ -336,7 +492,7 @@ object StrengthGenerator {
             }
 
             // Beginner slightly favors simpler gear
-            if (difficulty == "Beginner" && ex.equipment in setOf("Dumbbell", "None", "Kettlebell")) {
+            if (difficulty == "Beginner" && ex.equipment in setOf("Dumbbell", "Bodyweight", "None", "Kettlebell")) {
                 weight *= 1.3
             }
 
@@ -348,7 +504,7 @@ object StrengthGenerator {
         }
 
         val total = scored.sumOf { it.second }
-        if (total <= 0.0) return patternMatched.firstOrNull()
+        if (total <= 0.0) return candidates.firstOrNull()
         var r = random.nextDouble() * total
         for ((ex, w) in scored) {
             r -= w
@@ -428,6 +584,7 @@ object StrengthGenerator {
 
     private fun buildWarmupSteps(
         split: String,
+        focusArea: String?,
         exercises: List<WorkoutExercise>,
         forbiddenTags: Set<String>
     ): List<String> {
@@ -437,16 +594,20 @@ object StrengthGenerator {
                 if ("shoulders" !in forbiddenTags) steps.add("str_wu_shoulders")
                 steps.add("str_wu_thoracic")
             }
-            "Lower", "Legs" -> {
+            "Lower", "Legs", "Glutes" -> {
                 steps.add("str_wu_hips")
                 if ("legs" !in forbiddenTags && "knees" !in forbiddenTags) steps.add("str_wu_glutes")
             }
             else -> {
                 steps.add("str_wu_hips")
-                if ("shoulders" !in forbiddenTags) steps.add("str_wu_shoulders")
+                if (focusArea == "Glutes" && "legs" !in forbiddenTags && "knees" !in forbiddenTags) {
+                    steps.add("str_wu_glutes")
+                } else if ("shoulders" !in forbiddenTags) {
+                    steps.add("str_wu_shoulders")
+                }
             }
         }
-        if (exercises.any { it.exercise.equipment in setOf("Barbell", "Dumbbell") }) {
+        if (exercises.any { it.exercise.equipment in setOf("Barbell", "Dumbbell", "Kettlebell") }) {
             steps.add("str_wu_rampup")
         }
         return steps
@@ -464,14 +625,28 @@ object StrengthGenerator {
         val existingIds = workout.exercises.map { it.exercise.id }.toSet()
         val forbidden = EngineUtils.buildForbiddenTags(config.avoid, injuryMap)
         val split = workout.strengthSplit ?: config.strengthConfig.split
+        val effectiveFocus = workout.strengthFocus ?: if (split == "Glutes") "Glutes" else null
 
         val pool = exerciseDb.filter { ex ->
             ex.id !in existingIds && isStrengthEligible(ex, config, forbidden)
         }
+
+        val focusAndPattern = if (effectiveFocus != null) {
+            pool.filter { matchesFocus(it, effectiveFocus) && it.pattern == current.exercise.pattern }
+                .sortedByDescending { isPrimaryFocusMatch(it, effectiveFocus) }
+        } else {
+            emptyList()
+        }
+        val focusOtherPattern = if (effectiveFocus != null) {
+            pool.filter { matchesFocus(it, effectiveFocus) && it.pattern != current.exercise.pattern }
+                .sortedByDescending { isPrimaryFocusMatch(it, effectiveFocus) }
+        } else {
+            emptyList()
+        }
         val samePattern = pool.filter { it.pattern == current.exercise.pattern }
-        val sameSplit = pool.filter { it.pattern != current.exercise.pattern && matchesSplit(it, split) }
-        val rest = pool.filter { it.pattern != current.exercise.pattern && !matchesSplit(it, split) }
-        return (samePattern + sameSplit + rest).distinctBy { it.id }
+        val sameSplit = pool.filter { it.pattern != current.exercise.pattern && matchesSplit(it, split, effectiveFocus) }
+        val rest = pool.filter { it.pattern != current.exercise.pattern && !matchesSplit(it, split, effectiveFocus) }
+        return (focusAndPattern + focusOtherPattern + samePattern + sameSplit + rest).distinctBy { it.id }
     }
 
     /**
@@ -512,7 +687,7 @@ object StrengthGenerator {
         }.toList()
         val split = workout.strengthSplit ?: workout.template
         val warmup = if (workout.warmup.isNotEmpty()) {
-            buildWarmupSteps(split, updatedExercises, forbidden)
+            buildWarmupSteps(split, workout.strengthFocus, updatedExercises, forbidden)
         } else {
             emptyList()
         }

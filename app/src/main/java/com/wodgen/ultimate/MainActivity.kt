@@ -267,6 +267,8 @@ private fun WodGenAppContent(
                         onSelectMode = viewModel::setTrainingMode,
                         onUpdateConfig = viewModel::updateConfig,
                         onUpdateStrengthConfig = viewModel::updateStrengthConfig,
+                        onSelectStrengthSplit = viewModel::selectStrengthSplit,
+                        onSelectStrengthFocus = viewModel::selectStrengthFocusArea,
                         onGenerate = viewModel::generateWorkout,
                         onReset = viewModel::resetConfig,
                         onResumeWorkout = { startWorkoutWithNotifPrompt(it, Screen.Config) },

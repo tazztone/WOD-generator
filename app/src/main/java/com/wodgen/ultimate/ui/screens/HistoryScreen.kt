@@ -294,12 +294,15 @@ fun HistoryScreen(
             if (prOnly && !entry.isPR) return@filter false
             if (q.isEmpty()) return@filter true
             val exText = entry.exercises.joinToString(" ") { EngineUtils.getExerciseName(it.exercise, lang) }.lowercase()
+            val focusLocalized = entry.strengthFocus?.let { ui.focusAreaNames[it] }
             entry.template.lowercase().contains(q) ||
                 entry.score.lowercase().contains(q) ||
                 entry.notes.lowercase().contains(q) ||
                 (entry.title?.lowercase()?.contains(q) == true) ||
                 (entry.strengthSplit?.lowercase()?.contains(q) == true) ||
                 (entry.strengthGoal?.lowercase()?.contains(q) == true) ||
+                (entry.strengthFocus?.lowercase()?.contains(q) == true) ||
+                (focusLocalized?.lowercase()?.contains(q) == true) ||
                 exText.contains(q)
         }
     }
@@ -887,8 +890,27 @@ fun HistoryScreen(
                                                 fontFamily = MonoFont,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 12.sp,
-                                                color = entryAccent.primary
+                                                color = entryAccent.primary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
+                                            val entryFocusLabel = entry.strengthFocus?.let { ui.focusAreaNames[it] ?: it }
+                                            if (isStrengthEntry && entryFocusLabel != null) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(5.dp),
+                                                    color = entryAccent.soft,
+                                                    border = BorderStroke(1.dp, entryAccent.border)
+                                                ) {
+                                                    Text(
+                                                        text = entryFocusLabel,
+                                                        fontFamily = MonoFont,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 9.sp,
+                                                        color = entryAccent.primary,
+                                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                                    )
+                                                }
+                                            }
                                             if (entry.timeTaken > 0) {
                                                 Text("· ${formatSec(entry.timeTaken)}", fontFamily = MonoFont, fontSize = 12.sp, color = WodColors.InkMuted)
                                             }
@@ -1036,7 +1058,11 @@ fun HistoryScreen(
                                         text = buildString {
                                             if (isSavedStrength) {
                                                 val goalKey = w.strengthGoal ?: w.focus
-                                                append("${ui.goalNames[goalKey] ?: goalKey} · ${w.timeCap} ${ui.minShort}")
+                                                append(ui.goalNames[goalKey] ?: goalKey)
+                                                w.strengthFocus?.let { f ->
+                                                    append(" · ${String.format(ui.focusBadgeFmt, ui.focusAreaNames[f] ?: f)}")
+                                                }
+                                                append(" · ${w.timeCap} ${ui.minShort}")
                                             } else {
                                                 append("${w.template} · ${w.timeCap} ${ui.minShort}")
                                                 if (w.rounds != null) append(" · ${w.rounds} ${t.rounds}")

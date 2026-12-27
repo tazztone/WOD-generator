@@ -1134,5 +1134,69 @@
       "Montez sur la pointe des pieds jusqu'à contraction complète.",
       "Marquez une pause en haut puis redescendez les talons lentement."
     ]
+  },
+  "db_hip_thrust": {
+    "summary": "Hip thrust sur banc avec haltère sur les hanches pour cibler intensément les fessiers.",
+    "cues": [
+      "Appuyez le haut du dos sur le banc et maintenez l'haltère bien calé sur les hanches.",
+      "Poussez dans les talons jusqu'à aligner épaules, hanches et genoux à l'horizontale.",
+      "Contractez fort les fessiers en haut en gardant les côtes rentrées."
+    ]
+  },
+  "db_rdl": {
+    "summary": "Soulevé de terre roumain aux haltères sollicitant fessiers et ischio-jambiers en étirement.",
+    "cues": [
+      "Gardez les genoux souples et faites glisser les haltères près des cuisses.",
+      "Poussez les hanches loin derrière jusqu'à sentir un étirement net des ischios.",
+      "Ramenez les hanches en avant sans cambrer le bas du dos."
+    ]
+  },
+  "b_stance_rdl": {
+    "summary": "Soulevé de terre roumain en appui décalé ciblant un fessier à la fois avec stabilité.",
+    "cues": [
+      "Posez le pied avant à plat et placez le pied arrière sur la pointe en appui léger.",
+      "Fléchissez les hanches en gardant environ 80 % de la charge sur la jambe avant.",
+      "Poussez dans le talon avant et serrez le fessier en haut."
+    ]
+  },
+  "db_sumo_squat": {
+    "summary": "Squat sumo avec haltère contre la poitrine ciblant fessiers et adducteurs.",
+    "cues": [
+      "Écartez largement les pieds, pointes ouvertes à 30–45°, buste droit.",
+      "Poussez les genoux vers l'extérieur en descendant profondément.",
+      "Remontez en poussant dans les talons et contractez les fessiers."
+    ]
+  },
+  "curtsy_lunge": {
+    "summary": "Fente croisée arrière sollicitant le moyen fessier et la stabilité latérale des hanches.",
+    "cues": [
+      "Reculez un pied en diagonale derrière la jambe d'appui, bassin face devant.",
+      "Descendez avec contrôle jusqu'à la cuisse avant parallèle au sol.",
+      "Poussez dans le talon avant pour revenir debout."
+    ]
+  },
+  "frog_pump": {
+    "summary": "Pont fessier au sol pieds joints et genoux ouverts pour une isolation maximale des fessiers.",
+    "cues": [
+      "Allongez-vous sur le dos, plantes de pieds collées et genoux ouverts sur les côtés.",
+      "Rentrez légèrement le menton et poussez les hanches vers le haut via les fessiers.",
+      "Maintenez une seconde la contraction avant de redescendre doucement."
+    ]
+  },
+  "glute_kickback": {
+    "summary": "Extension de hanche à quatre pattes genou fléchi isolant les fessiers sans charge dorsale.",
+    "cues": [
+      "Placez-vous à quatre pattes, abdos gainés et dos parfaitement neutre.",
+      "Gardez le genou plié à 90° et poussez le talon vers le plafond.",
+      "Contractez le fessier en haut sans tourner le bassin puis revenez lentement."
+    ]
+  },
+  "kb_sumo_deadlift": {
+    "summary": "Soulevé de terre sumo à la kettlebell ciblant fessiers, ischios et adducteurs.",
+    "cues": [
+      "Placez les pieds largement autour de la kettlebell, pointes ouvertes et poitrine haute.",
+      "Engagez le dos et repoussez le sol avec les deux talons.",
+      "Verrouillez les hanches debout en serrant fortement les fessiers."
+    ]
   }
 }

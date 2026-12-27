@@ -518,6 +518,151 @@ internal object StrengthGymAnimations {
         )
     }
 
+    // 15. Dumbbell Hip Thrust (Bench-supported glute bridge with single heavy dumbbell across hips)
+    val dbHipThrust: ExerciseAnimationSpec = bbHipThrust.copy(
+        exerciseId = "db_hip_thrust",
+        prop = EquipmentProp.Dumbbell(
+            headRadius = 0.068f,
+            handleHalfLen = 0.055f,
+            orientation = DumbbellOrientation.LATERAL_Z,
+            attachment = HandAttachment.CENTERED_BOTH,
+            bench = EquipmentProp.Bench(x = -0.58f, length = 0.46f, height = 0.44f, width = 0.44f, hasRack = false)
+        ),
+        lateral = bbHipThrust.lateral.copy(gripHalfWidth = 0.11f, defaultYawDeg = 30f)
+    )
+
+    // 16. Dumbbell Romanian Deadlift (Controlled hip hinge tracking dumbbells close down thighs)
+    val dbRdl: ExerciseAnimationSpec = HingeRowAnimations.rdlBb.copy(
+        exerciseId = "db_rdl",
+        prop = EquipmentProp.Dumbbell(
+            headRadius = 0.066f,
+            handleHalfLen = 0.055f,
+            orientation = DumbbellOrientation.INLINE_X,
+            attachment = HandAttachment.BOTH_HANDS
+        ),
+        formGuide = FormGuide.NONE,
+        lateral = HingeRowAnimations.rdlBb.lateral.copy(gripHalfWidth = 0.255f, defaultYawDeg = 26f)
+    )
+
+    // 17. B-Stance RDL (Kickstand dumbbell hip hinge biasing lead-leg glute and hamstring)
+    val bStanceRdl: ExerciseAnimationSpec = HingeRowAnimations.rdlBb.derive(
+        exerciseId = "b_stance_rdl",
+        cycleDurationMs = 3100,
+        prop = EquipmentProp.Dumbbell(
+            headRadius = 0.065f,
+            handleHalfLen = 0.055f,
+            orientation = DumbbellOrientation.INLINE_X,
+            attachment = HandAttachment.BOTH_HANDS
+        ),
+        formGuide = FormGuide.NONE,
+        lateral = LateralProfile(
+            stanceHalfWidth = 0.155f,
+            kneeOutZ = 0.02f,
+            gripHalfWidth = 0.255f,
+            elbowFlareZ = 0.03f,
+            defaultYawDeg = 32f
+        )
+    ) { kf ->
+        val p = kf.pose
+        val isHinged = p.lumbarAngle < 70f
+        kf.copy(
+            pose = p.copy(
+                lumbarAngle = if (isHinged) (p.lumbarAngle - 3f).coerceAtLeast(24f) else p.lumbarAngle
+            )
+        )
+    }
+
+    // 18. Sumo Goblet Squat (Wide-stance externally rotated dumbbell squat targeting glutes and adductors)
+    val dbSumoSquat: ExerciseAnimationSpec = SquatAnimations.gobletSquat.copy(
+        exerciseId = "db_sumo_squat",
+        lateral = LateralProfile(
+            stanceHalfWidth = 0.31f,
+            kneeOutZ = 0.10f,
+            toeOutZ = 0.085f,
+            gripHalfWidth = 0.10f,
+            elbowFlareZ = 0.04f,
+            defaultYawDeg = 34f
+        )
+    )
+
+    // 19. Curtsy Lunge (Diagonal crossover reverse lunge emphasizing glute medius and stability)
+    val curtsyLunge: ExerciseAnimationSpec = LungeBoxSquatAnimations.reverseLunge.copy(
+        exerciseId = "curtsy_lunge",
+        lateral = LungeBoxSquatAnimations.reverseLunge.lateral.copy(
+            stanceHalfWidth = 0.18f,
+            kneeOutZ = 0.06f,
+            defaultYawDeg = 36f
+        )
+    )
+
+    // 20. Frog Pump (Supine externally rotated soles-together glute bridge isolation)
+    val frogPump: ExerciseAnimationSpec = OlympicHingeAnimations.gluteBridge.copy(
+        exerciseId = "frog_pump",
+        cycleDurationMs = 2200,
+        lateral = LateralProfile(
+            stanceHalfWidth = 0.07f,
+            kneeOutZ = 0.22f,
+            toeOutZ = 0.02f,
+            gripHalfWidth = 0.24f,
+            defaultYawDeg = 36f
+        )
+    )
+
+    // 21. Donkey Kickback (Quadruped bent-knee hip extension driving heel toward ceiling)
+    val gluteKickback: ExerciseAnimationSpec = PlankIsometricAnimations.birdDog.derive(
+        exerciseId = "glute_kickback",
+        cycleDurationMs = 3000,
+        formGuide = FormGuide.NONE,
+        motionPathTarget = MotionPathTarget.FOOT
+    ) { kf ->
+        val p = kf.pose
+        val nearExtended = p.thighRelAngle > 90f
+        val farExtended = (p.farThighRelAngle ?: -90f) > 90f
+        kf.copy(
+            pose = p.copy(
+                handTargetX = 0.32f,
+                handTargetY = 0.02f,
+                farHandTargetX = 0.32f,
+                farHandTargetY = 0.02f,
+                thighRelAngle = if (nearExtended) 166f else p.thighRelAngle,
+                shinAngle = if (nearExtended) 92f else p.shinAngle,
+                farThighRelAngle = if (farExtended) 166f else p.farThighRelAngle,
+                farShinAngle = if (farExtended) 92f else p.farShinAngle
+            )
+        )
+    }
+
+    // 22. Kettlebell Sumo Deadlift (Wide-stance vertical-shin kettlebell pull between feet)
+    val kbSumoDeadlift: ExerciseAnimationSpec = HingeRowAnimations.deadlift.derive(
+        exerciseId = "kb_sumo_deadlift",
+        cycleDurationMs = 3000,
+        prop = EquipmentProp.Kettlebell(
+            bodyRadius = 0.090f,
+            handleHeight = 0.088f,
+            attachment = HandAttachment.CENTERED_BOTH
+        ),
+        formGuide = FormGuide.NONE,
+        lateral = LateralProfile(
+            stanceHalfWidth = 0.31f,
+            kneeOutZ = 0.105f,
+            toeOutZ = 0.09f,
+            gripHalfWidth = 0.09f,
+            elbowFlareZ = 0.04f,
+            defaultYawDeg = 32f
+        )
+    ) { kf ->
+        val p = kf.pose
+        val isBottom = p.lumbarAngle < 35f
+        kf.copy(
+            pose = p.copy(
+                lumbarAngle = if (isBottom) 33f else p.lumbarAngle,
+                handTargetX = if (isBottom) 0.115f else p.handTargetX,
+                handTargetY = if (isBottom) 0.315f else p.handTargetY
+            ),
+            contacts = setOf(Contact.FEET_FLAT)
+        )
+    }
+
     val all: List<ExerciseAnimationSpec> = listOf(
         dbBenchPress,
         inclineDbPress,
@@ -532,6 +677,14 @@ internal object StrengthGymAnimations {
         dbRearDeltFly,
         bbShrug,
         bbHipThrust,
-        standingCalfRaise
+        standingCalfRaise,
+        dbHipThrust,
+        dbRdl,
+        bStanceRdl,
+        dbSumoSquat,
+        curtsyLunge,
+        frogPump,
+        gluteKickback,
+        kbSumoDeadlift
     )
 }

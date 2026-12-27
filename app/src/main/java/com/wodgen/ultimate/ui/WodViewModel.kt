@@ -311,6 +311,33 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
         updateConfig { it.copy(strengthConfig = transform(it.strengthConfig)) }
     }
 
+    fun selectStrengthSplit(split: String) {
+        updateStrengthConfig { sc ->
+            val compatible = StrengthGenerator.compatibleFocusAreas(split)
+            val nextFocus = sc.focusArea?.takeIf { it in compatible }
+            sc.copy(split = split, focusArea = nextFocus)
+        }
+    }
+
+    fun selectStrengthFocusArea(area: String?) {
+        val current = _uiState.value.config.strengthConfig
+        if (area == null || current.focusArea == area) {
+            updateStrengthConfig { it.copy(focusArea = null) }
+            return
+        }
+        val compatible = StrengthGenerator.compatibleFocusAreas(current.split)
+        if (area in compatible) {
+            updateStrengthConfig { it.copy(focusArea = area) }
+        } else {
+            val targetSplit = StrengthGenerator.naturalSplitForFocus(area)
+            updateStrengthConfig { it.copy(split = targetSplit, focusArea = area) }
+            val ui = LocalesUi.get(_uiState.value.lang)
+            val splitLabel = ui.splitNames[targetSplit] ?: targetSplit
+            val focusLabel = ui.focusAreaNames[area] ?: area
+            showNotice(String.format(ui.focusSplitSwitchedFmt, splitLabel, focusLabel))
+        }
+    }
+
     fun updateConfig(transform: (WorkoutConfig) -> WorkoutConfig) {
         val next = WodStorage.sanitizeConfig(transform(_uiState.value.config))
         audioCoach.volume = next.volume
@@ -710,6 +737,7 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
             focus = workout.strengthGoal ?: workout.focus,
             strengthSplit = workout.strengthSplit ?: workout.template,
             strengthGoal = workout.strengthGoal ?: workout.focus,
+            strengthFocus = workout.strengthFocus,
             loggedExercises = session.exercises,
             totalVolume = volume,
             unit = session.unit,
@@ -1164,8 +1192,11 @@ class WodViewModel(application: Application) : AndroidViewModel(application) {
             val goalKey = workout.strengthGoal ?: workout.focus
             val splitLabel = ui.splitNames[splitKey] ?: splitKey
             val goalLabel = ui.goalNames[goalKey] ?: goalKey
+            val focusSuffix = workout.strengthFocus?.let { f ->
+                " · ${String.format(ui.focusBadgeFmt, ui.focusAreaNames[f] ?: f)}"
+            }.orEmpty()
             sb.appendLine((workout.title?.takeIf { it.isNotBlank() }?.uppercase() ?: "WOD GEN · ${ui.modeStrength.uppercase()}"))
-            sb.appendLine("$splitLabel · $goalLabel · ${workout.timeCap} ${t.min} (${workout.difficulty})")
+            sb.appendLine("$splitLabel$focusSuffix · $goalLabel · ${workout.timeCap} ${t.min} (${workout.difficulty})")
             sb.appendLine()
             if (workout.warmup.isNotEmpty()) {
                 sb.appendLine(t.warmup)

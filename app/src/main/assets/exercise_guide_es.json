@@ -1134,5 +1134,69 @@
       "Sube suave sobre las puntas hasta contraer al máximo las pantorrillas.",
       "Pausa arriba y baja talones lentamente al suelo."
     ]
+  },
+  "db_hip_thrust": {
+    "summary": "Empuje de cadera apoyado en banco con mancuerna para hipertrofia focalizada de glúteos.",
+    "cues": [
+      "Apoya la espalda alta en el banco sujetando la mancuerna firme sobre la cadera.",
+      "Empuja con los talones hasta alinear hombros, cadera y rodillas en horizontal.",
+      "Aprieta los glúteos un segundo arriba manteniendo las costillas bajas."
+    ]
+  },
+  "db_rdl": {
+    "summary": "Peso muerto rumano con mancuernas que trabaja glúteos e isquiotibiales en estiramiento.",
+    "cues": [
+      "Mantén rodillas ligeramente flexionadas y desliza las mancuernas pegadas a los muslos.",
+      "Lleva la cadera hacia atrás hasta sentir un estiramiento firme en la cadena posterior.",
+      "Extiende la cadera hacia delante sin arquear la zona lumbar."
+    ]
+  },
+  "b_stance_rdl": {
+    "summary": "Peso muerto rumano escalonado para aislar cada glúteo e isquiotibial con estabilidad.",
+    "cues": [
+      "Apoya plano el pie delantero y usa la punta del pie trasero solo como apoyo ligero.",
+      "Flexiona la cadera atrás cargando cerca del 80% del peso en la pierna delantera.",
+      "Empuja con el talón delantero y aprieta el glúteo al subir."
+    ]
+  },
+  "db_sumo_squat": {
+    "summary": "Sentadilla sumo con mancuerna al pecho enfocada en glúteos y aductores.",
+    "cues": [
+      "Abre los pies más allá de los hombros con puntas hacia fuera y pecho erguido.",
+      "Empuja las rodillas hacia fuera al bajar profundo con control.",
+      "Sube empujando con talones y aprieta glúteos arriba."
+    ]
+  },
+  "curtsy_lunge": {
+    "summary": "Zancada cruzada hacia atrás que trabaja glúteo medio y estabilidad lateral de cadera.",
+    "cues": [
+      "Da un paso atrás y en diagonal detrás de la pierna de apoyo con cadera al frente.",
+      "Baja suave hasta que el muslo delantero quede paralelo al suelo.",
+      "Impúlsate con el talón delantero para volver arriba."
+    ]
+  },
+  "frog_pump": {
+    "summary": "Puente de glúteo con plantas juntas y rodillas abiertas para máxima activación glútea.",
+    "cues": [
+      "Recuéstate boca arriba juntando las plantas de los pies y abriendo las rodillas.",
+      "Acerca ligeramente el mentón al pecho y eleva la cadera apretando glúteos.",
+      "Pausa arriba en la contracción y baja con control."
+    ]
+  },
+  "glute_kickback": {
+    "summary": "Patada de glúteo en cuadrupedia con rodilla flexionada sin carga lumbar.",
+    "cues": [
+      "Colócate a cuatro apoyos con abdomen firme y espalda completamente neutra.",
+      "Mantén la rodilla a 90° y empuja el talón hacia el techo.",
+      "Aprieta el glúteo arriba sin rotar la pelvis y vuelve despacio."
+    ]
+  },
+  "kb_sumo_deadlift": {
+    "summary": "Peso muerto sumo con kettlebell que enfatiza glúteos, isquios y aductores.",
+    "cues": [
+      "Coloca pies anchos alrededor de la kettlebell con puntas abiertas y espalda recta.",
+      "Activa dorsales y empuja el suelo con ambos talones manteniendo el torso erguido.",
+      "Bloquea la cadera arriba apretando firmemente los glúteos."
+    ]
   }
 }

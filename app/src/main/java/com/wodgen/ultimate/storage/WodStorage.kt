@@ -50,6 +50,7 @@ class WodStorage(context: Context) {
         private val ALLOWED_MODES = setOf("WOD", "STRENGTH")
         private val ALLOWED_SPLITS = StrengthGenerator.SPLITS.toSet()
         private val ALLOWED_GOALS = StrengthGenerator.GOALS.toSet()
+        private val ALLOWED_STRENGTH_FOCUS = StrengthGenerator.FOCUS_AREAS.toSet()
         private val ALLOWED_DIFFICULTIES = setOf("Rx", "Scaled", "Beginner")
         private val ALLOWED_FOCUS = setOf("Balanced", "Cardio", "Strength", "Gymnastics", "Core")
         private val ALLOWED_TEMPLATES = setOf("Random", "AMRAP", "RFT", "EMOM", "Chipper", "Tabata", "Ladder", "Death By")
@@ -79,12 +80,18 @@ class WodStorage(context: Context) {
             return ((clamped + 2) / 5) * 5
         }
 
-        fun sanitizeStrengthConfig(sc: StrengthConfig): StrengthConfig = sc.copy(
-            split = sc.split.takeIf { it in ALLOWED_SPLITS } ?: "Full Body",
-            goal = sc.goal.takeIf { it in ALLOWED_GOALS } ?: "Hypertrophy",
-            duration = snapStrengthDuration(sc.duration),
-            numExercises = sc.numExercises.coerceIn(3, 8)
-        )
+        fun sanitizeStrengthConfig(sc: StrengthConfig): StrengthConfig {
+            val safeSplit = sc.split.takeIf { it in ALLOWED_SPLITS } ?: "Full Body"
+            val compatible = StrengthGenerator.compatibleFocusAreas(safeSplit)
+            val safeFocus = sc.focusArea?.takeIf { it in ALLOWED_STRENGTH_FOCUS && it in compatible }
+            return sc.copy(
+                split = safeSplit,
+                goal = sc.goal.takeIf { it in ALLOWED_GOALS } ?: "Hypertrophy",
+                focusArea = safeFocus,
+                duration = snapStrengthDuration(sc.duration),
+                numExercises = sc.numExercises.coerceIn(3, 8)
+            )
+        }
 
         fun sanitizeConfig(config: WorkoutConfig): WorkoutConfig = config.copy(
             mode = config.mode.takeIf { it in ALLOWED_MODES } ?: TrainingMode.WOD.id,
@@ -117,10 +124,12 @@ class WodStorage(context: Context) {
         fun sanitizeStrengthCheckpoint(cp: StrengthSessionCheckpoint): StrengthSessionCheckpoint? {
             if (cp.state.isFinished || cp.state.exercises.isEmpty()) return null
             val safeWorkout = sanitizeWorkout(cp.workout)
+            val safeSplit = cp.state.split.takeIf { it in ALLOWED_SPLITS } ?: "Full Body"
             val safeState = cp.state.copy(
                 workoutId = cp.state.workoutId.trim().take(80),
-                split = cp.state.split.takeIf { it in ALLOWED_SPLITS } ?: "Full Body",
+                split = safeSplit,
                 goal = cp.state.goal.takeIf { it in ALLOWED_GOALS } ?: "Hypertrophy",
+                focusArea = cp.state.focusArea?.takeIf { it in ALLOWED_STRENGTH_FOCUS },
                 unit = sanitizeUnit(cp.state.unit),
                 elapsedSeconds = cp.state.elapsedSeconds.coerceIn(0, 86400),
                 restSecondsLeft = cp.state.restSecondsLeft.coerceIn(0, 600),
@@ -158,6 +167,7 @@ class WodStorage(context: Context) {
                 focus = safeFocus,
                 strengthSplit = if (isStrength) (entry.strengthSplit?.takeIf { it in ALLOWED_SPLITS } ?: safeTemplate) else null,
                 strengthGoal = if (isStrength) (entry.strengthGoal?.takeIf { it in ALLOWED_GOALS } ?: safeFocus) else null,
+                strengthFocus = if (isStrength) entry.strengthFocus?.takeIf { it in ALLOWED_STRENGTH_FOCUS } else null,
                 score = entry.score.trim().take(MAX_SCORE_LEN).ifEmpty { "Completed" },
                 notes = entry.notes.trim().take(MAX_NOTES_LEN),
                 timeTaken = entry.timeTaken.coerceIn(0, 86400),
@@ -189,7 +199,8 @@ class WodStorage(context: Context) {
                 difficulty = workout.difficulty.takeIf { it in ALLOWED_DIFFICULTIES } ?: "Rx",
                 focus = safeFocus,
                 strengthSplit = if (isStrength) (workout.strengthSplit?.takeIf { it in ALLOWED_SPLITS } ?: safeTemplate) else null,
-                strengthGoal = if (isStrength) (workout.strengthGoal?.takeIf { it in ALLOWED_GOALS } ?: safeFocus) else null
+                strengthGoal = if (isStrength) (workout.strengthGoal?.takeIf { it in ALLOWED_GOALS } ?: safeFocus) else null,
+                strengthFocus = if (isStrength) workout.strengthFocus?.takeIf { it in ALLOWED_STRENGTH_FOCUS } else null
             )
         }
 

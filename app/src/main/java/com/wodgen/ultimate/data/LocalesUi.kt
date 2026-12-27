@@ -184,7 +184,13 @@ data class UiStrings(
     val platesLabel: String,
     val restShortFmt: String,
     val supersetBadgeFmt: String,
-    val startRestNow: String
+    val startRestNow: String,
+    val focusAreaLabel: String,
+    val focusBalanced: String,
+    val focusBadgeFmt: String,
+    val focusSplitSwitchedFmt: String,
+    val focusHitTag: String,
+    val focusAreaNames: Map<String, String>
 )
 
 object LocalesUi {
@@ -371,7 +377,8 @@ object LocalesUi {
             "Lower" to "Lower",
             "Push" to "Push",
             "Pull" to "Pull",
-            "Legs" to "Legs"
+            "Legs" to "Legs",
+            "Glutes" to "Glutes"
         ),
         goalNames = mapOf(
             "Strength" to "Strength (3–6)",
@@ -404,7 +411,22 @@ object LocalesUi {
         platesLabel = "Plates",
         restShortFmt = "%ds rest",
         supersetBadgeFmt = "SS %s",
-        startRestNow = "Rest"
+        startRestNow = "Rest",
+        focusAreaLabel = "Target Focus",
+        focusBalanced = "Balanced",
+        focusBadgeFmt = "%s Focus",
+        focusSplitSwitchedFmt = "Split switched to %s for %s focus",
+        focusHitTag = "TARGET",
+        focusAreaNames = mapOf(
+            "Glutes" to "Glutes",
+            "Core" to "Core",
+            "Arms" to "Arms",
+            "Shoulders" to "Shoulders",
+            "Back" to "Back",
+            "Chest" to "Chest",
+            "Quads" to "Quads",
+            "Hamstrings" to "Hamstrings"
+        )
     )
 
     private val de = en.copy(
@@ -587,7 +609,8 @@ object LocalesUi {
             "Lower" to "Unterkörper",
             "Push" to "Push",
             "Pull" to "Pull",
-            "Legs" to "Beine"
+            "Legs" to "Beine",
+            "Glutes" to "Gesäß"
         ),
         goalNames = mapOf(
             "Strength" to "Kraft (3–6)",
@@ -620,7 +643,22 @@ object LocalesUi {
         platesLabel = "Scheiben",
         restShortFmt = "%ds Pause",
         supersetBadgeFmt = "SS %s",
-        startRestNow = "Pause"
+        startRestNow = "Pause",
+        focusAreaLabel = "Fokusbereich",
+        focusBalanced = "Ausgewogen",
+        focusBadgeFmt = "Fokus: %s",
+        focusSplitSwitchedFmt = "Split auf %s für %s-Fokus gewechselt",
+        focusHitTag = "ZIEL",
+        focusAreaNames = mapOf(
+            "Glutes" to "Gesäß",
+            "Core" to "Core",
+            "Arms" to "Arme",
+            "Shoulders" to "Schultern",
+            "Back" to "Rücken",
+            "Chest" to "Brust",
+            "Quads" to "Quads",
+            "Hamstrings" to "Beinbeuger"
+        )
     )
 
     private val es = en.copy(
@@ -802,7 +840,8 @@ object LocalesUi {
             "Lower" to "Tren Inferior",
             "Push" to "Empuje",
             "Pull" to "Tirón",
-            "Legs" to "Piernas"
+            "Legs" to "Piernas",
+            "Glutes" to "Glúteos"
         ),
         goalNames = mapOf(
             "Strength" to "Fuerza (3–6)",
@@ -835,7 +874,22 @@ object LocalesUi {
         platesLabel = "Discos",
         restShortFmt = "%ds desc.",
         supersetBadgeFmt = "SS %s",
-        startRestNow = "Descanso"
+        startRestNow = "Descanso",
+        focusAreaLabel = "Zona de Enfoque",
+        focusBalanced = "Equilibrado",
+        focusBadgeFmt = "Enfoque: %s",
+        focusSplitSwitchedFmt = "División cambiada a %s para enfoque en %s",
+        focusHitTag = "OBJETIVO",
+        focusAreaNames = mapOf(
+            "Glutes" to "Glúteos",
+            "Core" to "Core",
+            "Arms" to "Brazos",
+            "Shoulders" to "Hombros",
+            "Back" to "Espalda",
+            "Chest" to "Pecho",
+            "Quads" to "Cuádriceps",
+            "Hamstrings" to "Isquios"
+        )
     )
 
     private val fr = en.copy(
@@ -1017,7 +1071,8 @@ object LocalesUi {
             "Lower" to "Bas du Corps",
             "Push" to "Push",
             "Pull" to "Pull",
-            "Legs" to "Jambes"
+            "Legs" to "Jambes",
+            "Glutes" to "Fessiers"
         ),
         goalNames = mapOf(
             "Strength" to "Force (3–6)",
@@ -1050,7 +1105,22 @@ object LocalesUi {
         platesLabel = "Disques",
         restShortFmt = "%ds repos",
         supersetBadgeFmt = "SS %s",
-        startRestNow = "Repos"
+        startRestNow = "Repos",
+        focusAreaLabel = "Zone Ciblée",
+        focusBalanced = "Équilibré",
+        focusBadgeFmt = "Focus : %s",
+        focusSplitSwitchedFmt = "Split passé sur %s pour le focus %s",
+        focusHitTag = "CIBLE",
+        focusAreaNames = mapOf(
+            "Glutes" to "Fessiers",
+            "Core" to "Abdos",
+            "Arms" to "Bras",
+            "Shoulders" to "Épaules",
+            "Back" to "Dos",
+            "Chest" to "Pecs",
+            "Quads" to "Quads",
+            "Hamstrings" to "Ischios"
+        )
     )
 
     private val pt = en.copy(
@@ -1232,7 +1302,8 @@ object LocalesUi {
             "Lower" to "Inferiores",
             "Push" to "Push",
             "Pull" to "Pull",
-            "Legs" to "Pernas"
+            "Legs" to "Pernas",
+            "Glutes" to "Glúteos"
         ),
         goalNames = mapOf(
             "Strength" to "Força (3–6)",
@@ -1265,7 +1336,22 @@ object LocalesUi {
         platesLabel = "Anilhas",
         restShortFmt = "%ds desc.",
         supersetBadgeFmt = "SS %s",
-        startRestNow = "Descanso"
+        startRestNow = "Descanso",
+        focusAreaLabel = "Área de Foco",
+        focusBalanced = "Equilibrado",
+        focusBadgeFmt = "Foco: %s",
+        focusSplitSwitchedFmt = "Divisão alterada para %s para foco em %s",
+        focusHitTag = "ALVO",
+        focusAreaNames = mapOf(
+            "Glutes" to "Glúteos",
+            "Core" to "Core",
+            "Arms" to "Braços",
+            "Shoulders" to "Ombros",
+            "Back" to "Costas",
+            "Chest" to "Peito",
+            "Quads" to "Quadríceps",
+            "Hamstrings" to "Posteriores"
+        )
     )
 
     fun get(lang: String): UiStrings = when (lang) {

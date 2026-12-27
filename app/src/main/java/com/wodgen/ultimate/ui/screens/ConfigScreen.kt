@@ -84,6 +84,8 @@ fun ConfigScreen(
     onSelectMode: (TrainingMode) -> Unit,
     onUpdateConfig: ((WorkoutConfig) -> WorkoutConfig) -> Unit,
     onUpdateStrengthConfig: ((StrengthConfig) -> StrengthConfig) -> Unit,
+    onSelectStrengthSplit: (String) -> Unit = { split -> onUpdateStrengthConfig { it.copy(split = split) } },
+    onSelectStrengthFocus: (String?) -> Unit = { area -> onUpdateStrengthConfig { it.copy(focusArea = area) } },
     onGenerate: () -> Unit,
     onReset: () -> Unit,
     onResumeWorkout: (Workout) -> Unit,
@@ -227,6 +229,8 @@ fun ConfigScreen(
                     ui = ui,
                     onUpdateConfig = onUpdateConfig,
                     onUpdateStrengthConfig = onUpdateStrengthConfig,
+                    onSelectStrengthSplit = onSelectStrengthSplit,
+                    onSelectStrengthFocus = onSelectStrengthFocus,
                     onShowInfo = onShowInfo
                 )
             } else {

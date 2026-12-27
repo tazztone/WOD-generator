@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,10 +19,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -40,6 +43,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -166,6 +171,7 @@ private fun ModePill(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StrengthConfigSection(
     config: WorkoutConfig,
@@ -173,17 +179,25 @@ internal fun StrengthConfigSection(
     ui: UiStrings,
     onUpdateConfig: ((WorkoutConfig) -> WorkoutConfig) -> Unit,
     onUpdateStrengthConfig: ((StrengthConfig) -> StrengthConfig) -> Unit,
+    onSelectStrengthSplit: (String) -> Unit,
+    onSelectStrengthFocus: (String?) -> Unit,
     onShowInfo: (String) -> Unit
 ) {
     val accent = LocalModeAccent.current
     val sc = config.strengthConfig
     val effectiveCount = StrengthGenerator.recommendedExerciseCount(sc)
+    val compatibleFocuses = StrengthGenerator.compatibleFocusAreas(sc.split)
+    val splitRows = listOf(
+        listOf("Full Body", "Upper", "Lower"),
+        listOf("Push", "Pull"),
+        listOf("Legs", "Glutes")
+    )
 
-    // Split selector card (2 rows x 3 cols)
+    // Split selector card (balanced 3-row layout including dedicated Glutes split)
     WodCard {
         Text(ui.splitLabel, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
         Spacer(Modifier.height(8.dp))
-        StrengthGenerator.SPLITS.chunked(3).forEachIndexed { rowIdx, rowSplits ->
+        splitRows.forEachIndexed { rowIdx, rowSplits ->
             if (rowIdx > 0) Spacer(Modifier.height(6.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -201,11 +215,11 @@ internal fun StrengthConfigSection(
                                 role = Role.RadioButton
                                 selected = active
                             }
-                            .clickable { onUpdateStrengthConfig { it.copy(split = split) } }
+                            .clickable { onSelectStrengthSplit(split) }
                             .testTag("split_chip_${split.lowercase().replace(' ', '_')}"),
                         shape = RoundedCornerShape(10.dp),
                         color = if (active) accent.soft else WodColors.Canvas,
-                        border = BorderStroke(1.dp, if (active) accent.border else WodColors.Line)
+                        border = BorderStroke(if (active) 1.5.dp else 1.dp, if (active) accent.border else WodColors.Line)
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
                             Text(
@@ -216,6 +230,124 @@ internal fun StrengthConfigSection(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    // Target Focus selector card (optional muscle-group bias layered on top of split)
+    WodCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(ui.focusAreaLabel, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
+            val activeFocus = sc.focusArea
+            if (activeFocus == null) {
+                Text(
+                    text = ui.focusBalanced,
+                    fontFamily = MonoFont,
+                    fontSize = 11.sp,
+                    color = WodColors.InkDim
+                )
+            } else {
+                val focusLabel = ui.focusAreaNames[activeFocus] ?: activeFocus
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = accent.soft,
+                    border = BorderStroke(1.dp, accent.border),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .semantics { role = Role.Button }
+                        .clickable { onSelectStrengthFocus(null) }
+                        .testTag("focus_clear_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(
+                            text = String.format(ui.focusBadgeFmt, focusLabel),
+                            fontFamily = MonoFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            color = accent.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = ui.close,
+                            tint = accent.primary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            StrengthGenerator.FOCUS_AREAS.forEach { area ->
+                val active = sc.focusArea == area
+                val compatible = area in compatibleFocuses
+                val label = ui.focusAreaNames[area] ?: area
+                val containerColor = when {
+                    active -> accent.soft
+                    compatible -> WodColors.Canvas
+                    else -> WodColors.Canvas.copy(alpha = 0.55f)
+                }
+                val borderColor = when {
+                    active -> accent.border
+                    compatible -> WodColors.Line
+                    else -> WodColors.Line.copy(alpha = 0.55f)
+                }
+                val textColor = when {
+                    active -> accent.primary
+                    compatible -> WodColors.InkMuted
+                    else -> WodColors.InkDim
+                }
+                Surface(
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .semantics {
+                            role = Role.Checkbox
+                            toggleableState = if (active) ToggleableState.On else ToggleableState.Off
+                        }
+                        .clickable { onSelectStrengthFocus(area) }
+                        .testTag("focus_chip_${area.lowercase()}"),
+                    shape = RoundedCornerShape(10.dp),
+                    color = containerColor,
+                    border = BorderStroke(if (active) 1.5.dp else 1.dp, borderColor)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        if (active) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = accent.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = textColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }

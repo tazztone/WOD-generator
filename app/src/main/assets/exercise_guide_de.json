@@ -1134,5 +1134,69 @@
       "Drücke dich kontrolliert hoch auf die Zehenspitzen bis zur vollen Anspannung.",
       "Halte oben kurz und senke die Fersen langsam zum Boden ab."
     ]
+  },
+  "db_hip_thrust": {
+    "summary": "Bankgestütztes Hüftstrecken mit Kurzhantel auf der Hüfte für gezielten Gesäßaufbau.",
+    "cues": [
+      "Stütze den oberen Rücken an der Bank ab und halte die Kurzhantel stabil auf der Hüfte.",
+      "Drücke über die Fersen hoch bis zur waagerechten Linie aus Schulter, Hüfte und Knie.",
+      "Spanne das Gesäß oben bewusst an und halte die Rippen tief."
+    ]
+  },
+  "db_rdl": {
+    "summary": "Rumänisches Kreuzheben mit Kurzhanteln für starke Gesäßmuskeln und hintere Oberschenkel.",
+    "cues": [
+      "Halte die Knie leicht gebeugt und führe die Hanteln eng an den Oberschenkeln entlang.",
+      "Schiebe die Hüfte nach hinten bis zur deutlichen Dehnung in der Rückseite.",
+      "Drücke die Hüfte kraftvoll nach vorne, ohne ins Hohlkreuz zu fallen."
+    ]
+  },
+  "b_stance_rdl": {
+    "summary": "Versetztes einbeiniges RDL im Ausfall-Stand zur gezielten Belastung einer Gesäßseite.",
+    "cues": [
+      "Belaste das vordere Standbein voll und stütze den hinteren Fuß leicht auf den Zehen ab.",
+      "Beuge die Hüfte kontrolliert nach hinten mit ca. 80 % Gewicht auf dem vorderen Bein.",
+      "Richte dich über die vordere Ferse auf und spanne die arbeitende Gesäßseite an."
+    ]
+  },
+  "db_sumo_squat": {
+    "summary": "Breite Sumo-Kniebeuge mit Kurzhantel vor der Brust für Gesäß und Innenschenkel.",
+    "cues": [
+      "Stelle die Füße weit auseinander, Zehen 30–45° nach außen, Hantel eng vor der Brust.",
+      "Drücke die Knie aktiv nach außen und senke die Hüfte tief bei aufrechtem Oberkörper.",
+      "Drücke über die Fersen nach oben und spanne das Gesäß im Stand an."
+    ]
+  },
+  "curtsy_lunge": {
+    "summary": "Diagonaler Ausfallschritt nach hinten für den seitlichen Gesäßmuskel und Hüftstabilität.",
+    "cues": [
+      "Setze ein Bein diagonal hinter das Standbein, während die Hüfte nach vorne zeigt.",
+      "Senke das hintere Knie kontrolliert ab bis der vordere Oberschenkel waagerecht ist.",
+      "Drücke über die vordere Ferse sauber zurück in den Stand."
+    ]
+  },
+  "frog_pump": {
+    "summary": "Isolierte Gesäßübung am Boden mit aneinanderliegenden Fußsohlen für intensiven Pump.",
+    "cues": [
+      "Lege dich auf den Rücken, drücke die Fußsohlen zusammen und lass die Knie nach außen fallen.",
+      "Ziehe das Kinn leicht zur Brust und hebe die Hüfte rein aus dem Gesäß nach oben.",
+      "Halte die maximale Spannung kurz und senke die Hüfte kontrolliert ab."
+    ]
+  },
+  "glute_kickback": {
+    "summary": "Hüftstreckung im Vierfüßlerstand zur isolierten Gesäßaktivierung ohne Rückenlast.",
+    "cues": [
+      "Starte im stabilen Vierfüßlerstand mit angespanntem Rumpf und geradem Rücken.",
+      "Halte das Knie im 90°-Winkel gebeugt und schiebe die Ferse gezielt Richtung Decke.",
+      "Halte oben kurz ohne die Hüfte aufzudrehen und führe das Bein langsam zurück."
+    ]
+  },
+  "kb_sumo_deadlift": {
+    "summary": "Breites Sumo-Kreuzheben mit Kettlebell für starken Hüftstrecker, Gesäß und Adduktoren.",
+    "cues": [
+      "Stehe breit über der Kettlebell mit nach außen gedrehten Zehen und stolzer Brust.",
+      "Spanne Rücken und Rumpf fest an und drücke den Boden kraftvoll über die Fersen weg.",
+      "Streck die Hüfte oben vollständig und spanne das Gesäß fest an."
+    ]
   }
 }

@@ -1134,5 +1134,69 @@
       "Suba de forma controlada até contrair totalmente as panturrilhas.",
       "Pause no ponto alto e desça os calcanhares devagar até o chão."
     ]
+  },
+  "db_hip_thrust": {
+    "summary": "Elevação pélvica apoiada no banco com halter sobre o quadril para hipertrofia dos glúteos.",
+    "cues": [
+      "Apoie as escápulas no banco segurando o halter firme sobre a linha do quadril.",
+      "Empurre pelos calcanhares até alinhar ombros, quadril e joelhos na horizontal.",
+      "Contraia os glúteos no topo mantendo as costelas baixas."
+    ]
+  },
+  "db_rdl": {
+    "summary": "Levantamento terra romeno com halteres alongando e fortalecendo glúteos e posteriores.",
+    "cues": [
+      "Mantenha joelhos semiflexionados e deslize os halteres rente às coxas.",
+      "Empurre o quadril para trás até sentir alongamento firme nos posteriores.",
+      "Traga o quadril à frente para subir sem arquear a lombar."
+    ]
+  },
+  "b_stance_rdl": {
+    "summary": "RDL em base escalonada isolando um glúteo e posterior por vez com maior estabilidade.",
+    "cues": [
+      "Apoie o pé da frente inteiro no chão e use a ponta do pé traseiro só para equilíbrio.",
+      "Flexione o quadril para trás concentrando cerca de 80% da carga na perna da frente.",
+      "Empurre pelo calcanhar dianteiro e aperte o glúteo ao estender."
+    ]
+  },
+  "db_sumo_squat": {
+    "summary": "Agachamento sumô com halter no peito enfatizando glúteos e adutores.",
+    "cues": [
+      "Afaste bem os pés com pontas voltadas para fora e tronco ereto.",
+      "Empurre os joelhos para fora enquanto desce o quadril com controle.",
+      "Suba pelos calcanhares contraindo os glúteos no topo."
+    ]
+  },
+  "curtsy_lunge": {
+    "summary": "Afundo cruzado para trás trabalhando glúteo médio e estabilidade lateral do quadril.",
+    "cues": [
+      "Dê um passo atrás e na diagonal atrás da perna de apoio mantendo o quadril alinhado.",
+      "Desça suavemente até a coxa da frente ficar paralela ao chão.",
+      "Empurre pelo calcanhar da frente para voltar em pé."
+    ]
+  },
+  "frog_pump": {
+    "summary": "Elevação de quadril no chão com solas dos pés unidas para isolamento intenso de glúteos.",
+    "cues": [
+      "Deite de costas, una as solas dos pés e deixe os joelhos abertos para os lados.",
+      "Aproxime levemente o queixo do peito e eleve o quadril contraindo os glúteos.",
+      "Pause brevemente na contração máxima e desça devagar."
+    ]
+  },
+  "glute_kickback": {
+    "summary": "Extensão de quadril em quatro apoios com joelho flexionado isolando os glúteos.",
+    "cues": [
+      "Posicione-se em quatro apoios com abdômen firme e coluna totalmente neutra.",
+      "Mantenha o joelho a 90° e empurre o calcanhar em direção ao teto.",
+      "Aperte o glúteo no alto sem girar a pelve e retorne com controle."
+    ]
+  },
+  "kb_sumo_deadlift": {
+    "summary": "Levantamento terra sumô com kettlebell focado em glúteos, posteriores e adutores.",
+    "cues": [
+      "Posicione os pés bem afastados em volta da kettlebell com peito aberto.",
+      "Ative as costas e empurre o chão com os dois calcanhares mantendo o tronco alto.",
+      "Finalize em pé estendendo o quadril e apertando os glúteos."
+    ]
   }
 }

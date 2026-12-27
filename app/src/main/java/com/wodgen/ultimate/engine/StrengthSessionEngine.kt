@@ -73,6 +73,7 @@ class StrengthSessionEngine(
                 workoutId = workout.id,
                 split = workout.strengthSplit ?: workout.template,
                 goal = workout.strengthGoal ?: workout.focus,
+                focusArea = workout.strengthFocus,
                 unit = unit,
                 exercises = logs,
                 elapsedSeconds = 0,

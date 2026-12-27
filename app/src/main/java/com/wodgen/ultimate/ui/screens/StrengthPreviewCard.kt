@@ -40,6 +40,7 @@ import com.wodgen.ultimate.data.UiStrings
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.engine.Calculator
 import com.wodgen.ultimate.engine.EngineUtils
+import com.wodgen.ultimate.engine.StrengthGenerator
 import com.wodgen.ultimate.ui.components.ExerciseAnimationThumbnail
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodCard
@@ -65,6 +66,8 @@ internal fun StrengthPreviewCard(
     val goalKey = workout.strengthGoal ?: workout.focus
     val splitLabel = ui.splitNames[splitKey] ?: splitKey
     val goalLabel = ui.goalNames[goalKey] ?: goalKey
+    val focusArea = workout.strengthFocus
+    val focusLabel = focusArea?.let { ui.focusAreaNames[it] ?: it }
 
     WodCard {
         Row(
@@ -102,6 +105,24 @@ internal fun StrengthPreviewCard(
             style = MaterialTheme.typography.displayLarge,
             color = WodColors.Ink
         )
+        if (focusLabel != null) {
+            Spacer(Modifier.height(6.dp))
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = accent.soft,
+                border = BorderStroke(1.dp, accent.border),
+                modifier = Modifier.testTag("preview_focus_badge")
+            ) {
+                Text(
+                    text = String.format(ui.focusBadgeFmt, focusLabel),
+                    fontFamily = MonoFont,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    color = accent.primary,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                )
+            }
+        }
         Spacer(Modifier.height(6.dp))
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -189,6 +210,22 @@ internal fun StrengthPreviewCard(
                                 fontSize = 10.sp,
                                 color = if (item.role == "primary") accent.primary else WodColors.InkDim
                             )
+                        }
+                        if (focusArea != null && StrengthGenerator.matchesFocus(item.exercise, focusArea)) {
+                            Surface(
+                                shape = RoundedCornerShape(5.dp),
+                                color = accent.soft,
+                                border = BorderStroke(1.dp, accent.border)
+                            ) {
+                                Text(
+                                    text = ui.focusHitTag,
+                                    fontFamily = MonoFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.sp,
+                                    color = accent.primary,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                )
+                            }
                         }
                         if (item.rpeTarget != null) {
                             Text("·", color = WodColors.InkDim, fontSize = 10.sp)

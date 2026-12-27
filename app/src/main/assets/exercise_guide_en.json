@@ -1134,5 +1134,69 @@
       "Drive smoothly up onto your tiptoes until calves are fully contracted.",
       "Pause at peak height, then lower heels slowly back to the floor."
     ]
+  },
+  "db_hip_thrust": {
+    "summary": "Bench-supported hip extension with a heavy dumbbell over the hips for accessible, focused glute hypertrophy.",
+    "cues": [
+      "Support your upper back on the bench and hold a dumbbell securely across your hip crease.",
+      "Drive through your heels until shins are vertical and hips form a straight line.",
+      "Squeeze glutes hard for a beat at lockout while keeping ribs down."
+    ]
+  },
+  "db_rdl": {
+    "summary": "Dumbbell hip hinge loading the glutes and hamstrings through a deep stretch with controlled spinal alignment.",
+    "cues": [
+      "Keep knees softly unlocked and slide the dumbbells close down the front of your thighs.",
+      "Push hips straight back until you feel a strong hamstring and glute stretch.",
+      "Drive hips forward to stand tall without hyperextending your lower back."
+    ]
+  },
+  "b_stance_rdl": {
+    "summary": "Kickstand-staggered dumbbell hinge isolating one glute and hamstring at a time without balance bottlenecks.",
+    "cues": [
+      "Plant one working foot flat and rest the back foot lightly on its toes for balance.",
+      "Hinge hips back smoothly while keeping roughly 80% of your weight on the front leg.",
+      "Drive through the front heel to lock out and squeeze the working glute."
+    ]
+  },
+  "db_sumo_squat": {
+    "summary": "Wide-stance goblet squat with turned-out toes emphasizing glutes, inner thighs, and deep hip mobility.",
+    "cues": [
+      "Take a wide stance with toes angled out 30–45 degrees and dumbbell held at chest height.",
+      "Push knees out over toes as you sink hips straight down with an upright chest.",
+      "Drive through midfoot and heels, squeezing glutes firmly at the top."
+    ]
+  },
+  "curtsy_lunge": {
+    "summary": "Diagonal crossover reverse lunge targeting the glute medius, outer hip stability, and single-leg control.",
+    "cues": [
+      "Step one foot back and diagonally behind the standing leg while keeping hips squared forward.",
+      "Lower smoothly until the front thigh is parallel to the floor with front knee aligned over toes.",
+      "Press through the front heel to return tall before alternating sides."
+    ]
+  },
+  "frog_pump": {
+    "summary": "High-rep supine glute isolation with soles together and knees flared wide for intense glute contraction.",
+    "cues": [
+      "Lie on your back, press the soles of your feet together, and let knees fall open.",
+      "Tuck chin slightly toward chest and bridge hips upward by squeezing the glutes.",
+      "Pause briefly at peak contraction, then lower hips under control."
+    ]
+  },
+  "glute_kickback": {
+    "summary": "Quadruped bent-knee hip extension isolating each glute with zero spinal compression.",
+    "cues": [
+      "Start on hands and knees with core braced and lower back completely flat.",
+      "Keep the working knee bent at 90 degrees and drive your heel upward toward the ceiling.",
+      "Pause at the top glute squeeze without rotating your pelvis, then lower smoothly."
+    ]
+  },
+  "kb_sumo_deadlift": {
+    "summary": "Wide-stance kettlebell hinge emphasizing glute drive, adductor engagement, and an upright torso.",
+    "cues": [
+      "Set feet wide outside the kettlebell with toes angled out and chest proud.",
+      "Wedge hips down slightly, brace lats, and push the floor away through both heels.",
+      "Stand tall to full hip extension and squeeze glutes at lockout."
+    ]
   }
 }

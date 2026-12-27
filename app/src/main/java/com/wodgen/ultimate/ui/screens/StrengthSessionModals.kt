@@ -92,6 +92,9 @@ internal fun StrengthFinishedView(
     }
     val volume = remember(session.exercises) { StrengthSessionEngine.computeTotalVolume(session.exercises) }
     val splitLabel = ui.splitNames[session.split] ?: session.split
+    val focusLabel = session.focusArea?.let { ui.focusAreaNames[it] ?: it }
+    val finishedMeta = listOfNotNull(splitLabel, focusLabel, formatStrengthClock(session.elapsedSeconds))
+        .joinToString(" · ")
 
     Box(
         modifier = Modifier
@@ -133,7 +136,7 @@ internal fun StrengthFinishedView(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "$splitLabel · ${formatStrengthClock(session.elapsedSeconds)}",
+                    text = finishedMeta,
                     fontFamily = MonoFont,
                     fontSize = 14.sp,
                     color = WodColors.InkMuted

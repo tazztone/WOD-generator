@@ -195,6 +195,8 @@ fun ActiveStrengthScreen(
         label = "strengthProgress"
     )
     val splitLabel = ui.splitNames[session.split] ?: session.split
+    val focusLabel = session.focusArea?.let { ui.focusAreaNames[it] ?: it }
+    val headerTitle = if (focusLabel != null) "$splitLabel · $focusLabel" else splitLabel
 
     Box(
         modifier = Modifier
@@ -248,7 +250,7 @@ fun ActiveStrengthScreen(
                                 .padding(horizontal = 8.dp)
                         ) {
                             Text(
-                                text = splitLabel,
+                                text = headerTitle,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = WodColors.Ink,
                                 maxLines = 1,

@@ -44,6 +44,12 @@ class StrengthEngineTest {
 
         repeat(1000) { runIdx ->
             val split = splits[rng.nextInt(splits.size)]
+            val compatibleFocuses = StrengthGenerator.compatibleFocusAreas(split).toList()
+            val focusArea = if (rng.nextBoolean() && compatibleFocuses.isNotEmpty()) {
+                compatibleFocuses[rng.nextInt(compatibleFocuses.size)]
+            } else {
+                null
+            }
             val goal = goals[rng.nextInt(goals.size)]
             val diff = difficulties[rng.nextInt(difficulties.size)]
             val dur = durations[rng.nextInt(durations.size)]
@@ -60,6 +66,7 @@ class StrengthEngineTest {
                 strengthConfig = StrengthConfig(
                     split = split,
                     goal = goal,
+                    focusArea = focusArea,
                     duration = dur,
                     autoExerciseCount = rng.nextBoolean(),
                     numExercises = 3 + rng.nextInt(6),
@@ -73,6 +80,7 @@ class StrengthEngineTest {
             assertEquals("Run $runIdx mode", TrainingMode.STRENGTH.id, workout.mode)
             assertEquals("Run $runIdx split", split, workout.strengthSplit)
             assertEquals("Run $runIdx goal", goal, workout.strengthGoal)
+            assertEquals("Run $runIdx focus", focusArea, workout.strengthFocus)
             assertTrue("Run $runIdx has exercises", workout.exercises.isNotEmpty())
 
             // No duplicate exercise IDs
@@ -108,7 +116,7 @@ class StrengthEngineTest {
     @Test
     fun `wod generator never selects strength-only exercises`() {
         val strengthOnlyIds = db.filter { "wod" !in it.modes }.map { it.id }.toSet()
-        assertEquals(14, strengthOnlyIds.size)
+        assertEquals(22, strengthOnlyIds.size)
         val cfg = WorkoutConfig(mode = TrainingMode.WOD.id, duration = 20, numExercises = 6)
         repeat(200) {
             val w = WorkoutGenerator.generateWorkout(cfg, db, injuries)
@@ -247,5 +255,136 @@ class StrengthEngineTest {
         assertEquals(12450.0, cleanEntry.totalVolume, 0.01)
         assertEquals("lbs", cleanEntry.unit)
         assertEquals(TrainingMode.STRENGTH.id, cleanEntry.toWorkout().mode)
+    }
+
+    @Test
+    fun `glutes split emphasizes glute exercises across equipment profiles and respects bench and injuries`() {
+        val profiles = listOf(
+            EquipmentConfig(),
+            EquipmentConfig(barbell = false, pullupBar = false, rings = false, box = false, jumpRope = false, machine = false, bench = true),
+            EquipmentConfig(barbell = false, dumbbell = false, kettlebell = false, pullupBar = false, rings = false, box = false, jumpRope = false, machine = false, bench = false)
+        )
+        profiles.forEachIndexed { idx, eq ->
+            val cfg = WorkoutConfig(
+                mode = TrainingMode.STRENGTH.id,
+                equipment = eq,
+                strengthConfig = StrengthConfig(split = "Glutes", goal = "Hypertrophy", duration = 45, autoExerciseCount = false, numExercises = 5)
+            )
+            repeat(20) {
+                val w = StrengthGenerator.generateWorkout(cfg, db, injuries)
+                val gluteCount = w.exercises.count { StrengthGenerator.matchesFocus(it.exercise, "Glutes") }
+                assertTrue("Profile $idx Glutes split should have >= 3 glute lifts (got $gluteCount)", gluteCount >= 3)
+            }
+        }
+
+        // Respects bench=false and Knees injury filter
+        val noBenchKnee = WorkoutConfig(
+            mode = TrainingMode.STRENGTH.id,
+            avoid = listOf("Knees"),
+            equipment = EquipmentConfig(bench = false),
+            strengthConfig = StrengthConfig(split = "Glutes", goal = "Hypertrophy", duration = 45)
+        )
+        val forbidden = EngineUtils.buildForbiddenTags(noBenchKnee.avoid, injuries)
+        repeat(20) {
+            val w = StrengthGenerator.generateWorkout(noBenchKnee, db, injuries)
+            assertTrue(w.exercises.isNotEmpty())
+            w.exercises.forEach { we ->
+                assertFalse("bench=false must exclude ${we.exercise.id}", "bench" in we.exercise.tags)
+                assertTrue("${we.exercise.id} must respect injury tags", we.exercise.tags.none { it in forbidden })
+            }
+        }
+    }
+
+    @Test
+    fun `layered focus area delivers strong bias quota while keeping split balanced`() {
+        val cases = listOf(
+            Triple("Full Body", "Glutes", 5),
+            Triple("Lower", "Glutes", 5),
+            Triple("Upper", "Arms", 5),
+            Triple("Full Body", "Core", 4),
+            Triple("Upper", "Back", 5),
+            Triple("Push", "Chest", 4)
+        )
+        for ((split, focus, count) in cases) {
+            val expectedMin = StrengthGenerator.focusQuotaForCount(count)
+            val cfg = WorkoutConfig(
+                mode = TrainingMode.STRENGTH.id,
+                strengthConfig = StrengthConfig(
+                    split = split,
+                    goal = "Hypertrophy",
+                    focusArea = focus,
+                    autoExerciseCount = false,
+                    numExercises = count
+                )
+            )
+            var totalMatches = 0
+            val runs = 30
+            repeat(runs) {
+                val w = StrengthGenerator.generateWorkout(cfg, db, injuries)
+                assertEquals(focus, w.strengthFocus)
+                val matches = w.exercises.count { StrengthGenerator.matchesFocus(it.exercise, focus) }
+                assertTrue("$split + $focus ($count moves) should have >= ${expectedMin - 1} matching lifts (got $matches)", matches >= expectedMin - 1)
+                totalMatches += matches
+            }
+            val avg = totalMatches.toDouble() / runs
+            assertTrue("$split + $focus avg targeted lifts ($avg) should be >= $expectedMin", avg >= expectedMin - 0.15)
+        }
+    }
+
+    @Test
+    fun `swap candidates prioritize focus-matching exercises and storage sanitizes focus fields`() {
+        val cfg = WorkoutConfig(
+            mode = TrainingMode.STRENGTH.id,
+            strengthConfig = StrengthConfig(split = "Full Body", goal = "Hypertrophy", focusArea = "Glutes", duration = 45)
+        )
+        val workout = StrengthGenerator.generateWorkout(cfg, db, injuries)
+        val candidates = StrengthGenerator.swapCandidates(workout, 0, cfg, db, injuries)
+        assertTrue(candidates.isNotEmpty())
+        assertTrue(
+            "Top swap candidate for Glutes focus should match Glutes (got ${candidates.first().id}: ${candidates.first().muscles})",
+            StrengthGenerator.matchesFocus(candidates.first(), "Glutes")
+        )
+
+        // Storage sanitization preserves compatible focus and clears invalid or incompatible focus
+        val validCfg = WodStorage.sanitizeConfig(cfg)
+        assertEquals("Glutes", validCfg.strengthConfig.focusArea)
+
+        val incompatibleCfg = WodStorage.sanitizeConfig(
+            cfg.copy(strengthConfig = StrengthConfig(split = "Push", focusArea = "Glutes"))
+        )
+        assertEquals(null, incompatibleCfg.strengthConfig.focusArea)
+
+        val invalidCfg = WodStorage.sanitizeConfig(
+            cfg.copy(strengthConfig = StrengthConfig(split = "Full Body", focusArea = "Calves"))
+        )
+        assertEquals(null, invalidCfg.strengthConfig.focusArea)
+
+        val cleanWorkout = WodStorage.sanitizeWorkout(workout)
+        assertEquals("Glutes", cleanWorkout?.strengthFocus)
+
+        val session = StrengthSessionEngine.createInitialState(workout, "kg", "en")
+        assertEquals("Glutes", session.focusArea)
+        val entry = HistoryEntry(
+            id = "log-glutes-1",
+            mode = TrainingMode.STRENGTH.id,
+            template = "Full Body",
+            strengthSplit = "Full Body",
+            strengthGoal = "Hypertrophy",
+            strengthFocus = "Glutes",
+            exercises = workout.exercises,
+            loggedExercises = session.exercises,
+            score = "12/12 sets · 4500 kg"
+        )
+        val cleanEntry = WodStorage.sanitizeHistoryEntry(entry)
+        assertEquals("Glutes", cleanEntry?.strengthFocus)
+        assertEquals("Glutes", cleanEntry?.toWorkout()?.strengthFocus)
+    }
+
+    @Test
+    fun `every exercise in catalog has non-empty muscle tags`() {
+        assertEquals(150, db.size)
+        db.forEach { ex ->
+            assertTrue("Exercise ${ex.id} is missing muscles metadata", ex.muscles.isNotEmpty())
+        }
     }
 }
