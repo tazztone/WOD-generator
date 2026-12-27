@@ -35,7 +35,7 @@ internal object HingeRowAnimations {
             anchorMode = AnchorMode.FEET_PINNED_FK,
             prop = EquipmentProp.Barbell(plateRadius = 0.225f, mount = BarbellMount.HANDS),
             viewport = WorldRect(minX = -0.82f, minY = -0.10f, maxX = 0.88f, maxY = 1.92f),
-            teachingFrameT = 0.50f,
+            teachingFrameT = 0.28f,
             formGuide = FormGuide.BAR_PATH_LINE,
             motionPathTarget = MotionPathTarget.HAND,
             lateral = LateralProfile(
@@ -75,7 +75,8 @@ internal object HingeRowAnimations {
             orientation = DumbbellOrientation.INLINE_X,
             attachment = HandAttachment.BOTH_HANDS
         ),
-        formGuide = FormGuide.NONE,
+        teachingFrameT = 0.28f,
+        formGuide = FormGuide.NEUTRAL_SPINE,
         lateral = deadlift.lateral.copy(gripHalfWidth = 0.265f, defaultYawDeg = 24f),
         phases = listOf(
             PhaseWindow(0.00f, 0.16f, PhaseKey.BOTTOM, 0.06f, cueIndex = 1),
@@ -118,7 +119,7 @@ internal object HingeRowAnimations {
             prop = EquipmentProp.Barbell(plateRadius = 0.215f, mount = BarbellMount.HANDS),
             viewport = WorldRect(minX = -0.82f, minY = -0.10f, maxX = 0.88f, maxY = 1.65f),
             teachingFrameT = 0.49f,
-            formGuide = FormGuide.NONE,
+            formGuide = FormGuide.NEUTRAL_SPINE,
             motionPathTarget = MotionPathTarget.HAND,
             lateral = LateralProfile(
                 stanceHalfWidth = 0.145f,
@@ -219,7 +220,7 @@ internal object HingeRowAnimations {
             prop = EquipmentProp.Barbell(plateRadius = 0.215f, mount = BarbellMount.BACK_RACK),
             viewport = WorldRect(minX = -0.90f, minY = -0.10f, maxX = 0.94f, maxY = 2.02f),
             teachingFrameT = 0.49f,
-            formGuide = FormGuide.NONE,
+            formGuide = FormGuide.NEUTRAL_SPINE,
             motionPathTarget = MotionPathTarget.HIP,
             lateral = LateralProfile(
                 stanceHalfWidth = 0.145f,
@@ -273,7 +274,7 @@ internal object HingeRowAnimations {
             prop = EquipmentProp.None,
             viewport = WorldRect(minX = -0.88f, minY = -0.10f, maxX = 0.92f, maxY = 1.95f),
             teachingFrameT = 0.50f,
-            formGuide = FormGuide.NONE,
+            formGuide = FormGuide.NEUTRAL_SPINE,
             motionPathTarget = MotionPathTarget.HIP,
             lateral = LateralProfile(
                 stanceHalfWidth = 0.145f,
@@ -326,7 +327,7 @@ internal object HingeRowAnimations {
             prop = EquipmentProp.Kettlebell(),
             viewport = WorldRect(minX = -0.92f, minY = -0.10f, maxX = 1.06f, maxY = 1.92f),
             teachingFrameT = 0.50f,
-            formGuide = FormGuide.NONE,
+            formGuide = FormGuide.NEUTRAL_SPINE,
             motionPathTarget = MotionPathTarget.HAND,
             lateral = LateralProfile(
                 stanceHalfWidth = 0.20f,
@@ -554,7 +555,7 @@ internal object HingeRowAnimations {
             prop = box,
             viewport = WorldRect(minX = -1.04f, minY = -0.10f, maxX = 0.96f, maxY = 1.05f),
             teachingFrameT = 0.50f,
-            formGuide = FormGuide.NONE,
+            formGuide = FormGuide.NEUTRAL_SPINE,
             motionPathTarget = MotionPathTarget.HIP,
             lateral = LateralProfile(
                 stanceHalfWidth = 0.16f,

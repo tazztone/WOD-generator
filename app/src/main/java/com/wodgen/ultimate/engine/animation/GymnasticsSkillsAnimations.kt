@@ -256,7 +256,8 @@ internal object GymnasticsSkillsAnimations {
                 Keyframe(0.08f, plankBase, SegmentEasing.EASE_IN_OUT, contacts),
                 Keyframe(0.24f, rowRight, SegmentEasing.HOLD, contacts),
                 Keyframe(0.34f, rowRight, SegmentEasing.EASE_IN_OUT, contacts),
-                Keyframe(0.50f, plankBase, SegmentEasing.EASE_IN_OUT, contacts),
+                Keyframe(0.48f, plankBase, SegmentEasing.HOLD, contacts),
+                Keyframe(0.52f, plankBase, SegmentEasing.EASE_IN_OUT, contacts),
                 Keyframe(0.66f, rowLeft, SegmentEasing.HOLD, contacts),
                 Keyframe(0.76f, rowLeft, SegmentEasing.EASE_IN_OUT, contacts),
                 Keyframe(0.92f, plankBase, SegmentEasing.HOLD, contacts),
@@ -307,9 +308,9 @@ internal object GymnasticsSkillsAnimations {
                 defaultYawDeg = 28f
             ),
             keyframes = listOf(
-                Keyframe(0.00f, holdBase, SegmentEasing.LINEAR, grip),
+                Keyframe(0.00f, holdBase, SegmentEasing.EASE_IN_OUT, grip),
                 Keyframe(0.46f, holdLift, SegmentEasing.HOLD, grip),
-                Keyframe(0.54f, holdLift, SegmentEasing.LINEAR, grip),
+                Keyframe(0.54f, holdLift, SegmentEasing.EASE_IN_OUT, grip),
                 Keyframe(1.00f, holdBase, SegmentEasing.HOLD, grip)
             ),
             phases = listOf(

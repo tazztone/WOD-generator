@@ -500,7 +500,7 @@ internal object DynamicCoreAnimations {
                 attachment = HandAttachment.BOTH_HANDS
             ),
             viewport = WorldRect(minX = -0.84f, minY = -0.10f, maxX = 0.84f, maxY = 1.92f),
-            teachingFrameT = 0.25f,
+            teachingFrameT = 0.00f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.FOOT,
             lateral = LateralProfile(
@@ -603,7 +603,7 @@ internal object DynamicCoreAnimations {
                 attachment = HandAttachment.RIGHT_ONLY
             ),
             viewport = WorldRect(minX = -1.04f, minY = -0.10f, maxX = 1.04f, maxY = 2.34f),
-            teachingFrameT = 0.50f,
+            teachingFrameT = 0.36f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HAND,
             lateral = LateralProfile(

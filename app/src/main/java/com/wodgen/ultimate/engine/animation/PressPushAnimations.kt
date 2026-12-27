@@ -190,7 +190,7 @@ internal object PressPushAnimations {
             orientation = DumbbellOrientation.LATERAL_Z,
             attachment = HandAttachment.BOTH_HANDS
         ),
-        formGuide = FormGuide.NONE,
+        formGuide = FormGuide.LOCKOUT_STACK,
         lateral = LateralProfile(
             stanceHalfWidth = 0.15f,
             gripHalfWidth = 0.235f,
@@ -321,7 +321,7 @@ internal object PressPushAnimations {
             handleHeight = 0.082f,
             attachment = HandAttachment.RIGHT_ONLY
         ),
-        formGuide = FormGuide.NONE,
+        formGuide = FormGuide.LOCKOUT_STACK,
         lateral = LateralProfile(
             stanceHalfWidth = 0.155f,
             gripHalfWidth = 0.22f,

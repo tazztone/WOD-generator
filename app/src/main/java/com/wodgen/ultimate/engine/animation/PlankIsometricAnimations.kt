@@ -43,9 +43,9 @@ internal object PlankIsometricAnimations {
                 defaultYawDeg = 28f
             ),
             keyframes = listOf(
-                Keyframe(0.00f, base, SegmentEasing.LINEAR, plankContacts),
+                Keyframe(0.00f, base, SegmentEasing.EASE_IN_OUT, plankContacts),
                 Keyframe(0.46f, braced, SegmentEasing.HOLD, plankContacts),
-                Keyframe(0.54f, braced, SegmentEasing.LINEAR, plankContacts),
+                Keyframe(0.54f, braced, SegmentEasing.EASE_IN_OUT, plankContacts),
                 Keyframe(1.00f, base, SegmentEasing.HOLD, plankContacts)
             ),
             phases = listOf(
@@ -92,9 +92,9 @@ internal object PlankIsometricAnimations {
                 defaultYawDeg = 22f
             ),
             keyframes = listOf(
-                Keyframe(0.00f, holdLow, SegmentEasing.LINEAR, plankContacts),
+                Keyframe(0.00f, holdLow, SegmentEasing.EASE_IN_OUT, plankContacts),
                 Keyframe(0.46f, holdHigh, SegmentEasing.HOLD, plankContacts),
-                Keyframe(0.54f, holdHigh, SegmentEasing.LINEAR, plankContacts),
+                Keyframe(0.54f, holdHigh, SegmentEasing.EASE_IN_OUT, plankContacts),
                 Keyframe(1.00f, holdLow, SegmentEasing.HOLD, plankContacts)
             ),
             phases = listOf(
@@ -138,9 +138,9 @@ internal object PlankIsometricAnimations {
                 defaultYawDeg = 26f
             ),
             keyframes = listOf(
-                Keyframe(0.00f, holdBase, SegmentEasing.LINEAR, plankContacts),
+                Keyframe(0.00f, holdBase, SegmentEasing.EASE_IN_OUT, plankContacts),
                 Keyframe(0.46f, holdDrive, SegmentEasing.HOLD, plankContacts),
-                Keyframe(0.54f, holdDrive, SegmentEasing.LINEAR, plankContacts),
+                Keyframe(0.54f, holdDrive, SegmentEasing.EASE_IN_OUT, plankContacts),
                 Keyframe(1.00f, holdBase, SegmentEasing.HOLD, plankContacts)
             ),
             phases = listOf(

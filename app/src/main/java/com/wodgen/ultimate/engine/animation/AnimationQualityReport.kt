@@ -259,7 +259,7 @@ object AnimationQualityScorer {
             spec.anchorMode == AnchorMode.TOE_PIVOT_HANDS_IK) && handAnchorSpan <= 0.02f
 
         // Track contiguous grounded contact anchor reference points per limb.
-        var feetRefX = 0f; var feetRefY = 0f; var feetActive = false
+        var feetRefX = 0f; var feetRefY = 0f; var feetActive = false; var feetPinIsToe = false
         var rHandRefX = 0f; var rHandRefY = 0f; var rHandActive = false
         var lHandRefX = 0f; var lHandRefY = 0f; var lHandActive = false
 
@@ -324,10 +324,11 @@ object AnimationQualityScorer {
 
             // Contact drift on stationary planted feet / hands / bar / rings.
             if (hasFootPin && isStationaryFootSpec) {
-                val fx = if (Contact.TOES_PINNED in contacts) p2.toe.x else p2.heel.x
-                val fy = if (Contact.TOES_PINNED in contacts) p2.toe.y else p2.heel.y
-                if (!feetActive) {
-                    feetRefX = fx; feetRefY = fy; feetActive = true
+                val isToe = Contact.TOES_PINNED in contacts
+                val fx = if (isToe) p2.toe.x else p2.heel.x
+                val fy = if (isToe) p2.toe.y else p2.heel.y
+                if (!feetActive || isToe != feetPinIsToe) {
+                    feetRefX = fx; feetRefY = fy; feetActive = true; feetPinIsToe = isToe
                 } else {
                     val drift = hypot(fx - feetRefX, fy - feetRefY)
                     if (drift > maxContactDrift) {
@@ -585,8 +586,8 @@ object AnimationQualityScorer {
 
             // Extended prop clearance: Bench pad solid-volume interior check (flat seat + inclined backrest).
             if (benchProp != null) {
-                val yTop = benchProp.height - 0.02f
-                val yBot = (benchProp.height - 0.065f).coerceAtLeast(0.05f) + 0.01f
+                val yTop = benchProp.height
+                val yBot = (benchProp.height - 0.065f).coerceAtLeast(0.05f)
                 val zHalf = benchProp.width * 0.5f - 0.02f
                 val seatX0 = if (benchProp.inclineDeg > 1f) benchProp.x - 0.02f + 0.02f else benchProp.x - benchProp.length * 0.5f + 0.02f
                 val seatX1 = benchProp.x + benchProp.length * 0.5f - 0.02f
@@ -608,8 +609,8 @@ object AnimationQualityScorer {
                         val dy = pt.y - benchProp.height
                         val s = dx * alongX + dy * alongY
                         val nDist = dx * normX + dy * normY
-                        if (s in 0.02f..0.70f && nDist in -0.055f..-0.015f) {
-                            val pen = min(-0.015f - nDist, nDist - (-0.055f))
+                        if (s in 0.02f..0.70f && nDist in -0.065f..0f) {
+                            val pen = min(-nDist, nDist + 0.065f)
                             if (pen > maxWallBenchPen) {
                                 maxWallBenchPen = pen
                                 worstPropT = t

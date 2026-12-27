@@ -272,8 +272,8 @@ internal object OlympicHingeAnimations {
                 attachment = HandAttachment.RIGHT_ONLY
             ),
             viewport = WorldRect(minX = -0.88f, minY = -0.10f, maxX = 0.94f, maxY = 2.34f),
-            teachingFrameT = 0.56f,
-            formGuide = FormGuide.NONE,
+            teachingFrameT = 0.42f,
+            formGuide = FormGuide.LOCKOUT_STACK,
             motionPathTarget = MotionPathTarget.HAND,
             lateral = LateralProfile(
                 stanceHalfWidth = 0.21f,
@@ -474,7 +474,7 @@ internal object OlympicHingeAnimations {
                 attachment = HandAttachment.BOTH_HANDS
             ),
             viewport = WorldRect(minX = -1.42f, minY = -0.10f, maxX = 0.92f, maxY = 2.34f),
-            teachingFrameT = 0.88f,
+            teachingFrameT = 0.70f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HAND,
             lateral = LateralProfile(

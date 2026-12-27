@@ -207,7 +207,7 @@ class ExerciseAnimationTest {
     fun deadliftTracksVerticalMidfootBarPathAndFloorContact() {
         val spec = ExerciseAnimationCatalog.get("dl_bb")!!
         val setup = KinematicsEvaluator.evaluate(spec, 0.05f).world
-        val lockout = KinematicsEvaluator.evaluate(spec, spec.teachingFrameT).world
+        val lockout = KinematicsEvaluator.evaluate(spec, 0.50f).world
 
         assertTrue("Setup has BAR_ON_FLOOR", Contact.BAR_ON_FLOOR in setup.activeContacts)
         assertNotNull(setup.barbellCenter)
@@ -257,6 +257,12 @@ class ExerciseAnimationTest {
             assertEquals("${spec.exerciseId} 3D sample count", 28, data.points3D.size)
             assertTrue("${spec.exerciseId} valid peakIndex", data.peakIndex in data.points.indices)
             assertApprox("${spec.exerciseId} unit approachDir", 1f, hypot(data.approachDir.x, data.approachDir.y), 0.02f)
+            assertApprox(
+                "${spec.exerciseId} unit approachDir3D",
+                1f,
+                hypot(hypot(data.approachDir3D.x, data.approachDir3D.y), data.approachDir3D.z),
+                0.02f
+            )
             for (pt in data.points) {
                 assertTrue("${spec.exerciseId} motion path X in viewport", pt.x in spec.viewport.minX..spec.viewport.maxX)
                 assertTrue("${spec.exerciseId} motion path Y in viewport", pt.y in spec.viewport.minY..spec.viewport.maxY)
@@ -1174,6 +1180,45 @@ class ExerciseAnimationTest {
             "Expected bone_stretch_3d finding for extreme Z lateral offset, got ${stretchSummary.findings}",
             stretchSummary.findings.any { it.category == "bone_stretch_3d" }
         )
+    }
+
+    @Test
+    fun bilateral3DMotionPathsDumbbellBenchAuditAnd3DKbAutoFitWorkCorrectly() {
+        // 1. Bilateral abduction and alternating hand/foot exercises populate independent 3D secondary tracks.
+        for (id in listOf("db_lateral_raise", "db_rear_delt_fly", "bird_dog", "renegade", "glute_kickback")) {
+            val spec = ExerciseAnimationCatalog.get(id)!!
+            val mp = KinematicsEvaluator.sampleMotionPathData(spec, sampleCount = 28)
+            assertTrue("$id must enable bilateral 3D limb tracking", mp.isBilateralLimb)
+            assertEquals("$id secondary track count", 28, mp.secondaryPoints3D.size)
+            assertTrue("$id secondary peak valid", mp.secondaryPeakIndex in 0 until 28)
+        }
+
+        // 2. Lateral Z-axis motion keeps true Z component in approachDir3D (not corrupted into X).
+        val wipers = ExerciseAnimationCatalog.get("windshield_wiper")!!
+        val wiperPath = KinematicsEvaluator.sampleMotionPathData(wipers, sampleCount = 28)
+        assertTrue(
+            "windshield_wiper approachDir3D must point predominantly along Z (${wiperPath.approachDir3D})",
+            abs(wiperPath.approachDir3D.z) > 0.5f
+        )
+
+        // 3. AnimationQualityScorer audits Dumbbell.bench (including inclined backrest) for penetration.
+        val incline = ExerciseAnimationCatalog.get("incline_db_press")!!
+        val badIncline = incline.copy(
+            lateral = incline.lateral.copy(gripHalfWidth = 0.05f),
+            keyframes = incline.keyframes.map { kf ->
+                kf.copy(pose = kf.pose.copy(handTargetX = -0.154f, handTargetY = 0.694f))
+            }
+        )
+        val benchAudit = AnimationQualityScorer.evaluate(badIncline, sampleCount = 24)
+        assertTrue(
+            "Expected prop_clearance finding for hand clipping inclined Dumbbell.bench, got ${benchAudit.findings}",
+            benchAudit.findings.any { it.category == "prop_clearance" }
+        )
+
+        // 4. autoFitViewport accounts for 3D KettlebellPoseMode (OVERHEAD bell rests behind wrist without clipping).
+        val kbPress = ExerciseAnimationCatalog.get("kb_press")!!
+        val fitted = StageCamera3D.autoFitViewport(kbPress)
+        assertTrue("kb_press fitted viewport maxY covers overhead lockout (${fitted.maxY})", fitted.maxY in 2.08f..2.30f)
     }
 
     @Test

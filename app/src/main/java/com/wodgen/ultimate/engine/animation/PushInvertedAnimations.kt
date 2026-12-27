@@ -451,7 +451,7 @@ internal object PushInvertedAnimations {
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.None,
             viewport = WorldRect(minX = -1.48f, minY = -0.10f, maxX = 0.92f, maxY = 2.42f),
-            teachingFrameT = 0.78f,
+            teachingFrameT = 0.36f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HIP,
             lateral = LateralProfile(stanceHalfWidth = 0.16f, gripHalfWidth = 0.22f, defaultYawDeg = 26f),

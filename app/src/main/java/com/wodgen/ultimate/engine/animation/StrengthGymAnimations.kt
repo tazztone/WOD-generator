@@ -135,8 +135,8 @@ internal object StrengthGymAnimations {
                 attachment = HandAttachment.BOTH_HANDS
             ),
             viewport = WorldRect(minX = -0.88f, minY = -0.10f, maxX = 0.90f, maxY = 2.38f),
-            teachingFrameT = 0.50f,
-            formGuide = FormGuide.NONE,
+            teachingFrameT = 0.28f,
+            formGuide = FormGuide.LOCKOUT_STACK,
             motionPathTarget = MotionPathTarget.HAND,
             lateral = LateralProfile(
                 stanceHalfWidth = 0.155f,
@@ -323,16 +323,26 @@ internal object StrengthGymAnimations {
         )
     }
 
-    // 7. Chin-Up (Shoulder-width supinated strict pull-up)
-    val chinup: ExerciseAnimationSpec = PullGymnasticsAnimations.strictPullup.copy(
+    // 7. Chin-Up (Narrow supinated strict pull-up with elbows tracking forward in front of ribs)
+    val chinup: ExerciseAnimationSpec = PullGymnasticsAnimations.strictPullup.derive(
         exerciseId = "chinup",
         cycleDurationMs = 3200,
         lateral = PullGymnasticsAnimations.strictPullup.lateral.copy(
-            gripHalfWidth = 0.21f,
-            elbowFlareZ = 0.03f,
-            defaultYawDeg = 28f
+            gripHalfWidth = 0.175f,
+            elbowFlareZ = 0.00f,
+            defaultYawDeg = 32f
         )
-    )
+    ) { kf ->
+        val isPulling = kf.pose.anchorY > 2.00f
+        kf.copy(
+            pose = kf.pose.copy(
+                anchorX = if (isPulling) kf.pose.anchorX - 0.03f else kf.pose.anchorX,
+                lumbarAngle = if (isPulling) 98f else 90f,
+                shinAngle = 92f,
+                thighRelAngle = if (isPulling) 10f else 0f
+            )
+        )
+    }
 
     // 8. Barbell Bicep Curl (Pinned elbows at torso, full curl arc without torso swing)
     val bbBicepCurl: ExerciseAnimationSpec = run {
@@ -528,11 +538,11 @@ internal object StrengthGymAnimations {
             prop = EquipmentProp.Barbell(
                 plateRadius = 0.195f,
                 mount = BarbellMount.HANDS,
-                bench = EquipmentProp.Bench(x = -0.58f, length = 0.46f, height = 0.44f, width = 0.44f, hasRack = false)
+                bench = EquipmentProp.Bench(x = -0.64f, length = 0.48f, height = 0.42f, width = 0.44f, hasRack = false)
             ),
             viewport = WorldRect(minX = -1.04f, minY = -0.10f, maxX = 0.96f, maxY = 1.15f),
             teachingFrameT = 0.50f,
-            formGuide = FormGuide.NONE,
+            formGuide = FormGuide.NEUTRAL_SPINE,
             motionPathTarget = MotionPathTarget.HIP,
             lateral = LateralProfile(
                 stanceHalfWidth = 0.16f,
@@ -568,11 +578,12 @@ internal object StrengthGymAnimations {
             shoulderAngle = -85f, elbowRelAngle = 14f, footAngle = 0f
         )
         val top = PoseAngles(
-            anchorX = 0f, anchorY = 0.065f,
+            anchorX = 0f, anchorY = 0.082f,
             shinAngle = 89f, thighRelAngle = 2f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = -84f, elbowRelAngle = 14f, footAngle = -22f
+            shoulderAngle = -84f, elbowRelAngle = 14f, footAngle = -28f
         )
+        val toes = setOf(Contact.TOES_PINNED)
         ExerciseAnimationSpec(
             exerciseId = "standing_calf_raise",
             cycleDurationMs = 2600,
@@ -591,9 +602,9 @@ internal object StrengthGymAnimations {
             ),
             keyframes = listOf(
                 Keyframe(0.00f, bottom, SegmentEasing.HOLD, feet),
-                Keyframe(0.14f, bottom, SegmentEasing.EASE_IN_OUT, emptySet()),
-                Keyframe(0.42f, top, SegmentEasing.HOLD, emptySet()),
-                Keyframe(0.58f, top, SegmentEasing.EASE_IN_OUT, emptySet()),
+                Keyframe(0.14f, bottom, SegmentEasing.EASE_IN_OUT, toes),
+                Keyframe(0.42f, top, SegmentEasing.HOLD, toes),
+                Keyframe(0.58f, top, SegmentEasing.EASE_IN_OUT, toes),
                 Keyframe(0.86f, bottom, SegmentEasing.HOLD, feet),
                 Keyframe(1.00f, bottom, SegmentEasing.HOLD, feet)
             ),
@@ -607,18 +618,28 @@ internal object StrengthGymAnimations {
         )
     }
 
-    // 15. Dumbbell Hip Thrust (Bench-supported glute bridge with single heavy dumbbell across hips)
-    val dbHipThrust: ExerciseAnimationSpec = bbHipThrust.copy(
+    // 15. Dumbbell Hip Thrust (Bench-supported glute bridge with single heavy dumbbell seated on hip crease)
+    val dbHipThrust: ExerciseAnimationSpec = bbHipThrust.derive(
         exerciseId = "db_hip_thrust",
         prop = EquipmentProp.Dumbbell(
             headRadius = 0.068f,
             handleHalfLen = 0.055f,
             orientation = DumbbellOrientation.LATERAL_Z,
             attachment = HandAttachment.CENTERED_BOTH,
-            bench = EquipmentProp.Bench(x = -0.58f, length = 0.46f, height = 0.44f, width = 0.44f, hasRack = false)
+            bench = EquipmentProp.Bench(x = -0.64f, length = 0.48f, height = 0.42f, width = 0.44f, hasRack = false)
         ),
+        formGuide = FormGuide.NEUTRAL_SPINE,
         lateral = bbHipThrust.lateral.copy(gripHalfWidth = 0.11f, defaultYawDeg = 30f)
-    )
+    ) { kf ->
+        val p = kf.pose
+        val isLockout = p.lumbarAngle > 165f
+        kf.copy(
+            pose = p.copy(
+                handTargetX = if (isLockout) 0.08f else 0.12f,
+                handTargetY = if (isLockout) 0.642f else 0.375f
+            )
+        )
+    }
 
     // 16. Dumbbell Romanian Deadlift (Controlled hip hinge tracking dumbbells close down thighs)
     val dbRdl: ExerciseAnimationSpec = HingeRowAnimations.rdlBb.copy(
@@ -629,7 +650,7 @@ internal object StrengthGymAnimations {
             orientation = DumbbellOrientation.INLINE_X,
             attachment = HandAttachment.BOTH_HANDS
         ),
-        formGuide = FormGuide.NONE,
+        formGuide = FormGuide.NEUTRAL_SPINE,
         lateral = HingeRowAnimations.rdlBb.lateral.copy(gripHalfWidth = 0.255f, defaultYawDeg = 26f)
     )
 
@@ -644,7 +665,7 @@ internal object StrengthGymAnimations {
             attachment = HandAttachment.BOTH_HANDS
         ),
         viewport = WorldRect(minX = -0.92f, minY = -0.10f, maxX = 0.90f, maxY = 1.92f),
-        formGuide = FormGuide.NONE,
+        formGuide = FormGuide.NEUTRAL_SPINE,
         lateral = LateralProfile(
             stanceHalfWidth = 0.155f,
             kneeOutZ = 0.02f,
@@ -707,20 +728,29 @@ internal object StrengthGymAnimations {
         )
     }
 
-    // 20. Frog Pump (Supine externally rotated soles-together glute bridge isolation)
-    val frogPump: ExerciseAnimationSpec = OlympicHingeAnimations.gluteBridge.copy(
+    // 20. Frog Pump (Supine externally rotated soles-together glute bridge isolation with braced floor elbows)
+    val frogPump: ExerciseAnimationSpec = OlympicHingeAnimations.gluteBridge.derive(
         exerciseId = "frog_pump",
         cycleDurationMs = 2200,
         lateral = LateralProfile(
-            stanceHalfWidth = 0.07f,
-            kneeOutZ = 0.22f,
-            toeOutZ = 0.02f,
-            gripHalfWidth = 0.24f,
-            defaultYawDeg = 36f
+            stanceHalfWidth = 0.055f,
+            kneeOutZ = 0.25f,
+            toeOutZ = -0.02f,
+            gripHalfWidth = 0.26f,
+            elbowFlareZ = 0.08f,
+            defaultYawDeg = 38f
         )
-    )
+    ) { kf ->
+        val p = kf.pose
+        kf.copy(
+            pose = p.copy(
+                shoulderAngle = -26f,
+                elbowRelAngle = 28f
+            )
+        )
+    }
 
-    // 21. Donkey Kickback (Quadruped bent-knee hip extension driving heel toward ceiling)
+    // 21. Donkey Kickback (Quadruped bent-knee hip extension driving dorsiflexed heel toward ceiling)
     val gluteKickback: ExerciseAnimationSpec = PlankIsometricAnimations.birdDog.derive(
         exerciseId = "glute_kickback",
         cycleDurationMs = 3000,
@@ -738,8 +768,10 @@ internal object StrengthGymAnimations {
                 farHandTargetY = 0.02f,
                 thighRelAngle = if (nearExtended) 166f else p.thighRelAngle,
                 shinAngle = if (nearExtended) 92f else p.shinAngle,
+                footAngle = if (nearExtended) -178f else p.footAngle,
                 farThighRelAngle = if (farExtended) 166f else p.farThighRelAngle,
-                farShinAngle = if (farExtended) 92f else p.farShinAngle
+                farShinAngle = if (farExtended) 92f else p.farShinAngle,
+                farFootAngle = if (farExtended) -178f else p.farFootAngle
             )
         )
     }
@@ -753,7 +785,8 @@ internal object StrengthGymAnimations {
             handleHeight = 0.088f,
             attachment = HandAttachment.CENTERED_BOTH
         ),
-        formGuide = FormGuide.NONE,
+        teachingFrameT = 0.26f,
+        formGuide = FormGuide.NEUTRAL_SPINE,
         lateral = LateralProfile(
             stanceHalfWidth = 0.31f,
             kneeOutZ = 0.105f,
