@@ -28,6 +28,60 @@ object KinematicsEvaluator {
     const val BACK_RACK_BACK = 0.114f
     const val BACK_RACK_UP = 0.048f
 
+    /**
+     * Computes the exact anterior-deltoid front-rack bar position for a FEET_PINNED_FK pose so cleans,
+     * power cleans, clusters, thrusters, presses, and jerks share identical front-delt contact with [BarbellMount.FRONT_RACK].
+     */
+    fun computeFrontRackTarget(
+        pose: PoseAngles,
+        sk: Skeleton = Skeleton(),
+        fwdOffset: Float = FRONT_RACK_FWD,
+        upOffset: Float = FRONT_RACK_UP
+    ): Vec2 {
+        val shinRad = pose.shinAngle * DEG_TO_RAD
+        val thighRad = (pose.shinAngle + pose.thighRelAngle) * DEG_TO_RAD
+        val lumbarRad = pose.lumbarAngle * DEG_TO_RAD
+        val thoracicRad = (pose.lumbarAngle + pose.thoracicRelAngle) * DEG_TO_RAD
+        val ankleX = pose.anchorX
+        val ankleY = pose.anchorY + sk.ankleHeight
+        val shoulderX = ankleX +
+            sk.shin * cos(shinRad) +
+            sk.thigh * cos(thighRad) +
+            sk.lowerSpine * cos(lumbarRad) +
+            sk.upperSpine * cos(thoracicRad)
+        val shoulderY = ankleY +
+            sk.shin * sin(shinRad) +
+            sk.thigh * sin(thighRad) +
+            sk.lowerSpine * sin(lumbarRad) +
+            sk.upperSpine * sin(thoracicRad)
+        val upX = cos(thoracicRad)
+        val upY = sin(thoracicRad)
+        val fwdX = upY
+        val fwdY = -upX
+        return Vec2(
+            x = shoulderX + fwdX * fwdOffset + upX * upOffset,
+            y = shoulderY + fwdY * fwdOffset + upY * upOffset
+        )
+    }
+
+    /**
+     * Convenience wrapper that seats [pose]'s hand IK target directly onto the anterior deltoid shelf
+     * with high forward elbows (`armBendDir = -1f`).
+     */
+    fun withFrontRackContact(
+        pose: PoseAngles,
+        sk: Skeleton = Skeleton(),
+        fwdOffset: Float = FRONT_RACK_FWD,
+        upOffset: Float = FRONT_RACK_UP
+    ): PoseAngles {
+        val target = computeFrontRackTarget(pose, sk, fwdOffset, upOffset)
+        return pose.copy(
+            handTargetX = target.x,
+            handTargetY = target.y,
+            armBendDir = -1f
+        )
+    }
+
     fun evaluate(spec: ExerciseAnimationSpec, rawT: Float): EvaluatedPose {
         val buffer = MutableEvaluatedPose()
         evaluateInto(spec, rawT, buffer)
@@ -96,6 +150,18 @@ object KinematicsEvaluator {
         out.lateralAbduction = lerp(a.lateralAbduction, b.lateralAbduction, easedU).coerceIn(0f, 1f)
         out.lateralOffsetZ = lerp(a.lateralOffsetZ, b.lateralOffsetZ, easedU)
         out.ropePhaseDeg = lerp(a.ropePhaseDeg, b.ropePhaseDeg, easedU)
+        out.armAbductionDeg = lerp(a.armAbductionDeg, b.armAbductionDeg, easedU)
+        out.farFootZOffset = lerp(a.farFootZOffset, b.farFootZOffset, easedU)
+        out.dbAxisYawDeg = when {
+            a.dbAxisYawDeg != null && b.dbAxisYawDeg != null -> lerpAngle(a.dbAxisYawDeg, b.dbAxisYawDeg, easedU)
+            a.dbAxisYawDeg != null -> a.dbAxisYawDeg
+            b.dbAxisYawDeg != null -> b.dbAxisYawDeg
+            else -> Float.NaN
+        }
+        out.dbForearmAlign = lerp(a.dbForearmAlign, b.dbForearmAlign, easedU).coerceIn(0f, 1f)
+        out.kbPoseModeA = a.kbPoseMode
+        out.kbPoseModeB = b.kbPoseMode
+        out.kbPoseBlend = easedU
 
         if (a.propTargetX != null && a.propTargetY != null && b.propTargetX != null && b.propTargetY != null) {
             out.hasPropTarget = true
@@ -924,6 +990,93 @@ object KinematicsEvaluator {
         val by = -1f * (1f - w) + ry * w
         val bLen = hypot(bx, by).coerceAtLeast(1e-4f)
         outDir.set(bx / bLen, by / bLen)
+    }
+
+    /**
+     * Computes a 3D unit vector pointing from the kettlebell handle grip toward the sculpted bell body,
+     * smoothly blending between [modeA] and [modeB] by [blend] (0..1) so cleans, presses, and goblet
+     * holds transition cleanly between pendulum hang, forearm front-rack pocket, overhead wrist rest,
+     * and inverted goblet hold.
+     */
+    fun computeKettlebellDir3DInto(
+        modeA: KettlebellPoseMode,
+        modeB: KettlebellPoseMode,
+        blend: Float,
+        shoulder: MutableVec3,
+        elbow: MutableVec3,
+        hand: MutableVec3,
+        torsoFwd: MutableVec3,
+        torsoRight: MutableVec3,
+        sideSign: Float,
+        outDir: MutableVec3
+    ) {
+        var ax = 0f; var ay = -1f; var az = 0f
+        var bx = 0f; var by = -1f; var bz = 0f
+
+        fun evalSingle(mode: KettlebellPoseMode, isFirst: Boolean) {
+            var dx: Float
+            var dy: Float
+            var dz: Float
+            when (mode) {
+                KettlebellPoseMode.PENDULUM -> {
+                    val rx = hand.x - shoulder.x
+                    val ry = hand.y - shoulder.y
+                    val rz = hand.z - shoulder.z
+                    val aLen = hypot(hypot(rx, ry), rz).coerceAtLeast(1e-3f)
+                    val ux = rx / aLen; val uy = ry / aLen; val uz = rz / aLen
+                    val rawW = ((rx - 0.08f) / 0.30f).coerceIn(0f, 1f)
+                    val w = rawW * rawW * (3f - 2f * rawW)
+                    dx = ux * w
+                    dy = -1f * (1f - w) + uy * w
+                    dz = uz * w
+                }
+                KettlebellPoseMode.FRONT_RACK -> {
+                    // Rests naturally inside the forearm/bicep crook slightly outboard & back toward the anterior delt.
+                    val fx = elbow.x - hand.x
+                    val fy = elbow.y - hand.y
+                    val fz = elbow.z - hand.z
+                    val fLen = hypot(hypot(fx, fy), fz).coerceAtLeast(1e-3f)
+                    dx = (fx / fLen) * 0.60f - torsoFwd.x * 0.42f + torsoRight.x * (sideSign * 0.32f)
+                    dy = (fy / fLen) * 0.60f - torsoFwd.y * 0.42f - 0.25f
+                    dz = (fz / fLen) * 0.60f - torsoFwd.z * 0.42f + torsoRight.z * (sideSign * 0.32f)
+                }
+                KettlebellPoseMode.OVERHEAD -> {
+                    // Rests snugly against the posterior forearm/wrist behind the hand in overhead lockout.
+                    val fx = elbow.x - hand.x
+                    val fy = elbow.y - hand.y
+                    val fz = elbow.z - hand.z
+                    val fLen = hypot(hypot(fx, fy), fz).coerceAtLeast(1e-3f)
+                    dx = (fx / fLen) * 0.70f - torsoFwd.x * 0.52f + torsoRight.x * (sideSign * 0.14f)
+                    dy = (fy / fLen) * 0.70f - torsoFwd.y * 0.52f
+                    dz = (fz / fLen) * 0.70f - torsoFwd.z * 0.52f + torsoRight.z * (sideSign * 0.14f)
+                }
+                KettlebellPoseMode.GOBLET -> {
+                    // Held by the horns in front of the chest with the heavy bell hanging cleanly down-forward.
+                    dx = torsoFwd.x * 0.28f
+                    dy = -0.96f
+                    dz = torsoFwd.z * 0.28f
+                }
+            }
+            val len = hypot(hypot(dx, dy), dz).coerceAtLeast(1e-4f)
+            if (isFirst) {
+                ax = dx / len; ay = dy / len; az = dz / len
+            } else {
+                bx = dx / len; by = dy / len; bz = dz / len
+            }
+        }
+
+        evalSingle(modeA, true)
+        if (modeA == modeB || blend <= 0.001f) {
+            outDir.set(ax, ay, az)
+            return
+        }
+        evalSingle(modeB, false)
+        val u = blend.coerceIn(0f, 1f)
+        val mx = ax + (bx - ax) * u
+        val my = ay + (by - ay) * u
+        val mz = az + (bz - az) * u
+        val mLen = hypot(hypot(mx, my), mz).coerceAtLeast(1e-4f)
+        outDir.set(mx / mLen, my / mLen, mz / mLen)
     }
 
     private fun lerp(a: Float, b: Float, u: Float): Float = a + (b - a) * u

@@ -60,16 +60,19 @@ internal object PressPushAnimations {
     }
 
     val strictPressBb: ExerciseAnimationSpec = run {
-        // World-space Bar IK: clean front-deltoid shelf -> chin-tuck vertical clear -> stacked overhead lockout.
-        val rack = PoseAngles(
-            anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
-            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.125f, handTargetY = 1.525f, armBendDir = -1f, footAngle = 0f
+        // World-space Bar IK: exact anterior-deltoid shelf -> chin-tuck vertical clear -> stacked overhead lockout.
+        val rack = KinematicsEvaluator.withFrontRackContact(
+            PoseAngles(
+                anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
+                lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+                armBendDir = -1f, footAngle = 0f
+            ),
+            defaultSkeleton
         )
         val midPress = PoseAngles(
             anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
             lumbarAngle = 92f, thoracicRelAngle = 2f, neckRelAngle = 8f,
-            handTargetX = 0.120f, handTargetY = 1.790f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.118f, handTargetY = 1.790f, armBendDir = -1f, footAngle = 0f
         )
         val lockout = PoseAngles(
             anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
@@ -114,20 +117,26 @@ internal object PressPushAnimations {
     }
 
     val pushPressBb: ExerciseAnimationSpec = run {
-        val rack = PoseAngles(
-            anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
-            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.125f, handTargetY = 1.525f, armBendDir = -1f, footAngle = 0f
+        val rack = KinematicsEvaluator.withFrontRackContact(
+            PoseAngles(
+                anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
+                lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+                armBendDir = -1f, footAngle = 0f
+            ),
+            defaultSkeleton
         )
-        val dip = PoseAngles(
-            anchorX = 0f, shinAngle = 75f, thighRelAngle = 30f,
-            lumbarAngle = 89f, thoracicRelAngle = 0f, neckRelAngle = 2f,
-            handTargetX = 0.125f, handTargetY = 1.425f, armBendDir = -1f, footAngle = 0f
+        val dip = KinematicsEvaluator.withFrontRackContact(
+            PoseAngles(
+                anchorX = 0f, shinAngle = 75f, thighRelAngle = 30f,
+                lumbarAngle = 89f, thoracicRelAngle = 0f, neckRelAngle = 2f,
+                armBendDir = -1f, footAngle = 0f
+            ),
+            defaultSkeleton
         )
         val drive = PoseAngles(
             anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
             lumbarAngle = 92f, thoracicRelAngle = 2f, neckRelAngle = 8f,
-            handTargetX = 0.120f, handTargetY = 1.790f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.118f, handTargetY = 1.790f, armBendDir = -1f, footAngle = 0f
         )
         val lockout = PoseAngles(
             anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
@@ -173,7 +182,7 @@ internal object PressPushAnimations {
         )
     }
 
-    val pushPressDb: ExerciseAnimationSpec = pushPressBb.copy(
+    val pushPressDb: ExerciseAnimationSpec = pushPressBb.derive(
         exerciseId = "push_press_db",
         prop = EquipmentProp.Dumbbell(
             headRadius = 0.068f,
@@ -188,29 +197,46 @@ internal object PressPushAnimations {
             elbowFlareZ = 0.05f,
             defaultYawDeg = 30f
         )
-    )
+    ) { kf ->
+        val hy = kf.pose.handTargetY ?: 1.5f
+        val yaw = when {
+            hy > 1.92f -> 80f
+            hy > 1.65f -> 64f
+            else -> 44f
+        }
+        kf.copy(pose = kf.pose.copy(dbAxisYawDeg = yaw))
+    }
 
     val thrusterBb: ExerciseAnimationSpec = run {
-        // World-space Bar IK keeps bar cleanly on anterior deltoids through squat and vertical past face to lockout.
-        val rackStand = PoseAngles(
-            anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
-            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.125f, handTargetY = 1.525f, armBendDir = -1f, footAngle = 0f
+        // World-space Bar IK keeps bar seated on anterior deltoids through full squat and vertical past chin to lockout.
+        val rackStand = KinematicsEvaluator.withFrontRackContact(
+            PoseAngles(
+                anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
+                lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+                armBendDir = -1f, footAngle = 0f
+            ),
+            defaultSkeleton
         )
-        val squatMid = PoseAngles(
-            anchorX = 0f, shinAngle = 74f, thighRelAngle = 64f,
-            lumbarAngle = 76f, thoracicRelAngle = 1f, neckRelAngle = 5f,
-            handTargetX = 0.120f, handTargetY = 1.290f, armBendDir = -1f, footAngle = 0f
+        val squatMid = KinematicsEvaluator.withFrontRackContact(
+            PoseAngles(
+                anchorX = 0f, shinAngle = 74f, thighRelAngle = 64f,
+                lumbarAngle = 76f, thoracicRelAngle = 1f, neckRelAngle = 5f,
+                armBendDir = -1f, footAngle = 0f
+            ),
+            defaultSkeleton
         )
-        val squatBottom = PoseAngles(
-            anchorX = 0f, shinAngle = 62f, thighRelAngle = 130f,
-            lumbarAngle = 64f, thoracicRelAngle = 2f, neckRelAngle = 10f,
-            handTargetX = 0.115f, handTargetY = 0.895f, armBendDir = -1f, footAngle = 0f
+        val squatBottom = KinematicsEvaluator.withFrontRackContact(
+            PoseAngles(
+                anchorX = 0f, shinAngle = 62f, thighRelAngle = 130f,
+                lumbarAngle = 66f, thoracicRelAngle = 2f, neckRelAngle = 8f,
+                armBendDir = -1f, footAngle = 0f
+            ),
+            defaultSkeleton
         )
         val driveLaunch = PoseAngles(
             anchorX = 0f, shinAngle = 88f, thighRelAngle = 4f,
             lumbarAngle = 92f, thoracicRelAngle = 2f, neckRelAngle = 8f,
-            handTargetX = 0.120f, handTargetY = 1.790f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.118f, handTargetY = 1.790f, armBendDir = -1f, footAngle = 0f
         )
         val lockout = PoseAngles(
             anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
@@ -261,7 +287,7 @@ internal object PressPushAnimations {
         )
     }
 
-    val dbThruster: ExerciseAnimationSpec = thrusterBb.copy(
+    val dbThruster: ExerciseAnimationSpec = thrusterBb.derive(
         exerciseId = "db_thruster",
         prop = EquipmentProp.Dumbbell(
             headRadius = 0.068f,
@@ -277,7 +303,15 @@ internal object PressPushAnimations {
             elbowFlareZ = 0.05f,
             defaultYawDeg = 30f
         )
-    )
+    ) { kf ->
+        val hy = kf.pose.handTargetY ?: 1.5f
+        val yaw = when {
+            hy > 1.92f -> 80f
+            hy > 1.65f -> 64f
+            else -> 42f
+        }
+        kf.copy(pose = kf.pose.copy(dbAxisYawDeg = yaw))
+    }
 
     val kbPress: ExerciseAnimationSpec = strictPressBb.derive(
         exerciseId = "kb_press",
@@ -295,10 +329,13 @@ internal object PressPushAnimations {
             defaultYawDeg = 30f
         )
     ) { kf ->
+        val hy = kf.pose.handTargetY ?: 1.5f
+        val mode = if (hy > 1.72f) KettlebellPoseMode.OVERHEAD else KettlebellPoseMode.FRONT_RACK
         kf.copy(
             pose = kf.pose.copy(
                 farShoulderAngle = -94f,
-                farElbowRelAngle = 12f
+                farElbowRelAngle = 12f,
+                kbPoseMode = mode
             )
         )
     }.copy(
@@ -312,18 +349,20 @@ internal object PressPushAnimations {
     )
 
     val dbFloorPress: ExerciseAnimationSpec = run {
-        // Supine floor press: hip pinned on floor (matching situp bent-knee angles), elbows kiss floor at bottom.
+        // Supine floor press: hip pinned on floor (matching situp bent-knee angles), natural 58-deg angled grip.
         val lockout = PoseAngles(
             anchorX = 0.04f, anchorY = 0.09f,
             shinAngle = -36f, thighRelAngle = 34f, footAngle = 0f,
             lumbarAngle = 178f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = -0.44f, handTargetY = 0.64f, armBendDir = -1f
+            handTargetX = -0.44f, handTargetY = 0.64f, armBendDir = -1f,
+            dbAxisYawDeg = 60f
         )
         val bottom = PoseAngles(
             anchorX = 0.04f, anchorY = 0.09f,
             shinAngle = -36f, thighRelAngle = 34f, footAngle = 0f,
             lumbarAngle = 178f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = -0.38f, handTargetY = 0.34f, armBendDir = -1f
+            handTargetX = -0.38f, handTargetY = 0.34f, armBendDir = -1f,
+            dbAxisYawDeg = 54f
         )
         val feet = setOf(Contact.FEET_FLAT)
         ExerciseAnimationSpec(

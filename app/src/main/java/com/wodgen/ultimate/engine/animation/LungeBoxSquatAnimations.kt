@@ -542,42 +542,53 @@ internal object LungeBoxSquatAnimations {
         )
     }
 
-    // 10. Cluster (Squat Clean from floor directly into Thruster overhead lockout)
+    // 10. Cluster (Squat Clean from floor with front-delt rack contact -> Thruster overhead lockout)
     val cluster: ExerciseAnimationSpec = run {
         val floorSetup = PoseAngles(
             anchorX = 0f, shinAngle = 78f, thighRelAngle = 98f,
             lumbarAngle = 28f, thoracicRelAngle = 2f, neckRelAngle = 2f,
-            handTargetX = 0.120f, handTargetY = 0.240f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.115f, handTargetY = 0.240f, armBendDir = -1f, footAngle = 0f
         )
         val extension = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
-            lumbarAngle = 92f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.145f, handTargetY = 1.06f, armBendDir = -1f, footAngle = 0f
+            lumbarAngle = 92f, thoracicRelAngle = 0f, neckRelAngle = 2f,
+            handTargetX = 0.120f, handTargetY = 1.080f, armBendDir = -1f, footAngle = 0f
         )
-        val cleanCatchBottom = PoseAngles(
-            anchorX = 0f, shinAngle = 62f, thighRelAngle = 128f,
-            lumbarAngle = 76f, thoracicRelAngle = 2f, neckRelAngle = 0f,
-            handTargetX = 0.145f, handTargetY = 1.04f, armBendDir = -1f, footAngle = 0f
+        val cleanCatchBottom = KinematicsEvaluator.withFrontRackContact(
+            PoseAngles(
+                anchorX = 0f, shinAngle = 62f, thighRelAngle = 128f,
+                lumbarAngle = 76f, thoracicRelAngle = 2f, neckRelAngle = 0f,
+                armBendDir = -1f, footAngle = 0f
+            ),
+            defaultSkeleton
         )
         val driveMid = PoseAngles(
             anchorX = 0f, shinAngle = 82f, thighRelAngle = 34f,
-            lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.125f, handTargetY = 1.50f, armBendDir = -1f, footAngle = 0f
+            lumbarAngle = 88f, thoracicRelAngle = 1f, neckRelAngle = 6f,
+            handTargetX = 0.115f, handTargetY = 1.560f, armBendDir = -1f, footAngle = 0f
         )
         val lockout = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
-            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.040f, handTargetY = 2.02f, armBendDir = -1f, footAngle = 0f
+            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = -2f,
+            handTargetX = 0.035f, handTargetY = 2.020f, armBendDir = -1f, footAngle = 0f
         )
-        val rackReturn = PoseAngles(
-            anchorX = 0f, shinAngle = 86f, thighRelAngle = 16f,
-            lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = -10f,
-            handTargetX = 0.175f, handTargetY = 1.54f, armBendDir = -1f, footAngle = 0f
+        val lowerPass = PoseAngles(
+            anchorX = 0f, shinAngle = 88f, thighRelAngle = 8f,
+            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 8f,
+            handTargetX = 0.122f, handTargetY = 1.640f, armBendDir = -1f, footAngle = 0f
+        )
+        val rackReturn = KinematicsEvaluator.withFrontRackContact(
+            PoseAngles(
+                anchorX = 0f, shinAngle = 86f, thighRelAngle = 16f,
+                lumbarAngle = 88f, thoracicRelAngle = 0f, neckRelAngle = 4f,
+                armBendDir = -1f, footAngle = 0f
+            ),
+            defaultSkeleton
         )
         val passKnee = PoseAngles(
             anchorX = 0f, shinAngle = 88f, thighRelAngle = 44f,
             lumbarAngle = 54f, thoracicRelAngle = 1f, neckRelAngle = 0f,
-            handTargetX = 0.120f, handTargetY = 0.70f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.105f, handTargetY = 0.680f, armBendDir = -1f, footAngle = 0f
         )
         val onFloor = setOf(Contact.FEET_FLAT, Contact.BAR_ON_FLOOR)
         ExerciseAnimationSpec(
@@ -599,14 +610,16 @@ internal object LungeBoxSquatAnimations {
             ),
             keyframes = listOf(
                 Keyframe(0.00f, floorSetup, SegmentEasing.HOLD, onFloor),
-                Keyframe(0.10f, floorSetup, SegmentEasing.EASE_IN_OUT, squatFeet),
-                Keyframe(0.26f, extension, SegmentEasing.EASE_OUT, squatFeet),
+                Keyframe(0.09f, floorSetup, SegmentEasing.EASE_IN, squatFeet),
+                Keyframe(0.18f, passKnee, SegmentEasing.BALLISTIC, squatFeet),
+                Keyframe(0.27f, extension, SegmentEasing.EASE_OUT, squatFeet),
                 Keyframe(0.40f, cleanCatchBottom, SegmentEasing.HOLD, squatFeet),
                 Keyframe(0.48f, cleanCatchBottom, SegmentEasing.EASE_IN_OUT, squatFeet),
                 Keyframe(0.58f, driveMid, SegmentEasing.EASE_OUT, squatFeet),
-                Keyframe(0.68f, lockout, SegmentEasing.HOLD, squatFeet),
-                Keyframe(0.75f, lockout, SegmentEasing.EASE_IN_OUT, squatFeet),
-                Keyframe(0.83f, rackReturn, SegmentEasing.EASE_IN_OUT, squatFeet),
+                Keyframe(0.65f, lockout, SegmentEasing.HOLD, squatFeet),
+                Keyframe(0.70f, lockout, SegmentEasing.EASE_IN_OUT, squatFeet),
+                Keyframe(0.76f, lowerPass, SegmentEasing.EASE_IN_OUT, squatFeet),
+                Keyframe(0.82f, rackReturn, SegmentEasing.EASE_IN_OUT, squatFeet),
                 Keyframe(0.91f, passKnee, SegmentEasing.EASE_IN_OUT, squatFeet),
                 Keyframe(0.97f, floorSetup, SegmentEasing.HOLD, onFloor),
                 Keyframe(1.00f, floorSetup, SegmentEasing.HOLD, onFloor)

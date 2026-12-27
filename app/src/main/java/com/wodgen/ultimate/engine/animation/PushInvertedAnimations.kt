@@ -11,37 +11,43 @@ internal object PushInvertedAnimations {
 
     private val feet = setOf(Contact.FEET_FLAT)
 
-    // 1. Barbell Push Jerk (Dip -> explosive drive -> punch under into quarter-squat catch -> stand tall)
+    // 1. Barbell Push Jerk (Front-delt rack -> dip -> chin-tuck vertical drive -> punch under -> stand)
     val pushJerkBb: ExerciseAnimationSpec = run {
-        val rackStand = PoseAngles(
-            anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
-            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.125f, handTargetY = 1.50f, armBendDir = -1f, footAngle = 0f
+        val rackStand = KinematicsEvaluator.withFrontRackContact(
+            PoseAngles(
+                anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
+                lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+                armBendDir = -1f, footAngle = 0f
+            ),
+            defaultSkeleton
         )
-        val dip = PoseAngles(
-            anchorX = 0f, shinAngle = 78f, thighRelAngle = 36f,
-            lumbarAngle = 88f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.130f, handTargetY = 1.38f, armBendDir = -1f, footAngle = 0f
+        val dip = KinematicsEvaluator.withFrontRackContact(
+            PoseAngles(
+                anchorX = 0f, shinAngle = 78f, thighRelAngle = 36f,
+                lumbarAngle = 88f, thoracicRelAngle = 0f, neckRelAngle = 2f,
+                armBendDir = -1f, footAngle = 0f
+            ),
+            defaultSkeleton
         )
         val drivePop = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
-            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = -8f,
-            handTargetX = 0.165f, handTargetY = 1.72f, armBendDir = -1f, footAngle = 0f
+            lumbarAngle = 92f, thoracicRelAngle = 2f, neckRelAngle = 8f,
+            handTargetX = 0.122f, handTargetY = 1.750f, armBendDir = -1f, footAngle = 0f
         )
         val catchUnder = PoseAngles(
             anchorX = 0f, shinAngle = 76f, thighRelAngle = 48f,
             lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.015f, handTargetY = 1.92f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.020f, handTargetY = 1.920f, armBendDir = -1f, footAngle = 0f
         )
         val lockoutStand = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
-            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.020f, handTargetY = 2.02f, armBendDir = -1f, footAngle = 0f
+            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = -2f,
+            handTargetX = 0.025f, handTargetY = 2.020f, armBendDir = -1f, footAngle = 0f
         )
         val lowerPass = PoseAngles(
             anchorX = 0f, shinAngle = 88f, thighRelAngle = 4f,
-            lumbarAngle = 88f, thoracicRelAngle = 0f, neckRelAngle = -10f,
-            handTargetX = 0.19f, handTargetY = 1.72f, armBendDir = -1f, footAngle = 0f
+            lumbarAngle = 92f, thoracicRelAngle = 2f, neckRelAngle = 8f,
+            handTargetX = 0.125f, handTargetY = 1.750f, armBendDir = -1f, footAngle = 0f
         )
         ExerciseAnimationSpec(
             exerciseId = "push_jerk_bb",
@@ -613,38 +619,44 @@ internal object PushInvertedAnimations {
         )
     }
 
-    // 11. Barbell Split Jerk (Dip -> explosive drive -> asymmetric split-stance catch -> recover)
+    // 11. Barbell Split Jerk (Front-delt rack -> dip -> chin-tuck vertical drive -> split catch -> recover)
     val splitJerkBb: ExerciseAnimationSpec = run {
-        val rackStand = PoseAngles(
-            anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
-            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.125f, handTargetY = 1.50f, armBendDir = -1f, footAngle = 0f
+        val rackStand = KinematicsEvaluator.withFrontRackContact(
+            PoseAngles(
+                anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
+                lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+                armBendDir = -1f, footAngle = 0f
+            ),
+            defaultSkeleton
         )
-        val dip = PoseAngles(
-            anchorX = 0f, shinAngle = 78f, thighRelAngle = 36f,
-            lumbarAngle = 88f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.130f, handTargetY = 1.38f, armBendDir = -1f, footAngle = 0f
+        val dip = KinematicsEvaluator.withFrontRackContact(
+            PoseAngles(
+                anchorX = 0f, shinAngle = 78f, thighRelAngle = 36f,
+                lumbarAngle = 88f, thoracicRelAngle = 0f, neckRelAngle = 2f,
+                armBendDir = -1f, footAngle = 0f
+            ),
+            defaultSkeleton
         )
         val drivePop = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
-            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = -8f,
-            handTargetX = 0.165f, handTargetY = 1.72f, armBendDir = -1f, footAngle = 0f
+            lumbarAngle = 92f, thoracicRelAngle = 2f, neckRelAngle = 8f,
+            handTargetX = 0.122f, handTargetY = 1.750f, armBendDir = -1f, footAngle = 0f
         )
         val splitCatch = PoseAngles(
             anchorX = 0.34f, shinAngle = 86f, thighRelAngle = 62f,
             farAnchorX = -0.44f, farAnchorY = 0f, farLegBendDir = 1f, farFootAngle = -26f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.020f, handTargetY = 1.80f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.025f, handTargetY = 1.800f, armBendDir = -1f, footAngle = 0f
         )
         val lockoutStand = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
-            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.020f, handTargetY = 2.02f, armBendDir = -1f, footAngle = 0f
+            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = -2f,
+            handTargetX = 0.025f, handTargetY = 2.020f, armBendDir = -1f, footAngle = 0f
         )
         val lowerPass = PoseAngles(
             anchorX = 0f, shinAngle = 88f, thighRelAngle = 4f,
-            lumbarAngle = 88f, thoracicRelAngle = 0f, neckRelAngle = -10f,
-            handTargetX = 0.19f, handTargetY = 1.72f, armBendDir = -1f, footAngle = 0f
+            lumbarAngle = 92f, thoracicRelAngle = 2f, neckRelAngle = 8f,
+            handTargetX = 0.125f, handTargetY = 1.750f, armBendDir = -1f, footAngle = 0f
         )
         ExerciseAnimationSpec(
             exerciseId = "split_jerk_bb",

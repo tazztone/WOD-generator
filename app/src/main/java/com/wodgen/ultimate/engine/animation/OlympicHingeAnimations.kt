@@ -14,32 +14,38 @@ internal object OlympicHingeAnimations {
     private val feet = setOf(Contact.FEET_FLAT)
     private val onFloor = setOf(Contact.FEET_FLAT, Contact.BAR_ON_FLOOR)
 
-    // 1. Barbell Squat Clean
+    // 1. Barbell Squat Clean (Competition bar path + true anterior-deltoid front-rack shelf contact)
     val cleanBb: ExerciseAnimationSpec = run {
         val floorSetup = PoseAngles(
             anchorX = 0f, shinAngle = 78f, thighRelAngle = 98f,
             lumbarAngle = 28f, thoracicRelAngle = 2f, neckRelAngle = 2f,
-            handTargetX = 0.120f, handTargetY = 0.240f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.115f, handTargetY = 0.240f, armBendDir = -1f, footAngle = 0f
         )
         val passKnee = PoseAngles(
             anchorX = 0f, shinAngle = 88f, thighRelAngle = 44f,
-            lumbarAngle = 56f, thoracicRelAngle = 1f, neckRelAngle = 0f,
-            handTargetX = 0.120f, handTargetY = 0.70f, armBendDir = -1f, footAngle = 0f
+            lumbarAngle = 54f, thoracicRelAngle = 1f, neckRelAngle = 0f,
+            handTargetX = 0.105f, handTargetY = 0.715f, armBendDir = -1f, footAngle = 0f
         )
         val tripleExt = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
-            lumbarAngle = 92f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.145f, handTargetY = 1.08f, armBendDir = -1f, footAngle = 0f
+            lumbarAngle = 92f, thoracicRelAngle = 0f, neckRelAngle = 2f,
+            handTargetX = 0.120f, handTargetY = 1.080f, armBendDir = -1f, footAngle = 0f
         )
-        val catchBottom = PoseAngles(
-            anchorX = 0f, shinAngle = 62f, thighRelAngle = 128f,
-            lumbarAngle = 76f, thoracicRelAngle = 2f, neckRelAngle = 0f,
-            handTargetX = 0.145f, handTargetY = 1.04f, armBendDir = -1f, footAngle = 0f
+        val catchBottom = KinematicsEvaluator.withFrontRackContact(
+            PoseAngles(
+                anchorX = 0f, shinAngle = 62f, thighRelAngle = 128f,
+                lumbarAngle = 76f, thoracicRelAngle = 2f, neckRelAngle = 0f,
+                armBendDir = -1f, footAngle = 0f
+            ),
+            defaultSkeleton
         )
-        val standRack = PoseAngles(
-            anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
-            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.125f, handTargetY = 1.50f, armBendDir = -1f, footAngle = 0f
+        val standRack = KinematicsEvaluator.withFrontRackContact(
+            PoseAngles(
+                anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
+                lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+                armBendDir = -1f, footAngle = 0f
+            ),
+            defaultSkeleton
         )
         ExerciseAnimationSpec(
             exerciseId = "clean_bb",
@@ -81,7 +87,7 @@ internal object OlympicHingeAnimations {
         )
     }
 
-    // 2. Barbell Power Clean (Quarter-squat rack catch)
+    // 2. Barbell Power Clean (Quarter-squat catch seated flush on anterior deltoids)
     val powerCleanBb: ExerciseAnimationSpec = cleanBb.derive(
         exerciseId = "pwr_clean",
         cycleDurationMs = 3000,
@@ -89,10 +95,13 @@ internal object OlympicHingeAnimations {
     ) { kf ->
         if (kf.t in 0.40f..0.52f) {
             kf.copy(
-                pose = PoseAngles(
-                    anchorX = 0f, shinAngle = 78f, thighRelAngle = 52f,
-                    lumbarAngle = 76f, thoracicRelAngle = 1f, neckRelAngle = 2f,
-                    handTargetX = 0.115f, handTargetY = 1.38f, armBendDir = -1f, footAngle = 0f
+                pose = KinematicsEvaluator.withFrontRackContact(
+                    PoseAngles(
+                        anchorX = 0f, shinAngle = 78f, thighRelAngle = 52f,
+                        lumbarAngle = 76f, thoracicRelAngle = 1f, neckRelAngle = 2f,
+                        armBendDir = -1f, footAngle = 0f
+                    ),
+                    defaultSkeleton
                 )
             )
         } else {
@@ -100,47 +109,47 @@ internal object OlympicHingeAnimations {
         }
     }
 
-    // 3. Barbell Squat Snatch (Wide grip floor-to-overhead squat catch)
+    // 3. Barbell Squat Snatch (Wide-grip competition close bar path with chin-clear vertical pull)
     val snatchBb: ExerciseAnimationSpec = run {
         val floorSetup = PoseAngles(
             anchorX = 0f, shinAngle = 78f, thighRelAngle = 98f,
             lumbarAngle = 26f, thoracicRelAngle = 2f, neckRelAngle = 4f,
-            handTargetX = 0.120f, handTargetY = 0.240f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.115f, handTargetY = 0.240f, armBendDir = -1f, footAngle = 0f
         )
         val passKnee = PoseAngles(
             anchorX = 0f, shinAngle = 88f, thighRelAngle = 46f,
             lumbarAngle = 52f, thoracicRelAngle = 1f, neckRelAngle = 0f,
-            handTargetX = 0.125f, handTargetY = 0.72f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.105f, handTargetY = 0.700f, armBendDir = -1f, footAngle = 0f
         )
         val hipPull = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
-            lumbarAngle = 92f, thoracicRelAngle = 0f, neckRelAngle = -8f,
-            handTargetX = 0.24f, handTargetY = 1.48f, armBendDir = -1f, footAngle = 0f
+            lumbarAngle = 92f, thoracicRelAngle = 0f, neckRelAngle = 6f,
+            handTargetX = 0.125f, handTargetY = 1.360f, armBendDir = -1f, footAngle = 0f
         )
         val turnover = PoseAngles(
             anchorX = 0f, shinAngle = 72f, thighRelAngle = 82f,
-            lumbarAngle = 76f, thoracicRelAngle = 1f, neckRelAngle = 0f,
-            handTargetX = 0.08f, handTargetY = 1.62f, armBendDir = -1f, footAngle = 0f
+            lumbarAngle = 76f, thoracicRelAngle = 1f, neckRelAngle = 4f,
+            handTargetX = 0.065f, handTargetY = 1.600f, armBendDir = -1f, footAngle = 0f
         )
         val ohsCatch = PoseAngles(
             anchorX = 0f, shinAngle = 62f, thighRelAngle = 128f,
             lumbarAngle = 68f, thoracicRelAngle = 2f, neckRelAngle = 4f,
-            handTargetX = -0.04f, handTargetY = 1.455f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.015f, handTargetY = 1.445f, armBendDir = -1f, footAngle = 0f
         )
         val ohsAscent = PoseAngles(
             anchorX = 0f, shinAngle = 76f, thighRelAngle = 64f,
             lumbarAngle = 79f, thoracicRelAngle = 1f, neckRelAngle = 2f,
-            handTargetX = -0.02f, handTargetY = 1.855f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.015f, handTargetY = 1.845f, armBendDir = -1f, footAngle = 0f
         )
         val standLockout = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.02f, handTargetY = 2.02f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.025f, handTargetY = 2.020f, armBendDir = -1f, footAngle = 0f
         )
         val midReturn = PoseAngles(
             anchorX = 0f, shinAngle = 87f, thighRelAngle = 18f,
-            lumbarAngle = 84f, thoracicRelAngle = 0f, neckRelAngle = -10f,
-            handTargetX = 0.22f, handTargetY = 1.52f, armBendDir = -1f, footAngle = 0f
+            lumbarAngle = 88f, thoracicRelAngle = 0f, neckRelAngle = 8f,
+            handTargetX = 0.130f, handTargetY = 1.460f, armBendDir = -1f, footAngle = 0f
         )
         ExerciseAnimationSpec(
             exerciseId = "snatch_bb",
@@ -185,7 +194,7 @@ internal object OlympicHingeAnimations {
         )
     }
 
-    // 4. Barbell Power Snatch (Quarter-squat overhead catch)
+    // 4. Barbell Power Snatch (Quarter-squat overhead catch with tight competition bar path)
     val powerSnatchBb: ExerciseAnimationSpec = snatchBb.derive(
         exerciseId = "pwr_snatch",
         cycleDurationMs = 3100,
@@ -195,57 +204,61 @@ internal object OlympicHingeAnimations {
             kf.t in 0.35f..0.39f -> kf.copy(
                 pose = PoseAngles(
                     anchorX = 0f, shinAngle = 84f, thighRelAngle = 28f,
-                    lumbarAngle = 84f, thoracicRelAngle = 0.5f, neckRelAngle = -4f,
-                    handTargetX = 0.14f, handTargetY = 1.72f, armBendDir = -1f, footAngle = 0f
+                    lumbarAngle = 86f, thoracicRelAngle = 0.5f, neckRelAngle = 6f,
+                    handTargetX = 0.110f, handTargetY = 1.720f, armBendDir = -1f, footAngle = 0f
                 )
             )
             kf.t in 0.40f..0.52f -> kf.copy(
                 pose = PoseAngles(
                     anchorX = 0f, shinAngle = 78f, thighRelAngle = 52f,
-                    lumbarAngle = 78f, thoracicRelAngle = 1f, neckRelAngle = -4f,
-                    handTargetX = 0.05f, handTargetY = 1.88f, armBendDir = -1f, footAngle = 0f
+                    lumbarAngle = 78f, thoracicRelAngle = 1f, neckRelAngle = 2f,
+                    handTargetX = 0.045f, handTargetY = 1.880f, armBendDir = -1f, footAngle = 0f
                 )
             )
             kf.t in 0.55f..0.61f -> kf.copy(
                 pose = PoseAngles(
                     anchorX = 0f, shinAngle = 84f, thighRelAngle = 26f,
-                    lumbarAngle = 84f, thoracicRelAngle = 0.5f, neckRelAngle = -2f,
-                    handTargetX = 0.03f, handTargetY = 2.005f, armBendDir = -1f, footAngle = 0f
+                    lumbarAngle = 84f, thoracicRelAngle = 0.5f, neckRelAngle = 0f,
+                    handTargetX = 0.030f, handTargetY = 2.005f, armBendDir = -1f, footAngle = 0f
                 )
             )
             else -> kf
         }
     }
 
-    // 5. Alternating DB Snatch (Single-arm right-hand floor-to-overhead explosive punch)
+    // 5. Alternating DB Snatch (Single-arm floor-to-overhead punch with dynamic DB handle rotation)
     val snatchDb: ExerciseAnimationSpec = run {
         val floorSetup = PoseAngles(
             anchorX = 0f, shinAngle = 72f, thighRelAngle = 108f,
             lumbarAngle = 22f, thoracicRelAngle = 2f, neckRelAngle = 4f,
             handTargetX = 0.21f, handTargetY = 0.16f, armBendDir = -1f,
             farShoulderAngle = -125f, farElbowRelAngle = 20f,
-            torsoTwistDeg = -10f, footAngle = 0f
+            torsoTwistDeg = -10f, footAngle = 0f,
+            dbAxisYawDeg = 0f
         )
         val highPull = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
             lumbarAngle = 92f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.16f, handTargetY = 1.38f, armBendDir = -1f,
             farShoulderAngle = -112f, farElbowRelAngle = 15f,
-            torsoTwistDeg = 4f, footAngle = 0f
+            torsoTwistDeg = 4f, footAngle = 0f,
+            dbAxisYawDeg = 48f
         )
         val catchOverhead = PoseAngles(
             anchorX = 0f, shinAngle = 82f, thighRelAngle = 36f,
             lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.04f, handTargetY = 1.96f, armBendDir = -1f,
             farShoulderAngle = -105f, farElbowRelAngle = 15f,
-            torsoTwistDeg = 0f, footAngle = 0f
+            torsoTwistDeg = 0f, footAngle = 0f,
+            dbAxisYawDeg = 84f
         )
         val lockout = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
             handTargetX = 0.02f, handTargetY = 2.04f, armBendDir = -1f,
             farShoulderAngle = -96f, farElbowRelAngle = 10f,
-            torsoTwistDeg = 0f, footAngle = 0f
+            torsoTwistDeg = 0f, footAngle = 0f,
+            dbAxisYawDeg = 85f
         )
         ExerciseAnimationSpec(
             exerciseId = "snatch_db",
@@ -303,7 +316,8 @@ internal object OlympicHingeAnimations {
                     lumbarAngle = 44f, thoracicRelAngle = 1f, neckRelAngle = 2f,
                     handTargetX = 0.14f, handTargetY = 0.62f, armBendDir = -1f,
                     farShoulderAngle = -118f, farElbowRelAngle = 18f,
-                    torsoTwistDeg = -6f, footAngle = 0f
+                    torsoTwistDeg = -6f, footAngle = 0f,
+                    dbAxisYawDeg = 0f
                 )
             )
         } else {
@@ -311,27 +325,41 @@ internal object OlympicHingeAnimations {
         }
     }
 
-    // 7. DB Power Clean (Dual DB hinge from shins to front-rack quarter-squat catch)
+    // 7. DB Power Clean (Dual DB hinge from shins to anterior-delt front-rack quarter-squat catch)
     val dbClean: ExerciseAnimationSpec = run {
         val lowPull = PoseAngles(
             anchorX = 0f, shinAngle = 76f, thighRelAngle = 98f,
             lumbarAngle = 28f, thoracicRelAngle = 2f, neckRelAngle = 2f,
-            handTargetX = 0.11f, handTargetY = 0.30f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.11f, handTargetY = 0.30f, armBendDir = -1f, footAngle = 0f,
+            dbAxisYawDeg = 0f, dbForearmAlign = 0.15f
         )
         val shrug = PoseAngles(
             anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
             lumbarAngle = 91f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.12f, handTargetY = 1.04f, armBendDir = -1f, footAngle = 0f
+            handTargetX = 0.12f, handTargetY = 1.04f, armBendDir = -1f, footAngle = 0f,
+            dbAxisYawDeg = 8f, dbForearmAlign = 0.25f
         )
-        val catchRack = PoseAngles(
-            anchorX = 0f, shinAngle = 78f, thighRelAngle = 46f,
-            lumbarAngle = 80f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.12f, handTargetY = 1.38f, armBendDir = -1f, footAngle = 0f
+        val catchRack = KinematicsEvaluator.withFrontRackContact(
+            PoseAngles(
+                anchorX = 0f, shinAngle = 78f, thighRelAngle = 46f,
+                lumbarAngle = 80f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+                armBendDir = -1f, footAngle = 0f,
+                dbAxisYawDeg = 22f, dbForearmAlign = 0.45f
+            ),
+            defaultSkeleton,
+            fwdOffset = 0.132f,
+            upOffset = 0.044f
         )
-        val standRack = PoseAngles(
-            anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
-            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.13f, handTargetY = 1.49f, armBendDir = -1f, footAngle = 0f
+        val standRack = KinematicsEvaluator.withFrontRackContact(
+            PoseAngles(
+                anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
+                lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+                armBendDir = -1f, footAngle = 0f,
+                dbAxisYawDeg = 22f, dbForearmAlign = 0.45f
+            ),
+            defaultSkeleton,
+            fwdOffset = 0.132f,
+            upOffset = 0.044f
         )
         ExerciseAnimationSpec(
             exerciseId = "db_clean",
@@ -376,55 +404,63 @@ internal object OlympicHingeAnimations {
         )
     }
 
-    // 8. Devil Press (DB chest-to-floor burpee + double DB swing-snatch overhead)
+    // 8. Devil Press (DB chest-to-floor burpee + double DB swing-snatch overhead with dynamic DB yaw)
     val devilPress: ExerciseAnimationSpec = run {
         val standOverhead = PoseAngles(
             anchorX = 0f, anchorY = 0.95f,
             thighRelAngle = -90f, shinAngle = -90f, footAngle = 0f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.04f, handTargetY = 2.02f, armBendDir = -1f
+            handTargetX = 0.04f, handTargetY = 2.02f, armBendDir = -1f,
+            dbAxisYawDeg = 76f
         )
         val rackLower = PoseAngles(
             anchorX = -0.06f, anchorY = 0.90f,
             thighRelAngle = -64f, shinAngle = -104f, footAngle = 0f,
             lumbarAngle = 72f, thoracicRelAngle = 0f, neckRelAngle = 2f,
-            handTargetX = 0.38f, handTargetY = 1.24f, armBendDir = -1f
+            handTargetX = 0.38f, handTargetY = 1.24f, armBendDir = -1f,
+            dbAxisYawDeg = 32f
         )
         val hingeDown = PoseAngles(
             anchorX = -0.03f, anchorY = 0.835f,
             thighRelAngle = -56f, shinAngle = -124f, footAngle = 0f,
             lumbarAngle = -37f, thoracicRelAngle = 0f, neckRelAngle = 14f,
-            handTargetX = 0.30f, handTargetY = 0.07f, armBendDir = -1f
+            handTargetX = 0.30f, handTargetY = 0.07f, armBendDir = -1f,
+            dbAxisYawDeg = 0f
         )
         val kickBack = PoseAngles(
             anchorX = -0.30f, anchorY = 0.82f,
             thighRelAngle = -144f, shinAngle = -168f, footAngle = -50f,
             lumbarAngle = -31f, thoracicRelAngle = 0f, neckRelAngle = 14f,
-            handTargetX = 0.30f, handTargetY = 0.07f, armBendDir = -1f
+            handTargetX = 0.30f, handTargetY = 0.07f, armBendDir = -1f,
+            dbAxisYawDeg = 0f
         )
         val proneBottom = PoseAngles(
             anchorX = -0.34f, anchorY = 0.21f,
             thighRelAngle = -175f, shinAngle = -176f, footAngle = -152f,
             lumbarAngle = 4f, thoracicRelAngle = 4f, neckRelAngle = 6f,
-            handTargetX = 0.30f, handTargetY = 0.07f, armBendDir = -1f
+            handTargetX = 0.30f, handTargetY = 0.07f, armBendDir = -1f,
+            dbAxisYawDeg = 0f
         )
         val hopWideHike = PoseAngles(
             anchorX = -0.07f, anchorY = 0.80f,
             thighRelAngle = -50f, shinAngle = -126f, footAngle = 0f,
             lumbarAngle = -24f, thoracicRelAngle = 0f, neckRelAngle = 12f,
-            handTargetX = 0.30f, handTargetY = 0.08f, armBendDir = -1f
+            handTargetX = 0.30f, handTargetY = 0.08f, armBendDir = -1f,
+            dbAxisYawDeg = 0f
         )
         val riseMid = PoseAngles(
             anchorX = -0.045f, anchorY = 0.915f,
             thighRelAngle = -69f, shinAngle = -109f, footAngle = 0f,
             lumbarAngle = 38f, thoracicRelAngle = 0f, neckRelAngle = 4f,
-            handTargetX = 0.36f, handTargetY = 0.72f, armBendDir = -1f
+            handTargetX = 0.36f, handTargetY = 0.72f, armBendDir = -1f,
+            dbAxisYawDeg = 18f
         )
         val swingMid = PoseAngles(
             anchorX = -0.02f, anchorY = 0.955f,
             thighRelAngle = -88f, shinAngle = -92f, footAngle = 0f,
             lumbarAngle = 86f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            handTargetX = 0.36f, handTargetY = 1.24f, armBendDir = -1f
+            handTargetX = 0.36f, handTargetY = 1.24f, armBendDir = -1f,
+            dbAxisYawDeg = 46f
         )
         ExerciseAnimationSpec(
             exerciseId = "devil_press",
@@ -643,7 +679,7 @@ internal object OlympicHingeAnimations {
         )
     }
 
-    // 13. Hang Power Clean (Barbell starting above knees -> explosive triple ext -> quarter-squat rack catch)
+    // 13. Hang Power Clean (Barbell starting above knees -> explosive triple ext -> front-delt rack catch)
     val hangPowerCleanBb: ExerciseAnimationSpec = powerCleanBb.derive(
         exerciseId = "hang_pwr_clean",
         cycleDurationMs = 2600,
@@ -655,14 +691,14 @@ internal object OlympicHingeAnimations {
                 pose = PoseAngles(
                     anchorX = 0f, shinAngle = 86f, thighRelAngle = 48f,
                     lumbarAngle = 52f, thoracicRelAngle = 1f, neckRelAngle = 0f,
-                    handTargetX = 0.125f, handTargetY = 0.66f, armBendDir = -1f, footAngle = 0f
+                    handTargetX = 0.110f, handTargetY = 0.660f, armBendDir = -1f, footAngle = 0f
                 )
             )
             else -> kf
         }
     }
 
-    // 14. Single-Arm KB Clean (Hang hike -> explosive hip drive -> tight front-rack catch)
+    // 14. Single-Arm KB Clean (Hang hike -> explosive hip drive -> forearm-nested FRONT_RACK catch)
     val kbClean: ExerciseAnimationSpec = dbClean.derive(
         exerciseId = "kb_clean",
         cycleDurationMs = 2700,
@@ -681,14 +717,24 @@ internal object OlympicHingeAnimations {
                     lumbarAngle = 48f, thoracicRelAngle = 1f, neckRelAngle = 2f,
                     handTargetX = 0.12f, handTargetY = 0.62f, armBendDir = -1f,
                     farShoulderAngle = -118f, farElbowRelAngle = 18f,
-                    torsoTwistDeg = -6f, footAngle = 0f
+                    torsoTwistDeg = -6f, footAngle = 0f,
+                    kbPoseMode = KettlebellPoseMode.PENDULUM
+                )
+            )
+            kf.t in 0.40f..0.76f -> kf.copy(
+                pose = p.copy(
+                    farShoulderAngle = -102f,
+                    farElbowRelAngle = 14f,
+                    torsoTwistDeg = 0f,
+                    kbPoseMode = KettlebellPoseMode.FRONT_RACK
                 )
             )
             else -> kf.copy(
                 pose = p.copy(
                     farShoulderAngle = -102f,
                     farElbowRelAngle = 14f,
-                    torsoTwistDeg = 0f
+                    torsoTwistDeg = 0f,
+                    kbPoseMode = KettlebellPoseMode.PENDULUM
                 )
             )
         }
@@ -707,7 +753,7 @@ internal object OlympicHingeAnimations {
                 pose = PoseAngles(
                     anchorX = 0f, shinAngle = 86f, thighRelAngle = 48f,
                     lumbarAngle = 52f, thoracicRelAngle = 1f, neckRelAngle = 0f,
-                    handTargetX = 0.125f, handTargetY = 0.66f, armBendDir = -1f, footAngle = 0f
+                    handTargetX = 0.110f, handTargetY = 0.660f, armBendDir = -1f, footAngle = 0f
                 )
             )
             kf.t in 0.20f..0.24f -> kf.copy(easing = SegmentEasing.EASE_IN_OUT)

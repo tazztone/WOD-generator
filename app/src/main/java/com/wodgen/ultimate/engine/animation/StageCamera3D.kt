@@ -328,7 +328,16 @@ class StageCamera3D {
             // Include static environment prop extents without letting tall studio walls dominate low postures.
             fun includeBench(bench: EquipmentProp.Bench) {
                 includePoint(bench.x, 0f, 0f, rx = bench.length * 0.5f, ry = 0f, rz = bench.width * 0.5f)
-                val topY = if (bench.hasRack) bench.height + 0.62f else bench.height
+                val inclineRise = if (bench.inclineDeg > 1f) {
+                    val rad = bench.inclineDeg * DEG_TO_RAD
+                    0.74f * sin(rad)
+                } else {
+                    0f
+                }
+                val topY = maxOf(
+                    if (bench.hasRack) bench.height + 0.62f else bench.height,
+                    bench.height + inclineRise
+                )
                 includePoint(bench.x, topY, 0f, rx = bench.length * 0.5f, ry = 0f, rz = bench.width * 0.5f)
             }
             fun includeWall(wall: EquipmentProp.Wall) {
@@ -358,6 +367,7 @@ class StageCamera3D {
                 }
                 is EquipmentProp.Bench -> includeBench(prop)
                 is EquipmentProp.Barbell -> prop.bench?.let { includeBench(it) }
+                is EquipmentProp.Dumbbell -> prop.bench?.let { includeBench(it) }
                 is EquipmentProp.Wall -> includeWall(prop)
                 is EquipmentProp.MedBall -> prop.wall?.let { includeWall(it) }
                 is EquipmentProp.ClimbingRope -> {
@@ -468,6 +478,11 @@ class MutablePose3D {
     val propTarget = MutableVec3()
     var hasPropTarget: Boolean = false
     var ropePhaseDeg: Float = 0f
+    var dbAxisYawDeg: Float = Float.NaN
+    var dbForearmAlign: Float = 0f
+    var kbPoseModeA: KettlebellPoseMode = KettlebellPoseMode.PENDULUM
+    var kbPoseModeB: KettlebellPoseMode = KettlebellPoseMode.PENDULUM
+    var kbPoseBlend: Float = 0f
 
     // Rotated 3D orientation frames so torso frustums and head visor stay locked to shoulders/hips under roll, twist, and side bend.
     val hipForward = MutableVec3(1f, 0f, 0f)
@@ -530,11 +545,12 @@ class MutablePose3D {
         rightElbow.set(pose.nearElbow.x, pose.nearElbow.y, rightElbowZ + pose.nearHandZOffset * 0.45f)
         rightHand.set(pose.nearHand.x, pose.nearHand.y, gripZ + pose.nearHandZOffset)
 
-        // Left side (-Z) directly from independent far chain + optional cross-midline hand offset.
-        leftHeel.set(pose.farHeel.x, pose.farHeel.y, -stanceZ)
-        leftAnkle.set(pose.farAnkle.x, pose.farAnkle.y, -stanceZ)
-        leftToe.set(pose.farToe.x, pose.farToe.y, -toeZ)
-        leftKnee.set(pose.farKnee.x, pose.farKnee.y, -leftKneeZ)
+        // Left side (-Z) directly from independent far chain + optional cross-midline hand/foot offset.
+        val farFootZ = pose.farFootZOffset
+        leftHeel.set(pose.farHeel.x, pose.farHeel.y, -stanceZ + farFootZ)
+        leftAnkle.set(pose.farAnkle.x, pose.farAnkle.y, -stanceZ + farFootZ)
+        leftToe.set(pose.farToe.x, pose.farToe.y, -toeZ + farFootZ)
+        leftKnee.set(pose.farKnee.x, pose.farKnee.y, -leftKneeZ + farFootZ * 0.62f)
         leftHip.set(pose.farHip.x, pose.farHip.y, -hipZ)
         leftShoulder.set(pose.farShoulder.x, pose.farShoulder.y, -shZ)
         leftElbow.set(pose.farElbow.x, pose.farElbow.y, -leftElbowZ + pose.farHandZOffset * 0.45f)
@@ -545,6 +561,19 @@ class MutablePose3D {
         constrainTwoBone3D(leftHip, leftKnee, leftAnkle, skeleton.thigh, skeleton.shin)
         constrainTwoBone3D(rightShoulder, rightElbow, rightHand, skeleton.upperArm, skeleton.forearm)
         constrainTwoBone3D(leftShoulder, leftElbow, leftHand, skeleton.upperArm, skeleton.forearm)
+
+        // Optional true 3D frontal-plane arm abduction around each shoulder's X axis (preserves exact humerus/forearm lengths).
+        if (abs(pose.armAbductionDeg) > 0.05f) {
+            val abdRad = pose.armAbductionDeg * (PI / 180.0).toFloat()
+            val ca = cos(abdRad)
+            val sa = sin(abdRad)
+            // Right arm (+Z): rotate by -abdRad around X so downward (-Y) sweeps outward (+Z) and up.
+            rotateAroundShoulderX(rightElbow, rightShoulder, ca, -sa)
+            rotateAroundShoulderX(rightHand, rightShoulder, ca, -sa)
+            // Left arm (-Z): rotate by +abdRad around X so downward (-Y) sweeps outward (-Z) and up.
+            rotateAroundShoulderX(leftElbow, leftShoulder, ca, sa)
+            rotateAroundShoulderX(leftHand, leftShoulder, ca, sa)
+        }
 
         // Midline spine & head at z = 0.
         hipCenter.set(pose.hip.x, pose.hip.y, 0f)
@@ -734,6 +763,11 @@ class MutablePose3D {
             propTarget.set(pose.propTarget.x, pose.propTarget.y, zShift)
         }
         ropePhaseDeg = pose.ropePhaseDeg
+        dbAxisYawDeg = pose.dbAxisYawDeg
+        dbForearmAlign = pose.dbForearmAlign
+        kbPoseModeA = pose.kbPoseModeA
+        kbPoseModeB = pose.kbPoseModeB
+        kbPoseBlend = pose.kbPoseBlend
     }
 
     /**
@@ -866,6 +900,13 @@ class MutablePose3D {
         val dz = v.z
         v.y = pivotY + dy * c - dz * s
         v.z = dy * s + dz * c
+    }
+
+    private fun rotateAroundShoulderX(v: MutableVec3, pivot: MutableVec3, c: Float, s: Float) {
+        val dy = v.y - pivot.y
+        val dz = v.z - pivot.z
+        v.y = pivot.y + dy * c - dz * s
+        v.z = pivot.z + dy * s + dz * c
     }
 
     private fun rollDirYZ(v: MutableVec3, c: Float, s: Float) {

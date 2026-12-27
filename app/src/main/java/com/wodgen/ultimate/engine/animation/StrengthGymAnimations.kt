@@ -14,8 +14,8 @@ internal object StrengthGymAnimations {
 
     private val feet = setOf(Contact.FEET_FLAT)
 
-    // 1. Dumbbell Bench Press (Supine on 3D Bench with neutral-arch press)
-    val dbBenchPress: ExerciseAnimationSpec = PushInvertedAnimations.benchPress.copy(
+    // 1. Dumbbell Bench Press (Supine on 3D Bench with natural 60° angled hex-dumbbell press)
+    val dbBenchPress: ExerciseAnimationSpec = PushInvertedAnimations.benchPress.derive(
         exerciseId = "db_bench_press",
         prop = EquipmentProp.Dumbbell(
             headRadius = 0.068f,
@@ -31,22 +31,27 @@ internal object StrengthGymAnimations {
             elbowFlareZ = 0.14f,
             defaultYawDeg = 32f
         )
-    )
+    ) { kf ->
+        val isBottom = (kf.pose.handTargetY ?: 1f) < 0.85f
+        kf.copy(pose = kf.pose.copy(dbAxisYawDeg = if (isBottom) 58f else 66f))
+    }
 
-    // 2. Incline Dumbbell Press (35-deg inclined torso seated on bench pressing cleanly overhead)
+    // 2. Incline Dumbbell Press (52-deg inclined backrest bench with natural angled hex dumbbells)
     val inclineDbPress: ExerciseAnimationSpec = run {
-        // Seated on bench (y = 0.54m), torso inclined at 128 deg -> shoulder at (-0.18, 0.95).
+        // Seated on bench (y = 0.54m), torso inclined at 128 deg (52 deg backrest) -> shoulder at (-0.18, 0.95).
         val lockout = PoseAngles(
             anchorX = 0.14f, anchorY = 0.54f,
             thighRelAngle = 0f, shinAngle = -85f, footAngle = 0f,
             lumbarAngle = 128f, thoracicRelAngle = 0f, neckRelAngle = -8f,
-            handTargetX = -0.14f, handTargetY = 1.49f, armBendDir = -1f
+            handTargetX = -0.14f, handTargetY = 1.49f, armBendDir = -1f,
+            dbAxisYawDeg = 66f
         )
         val bottom = PoseAngles(
             anchorX = 0.14f, anchorY = 0.54f,
             thighRelAngle = 0f, shinAngle = -85f, footAngle = 0f,
             lumbarAngle = 128f, thoracicRelAngle = 0f, neckRelAngle = -8f,
-            handTargetX = 0.04f, handTargetY = 1.00f, armBendDir = -1f
+            handTargetX = 0.04f, handTargetY = 1.00f, armBendDir = -1f,
+            dbAxisYawDeg = 58f
         )
         ExerciseAnimationSpec(
             exerciseId = "incline_db_press",
@@ -58,9 +63,16 @@ internal object StrengthGymAnimations {
                 handleHalfLen = 0.055f,
                 orientation = DumbbellOrientation.LATERAL_Z,
                 attachment = HandAttachment.BOTH_HANDS,
-                bench = EquipmentProp.Bench(x = -0.10f, length = 1.18f, height = 0.44f, width = 0.32f, hasRack = false)
+                bench = EquipmentProp.Bench(
+                    x = 0.11f,
+                    length = 0.96f,
+                    height = 0.44f,
+                    width = 0.32f,
+                    hasRack = false,
+                    inclineDeg = 52f
+                )
             ),
-            viewport = WorldRect(minX = -1.00f, minY = -0.10f, maxX = 0.98f, maxY = 1.75f),
+            viewport = WorldRect(minX = -1.00f, minY = -0.10f, maxX = 0.98f, maxY = 1.78f),
             teachingFrameT = 0.49f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HAND,
@@ -88,37 +100,83 @@ internal object StrengthGymAnimations {
         )
     }
 
-    // 3. Arnold Press (Standing rotational dumbbell overhead press)
-    val arnoldPress: ExerciseAnimationSpec = PressPushAnimations.strictPressBb.copy(
-        exerciseId = "arnold_press",
-        cycleDurationMs = 3100,
-        prop = EquipmentProp.Dumbbell(
-            headRadius = 0.066f,
-            handleHalfLen = 0.055f,
-            orientation = DumbbellOrientation.LATERAL_Z,
-            attachment = HandAttachment.BOTH_HANDS
-        ),
-        formGuide = FormGuide.NONE,
-        lateral = LateralProfile(
-            stanceHalfWidth = 0.155f,
-            gripHalfWidth = 0.25f,
-            elbowFlareZ = 0.08f,
-            defaultYawDeg = 32f
+    // 3. Arnold Press (3-phase rotational dumbbell overhead press: palms-in front -> open neutral -> pronated lockout)
+    val arnoldPress: ExerciseAnimationSpec = run {
+        val startSupinated = PoseAngles(
+            anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
+            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
+            handTargetX = 0.20f, handTargetY = 1.48f, armBendDir = -1f, footAngle = 0f,
+            nearHandZOffset = -0.05f, farHandZOffset = 0.05f,
+            dbAxisYawDeg = 90f
         )
-    )
+        val openRotate = PoseAngles(
+            anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
+            lumbarAngle = 91f, thoracicRelAngle = 0f, neckRelAngle = 4f,
+            handTargetX = 0.10f, handTargetY = 1.56f, armBendDir = -1f, footAngle = 0f,
+            nearHandZOffset = 0.10f, farHandZOffset = -0.10f,
+            dbAxisYawDeg = 22f
+        )
+        val lockout = PoseAngles(
+            anchorX = 0f, shinAngle = 90f, thighRelAngle = 0f,
+            lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = -2f,
+            handTargetX = 0.035f, handTargetY = 2.025f, armBendDir = -1f, footAngle = 0f,
+            nearHandZOffset = 0f, farHandZOffset = 0f,
+            dbAxisYawDeg = 88f
+        )
+        ExerciseAnimationSpec(
+            exerciseId = "arnold_press",
+            cycleDurationMs = 3100,
+            skeleton = defaultSkeleton,
+            anchorMode = AnchorMode.FEET_PINNED_FK,
+            prop = EquipmentProp.Dumbbell(
+                headRadius = 0.066f,
+                handleHalfLen = 0.055f,
+                orientation = DumbbellOrientation.LATERAL_Z,
+                attachment = HandAttachment.BOTH_HANDS
+            ),
+            viewport = WorldRect(minX = -0.88f, minY = -0.10f, maxX = 0.90f, maxY = 2.38f),
+            teachingFrameT = 0.50f,
+            formGuide = FormGuide.NONE,
+            motionPathTarget = MotionPathTarget.HAND,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.155f,
+                gripHalfWidth = 0.25f,
+                elbowFlareZ = 0.08f,
+                defaultYawDeg = 44f
+            ),
+            keyframes = listOf(
+                Keyframe(0.00f, startSupinated, SegmentEasing.HOLD, feet),
+                Keyframe(0.12f, startSupinated, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.28f, openRotate, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.46f, lockout, SegmentEasing.HOLD, feet),
+                Keyframe(0.56f, lockout, SegmentEasing.EASE_IN, feet),
+                Keyframe(0.74f, openRotate, SegmentEasing.EASE_OUT, feet),
+                Keyframe(0.88f, startSupinated, SegmentEasing.HOLD, feet),
+                Keyframe(1.00f, startSupinated, SegmentEasing.HOLD, feet)
+            ),
+            phases = listOf(
+                PhaseWindow(0.00f, 0.14f, PhaseKey.SET, 0.06f, cueIndex = 0),
+                PhaseWindow(0.14f, 0.44f, PhaseKey.PUSH, 0.28f, cueIndex = 1),
+                PhaseWindow(0.44f, 0.60f, PhaseKey.LOCKOUT, 0.50f, cueIndex = 2),
+                PhaseWindow(0.60f, 0.88f, PhaseKey.LOWER, 0.74f, cueIndex = 1),
+                PhaseWindow(0.88f, 1.00f, PhaseKey.SET, 0.94f, cueIndex = 0)
+            )
+        )
+    }
 
-    // 4. Dumbbell Lateral Raise (Scapular-plane abduction to shoulder height with soft elbows)
+    // 4. Dumbbell Lateral Raise (True 3D frontal/scapular-plane abduction to shoulder height)
     val dbLateralRaise: ExerciseAnimationSpec = run {
         val bottom = PoseAngles(
             anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = -86f, elbowRelAngle = 14f, footAngle = 0f
+            shoulderAngle = -88f, elbowRelAngle = 12f, footAngle = 0f,
+            armAbductionDeg = 4f
         )
         val top = PoseAngles(
             anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = -10f, elbowRelAngle = 16f, footAngle = 0f,
-            nearHandZOffset = 0.08f, farHandZOffset = -0.08f
+            shoulderAngle = -84f, elbowRelAngle = 14f, footAngle = 0f,
+            armAbductionDeg = 82f
         )
         ExerciseAnimationSpec(
             exerciseId = "db_lateral_raise",
@@ -131,15 +189,15 @@ internal object StrengthGymAnimations {
                 orientation = DumbbellOrientation.INLINE_X,
                 attachment = HandAttachment.BOTH_HANDS
             ),
-            viewport = WorldRect(minX = -0.82f, minY = -0.10f, maxX = 0.96f, maxY = 1.95f),
+            viewport = WorldRect(minX = -0.96f, minY = -0.10f, maxX = 0.96f, maxY = 1.95f),
             teachingFrameT = 0.49f,
             formGuide = FormGuide.NONE,
             motionPathTarget = MotionPathTarget.HAND,
             lateral = LateralProfile(
                 stanceHalfWidth = 0.145f,
                 gripHalfWidth = 0.255f,
-                elbowFlareZ = 0.06f,
-                defaultYawDeg = 36f
+                elbowFlareZ = 0.02f,
+                defaultYawDeg = 64f
             ),
             keyframes = listOf(
                 Keyframe(0.00f, bottom, SegmentEasing.HOLD, feet),
@@ -164,12 +222,14 @@ internal object StrengthGymAnimations {
         val lockout = PoseAngles(
             anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = 86f, elbowRelAngle = 10f, footAngle = 0f
+            shoulderAngle = 86f, elbowRelAngle = 10f, footAngle = 0f,
+            dbForearmAlign = 0.85f
         )
         val bottom = PoseAngles(
             anchorX = 0f, shinAngle = 89f, thighRelAngle = 2f,
             lumbarAngle = 90f, thoracicRelAngle = 0f, neckRelAngle = 0f,
-            shoulderAngle = 84f, elbowRelAngle = 114f, footAngle = 0f
+            shoulderAngle = 84f, elbowRelAngle = 114f, footAngle = 0f,
+            dbForearmAlign = 0.85f
         )
         ExerciseAnimationSpec(
             exerciseId = "db_tricep_ext",
@@ -231,6 +291,7 @@ internal object StrengthGymAnimations {
             anchorMode = AnchorMode.FREE_ROOT_HIP,
             prop = EquipmentProp.Barbell(
                 plateRadius = 0.145f,
+                plateThickness = 0.030f,
                 mount = BarbellMount.HANDS,
                 bench = EquipmentProp.Bench(x = -0.10f, length = 1.24f, height = 0.44f, width = 0.32f, hasRack = false)
             ),
@@ -290,7 +351,7 @@ internal object StrengthGymAnimations {
             cycleDurationMs = 2800,
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FEET_PINNED_FK,
-            prop = EquipmentProp.Barbell(plateRadius = 0.155f, mount = BarbellMount.HANDS),
+            prop = EquipmentProp.Barbell(plateRadius = 0.155f, plateThickness = 0.030f, mount = BarbellMount.HANDS),
             viewport = WorldRect(minX = -0.82f, minY = -0.10f, maxX = 0.88f, maxY = 1.95f),
             teachingFrameT = 0.49f,
             formGuide = FormGuide.NONE,
@@ -331,8 +392,8 @@ internal object StrengthGymAnimations {
         lateral = bbBicepCurl.lateral.copy(gripHalfWidth = 0.24f, defaultYawDeg = 30f)
     )
 
-    // 10. Dumbbell Hammer Curl (Neutral grip INLINE_X dumbbells)
-    val dbHammerCurl: ExerciseAnimationSpec = bbBicepCurl.copy(
+    // 10. Dumbbell Hammer Curl (Neutral grip INLINE_X dumbbells pitched perpendicular to curling forearm)
+    val dbHammerCurl: ExerciseAnimationSpec = bbBicepCurl.derive(
         exerciseId = "db_hammer_curl",
         prop = EquipmentProp.Dumbbell(
             headRadius = 0.064f,
@@ -341,31 +402,59 @@ internal object StrengthGymAnimations {
             attachment = HandAttachment.BOTH_HANDS
         ),
         lateral = bbBicepCurl.lateral.copy(gripHalfWidth = 0.235f, defaultYawDeg = 30f)
-    )
-
-    // 11. Bent-Over Dumbbell Rear Delt Fly (Hinged torso, wide high sweep with soft elbows)
-    val dbRearDeltFly: ExerciseAnimationSpec = HingeRowAnimations.dbRow.derive(
-        exerciseId = "db_rear_delt_fly",
-        cycleDurationMs = 2900,
-        prop = EquipmentProp.Dumbbell(
-            headRadius = 0.060f,
-            handleHalfLen = 0.050f,
-            orientation = DumbbellOrientation.INLINE_X,
-            attachment = HandAttachment.BOTH_HANDS
-        ),
-        lateral = LateralProfile(
-            stanceHalfWidth = 0.145f,
-            gripHalfWidth = 0.27f,
-            elbowFlareZ = 0.16f,
-            defaultYawDeg = 34f
-        )
     ) { kf ->
-        val p = kf.pose
-        val isTop = (p.handTargetY ?: 0f) > 0.70f
-        kf.copy(
-            pose = p.copy(
-                nearHandZOffset = if (isTop) 0.08f else 0f,
-                farHandZOffset = if (isTop) -0.08f else 0f
+        kf.copy(pose = kf.pose.copy(dbForearmAlign = 0.85f))
+    }
+
+    // 11. Bent-Over Dumbbell Rear Delt Fly (Hinged torso, true 3D frontal-plane reverse fly sweep)
+    val dbRearDeltFly: ExerciseAnimationSpec = run {
+        val hingeBottom = PoseAngles(
+            anchorX = 0f, shinAngle = 85f, thighRelAngle = 62f,
+            lumbarAngle = 24f, thoracicRelAngle = 1f, neckRelAngle = 0f,
+            shoulderAngle = -88f, elbowRelAngle = 16f, footAngle = 0f,
+            armAbductionDeg = 6f
+        )
+        val flyTop = PoseAngles(
+            anchorX = 0f, shinAngle = 85f, thighRelAngle = 62f,
+            lumbarAngle = 24f, thoracicRelAngle = 1f, neckRelAngle = 0f,
+            shoulderAngle = -86f, elbowRelAngle = 18f, footAngle = 0f,
+            armAbductionDeg = 82f
+        )
+        ExerciseAnimationSpec(
+            exerciseId = "db_rear_delt_fly",
+            cycleDurationMs = 2900,
+            skeleton = defaultSkeleton,
+            anchorMode = AnchorMode.FEET_PINNED_FK,
+            prop = EquipmentProp.Dumbbell(
+                headRadius = 0.060f,
+                handleHalfLen = 0.050f,
+                orientation = DumbbellOrientation.INLINE_X,
+                attachment = HandAttachment.BOTH_HANDS
+            ),
+            viewport = WorldRect(minX = -0.96f, minY = -0.10f, maxX = 0.96f, maxY = 1.60f),
+            teachingFrameT = 0.49f,
+            formGuide = FormGuide.NONE,
+            motionPathTarget = MotionPathTarget.HAND,
+            lateral = LateralProfile(
+                stanceHalfWidth = 0.15f,
+                gripHalfWidth = 0.24f,
+                elbowFlareZ = 0.02f,
+                defaultYawDeg = 56f
+            ),
+            keyframes = listOf(
+                Keyframe(0.00f, hingeBottom, SegmentEasing.HOLD, feet),
+                Keyframe(0.14f, hingeBottom, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.42f, flyTop, SegmentEasing.HOLD, feet),
+                Keyframe(0.56f, flyTop, SegmentEasing.EASE_IN_OUT, feet),
+                Keyframe(0.86f, hingeBottom, SegmentEasing.HOLD, feet),
+                Keyframe(1.00f, hingeBottom, SegmentEasing.HOLD, feet)
+            ),
+            phases = listOf(
+                PhaseWindow(0.00f, 0.14f, PhaseKey.SET, 0.06f, cueIndex = 0),
+                PhaseWindow(0.14f, 0.42f, PhaseKey.PULL, 0.28f, cueIndex = 1),
+                PhaseWindow(0.42f, 0.56f, PhaseKey.SQUEEZE, 0.49f, cueIndex = 1),
+                PhaseWindow(0.56f, 0.86f, PhaseKey.LOWER, 0.72f, cueIndex = 2),
+                PhaseWindow(0.86f, 1.00f, PhaseKey.SET, 0.94f, cueIndex = 0)
             )
         )
     }
@@ -544,7 +633,7 @@ internal object StrengthGymAnimations {
         lateral = HingeRowAnimations.rdlBb.lateral.copy(gripHalfWidth = 0.255f, defaultYawDeg = 26f)
     )
 
-    // 17. B-Stance RDL (Kickstand dumbbell hip hinge biasing lead-leg glute and hamstring)
+    // 17. B-Stance RDL (True staggered kickstand rear-foot dumbbell hip hinge biasing lead leg)
     val bStanceRdl: ExerciseAnimationSpec = HingeRowAnimations.rdlBb.derive(
         exerciseId = "b_stance_rdl",
         cycleDurationMs = 3100,
@@ -554,6 +643,7 @@ internal object StrengthGymAnimations {
             orientation = DumbbellOrientation.INLINE_X,
             attachment = HandAttachment.BOTH_HANDS
         ),
+        viewport = WorldRect(minX = -0.92f, minY = -0.10f, maxX = 0.90f, maxY = 1.92f),
         formGuide = FormGuide.NONE,
         lateral = LateralProfile(
             stanceHalfWidth = 0.155f,
@@ -564,10 +654,19 @@ internal object StrengthGymAnimations {
         )
     ) { kf ->
         val p = kf.pose
-        val isHinged = p.lumbarAngle < 70f
+        val isTop = p.lumbarAngle > 80f
+        val isHinged = p.lumbarAngle < 45f
         kf.copy(
             pose = p.copy(
-                lumbarAngle = if (isHinged) (p.lumbarAngle - 3f).coerceAtLeast(24f) else p.lumbarAngle
+                anchorX = 0.06f,
+                shinAngle = if (isTop) 86f else if (isHinged) 85f else 86f,
+                thighRelAngle = if (isTop) 10f else p.thighRelAngle,
+                farAnchorX = -0.22f,
+                farAnchorY = 0.065f,
+                farLegBendDir = 1f,
+                farFootAngle = -24f,
+                lumbarAngle = if (isHinged) 27f else p.lumbarAngle,
+                handTargetX = (p.handTargetX ?: 0.115f) + 0.06f
             )
         )
     }
@@ -585,15 +684,28 @@ internal object StrengthGymAnimations {
         )
     )
 
-    // 19. Curtsy Lunge (Diagonal crossover reverse lunge emphasizing glute medius and stability)
-    val curtsyLunge: ExerciseAnimationSpec = LungeBoxSquatAnimations.reverseLunge.copy(
+    // 19. Curtsy Lunge (True 3D diagonal crossover reverse lunge emphasizing glute medius)
+    val curtsyLunge: ExerciseAnimationSpec = LungeBoxSquatAnimations.reverseLunge.derive(
         exerciseId = "curtsy_lunge",
         lateral = LungeBoxSquatAnimations.reverseLunge.lateral.copy(
-            stanceHalfWidth = 0.18f,
-            kneeOutZ = 0.06f,
-            defaultYawDeg = 36f
+            stanceHalfWidth = 0.155f,
+            kneeOutZ = 0.04f,
+            defaultYawDeg = 56f
         )
-    )
+    ) { kf ->
+        val p = kf.pose
+        val isDeep = p.thighRelAngle > 60f
+        val isMid = p.thighRelAngle in 20f..60f
+        kf.copy(
+            pose = p.copy(
+                farFootZOffset = when {
+                    isDeep -> 0.42f
+                    isMid -> 0.22f
+                    else -> 0f
+                }
+            )
+        )
+    }
 
     // 20. Frog Pump (Supine externally rotated soles-together glute bridge isolation)
     val frogPump: ExerciseAnimationSpec = OlympicHingeAnimations.gluteBridge.copy(

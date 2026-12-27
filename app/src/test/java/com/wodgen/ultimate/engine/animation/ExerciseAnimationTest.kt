@@ -483,7 +483,17 @@ class ExerciseAnimationTest {
             "push_press_bb" to 0.115f,
             "thruster_bb" to 0.125f,
             "upright_row" to 0.035f,
-            "pendlay_row" to 0.11f
+            "pendlay_row" to 0.11f,
+            "clean_bb" to 0.120f,
+            "pwr_clean" to 0.085f,
+            "hang_pwr_clean" to 0.085f,
+            "snatch_bb" to 0.135f,
+            "pwr_snatch" to 0.135f,
+            "hang_pwr_snatch" to 0.135f,
+            "push_jerk_bb" to 0.125f,
+            "split_jerk_bb" to 0.125f,
+            "cluster" to 0.125f,
+            "ohs_bb" to 0.025f
         )
         for ((id, maxSwing) in limits) {
             val spec = ExerciseAnimationCatalog.get(id)!!
@@ -506,6 +516,122 @@ class ExerciseAnimationTest {
             "sdlhp_kb hand swing ${maxHandX - minHandX}m must stay tight (<= 0.05m)",
             (maxHandX - minHandX) <= 0.05f
         )
+    }
+
+    @Test
+    fun frontRackBarbellLiftsMakeAnteriorDeltoidContact() {
+        val frontRackIds = listOf(
+            "clean_bb", "pwr_clean", "hang_pwr_clean", "cluster",
+            "fs_bb", "thruster_bb", "strict_press_bb", "push_press_bb",
+            "push_jerk_bb", "split_jerk_bb"
+        )
+        val buf = MutableEvaluatedPose()
+        for (id in frontRackIds) {
+            val spec = ExerciseAnimationCatalog.get(id)!!
+            var bestRackErr = Float.POSITIVE_INFINITY
+            var bestFwd = 0f
+            var bestUp = 0f
+            for (i in 0..120) {
+                val t = i / 120f
+                KinematicsEvaluator.evaluateInto(spec, t, buf)
+                assertTrue("$id must have barbell", buf.hasBarbell)
+                val sx = buf.shoulder.x - buf.midSpine.x
+                val sy = buf.shoulder.y - buf.midSpine.y
+                val sLen = hypot(sx, sy).coerceAtLeast(1e-4f)
+                val upX = sx / sLen
+                val upY = sy / sLen
+                val fwdX = upY
+                val fwdY = -upX
+                val dx = buf.barbellCenter.x - buf.shoulder.x
+                val dy = buf.barbellCenter.y - buf.shoulder.y
+                val fwd = dx * fwdX + dy * fwdY
+                val up = dx * upX + dy * upY
+                val err = hypot(fwd - KinematicsEvaluator.FRONT_RACK_FWD, up - KinematicsEvaluator.FRONT_RACK_UP)
+                if (err < bestRackErr) {
+                    bestRackErr = err
+                    bestFwd = fwd
+                    bestUp = up
+                }
+            }
+            assertTrue(
+                "$id never seated barbell on anterior deltoid shelf (closest fwd=${bestFwd}m, up=${bestUp}m, err=${bestRackErr}m)",
+                bestFwd in 0.095f..0.135f && bestUp in 0.035f..0.080f && bestRackErr <= 0.025f
+            )
+        }
+    }
+
+    @Test
+    fun redesignedGymEquipmentAndMovementPlanesAreBiomechanicallyAccurate() {
+        val buf = MutableEvaluatedPose()
+        val p3 = MutablePose3D()
+
+        // 1. DB Lateral Raise & DB Rear Delt Fly abduct laterally in 3D frontal plane.
+        for (id in listOf("db_lateral_raise", "db_rear_delt_fly")) {
+            val spec = ExerciseAnimationCatalog.get(id)!!
+            KinematicsEvaluator.evaluateInto(spec, spec.teachingFrameT, buf)
+            p3.liftFrom(buf, spec.lateral, spec.skeleton)
+            assertTrue("$id right hand abducts wide (+Z=${p3.rightHand.z})", p3.rightHand.z > 0.55f)
+            assertTrue("$id left hand abducts wide (-Z=${p3.leftHand.z})", p3.leftHand.z < -0.55f)
+        }
+
+        // 2. Arnold Press rotates dumbbells across 3 distinct orientations (supinated -> neutral -> pronated).
+        val arnold = ExerciseAnimationCatalog.get("arnold_press")!!
+        KinematicsEvaluator.evaluateInto(arnold, 0.06f, buf)
+        val startYaw = buf.dbAxisYawDeg
+        KinematicsEvaluator.evaluateInto(arnold, 0.28f, buf)
+        val midYaw = buf.dbAxisYawDeg
+        p3.liftFrom(buf, arnold.lateral, arnold.skeleton)
+        val openHandZ = p3.rightHand.z
+        KinematicsEvaluator.evaluateInto(arnold, 0.50f, buf)
+        val topYaw = buf.dbAxisYawDeg
+        assertTrue("Arnold press start yaw near 90° ($startYaw)", startYaw >= 80f)
+        assertTrue("Arnold press mid yaw rotates through neutral ($midYaw)", midYaw <= 35f)
+        assertTrue("Arnold press lockout yaw rotates back near 88° ($topYaw)", topYaw >= 80f)
+        assertTrue("Arnold press opens elbows/hands laterally mid-press (z=$openHandZ)", openHandZ > 0.30f)
+
+        // 3. Incline DB Press includes an inclined bench backrest.
+        val incline = ExerciseAnimationCatalog.get("incline_db_press")!!
+        val inclineBench = (incline.prop as EquipmentProp.Dumbbell).bench!!
+        assertTrue("Incline bench backrest tilted > 35° (${inclineBench.inclineDeg})", inclineBench.inclineDeg > 35f)
+
+        // 4. B-Stance RDL places rear foot in a staggered kickstand behind lead ankle.
+        val bStance = ExerciseAnimationCatalog.get("b_stance_rdl")!!
+        KinematicsEvaluator.evaluateInto(bStance, bStance.teachingFrameT, buf)
+        assertTrue(
+            "B-Stance RDL rear ankle (${buf.farAnkle.x}) staggered behind lead ankle (${buf.ankle.x})",
+            buf.farAnkle.x < buf.ankle.x - 0.22f
+        )
+
+        // 5. Curtsy Lunge crosses trailing foot diagonally past midline behind front leg.
+        val curtsy = ExerciseAnimationCatalog.get("curtsy_lunge")!!
+        KinematicsEvaluator.evaluateInto(curtsy, curtsy.teachingFrameT, buf)
+        p3.liftFrom(buf, curtsy.lateral, curtsy.skeleton)
+        assertTrue(
+            "Curtsy lunge rear ankle crosses midline into +Z (z=${p3.leftAnkle.z})",
+            p3.leftAnkle.z > 0.15f
+        )
+
+        // 6. Kettlebell Clean / Press / Goblet use sculpted 3D KettlebellPoseMode states.
+        val kbClean = ExerciseAnimationCatalog.get("kb_clean")!!
+        KinematicsEvaluator.evaluateInto(kbClean, kbClean.teachingFrameT, buf)
+        assertEquals("kb_clean uses FRONT_RACK at catch", KettlebellPoseMode.FRONT_RACK, buf.kbPoseModeA)
+
+        val kbPress = ExerciseAnimationCatalog.get("kb_press")!!
+        KinematicsEvaluator.evaluateInto(kbPress, 0.06f, buf)
+        assertEquals("kb_press starts in FRONT_RACK", KettlebellPoseMode.FRONT_RACK, buf.kbPoseModeA)
+        KinematicsEvaluator.evaluateInto(kbPress, kbPress.teachingFrameT, buf)
+        assertEquals("kb_press locks out in OVERHEAD", KettlebellPoseMode.OVERHEAD, buf.kbPoseModeA)
+
+        val kbGoblet = ExerciseAnimationCatalog.get("kb_goblet")!!
+        KinematicsEvaluator.evaluateInto(kbGoblet, kbGoblet.teachingFrameT, buf)
+        assertEquals("kb_goblet uses GOBLET mode", KettlebellPoseMode.GOBLET, buf.kbPoseModeA)
+
+        // 7. DB Hammer Curl and Overhead DB Tricep Ext enable forearm-aligned hex dumbbell orientation.
+        for (id in listOf("db_hammer_curl", "db_tricep_ext")) {
+            val spec = ExerciseAnimationCatalog.get(id)!!
+            KinematicsEvaluator.evaluateInto(spec, spec.teachingFrameT, buf)
+            assertTrue("$id aligns dumbbell to forearm (${buf.dbForearmAlign})", buf.dbForearmAlign >= 0.5f)
+        }
     }
 
     @Test
@@ -834,7 +960,9 @@ class ExerciseAnimationTest {
         val pool = RenderPool3D()
         val representativeIds = listOf(
             "air_squat", "plank", "pushup", "pullup", "ring_row",
-            "hspu", "side_plank", "bulgarian_split_squat", "pwr_clean", "kb_swing", "row"
+            "hspu", "side_plank", "bulgarian_split_squat", "pwr_clean", "kb_swing", "row",
+            "clean_bb", "snatch_bb", "db_lateral_raise", "arnold_press", "incline_db_press",
+            "kb_press", "kb_goblet", "bike", "ski", "curtsy_lunge"
         )
         for (id in representativeIds) {
             val spec = ExerciseAnimationCatalog.get(id)!!

@@ -48,7 +48,9 @@ object AnimationAudit {
         val findings = mutableListOf<CollisionFinding>()
         val poseBuf = MutableEvaluatedPose()
         val pose3D = MutablePose3D()
-        val kbDir = MutableVec2()
+        val kbDir3D = MutableVec3()
+        val midElbow3D = MutableVec3()
+        val midHand3D = MutableVec3()
         val sk = spec.skeleton
         val prop = spec.prop
 
@@ -264,35 +266,25 @@ object AnimationAudit {
                 }
             }
 
-            // Kettlebell floor & head/torso clearance across all attachment modes.
+            // Kettlebell 3D floor & head/torso clearance across all attachment & pose modes.
             if (prop is EquipmentProp.Kettlebell) {
-                val kbEntries = when (prop.attachment) {
-                    HandAttachment.CENTERED_BOTH -> listOf(
-                        Triple(
-                            "center",
-                            pose3D.shoulderCenter,
-                            Vec3(
-                                (pose3D.rightHand.x + pose3D.leftHand.x) * 0.5f,
-                                (pose3D.rightHand.y + pose3D.leftHand.y) * 0.5f,
-                                (pose3D.rightHand.z + pose3D.leftHand.z) * 0.5f
-                            )
-                        )
+                fun checkKb3D(
+                    label: String,
+                    sh: MutableVec3,
+                    elbow: MutableVec3,
+                    hand: MutableVec3,
+                    sideSign: Float
+                ) {
+                    KinematicsEvaluator.computeKettlebellDir3DInto(
+                        pose3D.kbPoseModeA, pose3D.kbPoseModeB, pose3D.kbPoseBlend,
+                        sh, elbow, hand,
+                        pose3D.shoulderForward, pose3D.shoulderRight, sideSign,
+                        kbDir3D
                     )
-                    HandAttachment.RIGHT_ONLY -> listOf(
-                        Triple("right", pose3D.rightShoulder, pose3D.rightHand.toVec3())
-                    )
-                    HandAttachment.LEFT_ONLY -> listOf(
-                        Triple("left", pose3D.leftShoulder, pose3D.leftHand.toVec3())
-                    )
-                    HandAttachment.BOTH_HANDS -> listOf(
-                        Triple("right", pose3D.rightShoulder, pose3D.rightHand.toVec3()),
-                        Triple("left", pose3D.leftShoulder, pose3D.leftHand.toVec3())
-                    )
-                }
-                for ((label, sh, hand) in kbEntries) {
-                    KinematicsEvaluator.computeKettlebellDirInto(sh.x, sh.y, hand.x, hand.y, kbDir)
-                    val bodyX = hand.x + kbDir.x * (prop.handleHeight + prop.bodyRadius * 0.72f)
-                    val bodyY = hand.y + kbDir.y * (prop.handleHeight + prop.bodyRadius * 0.72f)
+                    val offset = prop.handleHeight + prop.bodyRadius * 0.72f
+                    val bodyX = hand.x + kbDir3D.x * offset
+                    val bodyY = hand.y + kbDir3D.y * offset
+                    val bodyZ = hand.z + kbDir3D.z * offset
                     val bottomY = bodyY - prop.bodyRadius
                     if (bottomY < minFloorY) minFloorY = bottomY
                     if (bottomY < FLOOR_TOL) {
@@ -301,7 +293,7 @@ object AnimationAudit {
                             "Kettlebell $label dips below floor (bottom y=${fmt(bottomY)}m)"
                         )
                     }
-                    val kbPt = Vec3(bodyX, bodyY, hand.z)
+                    val kbPt = Vec3(bodyX, bodyY, bodyZ)
                     val torsoClear = distToTorso3D(kbPt, pose3D, sk, spec.lateral) - prop.bodyRadius * 0.8f
                     val headClear = dist3D(kbPt, pose3D.head) - (sk.headRadius + prop.bodyRadius * 0.8f)
                     val minKb = min(torsoClear, headClear)
@@ -317,6 +309,29 @@ object AnimationAudit {
                             spec.exerciseId, t, "kb_head_$label", -headClear,
                             "Kettlebell $label penetrates head by ${fmt(-headClear)}m"
                         )
+                    }
+                }
+                when (prop.attachment) {
+                    HandAttachment.CENTERED_BOTH -> {
+                        midElbow3D.set(
+                            (pose3D.rightElbow.x + pose3D.leftElbow.x) * 0.5f,
+                            (pose3D.rightElbow.y + pose3D.leftElbow.y) * 0.5f,
+                            (pose3D.rightElbow.z + pose3D.leftElbow.z) * 0.5f
+                        )
+                        midHand3D.set(
+                            (pose3D.rightHand.x + pose3D.leftHand.x) * 0.5f,
+                            (pose3D.rightHand.y + pose3D.leftHand.y) * 0.5f,
+                            (pose3D.rightHand.z + pose3D.leftHand.z) * 0.5f
+                        )
+                        checkKb3D("center", pose3D.shoulderCenter, midElbow3D, midHand3D, 0f)
+                    }
+                    HandAttachment.RIGHT_ONLY ->
+                        checkKb3D("right", pose3D.rightShoulder, pose3D.rightElbow, pose3D.rightHand, 1f)
+                    HandAttachment.LEFT_ONLY ->
+                        checkKb3D("left", pose3D.leftShoulder, pose3D.leftElbow, pose3D.leftHand, -1f)
+                    HandAttachment.BOTH_HANDS -> {
+                        checkKb3D("right", pose3D.rightShoulder, pose3D.rightElbow, pose3D.rightHand, 1f)
+                        checkKb3D("left", pose3D.leftShoulder, pose3D.leftElbow, pose3D.leftHand, -1f)
                     }
                 }
             }

@@ -208,12 +208,26 @@ enum class BarbellMount {
 }
 
 enum class DumbbellOrientation {
-    /** Handle aligned front-to-back along world X (deadlift, rows, front-rack dumbbells). */
+    /** Handle aligned front-to-back along torso forward X (deadlift, rows, hammer curls, front-rack dumbbells). */
     INLINE_X,
-    /** Handle aligned laterally along world Z (overhead presses, thrusters, chest-held situp). */
+    /** Handle aligned laterally along torso right Z (overhead presses, bench/floor press, bicep curls, chest-held situp). */
     LATERAL_Z,
-    /** Dumbbell held vertically by one head along world Y (goblet squat). */
+    /** Dumbbell held vertically by one head along torso/forearm up Y (goblet squat, overhead tricep extension). */
     VERTICAL_GOBLET
+}
+
+/**
+ * How a kettlebell sits relative to the athlete's hand & forearm in 3D space.
+ */
+enum class KettlebellPoseMode {
+    /** Classic gravity / centrifugal pendulum (swings, deadlifts, carries, hanging bottom of clean). */
+    PENDULUM,
+    /** Bell seated in the forearm/bicep front-rack pocket resting against the anterior deltoid & collarbone. */
+    FRONT_RACK,
+    /** Bell resting cleanly against the back of the wrist/forearm in overhead lockout. */
+    OVERHEAD,
+    /** Bell held upside-down or upright by the side horns at chest height (goblet squat). */
+    GOBLET
 }
 
 /**
@@ -258,7 +272,8 @@ sealed interface EquipmentProp {
         val plateRadius: Float = 0.225f,
         val mount: BarbellMount = BarbellMount.HANDS,
         val shaftRadius: Float = 0.015f,
-        val bench: Bench? = null
+        val bench: Bench? = null,
+        val plateThickness: Float = 0.046f
     ) : EquipmentProp
 
     data class Dumbbell(
@@ -296,13 +311,14 @@ sealed interface EquipmentProp {
         val attachment: HandAttachment = HandAttachment.CENTERED_BOTH
     ) : EquipmentProp
 
-    /** Flat weight bench for bench press, dragon flags, and elevated planks. */
+    /** Weight bench (flat when inclineDeg == 0f, or inclined backrest pad rising behind seat when inclineDeg > 0f). */
     data class Bench(
         val x: Float = 0f,
         val length: Float = 1.22f,
         val height: Float = 0.44f,
         val width: Float = 0.32f,
-        val hasRack: Boolean = false
+        val hasRack: Boolean = false,
+        val inclineDeg: Float = 0f
     ) : EquipmentProp
 
     /** Vertical studio wall plane at world X for wall balls, wall sits, HSPU, and wall walks. */
@@ -440,7 +456,17 @@ data class PoseAngles(
     /** Optional free-flight prop target Y (e.g., thrown wall ball). */
     val propTargetY: Float? = null,
     /** Jump rope revolution phase in degrees (0 = overhead, 180 = under feet). */
-    val ropePhaseDeg: Float = 0f
+    val ropePhaseDeg: Float = 0f,
+    /** Optional frontal-plane arm abduction in degrees (0 = sagittal, 85 = horizontal out to ±Z for lateral raises & rear-delt flies). */
+    val armAbductionDeg: Float = 0f,
+    /** Optional world-Z offset on far (-Z) foot & knee (positive crosses left leg behind right leg for curtsy lunges). */
+    val farFootZOffset: Float = 0f,
+    /** Optional per-keyframe dumbbell handle yaw in degrees (0 = inline +X, 90 = lateral +Z, 45 = angled press/rack; null uses spec default). */
+    val dbAxisYawDeg: Float? = null,
+    /** Optional [0..1] blend tilting dumbbell head orientation to track the forearm axis (curls, overhead tricep ext, DB rack). */
+    val dbForearmAlign: Float = 0f,
+    /** Per-keyframe kettlebell posture (pendulum hang/swing, front-rack forearm pocket, overhead wrist rest, or goblet horns). */
+    val kbPoseMode: KettlebellPoseMode = KettlebellPoseMode.PENDULUM
 )
 
 data class Keyframe(
@@ -534,6 +560,11 @@ data class WorldPose(
     val lateralAbduction: Float = 0f,
     val lateralOffsetZ: Float = 0f,
     val ropePhaseDeg: Float = 0f,
+    val armAbductionDeg: Float = 0f,
+    val farFootZOffset: Float = 0f,
+    val dbAxisYawDeg: Float = Float.NaN,
+    val dbForearmAlign: Float = 0f,
+    val kbPoseMode: KettlebellPoseMode = KettlebellPoseMode.PENDULUM,
     val activeContacts: Set<Contact>
 )
 
@@ -589,6 +620,13 @@ class MutableEvaluatedPose {
     var lateralAbduction: Float = 0f
     var lateralOffsetZ: Float = 0f
     var ropePhaseDeg: Float = 0f
+    var armAbductionDeg: Float = 0f
+    var farFootZOffset: Float = 0f
+    var dbAxisYawDeg: Float = Float.NaN
+    var dbForearmAlign: Float = 0f
+    var kbPoseModeA: KettlebellPoseMode = KettlebellPoseMode.PENDULUM
+    var kbPoseModeB: KettlebellPoseMode = KettlebellPoseMode.PENDULUM
+    var kbPoseBlend: Float = 0f
     var invertedFacingForward: Boolean = false
 
     fun toImmutable(spec: ExerciseAnimationSpec): EvaluatedPose = EvaluatedPose(
@@ -629,6 +667,11 @@ class MutableEvaluatedPose {
             lateralAbduction = lateralAbduction,
             lateralOffsetZ = lateralOffsetZ,
             ropePhaseDeg = ropePhaseDeg,
+            armAbductionDeg = armAbductionDeg,
+            farFootZOffset = farFootZOffset,
+            dbAxisYawDeg = dbAxisYawDeg,
+            dbForearmAlign = dbForearmAlign,
+            kbPoseMode = if (kbPoseBlend < 0.5f) kbPoseModeA else kbPoseModeB,
             activeContacts = activeContacts
         )
     )

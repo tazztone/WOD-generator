@@ -437,7 +437,7 @@ internal object HingeRowAnimations {
             cycleDurationMs = 2800,
             skeleton = defaultSkeleton,
             anchorMode = AnchorMode.FEET_PINNED_FK,
-            prop = EquipmentProp.Barbell(plateRadius = 0.195f, mount = BarbellMount.HANDS),
+            prop = EquipmentProp.Barbell(plateRadius = 0.195f, plateThickness = 0.034f, mount = BarbellMount.HANDS),
             viewport = WorldRect(minX = -0.84f, minY = -0.10f, maxX = 0.88f, maxY = 1.95f),
             teachingFrameT = 0.50f,
             formGuide = FormGuide.BAR_PATH_LINE,

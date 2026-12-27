@@ -128,12 +128,17 @@ internal object SquatAnimations {
     ) { kf ->
         val p = kf.pose
         val uprightLumbar = if (p.lumbarAngle < 80f) p.lumbarAngle + 10f else p.lumbarAngle
-        val armOverhead = if (p.lumbarAngle < 80f) 87f else 90f
+        val uprightPose = p.copy(lumbarAngle = uprightLumbar, armBendDir = -1f)
+        // Lock barbell strictly vertical over midfoot (x = 0.035m) with exact arm-reach height.
+        val targetX = 0.035f
+        val rackRef = KinematicsEvaluator.computeFrontRackTarget(uprightPose, defaultSkeleton, fwdOffset = 0f, upOffset = 0f)
+        val dx = targetX - rackRef.x
+        val maxReach = (defaultSkeleton.upperArm + defaultSkeleton.forearm) * 0.965f
+        val dy = kotlin.math.sqrt((maxReach * maxReach - dx * dx).coerceAtLeast(0.04f))
         kf.copy(
-            pose = p.copy(
-                lumbarAngle = uprightLumbar,
-                shoulderAngle = armOverhead,
-                elbowRelAngle = 0f
+            pose = uprightPose.copy(
+                handTargetX = targetX,
+                handTargetY = rackRef.y + dy
             )
         )
     }
@@ -181,14 +186,19 @@ internal object SquatAnimations {
         )
     ) { kf ->
         val p = kf.pose
-        val uprightLumbar = if (p.lumbarAngle < 80f) p.lumbarAngle + 7f else p.lumbarAngle
-        kf.copy(
-            pose = p.copy(
+        val uprightLumbar = if (p.lumbarAngle < 80f) p.lumbarAngle + 8f else p.lumbarAngle
+        val seated = KinematicsEvaluator.withFrontRackContact(
+            p.copy(
                 lumbarAngle = uprightLumbar,
-                shoulderAngle = -30f,
-                elbowRelAngle = 142f
-            )
+                armBendDir = -1f,
+                dbAxisYawDeg = 22f,
+                dbForearmAlign = 0.42f
+            ),
+            defaultSkeleton,
+            fwdOffset = 0.105f,
+            upOffset = 0.048f
         )
+        kf.copy(pose = seated)
     }
 
     val sumoSquat: ExerciseAnimationSpec = airSquat.derive(
@@ -218,14 +228,16 @@ internal object SquatAnimations {
         )
     }
 
-    val kbGobletSquat: ExerciseAnimationSpec = gobletSquat.copy(
+    val kbGobletSquat: ExerciseAnimationSpec = gobletSquat.derive(
         exerciseId = "kb_goblet",
         prop = EquipmentProp.Kettlebell(
             bodyRadius = 0.088f,
             handleHeight = 0.085f,
             attachment = HandAttachment.CENTERED_BOTH
         )
-    )
+    ) { kf ->
+        kf.copy(pose = kf.pose.copy(kbPoseMode = KettlebellPoseMode.GOBLET))
+    }
 
     val all: List<ExerciseAnimationSpec> = listOf(
         airSquat,

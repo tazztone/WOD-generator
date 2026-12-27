@@ -28,6 +28,7 @@ enum class PrimKind {
     HEAD,
     BAR_SHAFT,
     BAR_PLATE,
+    FLYWHEEL,
     RING_STRAP,
     RING_LOOP,
     DUMBBELL,
@@ -84,6 +85,8 @@ class RenderPool3D {
     val scratchKbDir = MutableVec2()
     val scratchLight2D = MutableVec2()
     val scratchDir3D = MutableVec3()
+    val scratchAxis3D = MutableVec3()
+    val scratchSpan3D = MutableVec3()
     val scratchJoint3D = MutableVec3()
     val pA = ProjectedPoint3D()
     val pB = ProjectedPoint3D()
@@ -314,21 +317,52 @@ class RenderPool3D {
         slot.sortDepth = pA.depth + 0.004f
     }
 
-    fun addBarShaftSegment(bar: MutableVec3, z0: Float, z1: Float, cam: StageCamera3D) {
+    fun addBarShaftSegment(
+        bar: MutableVec3,
+        z0: Float,
+        z1: Float,
+        cam: StageCamera3D,
+        isSleeve: Boolean = false
+    ) {
         val slot = nextSlot() ?: return
         slot.kind = PrimKind.BAR_SHAFT
         slot.ax = bar.x; slot.ay = bar.y; slot.az = z0
         slot.bx = bar.x; slot.by = bar.y; slot.bz = z1
+        slot.flag = isSleeve
         cam.projectInto(bar.x, bar.y, (z0 + z1) * 0.5f, pA)
         slot.sortDepth = pA.depth
     }
 
-    fun addBarPlate(bar: MutableVec3, zPos: Float, radius: Float, cam: StageCamera3D) {
+    fun addBarPlate(
+        bar: MutableVec3,
+        zPos: Float,
+        radius: Float,
+        cam: StageCamera3D,
+        halfThickness: Float = 0.023f
+    ) {
         val slot = nextSlot() ?: return
         slot.kind = PrimKind.BAR_PLATE
         slot.ax = bar.x; slot.ay = bar.y; slot.az = zPos
         slot.rA = radius
+        slot.rB = halfThickness
         cam.projectInto(bar.x, bar.y, zPos, pA)
+        slot.sortDepth = pA.depth
+    }
+
+    fun addFlywheel(
+        cx: Float,
+        cy: Float,
+        cz: Float,
+        radius: Float,
+        halfThickness: Float,
+        cam: StageCamera3D
+    ) {
+        val slot = nextSlot() ?: return
+        slot.kind = PrimKind.FLYWHEEL
+        slot.ax = cx; slot.ay = cy; slot.az = cz
+        slot.rA = radius
+        slot.rB = halfThickness
+        cam.projectInto(cx, cy, cz, pA)
         slot.sortDepth = pA.depth
     }
 
@@ -356,16 +390,18 @@ class RenderPool3D {
         centerX: Float,
         centerY: Float,
         centerZ: Float,
+        axisX: Float,
+        axisY: Float,
+        axisZ: Float,
         headR: Float,
         handleHalfLen: Float,
-        orientation: DumbbellOrientation,
         cam: StageCamera3D
     ) {
         val slot = nextSlot() ?: return
         slot.kind = PrimKind.DUMBBELL
         slot.ax = centerX; slot.ay = centerY; slot.az = centerZ
+        slot.bx = axisX; slot.by = axisY; slot.bz = axisZ
         slot.rA = headR; slot.rB = handleHalfLen
-        slot.intTag = orientation.ordinal
         cam.projectInto(centerX, centerY, centerZ, pA)
         slot.sortDepth = pA.depth + 0.015f
     }
@@ -374,8 +410,12 @@ class RenderPool3D {
         handX: Float,
         handY: Float,
         handZ: Float,
-        hangDirX: Float,
-        hangDirY: Float,
+        dirX: Float,
+        dirY: Float,
+        dirZ: Float,
+        spanX: Float,
+        spanY: Float,
+        spanZ: Float,
         bodyR: Float,
         handleH: Float,
         cam: StageCamera3D
@@ -383,11 +423,18 @@ class RenderPool3D {
         val slot = nextSlot() ?: return
         slot.kind = PrimKind.KETTLEBELL
         slot.ax = handX; slot.ay = handY; slot.az = handZ
-        slot.bx = hangDirX; slot.by = hangDirY; slot.bz = 0f
+        slot.bx = dirX; slot.by = dirY; slot.bz = dirZ
+        slot.cx = spanX; slot.cy = spanY; slot.cz = spanZ
         slot.rA = bodyR; slot.rB = handleH
-        val bodyCenterX = handX + hangDirX * (handleH + bodyR * 0.72f)
-        val bodyCenterY = handY + hangDirY * (handleH + bodyR * 0.72f)
-        cam.projectInto((handX + bodyCenterX) * 0.5f, (handY + bodyCenterY) * 0.5f, handZ, pA)
+        val bodyCenterX = handX + dirX * (handleH + bodyR * 0.68f)
+        val bodyCenterY = handY + dirY * (handleH + bodyR * 0.68f)
+        val bodyCenterZ = handZ + dirZ * (handleH + bodyR * 0.68f)
+        cam.projectInto(
+            (handX + bodyCenterX) * 0.5f,
+            (handY + bodyCenterY) * 0.5f,
+            (handZ + bodyCenterZ) * 0.5f,
+            pA
+        )
         slot.sortDepth = pA.depth + 0.012f
     }
 
@@ -784,7 +831,8 @@ object StageSceneRenderer3D {
                     botY = bench.height + 0.04f
                     topY = (viewport.maxY - 0.14f).coerceAtLeast(botY + 0.60f)
                 } else {
-                    lineX = (pose.heel.x + pose.toe.x) * 0.5f
+                    // Align vertical plumb guide to the athletic midfoot/shoelace balance line (~0.105m ahead of ankle).
+                    lineX = pose.ankle.x + (pose.toe.x - pose.ankle.x) * 0.62f
                     botY = 0.02f
                     topY = (viewport.maxY - 0.16f).coerceAtLeast(1.10f)
                 }
@@ -992,21 +1040,43 @@ object StageSceneRenderer3D {
                 PrimKind.BAR_SHAFT -> {
                     cam.projectInto(prim.ax, prim.ay, prim.az, pA)
                     cam.projectInto(prim.bx, prim.by, prim.bz, pB)
-                    val barColor = StagePalette.lerpArgb(StagePalette.FIGURE_FAR, StagePalette.STAGE_RIG, (shade * 0.65f + 0.35f).coerceIn(0f, 1f))
+                    val avgScale = (pA.scale + pB.scale) * 0.5f
+                    val shaftRadiusM = if (prim.flag) 0.024f else 0.015f
+                    val coreStroke = (shaftRadiusM * 2f * avgScale).coerceIn(
+                        canvas.dpToPx(if (prim.flag) 3.4f else 2.2f),
+                        canvas.dpToPx(if (prim.flag) 7.5f else 4.8f)
+                    )
+                    val barColor = StagePalette.lerpArgb(
+                        StagePalette.FIGURE_FAR,
+                        if (prim.flag) StagePalette.INK_MUTED else StagePalette.STAGE_RIG,
+                        (shade * 0.65f + 0.35f).coerceIn(0f, 1f)
+                    )
                     canvas.drawLine(
                         pA.x, pA.y, pB.x, pB.y,
-                        argb = StagePalette.withAlpha(StagePalette.CANVAS, 0.72f),
-                        strokePx = canvas.dpToPx(5.2f),
+                        argb = StagePalette.withAlpha(StagePalette.CANVAS, 0.78f),
+                        strokePx = coreStroke + canvas.dpToPx(2.0f),
                         roundCap = true
                     )
                     canvas.drawLine(
                         pA.x, pA.y, pB.x, pB.y,
                         argb = barColor,
-                        strokePx = canvas.dpToPx(3.2f),
+                        strokePx = coreStroke,
+                        roundCap = true
+                    )
+                    canvas.drawLine(
+                        pA.x, pA.y - coreStroke * 0.18f,
+                        pB.x, pB.y - coreStroke * 0.18f,
+                        argb = StagePalette.withAlpha(StagePalette.WHITE, (0.20f + 0.16f * shade).coerceIn(0f, 0.36f)),
+                        strokePx = (coreStroke * 0.28f).coerceAtLeast(canvas.dpToPx(0.8f)),
                         roundCap = true
                     )
                 }
-                PrimKind.BAR_PLATE -> StagePropsRenderer3D.drawBarbellPlate3D(canvas, prim.ax, prim.ay, prim.az, prim.rA, shade, cam, pool)
+                PrimKind.BAR_PLATE -> StagePropsRenderer3D.drawBarbellPlate3D(
+                    canvas, prim.ax, prim.ay, prim.az, prim.rA, prim.rB, shade, cam, pool
+                )
+                PrimKind.FLYWHEEL -> StagePropsRenderer3D.drawFlywheel3D(
+                    canvas, prim.ax, prim.ay, prim.az, prim.rA, prim.rB, shade, cam, pool
+                )
                 PrimKind.RING_STRAP -> {
                     cam.projectInto(prim.ax, prim.ay, prim.az, pA)
                     cam.projectInto(prim.bx, prim.by, prim.bz, pB)
@@ -1018,13 +1088,21 @@ object StageSceneRenderer3D {
                     StagePropsRenderer3D.drawRingLoop3D(canvas, prim.ax, prim.ay, prim.az, prim.rA, ringColor, cam, pool)
                 }
                 PrimKind.DUMBBELL -> {
-                    val orient = DumbbellOrientation.entries.getOrElse(prim.intTag) { DumbbellOrientation.INLINE_X }
-                    StagePropsRenderer3D.drawDumbbell3D(canvas, prim.ax, prim.ay, prim.az, prim.rA, prim.rB, orient, shade, cam, pA, pB)
+                    StagePropsRenderer3D.drawDumbbell3D(
+                        canvas, prim.ax, prim.ay, prim.az,
+                        prim.bx, prim.by, prim.bz,
+                        prim.rA, prim.rB, shade, cam, pool
+                    )
                 }
                 PrimKind.KETTLEBELL -> {
-                    StagePropsRenderer3D.drawKettlebell3D(canvas, prim.ax, prim.ay, prim.az, prim.bx, prim.by, prim.rA, prim.rB, shade, cam, pool)
+                    StagePropsRenderer3D.drawKettlebell3D(
+                        canvas, prim.ax, prim.ay, prim.az,
+                        prim.bx, prim.by, prim.bz,
+                        prim.cx, prim.cy, prim.cz,
+                        prim.rA, prim.rB, shade, cam, pool
+                    )
                 }
-                PrimKind.MED_BALL -> StagePropsRenderer3D.drawMedBall3D(canvas, prim.ax, prim.ay, prim.az, prim.rA, shade, cam, pA)
+                PrimKind.MED_BALL -> StagePropsRenderer3D.drawMedBall3D(canvas, prim.ax, prim.ay, prim.az, prim.rA, shade, cam, pool)
                 PrimKind.CONTACT_RING -> drawContactRing3D(canvas, prim, shade, cam, pool)
                 PrimKind.CONTACT_DOT -> {
                     cam.projectInto(prim.ax, prim.ay, prim.az, pA)
