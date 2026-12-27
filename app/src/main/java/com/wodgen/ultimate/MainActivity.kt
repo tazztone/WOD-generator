@@ -277,7 +277,9 @@ private fun WodGenAppContent(
                         buildSubMode = state.buildSubMode,
                         customDraft = activeCustomDraft,
                         liveCustomCritique = state.liveCustomCritique,
-                        allExercises = viewModel.allExercises(),
+                        allExercises = state.allExercises,
+                        gymProfiles = state.gymProfiles,
+                        editingBlueprintId = state.editingBlueprintId,
                         isExerciseSafe = { ex -> viewModel.isExerciseValidForConfig(ex, state.config) },
                         lastWorkout = state.workout,
                         onSelectMode = viewModel::setTrainingMode,
@@ -286,6 +288,12 @@ private fun WodGenAppContent(
                         onUpdateStrengthConfig = viewModel::updateStrengthConfig,
                         onSelectStrengthSplit = viewModel::selectStrengthSplit,
                         onSelectStrengthFocus = viewModel::selectStrengthFocusArea,
+                        onApplyEquipmentProfile = viewModel::applyEquipmentProfile,
+                        onSaveNewEquipmentProfile = viewModel::saveNewEquipmentProfile,
+                        onUpdateEquipmentProfile = viewModel::updateEquipmentProfile,
+                        onDeleteEquipmentProfile = viewModel::deleteEquipmentProfile,
+                        onSaveCustomExercise = viewModel::saveCustomExercise,
+                        onDeleteCustomExercise = viewModel::deleteCustomExercise,
                         onGenerate = viewModel::generateWorkout,
                         onReset = viewModel::resetConfig,
                         onResumeWorkout = { startWorkoutWithNotifPrompt(it, Screen.Config) },
@@ -305,6 +313,10 @@ private fun WodGenAppContent(
                         onApplyCustomStarter = viewModel::applyStarterCustomDraft,
                         onCloneWorkoutToCustom = viewModel::cloneWorkoutToCustomDraft,
                         onClearCustomDraft = viewModel::clearCustomDraft,
+                        onImportParsedWorkout = viewModel::importParsedWorkout,
+                        onSaveEditingBlueprintInPlace = viewModel::saveEditingBlueprintInPlace,
+                        onSaveEditingBlueprintAsCopy = viewModel::saveEditingBlueprintAsCopy,
+                        onCancelBlueprintEditing = viewModel::cancelBlueprintEditing,
                         onInspectCustomCritique = {
                             viewModel.openCritique(
                                 workout = activeCustomDraft,
@@ -335,9 +347,13 @@ private fun WodGenAppContent(
                                     canUndo = state.critiqueCanUndo,
                                     isSaved = state.savedWorkouts.any { it.id == target.id },
                                     exerciseMap = viewModel.exerciseMap(),
+                                    gymProfiles = state.gymProfiles,
+                                    activeEquipmentProfileId = state.config.activeEquipmentProfileId,
                                     lang = state.lang,
                                     onBack = viewModel::closeCritique,
                                     onToggleProfileCheck = viewModel::toggleCritiqueProfileCheck,
+                                    onToggleRecoveryCheck = viewModel::toggleCritiqueRecoveryCheck,
+                                    onApplyEquipmentProfile = viewModel::applyEquipmentProfile,
                                     onApplyFix = viewModel::applyCritiqueFix,
                                     onApplyAllFixes = viewModel::applyAllCritiqueFixes,
                                     onUndo = viewModel::undoCritiqueFix,
@@ -387,12 +403,14 @@ private fun WodGenAppContent(
                             }
                         }
                         Screen.Guide -> GuideScreen(
-                            exercises = viewModel.allExercises(),
+                            exercises = state.allExercises,
                             exerciseGuides = state.exerciseGuides,
                             lang = state.lang,
                             activeTab = state.guideTab,
                             onSelectTab = viewModel::setGuideTab,
                             onSelectExercise = viewModel::showExerciseInfo,
+                            onSaveCustomExercise = viewModel::saveCustomExercise,
+                            onDeleteCustomExercise = viewModel::deleteCustomExercise,
                             onBack = { viewModel.navigate(Screen.Config) }
                         )
                         Screen.ActiveTimer -> {
@@ -458,6 +476,7 @@ private fun WodGenAppContent(
                         Screen.History -> HistoryScreen(
                             history = state.history,
                             savedWorkouts = state.savedWorkouts,
+                            weeklyLoadSummary = state.weeklyLoadSummary,
                             lang = state.lang,
                             exportJson = viewModel::exportBackupJson,
                             exportCsv = viewModel::exportHistoryCsv,
@@ -466,6 +485,7 @@ private fun WodGenAppContent(
                             onDeleteEntry = viewModel::deleteHistoryEntry,
                             onDeleteSaved = viewModel::toggleSaveWorkout,
                             onRenameSaved = viewModel::renameSavedWorkout,
+                            onEditBlueprint = viewModel::openBlueprintForEditing,
                             onPreviewWorkout = viewModel::previewWorkout,
                             onStartWorkout = { startWorkoutWithNotifPrompt(it, Screen.History) },
                             onCritiqueWorkout = { w ->

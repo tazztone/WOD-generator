@@ -1,6 +1,7 @@
 package com.wodgen.ultimate.engine
 
 import com.wodgen.ultimate.data.Exercise
+import com.wodgen.ultimate.data.HistoryEntry
 import com.wodgen.ultimate.data.RepValue
 import com.wodgen.ultimate.data.TrainingMode
 import com.wodgen.ultimate.data.Workout
@@ -291,15 +292,17 @@ object WorkoutFixer {
         options: CritiqueOptions,
         allExercises: List<Exercise>,
         injuryMap: Map<String, List<String>>,
-        recentExerciseIds: List<List<String>> = emptyList()
+        recentExerciseIds: List<List<String>> = emptyList(),
+        history: List<HistoryEntry> = emptyList(),
+        nowMillis: Long = System.currentTimeMillis()
     ): Workout {
         if (workout.exercises.isEmpty()) return workout
-        val baseline = WorkoutAnalyzer.analyze(workout, config, options, allExercises, injuryMap, recentExerciseIds)
+        val baseline = WorkoutAnalyzer.analyze(workout, config, options, allExercises, injuryMap, recentExerciseIds, history, nowMillis)
         var current = workout
 
         // Stage 1: Structural format hygiene & duplicate removal
         repeat(4) {
-            val c = WorkoutAnalyzer.analyze(current, config, options, allExercises, injuryMap, recentExerciseIds)
+            val c = WorkoutAnalyzer.analyze(current, config, options, allExercises, injuryMap, recentExerciseIds, history, nowMillis)
             val structural = c.findings.firstOrNull {
                 it.fix is CritiqueFix.RemoveInvalidBuyIn ||
                     it.fix is CritiqueFix.TrimDeathByToSingle ||
@@ -312,7 +315,7 @@ object WorkoutFixer {
 
         // Stage 2: Safety, gear, Tabata/metcon, and difficulty skill swaps
         repeat(current.exercises.size + 3) {
-            val c = WorkoutAnalyzer.analyze(current, config, options, allExercises, injuryMap, recentExerciseIds)
+            val c = WorkoutAnalyzer.analyze(current, config, options, allExercises, injuryMap, recentExerciseIds, history, nowMillis)
             val swapFix = c.findings
                 .sortedBy { severityRank(it.severity) }
                 .firstOrNull {
@@ -325,7 +328,7 @@ object WorkoutFixer {
 
         // Stage 3: Optimal ordering & superset clashing fix
         repeat(3) {
-            val c = WorkoutAnalyzer.analyze(current, config, options, allExercises, injuryMap, recentExerciseIds)
+            val c = WorkoutAnalyzer.analyze(current, config, options, allExercises, injuryMap, recentExerciseIds, history, nowMillis)
             val flowFix = c.findings.firstOrNull {
                 it.fix is CritiqueFix.ReorderForFlow || it.fix is CritiqueFix.UnlinkClashingSuperset
             }?.fix ?: return@repeat
@@ -336,7 +339,7 @@ object WorkoutFixer {
 
         // Stage 4: Volume, pacing, rounds, ladder & Strength prescription alignment
         repeat(current.exercises.size + 4) {
-            val c = WorkoutAnalyzer.analyze(current, config, options, allExercises, injuryMap, recentExerciseIds)
+            val c = WorkoutAnalyzer.analyze(current, config, options, allExercises, injuryMap, recentExerciseIds, history, nowMillis)
             val pacingFix = c.findings
                 .sortedBy { severityRank(it.severity) }
                 .firstOrNull {
@@ -352,13 +355,13 @@ object WorkoutFixer {
         }
 
         // Stage 5: Warmup pairing
-        val beforeWarmup = WorkoutAnalyzer.analyze(current, config, options, allExercises, injuryMap, recentExerciseIds)
+        val beforeWarmup = WorkoutAnalyzer.analyze(current, config, options, allExercises, injuryMap, recentExerciseIds, history, nowMillis)
         val warmupFix = beforeWarmup.findings.firstOrNull { it.fix is CritiqueFix.AttachWarmup }?.fix
         if (warmupFix != null) {
             current = applyFix(current, warmupFix, config, allExercises, injuryMap)
         }
 
-        val after = WorkoutAnalyzer.analyze(current, config, options, allExercises, injuryMap, recentExerciseIds)
+        val after = WorkoutAnalyzer.analyze(current, config, options, allExercises, injuryMap, recentExerciseIds, history, nowMillis)
         return if (after.score >= baseline.score) current else workout
     }
 

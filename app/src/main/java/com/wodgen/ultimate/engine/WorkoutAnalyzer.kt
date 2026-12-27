@@ -1,6 +1,7 @@
 package com.wodgen.ultimate.engine
 
 import com.wodgen.ultimate.data.Exercise
+import com.wodgen.ultimate.data.HistoryEntry
 import com.wodgen.ultimate.data.RepValue
 import com.wodgen.ultimate.data.TrainingMode
 import com.wodgen.ultimate.data.Workout
@@ -28,7 +29,7 @@ object WorkoutAnalyzer {
         CritiqueCategory.FATIGUE_AND_FLOW to 20,
         CritiqueCategory.MOVEMENT_BALANCE to 15,
         CritiqueCategory.DIFFICULTY_READINESS to 15,
-        CritiqueCategory.RECOVERY_AND_VARIETY to 10
+        CritiqueCategory.RECOVERY_AND_VARIETY to 15
     )
 
     /**
@@ -173,13 +174,19 @@ object WorkoutAnalyzer {
         options: CritiqueOptions = CritiqueOptions(),
         allExercises: List<Exercise>,
         injuryMap: Map<String, List<String>>,
-        recentExerciseIds: List<List<String>> = emptyList()
+        recentExerciseIds: List<List<String>> = emptyList(),
+        history: List<HistoryEntry> = emptyList(),
+        nowMillis: Long = System.currentTimeMillis()
     ): WorkoutCritique {
+        val weeklySummary = WeeklyLoadAnalyzer.summarize(history, nowMillis)
         if (workout.exercises.isEmpty()) {
             return WorkoutCritique(
                 score = 0,
                 grade = CritiqueGrade.HIGH_RISK,
-                metrics = WorkoutMetrics(targetCapSeconds = workout.timeCap * 60),
+                metrics = WorkoutMetrics(
+                    targetCapSeconds = workout.timeCap * 60,
+                    weeklyLoad = weeklySummary
+                ),
                 findings = listOf(
                     CritiqueFinding(
                         id = "empty",
@@ -192,9 +199,9 @@ object WorkoutAnalyzer {
             )
         }
         return if (TrainingMode.fromId(workout.mode) == TrainingMode.STRENGTH) {
-            analyzeStrength(workout, config, options, allExercises, injuryMap, recentExerciseIds)
+            analyzeStrength(workout, config, options, allExercises, injuryMap, recentExerciseIds, weeklySummary)
         } else {
-            analyzeWod(workout, config, options, allExercises, injuryMap, recentExerciseIds)
+            analyzeWod(workout, config, options, allExercises, injuryMap, recentExerciseIds, weeklySummary)
         }
     }
 
@@ -212,8 +219,10 @@ object WorkoutAnalyzer {
         options: CritiqueOptions = CritiqueOptions(),
         allExercises: List<Exercise>,
         injuryMap: Map<String, List<String>>,
-        recentExerciseIds: List<List<String>> = emptyList()
-    ): Workout = WorkoutFixer.applyAllFixes(workout, config, options, allExercises, injuryMap, recentExerciseIds)
+        recentExerciseIds: List<List<String>> = emptyList(),
+        history: List<HistoryEntry> = emptyList(),
+        nowMillis: Long = System.currentTimeMillis()
+    ): Workout = WorkoutFixer.applyAllFixes(workout, config, options, allExercises, injuryMap, recentExerciseIds, history, nowMillis)
 
     private fun analyzeWod(
         workout: Workout,
@@ -221,7 +230,8 @@ object WorkoutAnalyzer {
         options: CritiqueOptions,
         allExercises: List<Exercise>,
         injuryMap: Map<String, List<String>>,
-        recentExerciseIds: List<List<String>>
+        recentExerciseIds: List<List<String>>,
+        weeklySummary: WeeklyLoadSummary
     ): WorkoutCritique {
         val findings = mutableListOf<CritiqueFinding>()
         val forbiddenTags = EngineUtils.buildForbiddenTags(config.avoid, injuryMap)
@@ -911,6 +921,17 @@ object WorkoutAnalyzer {
                 )
             )
         }
+        if (options.checkRecentHistory && weeklySummary.sessionsLast7 > 0) {
+            findings.addAll(
+                WeeklyLoadAnalyzer.evaluateAgainstWorkout(
+                    workout = workout,
+                    summary = weeklySummary,
+                    config = effectiveCfg,
+                    allExercises = allExercises,
+                    forbiddenTags = forbiddenTags
+                )
+            )
+        }
         val hasDemandingMoves = workout.exercises.any { it.exercise.intensity in setOf("High", "VeryHigh") } || workout.timeCap >= 12
         if (workout.warmup.isEmpty() && hasDemandingMoves) {
             findings.add(
@@ -926,7 +947,13 @@ object WorkoutAnalyzer {
         }
 
         // POSITIVE STRENGTHS
-        addPositiveStrengths(findings, isStrength = false, checkSafety = options.checkEquipmentAndInjuries, hasRecent = recentExerciseIds.isNotEmpty())
+        addPositiveStrengths(
+            findings = findings,
+            isStrength = false,
+            checkSafety = options.checkEquipmentAndInjuries,
+            hasRecent = options.checkRecentHistory && recentExerciseIds.isNotEmpty(),
+            hasWeeklyHistory = options.checkRecentHistory && weeklySummary.sessionsLast7 >= 2
+        )
 
         val metrics = WorkoutMetrics(
             estimatedWorkSeconds = estimatedWorkSec,
@@ -940,7 +967,8 @@ object WorkoutAnalyzer {
             clashTransitions = clashTransitions,
             recentOverlapIds = recentOverlapIds,
             parsedLadderTotalReps = parsedLadderReps,
-            parsedLadderRounds = parsedLadderRounds
+            parsedLadderRounds = parsedLadderRounds,
+            weeklyLoad = weeklySummary
         )
         return finalizeCritique(findings, metrics)
     }
@@ -951,7 +979,8 @@ object WorkoutAnalyzer {
         options: CritiqueOptions,
         allExercises: List<Exercise>,
         injuryMap: Map<String, List<String>>,
-        recentExerciseIds: List<List<String>>
+        recentExerciseIds: List<List<String>>,
+        weeklySummary: WeeklyLoadSummary
     ): WorkoutCritique {
         val findings = mutableListOf<CritiqueFinding>()
         val forbiddenTags = EngineUtils.buildForbiddenTags(config.avoid, injuryMap)
@@ -1230,6 +1259,17 @@ object WorkoutAnalyzer {
                 )
             )
         }
+        if (options.checkRecentHistory && weeklySummary.sessionsLast7 > 0) {
+            findings.addAll(
+                WeeklyLoadAnalyzer.evaluateAgainstWorkout(
+                    workout = workout,
+                    summary = weeklySummary,
+                    config = effectiveCfg,
+                    allExercises = allExercises,
+                    forbiddenTags = forbiddenTags
+                )
+            )
+        }
         if (workout.warmup.isEmpty() && roles.any { it == "primary" }) {
             findings.add(
                 CritiqueFinding(
@@ -1243,7 +1283,13 @@ object WorkoutAnalyzer {
             )
         }
 
-        addPositiveStrengths(findings, isStrength = true, checkSafety = options.checkEquipmentAndInjuries, hasRecent = recentExerciseIds.isNotEmpty())
+        addPositiveStrengths(
+            findings = findings,
+            isStrength = true,
+            checkSafety = options.checkEquipmentAndInjuries,
+            hasRecent = options.checkRecentHistory && recentExerciseIds.isNotEmpty(),
+            hasWeeklyHistory = options.checkRecentHistory && weeklySummary.sessionsLast7 >= 2
+        )
 
         val metrics = WorkoutMetrics(
             estimatedWorkSeconds = estSeconds,
@@ -1256,7 +1302,8 @@ object WorkoutAnalyzer {
             clashTransitions = emptyList(),
             muscleSetCounts = muscleSetCounts,
             totalHardSets = totalHardSets,
-            recentOverlapIds = recentOverlapIds
+            recentOverlapIds = recentOverlapIds,
+            weeklyLoad = weeklySummary
         )
         return finalizeCritique(findings, metrics)
     }
@@ -1401,7 +1448,8 @@ object WorkoutAnalyzer {
         findings: MutableList<CritiqueFinding>,
         isStrength: Boolean,
         checkSafety: Boolean,
-        hasRecent: Boolean
+        hasRecent: Boolean,
+        hasWeeklyHistory: Boolean = false
     ) {
         if (checkSafety && findings.none { it.category == CritiqueCategory.SAFETY_AND_GEAR }) {
             findings.add(
@@ -1448,6 +1496,21 @@ object WorkoutAnalyzer {
                 CritiqueFinding(
                     id = "pass_variety",
                     code = CritiqueFindingCode.PASS_VARIETY,
+                    severity = CritiqueSeverity.STRENGTH,
+                    category = CritiqueCategory.RECOVERY_AND_VARIETY
+                )
+            )
+        }
+        val weeklyIssueCodes = setOf(
+            CritiqueFindingCode.WEEKLY_CONSECUTIVE_STACK,
+            CritiqueFindingCode.WEEKLY_PULL_NEGLECTED,
+            CritiqueFindingCode.WEEKLY_HIGH_FREQUENCY_FATIGUE
+        )
+        if (hasWeeklyHistory && findings.none { it.code in weeklyIssueCodes }) {
+            findings.add(
+                CritiqueFinding(
+                    id = "pass_weekly",
+                    code = CritiqueFindingCode.PASS_WEEKLY_BALANCE,
                     severity = CritiqueSeverity.STRENGTH,
                     category = CritiqueCategory.RECOVERY_AND_VARIETY
                 )

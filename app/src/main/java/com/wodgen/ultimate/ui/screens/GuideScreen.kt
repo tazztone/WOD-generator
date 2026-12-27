@@ -34,7 +34,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.HorizontalDivider
@@ -67,9 +69,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wodgen.ultimate.data.Exercise
 import com.wodgen.ultimate.data.ExerciseGuideEntry
+import com.wodgen.ultimate.data.LocalesCritique
 import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.WorkoutGuide
 import com.wodgen.ultimate.engine.EngineUtils
+import com.wodgen.ultimate.ui.components.CustomExerciseModal
 import com.wodgen.ultimate.ui.components.ExerciseAnimationThumbnail
 import com.wodgen.ultimate.ui.components.GuideBadge
 import com.wodgen.ultimate.ui.components.ThumbnailAnimationScope
@@ -94,11 +98,14 @@ fun GuideScreen(
     activeTab: GuideTab,
     onSelectTab: (GuideTab) -> Unit,
     onSelectExercise: (Exercise) -> Unit,
+    onSaveCustomExercise: ((Exercise) -> Unit)? = null,
+    onDeleteCustomExercise: ((String) -> Unit)? = null,
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
 
     val ui = LocalesUi.get(lang)
+    val c = LocalesCritique.get(lang)
     val accent = LocalModeAccent.current
     val workoutGuide = remember(lang) { WorkoutGuide.get(lang) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -106,6 +113,22 @@ fun GuideScreen(
     var selectedPattern by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedEquipment by rememberSaveable { mutableStateOf<String?>(null) }
     var filtersExpanded by rememberSaveable { mutableStateOf(false) }
+    var customModalOpen by remember { mutableStateOf(false) }
+    var editingCustom by remember { mutableStateOf<Exercise?>(null) }
+
+    if (customModalOpen && onSaveCustomExercise != null) {
+        CustomExerciseModal(
+            open = true,
+            editing = editingCustom,
+            lang = lang,
+            onSave = onSaveCustomExercise,
+            onDelete = onDeleteCustomExercise,
+            onDismiss = {
+                customModalOpen = false
+                editingCustom = null
+            }
+        )
+    }
 
     val activeFilterCount = (if (selectedMode != null) 1 else 0) +
         (if (selectedPattern != null) 1 else 0) +
@@ -255,6 +278,38 @@ fun GuideScreen(
                                         color = WodColors.Canvas
                                     )
                                 }
+                            }
+                        }
+                    }
+
+                    if (onSaveCustomExercise != null) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = accent.soft,
+                            border = BorderStroke(1.dp, accent.border),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .semantics {
+                                    role = Role.Button
+                                    contentDescription = c.newCustomExercise
+                                }
+                                .clickable {
+                                    editingCustom = null
+                                    customModalOpen = true
+                                }
+                                .testTag("guide_new_custom_exercise_button")
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = c.newCustomExercise,
+                                    tint = accent.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
                             }
                         }
                     }
@@ -451,7 +506,15 @@ fun GuideScreen(
                                     exercise = ex,
                                     summary = entry?.summary.orEmpty(),
                                     lang = lang,
-                                    onClick = { onSelectExercise(ex) }
+                                    onClick = { onSelectExercise(ex) },
+                                    onEditCustom = if (ex.isCustom && onSaveCustomExercise != null) {
+                                        {
+                                            editingCustom = ex
+                                            customModalOpen = true
+                                        }
+                                    } else {
+                                        null
+                                    }
                                 )
                             }
                         }
@@ -737,9 +800,12 @@ private fun ExerciseCatalogCard(
     exercise: Exercise,
     summary: String,
     lang: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onEditCustom: (() -> Unit)? = null
 ) {
     val ui = LocalesUi.get(lang)
+    val c = LocalesCritique.get(lang)
+    val accent = LocalModeAccent.current
     val patternLabel = ui.patternNames[exercise.pattern] ?: exercise.pattern
     val equipLabel = ui.equipmentNames[exercise.equipment] ?: exercise.equipment
     val intensityLabel = ui.intensityNames[exercise.intensity] ?: exercise.intensity
@@ -747,7 +813,7 @@ private fun ExerciseCatalogCard(
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = WodColors.Panel,
-        border = BorderStroke(1.dp, WodColors.Line),
+        border = BorderStroke(1.dp, if (exercise.isCustom) accent.border else WodColors.Line),
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
@@ -783,6 +849,22 @@ private fun ExerciseCatalogCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
+                    if (exercise.isCustom) {
+                        Surface(
+                            shape = RoundedCornerShape(5.dp),
+                            color = accent.soft,
+                            border = BorderStroke(1.dp, accent.border)
+                        ) {
+                            Text(
+                                text = c.customExerciseBadge,
+                                fontFamily = MonoFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.sp,
+                                color = accent.primary,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
                     if ("skill" in exercise.tags) {
                         Surface(
                             shape = RoundedCornerShape(5.dp),
@@ -837,12 +919,26 @@ private fun ExerciseCatalogCard(
                 }
             }
 
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = ui.guideExerciseInfoLabel,
-                tint = WodColors.InkDim,
-                modifier = Modifier.size(18.dp)
-            )
+            if (onEditCustom != null) {
+                IconButton(
+                    onClick = onEditCustom,
+                    modifier = Modifier.testTag("guide_edit_custom_${exercise.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = c.editCustomExercise,
+                        tint = accent.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            } else {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = ui.guideExerciseInfoLabel,
+                    tint = WodColors.InkDim,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }

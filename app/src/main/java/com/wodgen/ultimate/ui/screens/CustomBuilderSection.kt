@@ -1,12 +1,14 @@
 package com.wodgen.ultimate.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,9 +24,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
@@ -63,6 +68,7 @@ import com.wodgen.ultimate.data.WorkoutExercise
 import com.wodgen.ultimate.engine.CritiqueGrade
 import com.wodgen.ultimate.engine.EngineUtils
 import com.wodgen.ultimate.engine.LadderStrategy
+import com.wodgen.ultimate.engine.ParsedWorkoutDraft
 import com.wodgen.ultimate.engine.ScalingEngine
 import com.wodgen.ultimate.engine.StrengthGenerator
 import com.wodgen.ultimate.engine.WorkoutAnalyzer
@@ -70,6 +76,7 @@ import com.wodgen.ultimate.engine.WorkoutCritique
 import com.wodgen.ultimate.storage.WodStorage
 import com.wodgen.ultimate.ui.components.ExerciseAnimationThumbnail
 import com.wodgen.ultimate.ui.components.ExercisePickerModal
+import com.wodgen.ultimate.ui.components.PasteWorkoutModal
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodButtonVariant
 import com.wodgen.ultimate.ui.components.WodCard
@@ -91,12 +98,14 @@ private val FEET_PRESETS = listOf("25ft", "50ft", "75ft", "100ft")
 private val HOLD_PRESETS = listOf("15s", "20s", "30s", "45s", "60s")
 private val CAL_PRESETS = listOf(10, 15, 20, 25, 30, 40, 50)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CustomBuilderContent(
     draft: Workout,
     config: WorkoutConfig,
     lang: String,
     allExercises: List<Exercise>,
+    editingBlueprintId: String? = null,
     isExerciseSafe: (Exercise) -> Boolean,
     lastWorkout: Workout?,
     onUpdateDraft: ((Workout) -> Workout) -> Unit,
@@ -109,6 +118,12 @@ fun CustomBuilderContent(
     onApplyStarter: (String) -> Unit,
     onCloneWorkout: (Workout) -> Unit,
     onClearDraft: () -> Unit,
+    onImportParsedWorkout: (ParsedWorkoutDraft, Boolean) -> Unit = { _, _ -> },
+    onSaveCustomExercise: ((Exercise) -> Unit)? = null,
+    onDeleteCustomExercise: ((String) -> Unit)? = null,
+    onSaveEditingBlueprintInPlace: () -> Unit = {},
+    onSaveEditingBlueprintAsCopy: () -> Unit = {},
+    onCancelBlueprintEditing: () -> Unit = {},
     onShowExerciseInfo: (Exercise) -> Unit
 ) {
     val t = Locales.get(lang)
@@ -120,6 +135,7 @@ fun CustomBuilderContent(
 
     var pickerOpen by remember { mutableStateOf(false) }
     var pickerForBuyIn by remember { mutableStateOf(false) }
+    var pasteModalOpen by remember { mutableStateOf(false) }
 
     val existingIds = remember(draft.exercises, draft.buyIn) {
         buildSet {
@@ -139,270 +155,419 @@ fun CustomBuilderContent(
         titleOverride = if (pickerForBuyIn) c.addBuyIn else c.pickerTitle,
         onSelect = { ex -> onAddExercise(ex, pickerForBuyIn) },
         onShowExerciseInfo = onShowExerciseInfo,
+        onSaveCustomExercise = onSaveCustomExercise,
+        onDeleteCustomExercise = onDeleteCustomExercise,
         onDismiss = { pickerOpen = false }
     )
 
-    // Header & Optional Title Card
-    WodCard {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = c.customBuilderTitle,
-                    fontFamily = DisplayFont,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 24.sp,
-                    color = WodColors.Ink
-                )
-                Text(
-                    text = c.customBuilderSub,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = WodColors.InkMuted
-                )
-            }
-            if (draft.exercises.isNotEmpty() || draft.buyIn != null) {
-                WodButton(
-                    onClick = onClearDraft,
-                    variant = WodButtonVariant.GHOST,
-                    minHeight = 48.dp,
-                    contentPadding = PaddingValues(horizontal = 10.dp),
-                    modifier = Modifier.testTag("custom_clear_draft_button")
-                ) {
-                    Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Text(c.clearDraft, style = MaterialTheme.typography.labelMedium)
-                }
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-            value = draft.title.orEmpty(),
-            onValueChange = { raw ->
-                val clipped = raw.take(WodStorage.MAX_TITLE_LEN)
-                onUpdateDraft { it.copy(title = clipped.ifBlank { null }) }
-            },
-            placeholder = { Text(c.workoutTitleHint, color = WodColors.InkDim, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = accent.border,
-                unfocusedBorderColor = WodColors.LineStrong,
-                focusedTextColor = WodColors.Ink,
-                unfocusedTextColor = WodColors.Ink,
-                cursorColor = accent.primary,
-                focusedContainerColor = WodColors.Canvas,
-                unfocusedContainerColor = WodColors.Canvas
-            ),
-            shape = RoundedCornerShape(12.dp),
+    PasteWorkoutModal(
+        open = pasteModalOpen,
+        allExercises = allExercises,
+        config = config,
+        hasExistingDraftMoves = draft.exercises.isNotEmpty(),
+        isExerciseSafe = isExerciseSafe,
+        lang = lang,
+        onImport = onImportParsedWorkout,
+        onShowExerciseInfo = onShowExerciseInfo,
+        onDismiss = { pasteModalOpen = false }
+    )
+
+    // In-Place Blueprint Editing Banner
+    if (editingBlueprintId != null) {
+        val bpName = draft.title?.takeIf { it.isNotBlank() } ?: draft.template
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = accent.soft,
+            border = BorderStroke(1.dp, accent.border),
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag("custom_title_input")
-        )
-    }
-
-    // Format / Split Parameters Card
-    WodCard {
-        if (isStrength) {
-            StrengthCustomParams(draft = draft, ui = ui, c = c, onUpdateDraft = onUpdateDraft)
-        } else {
-            WodCustomParams(draft = draft, t = t, c = c, onUpdateDraft = onUpdateDraft)
-        }
-    }
-
-    // Optional Buy-In Card (WOD Continuous formats only, or visible if already attached)
-    if (!isStrength && (draft.template !in WorkoutConfigConstants.INTERVAL_TEMPLATES || draft.buyIn != null)) {
-        val buyIn = draft.buyIn
-        WodCard {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                .testTag("editing_blueprint_banner")
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = ui.buyIn.uppercase(),
-                    fontFamily = MonoFont,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    color = accent.primary
-                )
-                if (buyIn == null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = null,
+                        tint = accent.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = String.format(c.editingBlueprintBannerFmt, bpName),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = WodColors.Ink,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     WodButton(
-                        onClick = {
-                            pickerForBuyIn = true
-                            pickerOpen = true
-                        },
+                        onClick = onSaveEditingBlueprintInPlace,
+                        minHeight = 48.dp,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.testTag("blueprint_save_changes_button")
+                    ) {
+                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Text(c.saveBlueprintChanges, style = MaterialTheme.typography.labelLarge)
+                    }
+                    WodButton(
+                        onClick = onSaveEditingBlueprintAsCopy,
                         variant = WodButtonVariant.SECONDARY,
                         minHeight = 48.dp,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        modifier = Modifier.testTag("custom_add_buyin_button")
+                        modifier = Modifier.testTag("blueprint_save_copy_button")
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text(c.addBuyIn, style = MaterialTheme.typography.labelMedium)
+                        Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Text(c.saveAsCopy, style = MaterialTheme.typography.labelLarge)
                     }
-                } else {
-                    IconButton(
-                        onClick = onClearBuyIn,
-                        modifier = Modifier.testTag("custom_remove_buyin_button")
+                    WodButton(
+                        onClick = onCancelBlueprintEditing,
+                        variant = WodButtonVariant.GHOST,
+                        minHeight = 48.dp,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.testTag("blueprint_cancel_edit_button")
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = c.removeBuyIn, tint = WodColors.Coral, modifier = Modifier.size(18.dp))
+                        Text(c.cancelBlueprintEdit, style = MaterialTheme.typography.labelLarge)
                     }
                 }
-            }
-            if (buyIn != null) {
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    ExerciseAnimationThumbnail(
-                        exerciseId = buyIn.exercise.id,
-                        size = 44.dp,
-                        cornerRadius = 8.dp,
-                        onClick = { onShowExerciseInfo(buyIn.exercise) },
-                        contentDescription = EngineUtils.getExerciseName(buyIn.exercise, lang)
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = EngineUtils.getExerciseName(buyIn.exercise, lang),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = WodColors.Ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${ui.patternNames[buyIn.exercise.pattern] ?: buyIn.exercise.pattern} · ${ui.equipmentNames[buyIn.exercise.equipment] ?: buyIn.exercise.equipment}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = WodColors.InkMuted
-                        )
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                WodRepEditor(
-                    exercise = buyIn.exercise,
-                    reps = buyIn.reps,
-                    template = "Chipper",
-                    onChange = onUpdateBuyInReps
-                )
             }
         }
     }
 
-    // Movements List or Empty Onboarding Card
-    if (draft.exercises.isEmpty()) {
-        WodCard {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val isTablet = maxWidth >= 720.dp
+        val isNarrow = maxWidth < 380.dp
+
+        val renderLeftPane: @Composable () -> Unit = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = c.emptyBuilderTitle,
-                    fontFamily = DisplayFont,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp,
-                    color = WodColors.Ink
-                )
-                Text(
-                    text = c.emptyBuilderHint,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = WodColors.InkMuted
-                )
-                WodButton(
-                    onClick = {
-                        pickerForBuyIn = false
-                        pickerOpen = true
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("custom_add_first_movement_button")
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(c.addMovement, style = MaterialTheme.typography.titleMedium)
-                }
-
-                if (lastWorkout != null && lastWorkout.exercises.isNotEmpty()) {
-                    WodButton(
-                        onClick = { onCloneWorkout(lastWorkout) },
-                        variant = WodButtonVariant.SECONDARY,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("custom_clone_last_button")
-                    ) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text(c.cloneCurrent, style = MaterialTheme.typography.labelLarge)
+                // Header & Optional Title Card
+                WodCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = c.customBuilderTitle,
+                            fontFamily = DisplayFont,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 24.sp,
+                            color = WodColors.Ink
+                        )
+                        Text(
+                            text = c.customBuilderSub,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = WodColors.InkMuted
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            WodButton(
+                                onClick = { pasteModalOpen = true },
+                                variant = WodButtonVariant.SECONDARY,
+                                minHeight = 48.dp,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.testTag("custom_paste_workout_button")
+                            ) {
+                                Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Text(c.pasteWorkoutButton, style = MaterialTheme.typography.labelMedium)
+                            }
+                            if (draft.exercises.isNotEmpty() || draft.buyIn != null) {
+                                WodButton(
+                                    onClick = onClearDraft,
+                                    variant = WodButtonVariant.GHOST,
+                                    minHeight = 48.dp,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                    modifier = Modifier.testTag("custom_clear_draft_button")
+                                ) {
+                                    Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Text(c.clearDraft, style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                        }
+                        OutlinedTextField(
+                            value = draft.title.orEmpty(),
+                            onValueChange = { raw ->
+                                val clipped = raw.take(WodStorage.MAX_TITLE_LEN)
+                                onUpdateDraft { it.copy(title = clipped.ifBlank { null }) }
+                            },
+                            placeholder = { Text(c.workoutTitleHint, color = WodColors.InkDim, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = accent.border,
+                                unfocusedBorderColor = WodColors.LineStrong,
+                                focusedTextColor = WodColors.Ink,
+                                unfocusedTextColor = WodColors.Ink,
+                                cursorColor = accent.primary,
+                                focusedContainerColor = WodColors.Canvas,
+                                unfocusedContainerColor = WodColors.Canvas
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("custom_title_input")
+                        )
                     }
                 }
 
-                HorizontalDivider(color = WodColors.Line)
-                Text(
-                    text = c.starterLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = WodColors.InkMuted
-                )
-                val starters = if (isStrength) {
-                    listOf("fullbody" to c.starterFullBody, "upper" to c.starterUpper, "lower" to c.starterLower)
-                } else {
-                    listOf("couplet" to c.starterCouplet, "triplet" to c.starterTriplet, "emom" to c.starterEmom)
+                // Format / Split Parameters Card
+                WodCard {
+                    if (isStrength) {
+                        StrengthCustomParams(draft = draft, ui = ui, c = c, isNarrow = isNarrow, onUpdateDraft = onUpdateDraft)
+                    } else {
+                        WodCustomParams(draft = draft, t = t, c = c, isNarrow = isNarrow, onUpdateDraft = onUpdateDraft)
+                    }
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    starters.forEach { (id, label) ->
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = WodColors.Canvas,
-                            border = BorderStroke(1.dp, WodColors.LineStrong),
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable { onApplyStarter(id) }
-                                .testTag("custom_starter_$id")
+
+                // Optional Buy-In Card (WOD Continuous formats only, or visible if already attached)
+                if (!isStrength && (draft.template !in WorkoutConfigConstants.INTERVAL_TEMPLATES || draft.buyIn != null)) {
+                    val buyIn = draft.buyIn
+                    WodCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = WodColors.Ink,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                            Text(
+                                text = ui.buyIn.uppercase(),
+                                fontFamily = MonoFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                color = accent.primary
+                            )
+                            if (buyIn == null) {
+                                WodButton(
+                                    onClick = {
+                                        pickerForBuyIn = true
+                                        pickerOpen = true
+                                    },
+                                    variant = WodButtonVariant.SECONDARY,
+                                    minHeight = 48.dp,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    modifier = Modifier.testTag("custom_add_buyin_button")
+                                ) {
+                                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Text(c.addBuyIn, style = MaterialTheme.typography.labelMedium)
+                                }
+                            } else {
+                                IconButton(
+                                    onClick = onClearBuyIn,
+                                    modifier = Modifier.testTag("custom_remove_buyin_button")
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = c.removeBuyIn, tint = WodColors.Coral, modifier = Modifier.size(18.dp))
+                                }
                             }
+                        }
+                        if (buyIn != null) {
+                            Spacer(Modifier.height(8.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                ExerciseAnimationThumbnail(
+                                    exerciseId = buyIn.exercise.id,
+                                    size = 44.dp,
+                                    cornerRadius = 8.dp,
+                                    onClick = { onShowExerciseInfo(buyIn.exercise) },
+                                    contentDescription = EngineUtils.getExerciseName(buyIn.exercise, lang)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = EngineUtils.getExerciseName(buyIn.exercise, lang),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = WodColors.Ink,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${ui.patternNames[buyIn.exercise.pattern] ?: buyIn.exercise.pattern} · ${ui.equipmentNames[buyIn.exercise.equipment] ?: buyIn.exercise.equipment}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = WodColors.InkMuted
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            WodRepEditor(
+                                exercise = buyIn.exercise,
+                                reps = buyIn.reps,
+                                template = "Chipper",
+                                onChange = onUpdateBuyInReps
+                            )
                         }
                     }
                 }
             }
         }
-    } else {
-        draft.exercises.forEachIndexed { index, slot ->
-            CustomMovementCard(
-                index = index,
-                total = draft.exercises.size,
-                slot = slot,
-                draft = draft,
-                isStrength = isStrength,
-                lang = lang,
-                onMoveUp = { onMoveExercise(index, index - 1) },
-                onMoveDown = { onMoveExercise(index, index + 1) },
-                onRemove = { onRemoveExercise(index) },
-                onUpdate = { transform -> onUpdateExercise(index, transform) },
-                onShowInfo = { onShowExerciseInfo(slot.exercise) }
-            )
+
+        val renderRightPane: @Composable () -> Unit = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (draft.exercises.isEmpty()) {
+                    WodCard {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = c.emptyBuilderTitle,
+                                fontFamily = DisplayFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 22.sp,
+                                color = WodColors.Ink
+                            )
+                            Text(
+                                text = c.emptyBuilderHint,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = WodColors.InkMuted
+                            )
+                            WodButton(
+                                onClick = {
+                                    pickerForBuyIn = false
+                                    pickerOpen = true
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("custom_add_first_movement_button")
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text(c.addMovement, style = MaterialTheme.typography.titleMedium)
+                            }
+
+                            WodButton(
+                                onClick = { pasteModalOpen = true },
+                                variant = WodButtonVariant.SECONDARY,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("custom_empty_paste_button")
+                            ) {
+                                Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Text(c.pasteWorkoutButton, style = MaterialTheme.typography.labelLarge)
+                            }
+
+                            if (lastWorkout != null && lastWorkout.exercises.isNotEmpty()) {
+                                WodButton(
+                                    onClick = { onCloneWorkout(lastWorkout) },
+                                    variant = WodButtonVariant.SECONDARY,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("custom_clone_last_button")
+                                ) {
+                                    Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Text(c.cloneCurrent, style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+
+                            HorizontalDivider(color = WodColors.Line)
+                            Text(
+                                text = c.starterLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = WodColors.InkMuted
+                            )
+                            val starters = if (isStrength) {
+                                listOf("fullbody" to c.starterFullBody, "upper" to c.starterUpper, "lower" to c.starterLower)
+                            } else {
+                                listOf("couplet" to c.starterCouplet, "triplet" to c.starterTriplet, "emom" to c.starterEmom)
+                            }
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                starters.forEach { (id, label) ->
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = WodColors.Canvas,
+                                        border = BorderStroke(1.dp, WodColors.LineStrong),
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable { onApplyStarter(id) }
+                                            .testTag("custom_starter_$id")
+                                    ) {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = WodColors.Ink,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    draft.exercises.forEachIndexed { index, slot ->
+                        CustomMovementCard(
+                            index = index,
+                            total = draft.exercises.size,
+                            slot = slot,
+                            draft = draft,
+                            isStrength = isStrength,
+                            isNarrow = isNarrow,
+                            lang = lang,
+                            onMoveUp = { onMoveExercise(index, index - 1) },
+                            onMoveDown = { onMoveExercise(index, index + 1) },
+                            onRemove = { onRemoveExercise(index) },
+                            onUpdate = { transform -> onUpdateExercise(index, transform) },
+                            onShowInfo = { onShowExerciseInfo(slot.exercise) }
+                        )
+                    }
+
+                    WodButton(
+                        onClick = {
+                            pickerForBuyIn = false
+                            pickerOpen = true
+                        },
+                        variant = WodButtonVariant.SECONDARY,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("custom_add_movement_button")
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(c.addMovement, style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
         }
 
-        WodButton(
-            onClick = {
-                pickerForBuyIn = false
-                pickerOpen = true
-            },
-            variant = WodButtonVariant.SECONDARY,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("custom_add_movement_button")
-        ) {
-            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(c.addMovement, style = MaterialTheme.typography.titleMedium)
+        if (isTablet) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("custom_builder_tablet_layout"),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Box(modifier = Modifier.weight(0.43f)) { renderLeftPane() }
+                Box(modifier = Modifier.weight(0.57f)) { renderRightPane() }
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                renderLeftPane()
+                renderRightPane()
+            }
         }
     }
 }
@@ -412,6 +577,7 @@ private fun WodCustomParams(
     draft: Workout,
     t: com.wodgen.ultimate.data.AppLocale,
     c: com.wodgen.ultimate.data.CritiqueUiStrings,
+    isNarrow: Boolean,
     onUpdateDraft: ((Workout) -> Workout) -> Unit
 ) {
     val accent = LocalModeAccent.current
@@ -487,12 +653,8 @@ private fun WodCustomParams(
 
     Spacer(Modifier.height(12.dp))
 
-    // Time Cap & Rounds row
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    // Time Cap & Rounds row (stacks vertically on narrow phones when RFT shows both steppers)
+    val timeCapStepper: @Composable (Modifier) -> Unit = { mod ->
         CompactNumberStepper(
             label = c.timeCapLabel,
             valueText = "${draft.timeCap} min",
@@ -524,23 +686,44 @@ private fun WodCustomParams(
                     )
                 }
             },
-            modifier = Modifier.weight(1f),
+            modifier = mod,
             tagPrefix = "custom_timecap"
         )
+    }
 
-        if (draft.template == "RFT") {
-            CompactNumberStepper(
-                label = c.roundsLabel,
-                valueText = "${draft.rounds ?: 4}",
-                onDecrement = {
-                    onUpdateDraft { cur -> cur.copy(rounds = maxOf(1, (cur.rounds ?: 4) - 1)) }
-                },
-                onIncrement = {
-                    onUpdateDraft { cur -> cur.copy(rounds = minOf(20, (cur.rounds ?: 4) + 1)) }
-                },
-                modifier = Modifier.weight(1f),
-                tagPrefix = "custom_rounds"
-            )
+    val roundsStepper: @Composable (Modifier) -> Unit = { mod ->
+        CompactNumberStepper(
+            label = c.roundsLabel,
+            valueText = "${draft.rounds ?: 4}",
+            onDecrement = {
+                onUpdateDraft { cur -> cur.copy(rounds = maxOf(1, (cur.rounds ?: 4) - 1)) }
+            },
+            onIncrement = {
+                onUpdateDraft { cur -> cur.copy(rounds = minOf(20, (cur.rounds ?: 4) + 1)) }
+            },
+            modifier = mod,
+            tagPrefix = "custom_rounds"
+        )
+    }
+
+    if (isNarrow && draft.template == "RFT") {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            timeCapStepper(Modifier.fillMaxWidth())
+            roundsStepper(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            timeCapStepper(Modifier.weight(1f))
+            if (draft.template == "RFT") {
+                roundsStepper(Modifier.weight(1f))
+            }
         }
     }
 
@@ -685,15 +868,13 @@ private fun StrengthCustomParams(
     draft: Workout,
     ui: com.wodgen.ultimate.data.UiStrings,
     c: com.wodgen.ultimate.data.CritiqueUiStrings,
+    isNarrow: Boolean,
     onUpdateDraft: ((Workout) -> Workout) -> Unit
 ) {
     val split = draft.strengthSplit ?: draft.template
     val goal = draft.strengthGoal ?: draft.focus
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
+    val splitSelector: @Composable (Modifier) -> Unit = { mod ->
+        Column(modifier = mod) {
             Text(ui.splitLabel, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
             Spacer(Modifier.height(6.dp))
             WodDropdown(
@@ -705,7 +886,9 @@ private fun StrengthCustomParams(
                 modifier = Modifier.testTag("custom_strength_split_dropdown")
             )
         }
-        Column(modifier = Modifier.weight(1f)) {
+    }
+    val goalSelector: @Composable (Modifier) -> Unit = { mod ->
+        Column(modifier = mod) {
             Text(ui.goalLabel, style = MaterialTheme.typography.labelMedium, color = WodColors.InkMuted)
             Spacer(Modifier.height(6.dp))
             WodDropdown(
@@ -716,6 +899,23 @@ private fun StrengthCustomParams(
                 },
                 modifier = Modifier.testTag("custom_strength_goal_dropdown")
             )
+        }
+    }
+    if (isNarrow) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            splitSelector(Modifier.fillMaxWidth())
+            goalSelector(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            splitSelector(Modifier.weight(1f))
+            goalSelector(Modifier.weight(1f))
         }
     }
     Spacer(Modifier.height(10.dp))
@@ -736,6 +936,7 @@ private fun CustomMovementCard(
     slot: WorkoutExercise,
     draft: Workout,
     isStrength: Boolean,
+    isNarrow: Boolean,
     lang: String,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
@@ -767,7 +968,7 @@ private fun CustomMovementCard(
                     text = name,
                     style = MaterialTheme.typography.titleMedium,
                     color = WodColors.Ink,
-                    maxLines = 1,
+                    maxLines = if (isNarrow) 2 else 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -786,22 +987,46 @@ private fun CustomMovementCard(
                     )
                 }
             }
-            if (index > 0) {
-                IconButton(onClick = onMoveUp, modifier = Modifier.testTag("custom_move_up_$index")) {
-                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = c.moveUp, tint = WodColors.InkMuted, modifier = Modifier.size(20.dp))
+            if (!isNarrow) {
+                if (index > 0) {
+                    IconButton(onClick = onMoveUp, modifier = Modifier.testTag("custom_move_up_$index")) {
+                        Icon(Icons.Default.KeyboardArrowUp, contentDescription = c.moveUp, tint = WodColors.InkMuted, modifier = Modifier.size(20.dp))
+                    }
                 }
-            }
-            if (index < total - 1) {
-                IconButton(onClick = onMoveDown, modifier = Modifier.testTag("custom_move_down_$index")) {
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = c.moveDown, tint = WodColors.InkMuted, modifier = Modifier.size(20.dp))
+                if (index < total - 1) {
+                    IconButton(onClick = onMoveDown, modifier = Modifier.testTag("custom_move_down_$index")) {
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = c.moveDown, tint = WodColors.InkMuted, modifier = Modifier.size(20.dp))
+                    }
                 }
-            }
-            IconButton(onClick = onRemove, modifier = Modifier.testTag("custom_remove_$index")) {
-                Icon(Icons.Default.Close, contentDescription = c.removeMove, tint = WodColors.Coral, modifier = Modifier.size(18.dp))
+                IconButton(onClick = onRemove, modifier = Modifier.testTag("custom_remove_$index")) {
+                    Icon(Icons.Default.Close, contentDescription = c.removeMove, tint = WodColors.Coral, modifier = Modifier.size(18.dp))
+                }
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        if (isNarrow) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (index > 0) {
+                    IconButton(onClick = onMoveUp, modifier = Modifier.testTag("custom_move_up_$index")) {
+                        Icon(Icons.Default.KeyboardArrowUp, contentDescription = c.moveUp, tint = WodColors.InkMuted, modifier = Modifier.size(20.dp))
+                    }
+                }
+                if (index < total - 1) {
+                    IconButton(onClick = onMoveDown, modifier = Modifier.testTag("custom_move_down_$index")) {
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = c.moveDown, tint = WodColors.InkMuted, modifier = Modifier.size(20.dp))
+                    }
+                }
+                IconButton(onClick = onRemove, modifier = Modifier.testTag("custom_remove_$index")) {
+                    Icon(Icons.Default.Close, contentDescription = c.removeMove, tint = WodColors.Coral, modifier = Modifier.size(18.dp))
+                }
+            }
+        } else {
+            Spacer(Modifier.height(10.dp))
+        }
 
         if (isStrength) {
             StrengthSlotEditor(slot = slot, c = c, onUpdate = onUpdate)
@@ -1127,7 +1352,7 @@ fun LiveCustomCritiqueDock(
             HorizontalDivider(color = WodColors.Line)
             Column(
                 modifier = Modifier
-                    .widthIn(max = 760.dp)
+                    .widthIn(max = 1120.dp)
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -1140,7 +1365,8 @@ fun LiveCustomCritiqueDock(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
@@ -1161,9 +1387,11 @@ fun LiveCustomCritiqueDock(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = WodColors.Ink,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
                         }
+                        Spacer(Modifier.width(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (critique.criticalCount > 0) {
                                 Text(
@@ -1201,15 +1429,15 @@ fun LiveCustomCritiqueDock(
                         enabled = hasExercises,
                         variant = WodButtonVariant.SECONDARY,
                         minHeight = 50.dp,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         modifier = Modifier
                             .weight(1f)
                             .testTag("custom_inspect_critique_button")
                     ) {
-                        Icon(Icons.Default.Analytics, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Analytics, contentDescription = null, modifier = Modifier.size(17.dp))
                         Text(
                             text = c.inspectCritique,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1218,15 +1446,15 @@ fun LiveCustomCritiqueDock(
                         onClick = onPreviewAndStart,
                         enabled = hasExercises,
                         minHeight = 50.dp,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         modifier = Modifier
                             .weight(1f)
                             .testTag("custom_preview_start_button")
                     ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(17.dp))
                         Text(
                             text = c.previewAndStart,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

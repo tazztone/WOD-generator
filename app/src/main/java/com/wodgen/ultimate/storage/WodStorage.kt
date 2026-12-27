@@ -2,6 +2,8 @@ package com.wodgen.ultimate.storage
 
 import android.content.Context
 import com.wodgen.ultimate.data.BackupPayload
+import com.wodgen.ultimate.data.EquipmentProfile
+import com.wodgen.ultimate.data.Exercise
 import com.wodgen.ultimate.data.HistoryEntry
 import com.wodgen.ultimate.data.LiftPR
 import com.wodgen.ultimate.data.StrengthConfig
@@ -16,6 +18,7 @@ import com.wodgen.ultimate.engine.StrengthGenerator
 import com.wodgen.ultimate.engine.WorkoutGenerator
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.util.UUID
 
 class WodStorage(context: Context) {
     private val prefs = context.getSharedPreferences("wod_gen_storage", Context.MODE_PRIVATE)
@@ -35,6 +38,8 @@ class WodStorage(context: Context) {
         private const val KEY_STRENGTH_SESSION = "wod_strength_session_v1"
         private const val KEY_CUSTOM_WOD_DRAFT = "wod_custom_wod_draft_v1"
         private const val KEY_CUSTOM_STRENGTH_DRAFT = "wod_custom_strength_draft_v1"
+        private const val KEY_GYM_PROFILES = "wod_gym_profiles_v1"
+        private const val KEY_CUSTOM_EXERCISES = "wod_custom_exercises_v1"
         private const val KEY_LANG = "wod_lang"
         private const val KEY_UNIT = "wod_unit"
         private const val KEY_NOTIF_ASKED = "wod_notif_asked"
@@ -42,12 +47,16 @@ class WodStorage(context: Context) {
         const val MAX_HISTORY = 2000
         const val HISTORY_WARN_AT = 1900
         const val MAX_PRS = 200
+        const val MAX_GYM_PROFILES = 20
+        const val MAX_CUSTOM_EXERCISES = 100
         const val MAX_BACKUP_BYTES = 20 * 1024 * 1024
 
         const val MAX_SCORE_LEN = 120
         const val MAX_NOTES_LEN = 1000
         const val MAX_TITLE_LEN = 60
         const val MAX_LIFT_NAME_LEN = 60
+        const val MAX_PROFILE_NAME_LEN = 40
+        const val MAX_EXERCISE_NAME_LEN = 60
 
         private val ALLOWED_MODES = setOf("WOD", "STRENGTH")
         private val ALLOWED_SPLITS = StrengthGenerator.SPLITS.toSet()
@@ -58,6 +67,11 @@ class WodStorage(context: Context) {
         private val ALLOWED_TEMPLATES = setOf("Random", "AMRAP", "RFT", "EMOM", "Chipper", "Tabata", "Ladder", "Death By")
         private val ALLOWED_WARMUP_INTENSITY = setOf("Easy", "Moderate", "Hard")
         private val ALLOWED_INJURIES = setOf("Shoulders", "Knees", "Back")
+        private val ALLOWED_PATTERNS = setOf("Squat", "Hinge", "Push", "Pull", "Core", "Cardio")
+        private val ALLOWED_EQUIPMENT = setOf("Bodyweight", "Barbell", "Dumbbell", "Kettlebell", "PullupBar", "Rings", "Box", "JumpRope", "Machine")
+        private val ALLOWED_INTENSITIES = setOf("Low", "Medium", "High", "VeryHigh")
+        private val ALLOWED_ROLES = setOf("primary", "compound", "accessory", "isolation")
+        private val ALLOWED_EX_MODES = setOf("wod", "strength")
         private val ALLOWED_LANGS = setOf("en", "de", "es", "fr", "pt")
         private val ALLOWED_UNITS = setOf("kg", "lbs")
         private val FORMULA_PREFIXES = setOf('=', '+', '-', '@', '\t', '\r', '\n')
@@ -215,6 +229,57 @@ class WodStorage(context: Context) {
             estimated1RM = pr.estimated1RM.coerceIn(1, 15000)
         )
 
+        fun sanitizeEquipmentProfile(profile: EquipmentProfile): EquipmentProfile {
+            val safeId = profile.id.trim().take(60).ifEmpty { "gym-${UUID.randomUUID()}" }
+            val safeName = profile.name.trim().take(MAX_PROFILE_NAME_LEN).ifEmpty { "My Gym" }
+            return profile.copy(
+                id = safeId,
+                name = safeName,
+                isBuiltIn = false
+            )
+        }
+
+        fun sanitizeCustomExercise(ex: Exercise): Exercise {
+            val rawId = ex.id.trim().take(60)
+            val safeId = if (rawId.startsWith("custom_") && rawId.length > 7) {
+                rawId
+            } else {
+                "custom_${UUID.randomUUID().toString().take(8)}"
+            }
+            val safeName = ex.name.trim().take(MAX_EXERCISE_NAME_LEN).ifEmpty { "Custom Movement" }
+            val safePattern = ex.pattern.takeIf { it in ALLOWED_PATTERNS } ?: "Push"
+            val safeEquip = ex.equipment.takeIf { it in ALLOWED_EQUIPMENT } ?: "Bodyweight"
+            val safeIntensity = ex.intensity.takeIf { it in ALLOWED_INTENSITIES } ?: "Medium"
+            val safeRole = ex.role.takeIf { it in ALLOWED_ROLES } ?: "compound"
+            val safeModes = ex.modes.map { it.lowercase() }.filter { it in ALLOWED_EX_MODES }.distinct()
+                .ifEmpty { listOf("wod", "strength") }
+            val safeTags = ex.tags.map { it.trim().lowercase().take(24) }.filter { it.isNotEmpty() }.distinct().take(12)
+            val safeMuscles = ex.muscles.map { it.trim().lowercase().take(24) }.filter { it.isNotEmpty() }.distinct().take(6)
+                .ifEmpty { defaultMusclesForPattern(safePattern) }
+            return ex.copy(
+                id = safeId,
+                name = safeName,
+                name_de = ex.name_de.trim().take(MAX_EXERCISE_NAME_LEN),
+                pattern = safePattern,
+                equipment = safeEquip,
+                intensity = safeIntensity,
+                tags = safeTags,
+                modes = safeModes,
+                role = safeRole,
+                muscles = safeMuscles,
+                isCustom = true
+            )
+        }
+
+        fun defaultMusclesForPattern(pattern: String): List<String> = when (pattern) {
+            "Squat" -> listOf("quads", "glutes")
+            "Hinge" -> listOf("hamstrings", "glutes", "lower_back")
+            "Push" -> listOf("chest", "shoulders", "triceps")
+            "Pull" -> listOf("lats", "upper_back", "biceps")
+            "Core" -> listOf("core")
+            else -> listOf("conditioning")
+        }
+
         /**
          * Pure CSV cell escaping with formula-injection protection including leading whitespace/newlines.
          */
@@ -259,7 +324,7 @@ class WodStorage(context: Context) {
         }
 
         /**
-         * Strictly validates a backup JSON string: enforces byte cap, version 1..2,
+         * Strictly validates a backup JSON string: enforces byte cap, version 1..3,
          * field-level sanitization, ID deduplication, and at least one recognized non-empty section.
          */
         fun parseAndValidateBackup(raw: String): BackupPayload? {
@@ -267,7 +332,7 @@ class WodStorage(context: Context) {
             if (exceedsUtf8ByteLimit(raw, MAX_BACKUP_BYTES)) return null
             val payload = runCatching { validationJson.decodeFromString<BackupPayload>(raw) }.getOrNull()
                 ?: return null
-            if (payload.version !in 1..2) return null
+            if (payload.version !in 1..3) return null
             val validHistory = payload.history
                 .map(::sanitizeHistoryEntry)
                 .filter { it.id.isNotEmpty() }
@@ -283,16 +348,31 @@ class WodStorage(context: Context) {
                 .map(::sanitizeLiftPR)
                 .distinctBy { it.id }
                 .take(MAX_PRS)
+            val builtInIds = EquipmentProfile.builtInDefaults().map { it.id }.toSet()
+            val validProfiles = payload.gymProfiles
+                .filter { !it.isBuiltIn && it.id !in builtInIds && it.name.isNotBlank() }
+                .map(::sanitizeEquipmentProfile)
+                .distinctBy { it.id }
+                .take(MAX_GYM_PROFILES)
+            val validCustomExercises = payload.customExercises
+                .filter { it.name.isNotBlank() }
+                .map(::sanitizeCustomExercise)
+                .distinctBy { it.id }
+                .take(MAX_CUSTOM_EXERCISES)
             val hasData = payload.config != null ||
                 validHistory.isNotEmpty() ||
                 validSaved.isNotEmpty() ||
-                validPrs.isNotEmpty()
+                validPrs.isNotEmpty() ||
+                validProfiles.isNotEmpty() ||
+                validCustomExercises.isNotEmpty()
             if (!hasData) return null
             return payload.copy(
                 config = payload.config?.let(::sanitizeConfig),
                 history = validHistory,
                 savedWorkouts = validSaved,
-                liftPRs = validPrs
+                liftPRs = validPrs,
+                gymProfiles = validProfiles,
+                customExercises = validCustomExercises
             )
         }
     }
@@ -406,19 +486,67 @@ class WodStorage(context: Context) {
         prefs.edit().remove(key).apply()
     }
 
+    fun loadCustomGymProfiles(): List<EquipmentProfile> {
+        val raw = prefs.getString(KEY_GYM_PROFILES, null) ?: return emptyList()
+        val builtInIds = EquipmentProfile.builtInDefaults().map { it.id }.toSet()
+        return runCatching {
+            compactJson.decodeFromString<List<EquipmentProfile>>(raw)
+                .filter { !it.isBuiltIn && it.id !in builtInIds }
+                .map(::sanitizeEquipmentProfile)
+                .distinctBy { it.id }
+                .take(MAX_GYM_PROFILES)
+        }.onFailure { lastLoadError = true }.getOrDefault(emptyList())
+    }
+
+    fun loadAllGymProfiles(): List<EquipmentProfile> =
+        EquipmentProfile.builtInDefaults() + loadCustomGymProfiles()
+
+    fun saveCustomGymProfiles(list: List<EquipmentProfile>) {
+        val builtInIds = EquipmentProfile.builtInDefaults().map { it.id }.toSet()
+        val cleaned = list
+            .filter { !it.isBuiltIn && it.id !in builtInIds }
+            .map(::sanitizeEquipmentProfile)
+            .distinctBy { it.id }
+            .take(MAX_GYM_PROFILES)
+        prefs.edit().putString(KEY_GYM_PROFILES, compactJson.encodeToString(cleaned)).apply()
+    }
+
+    fun loadCustomExercises(): List<Exercise> {
+        val raw = prefs.getString(KEY_CUSTOM_EXERCISES, null) ?: return emptyList()
+        return runCatching {
+            compactJson.decodeFromString<List<Exercise>>(raw)
+                .map(::sanitizeCustomExercise)
+                .distinctBy { it.id }
+                .take(MAX_CUSTOM_EXERCISES)
+        }.onFailure { lastLoadError = true }.getOrDefault(emptyList())
+    }
+
+    fun saveCustomExercises(list: List<Exercise>) {
+        val cleaned = list
+            .map(::sanitizeCustomExercise)
+            .distinctBy { it.id }
+            .take(MAX_CUSTOM_EXERCISES)
+        prefs.edit().putString(KEY_CUSTOM_EXERCISES, compactJson.encodeToString(cleaned)).apply()
+    }
+
     fun exportBackupJson(
         config: WorkoutConfig = loadConfig(),
         history: List<HistoryEntry> = loadHistory(),
         savedWorkouts: List<Workout> = loadSavedWorkouts(),
-        liftPRs: List<LiftPR> = loadLiftPRs()
+        liftPRs: List<LiftPR> = loadLiftPRs(),
+        gymProfiles: List<EquipmentProfile> = loadCustomGymProfiles(),
+        customExercises: List<Exercise> = loadCustomExercises()
     ): String {
+        val builtInIds = EquipmentProfile.builtInDefaults().map { it.id }.toSet()
         val payload = BackupPayload(
-            version = 2,
+            version = 3,
             timestamp = WorkoutGenerator.nowIso(),
             config = config,
             history = history,
             savedWorkouts = savedWorkouts,
-            liftPRs = liftPRs
+            liftPRs = liftPRs,
+            gymProfiles = gymProfiles.filter { !it.isBuiltIn && it.id !in builtInIds },
+            customExercises = customExercises.map(::sanitizeCustomExercise)
         )
         return compactJson.encodeToString(payload)
     }
@@ -437,6 +565,12 @@ class WodStorage(context: Context) {
         }
         if (replaceExisting || payload.liftPRs.isNotEmpty()) {
             editor.putString(KEY_PRS, compactJson.encodeToString(payload.liftPRs.map(::sanitizeLiftPR).take(MAX_PRS)))
+        }
+        if (replaceExisting || payload.gymProfiles.isNotEmpty()) {
+            editor.putString(KEY_GYM_PROFILES, compactJson.encodeToString(payload.gymProfiles.take(MAX_GYM_PROFILES)))
+        }
+        if (replaceExisting || payload.customExercises.isNotEmpty()) {
+            editor.putString(KEY_CUSTOM_EXERCISES, compactJson.encodeToString(payload.customExercises.take(MAX_CUSTOM_EXERCISES)))
         }
         editor.apply()
         return true

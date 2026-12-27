@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,6 +67,8 @@ fun ExercisePickerModal(
     titleOverride: String? = null,
     onSelect: (Exercise) -> Unit,
     onShowExerciseInfo: (Exercise) -> Unit,
+    onSaveCustomExercise: ((Exercise) -> Unit)? = null,
+    onDeleteCustomExercise: ((String) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     if (!open) return
@@ -76,6 +79,28 @@ fun ExercisePickerModal(
     var query by remember { mutableStateOf("") }
     var selectedPattern by remember { mutableStateOf("All") }
     var safeOnly by remember { mutableStateOf(true) }
+    var customModalOpen by remember { mutableStateOf(false) }
+    var editingCustom by remember { mutableStateOf<Exercise?>(null) }
+
+    if (customModalOpen && onSaveCustomExercise != null) {
+        CustomExerciseModal(
+            open = true,
+            editing = editingCustom,
+            lang = lang,
+            onSave = { created ->
+                onSaveCustomExercise(created)
+                if (editingCustom == null) {
+                    onSelect(created)
+                    onDismiss()
+                }
+            },
+            onDelete = onDeleteCustomExercise,
+            onDismiss = {
+                customModalOpen = false
+                editingCustom = null
+            }
+        )
+    }
 
     val filtered = remember(allExercises, query, selectedPattern, safeOnly, mode, config, existingIds, lang) {
         val q = query.trim().lowercase()
@@ -193,6 +218,24 @@ fun ExercisePickerModal(
             )
         }
 
+        if (onSaveCustomExercise != null) {
+            Spacer(Modifier.height(8.dp))
+            WodButton(
+                onClick = {
+                    editingCustom = null
+                    customModalOpen = true
+                },
+                variant = WodButtonVariant.SECONDARY,
+                minHeight = 48.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("picker_new_custom_exercise_button")
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                Text(c.newCustomExercise, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+
         Spacer(Modifier.height(10.dp))
 
         if (filtered.isEmpty()) {
@@ -242,13 +285,35 @@ fun ExercisePickerModal(
                                 contentDescription = "$name ${ui.infoTitle}"
                             )
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = name,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = if (alreadyIn) WodColors.InkMuted else WodColors.Ink,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = name,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = if (alreadyIn) WodColors.InkMuted else WodColors.Ink,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    if (ex.isCustom) {
+                                        Surface(
+                                            shape = RoundedCornerShape(5.dp),
+                                            color = accent.soft,
+                                            border = BorderStroke(1.dp, accent.border)
+                                        ) {
+                                            Text(
+                                                text = c.customExerciseBadge,
+                                                fontFamily = MonoFont,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 9.sp,
+                                                color = accent.primary,
+                                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                            )
+                                        }
+                                    }
+                                }
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(
                                         text = ui.patternNames[ex.pattern] ?: ex.pattern,
@@ -272,6 +337,22 @@ fun ExercisePickerModal(
                                             color = WodColors.Coral
                                         )
                                     }
+                                }
+                            }
+                            if (ex.isCustom && onSaveCustomExercise != null) {
+                                IconButton(
+                                    onClick = {
+                                        editingCustom = ex
+                                        customModalOpen = true
+                                    },
+                                    modifier = Modifier.testTag("picker_edit_custom_${ex.id}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = c.editCustomExercise,
+                                        tint = WodColors.InkMuted,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
                             }
                             Icon(

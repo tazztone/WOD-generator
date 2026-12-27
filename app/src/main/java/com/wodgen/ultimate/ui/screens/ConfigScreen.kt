@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,22 +24,31 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.AutoFixHigh
+import com.wodgen.ultimate.data.EquipmentProfile
 import com.wodgen.ultimate.data.Exercise
 import com.wodgen.ultimate.data.Locales
 import com.wodgen.ultimate.data.LocalesCritique
@@ -66,7 +78,9 @@ import com.wodgen.ultimate.data.TrainingMode
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.data.WorkoutConfig
 import com.wodgen.ultimate.data.WorkoutExercise
+import com.wodgen.ultimate.engine.ParsedWorkoutDraft
 import com.wodgen.ultimate.engine.WorkoutCritique
+import com.wodgen.ultimate.storage.WodStorage
 import com.wodgen.ultimate.ui.BuildSubMode
 import com.wodgen.ultimate.ui.ResumeCandidate
 import com.wodgen.ultimate.ui.components.InfoTipButton
@@ -74,6 +88,7 @@ import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodButtonVariant
 import com.wodgen.ultimate.ui.components.WodCard
 import com.wodgen.ultimate.ui.components.WodDropdown
+import com.wodgen.ultimate.ui.components.WodModal
 import com.wodgen.ultimate.ui.components.WodSwitch
 import com.wodgen.ultimate.ui.theme.LocalModeAccent
 import com.wodgen.ultimate.ui.theme.MonoFont
@@ -82,6 +97,7 @@ import com.wodgen.ultimate.ui.theme.WodAccent
 import com.wodgen.ultimate.ui.theme.WodColors
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ConfigScreen(
     config: WorkoutConfig,
@@ -93,6 +109,8 @@ fun ConfigScreen(
     customDraft: Workout? = null,
     liveCustomCritique: WorkoutCritique? = null,
     allExercises: List<Exercise> = emptyList(),
+    gymProfiles: List<EquipmentProfile> = EquipmentProfile.builtInDefaults(),
+    editingBlueprintId: String? = null,
     isExerciseSafe: (Exercise) -> Boolean = { true },
     lastWorkout: Workout? = null,
     onSelectMode: (TrainingMode) -> Unit,
@@ -101,6 +119,12 @@ fun ConfigScreen(
     onUpdateStrengthConfig: ((StrengthConfig) -> StrengthConfig) -> Unit,
     onSelectStrengthSplit: (String) -> Unit = { split -> onUpdateStrengthConfig { it.copy(split = split) } },
     onSelectStrengthFocus: (String?) -> Unit = { area -> onUpdateStrengthConfig { it.copy(focusArea = area) } },
+    onApplyEquipmentProfile: (String) -> Unit = {},
+    onSaveNewEquipmentProfile: (String) -> Unit = {},
+    onUpdateEquipmentProfile: (String) -> Unit = {},
+    onDeleteEquipmentProfile: (String) -> Unit = {},
+    onSaveCustomExercise: ((Exercise) -> Unit)? = null,
+    onDeleteCustomExercise: ((String) -> Unit)? = null,
     onGenerate: () -> Unit,
     onReset: () -> Unit,
     onResumeWorkout: (Workout) -> Unit,
@@ -120,6 +144,10 @@ fun ConfigScreen(
     onApplyCustomStarter: (String) -> Unit = {},
     onCloneWorkoutToCustom: (Workout) -> Unit = {},
     onClearCustomDraft: () -> Unit = {},
+    onImportParsedWorkout: (ParsedWorkoutDraft, Boolean) -> Unit = { _, _ -> },
+    onSaveEditingBlueprintInPlace: () -> Unit = {},
+    onSaveEditingBlueprintAsCopy: () -> Unit = {},
+    onCancelBlueprintEditing: () -> Unit = {},
     onInspectCustomCritique: () -> Unit = {},
     onPreviewCustomDraft: () -> Unit = {}
 ) {
@@ -130,6 +158,57 @@ fun ConfigScreen(
     val activeMode = TrainingMode.fromId(config.mode)
     val canGenerate = validExercisesCount > 0
     val scrollState = rememberScrollState()
+    var saveProfileModalOpen by remember { mutableStateOf(false) }
+    var newProfileName by remember { mutableStateOf("") }
+
+    WodModal(
+        open = saveProfileModalOpen,
+        onDismiss = { saveProfileModalOpen = false },
+        title = c.newProfileTitle,
+        closeContentDescription = ui.close
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(
+                value = newProfileName,
+                onValueChange = { newProfileName = it.take(WodStorage.MAX_PROFILE_NAME_LEN) },
+                placeholder = { Text(c.profileNameHint, color = WodColors.InkDim) },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = accent.border,
+                    unfocusedBorderColor = WodColors.LineStrong,
+                    focusedTextColor = WodColors.Ink,
+                    unfocusedTextColor = WodColors.Ink,
+                    cursorColor = accent.primary,
+                    focusedContainerColor = WodColors.Canvas,
+                    unfocusedContainerColor = WodColors.Canvas
+                ),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("gym_profile_name_input")
+            )
+            WodButton(
+                onClick = {
+                    val trimmed = newProfileName.trim()
+                    if (trimmed.isNotEmpty()) {
+                        onSaveNewEquipmentProfile(trimmed)
+                        newProfileName = ""
+                        saveProfileModalOpen = false
+                    }
+                },
+                enabled = newProfileName.trim().isNotEmpty(),
+                minHeight = 48.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("gym_profile_confirm_save")
+            ) {
+                Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(16.dp))
+                Text(c.saveProfileButton, style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+
+    val contentMaxWidth = if (buildSubMode == BuildSubMode.CUSTOM) 1120.dp else 760.dp
 
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -138,7 +217,7 @@ fun ConfigScreen(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .widthIn(max = 760.dp)
+                .widthIn(max = contentMaxWidth)
                 .fillMaxWidth()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -265,6 +344,7 @@ fun ConfigScreen(
                     config = config,
                     lang = lang,
                     allExercises = allExercises,
+                    editingBlueprintId = editingBlueprintId,
                     isExerciseSafe = isExerciseSafe,
                     lastWorkout = lastWorkout,
                     onUpdateDraft = onUpdateCustomDraft,
@@ -277,6 +357,12 @@ fun ConfigScreen(
                     onApplyStarter = onApplyCustomStarter,
                     onCloneWorkout = onCloneWorkoutToCustom,
                     onClearDraft = onClearCustomDraft,
+                    onImportParsedWorkout = onImportParsedWorkout,
+                    onSaveCustomExercise = onSaveCustomExercise,
+                    onDeleteCustomExercise = onDeleteCustomExercise,
+                    onSaveEditingBlueprintInPlace = onSaveEditingBlueprintInPlace,
+                    onSaveEditingBlueprintAsCopy = onSaveEditingBlueprintAsCopy,
+                    onCancelBlueprintEditing = onCancelBlueprintEditing,
                     onShowExerciseInfo = onShowExerciseInfo
                 )
             } else {
@@ -671,7 +757,7 @@ fun ConfigScreen(
                 }
             }
 
-            // Equipment Matrix (shared across modes, includes Bench)
+            // Equipment Matrix + Gym Profiles (shared across modes, includes Bench)
             WodCard {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -686,6 +772,120 @@ fun ConfigScreen(
                         color = WodColors.InkDim
                     )
                 }
+
+                Spacer(Modifier.height(8.dp))
+
+                // Quick Gym Profile Switcher Bar
+                val activeProfile = gymProfiles.find { it.id == config.activeEquipmentProfileId }
+                val activeProfileModified = activeProfile != null && activeProfile.equipment != config.equipment
+                Text(
+                    text = c.gymProfilesLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = WodColors.InkDim
+                )
+                Spacer(Modifier.height(6.dp))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    gymProfiles.forEach { profile ->
+                        val isExactMatch = profile.equipment == config.equipment
+                        val isSelected = (config.activeEquipmentProfileId == profile.id && isExactMatch) ||
+                            (config.activeEquipmentProfileId == null && isExactMatch)
+                        val label = LocalesCritique.profileDisplayName(profile, c)
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (isSelected) accent.soft else WodColors.Canvas,
+                            border = BorderStroke(1.dp, if (isSelected) accent.border else WodColors.Line),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { onApplyEquipmentProfile(profile.id) }
+                                .testTag("gym_profile_${profile.id}")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(
+                                    start = 11.dp,
+                                    end = if (!profile.isBuiltIn) 4.dp else 11.dp,
+                                    top = 4.dp,
+                                    bottom = 4.dp
+                                ),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isSelected) accent.primary else WodColors.InkMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (!profile.isBuiltIn) {
+                                    IconButton(
+                                        onClick = { onDeleteEquipmentProfile(profile.id) },
+                                        modifier = Modifier.testTag("gym_profile_delete_${profile.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.DeleteOutline,
+                                            contentDescription = c.deleteProfileLabel,
+                                            tint = WodColors.InkDim,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (activeProfile != null && !activeProfile.isBuiltIn && activeProfileModified) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = WodColors.Amber.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, WodColors.Amber.copy(alpha = 0.45f)),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { onUpdateEquipmentProfile(activeProfile.id) }
+                                .testTag("gym_profile_update_button")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(Icons.Default.Save, contentDescription = null, tint = WodColors.Amber, modifier = Modifier.size(15.dp))
+                                Text(c.updateProfileButton, style = MaterialTheme.typography.labelMedium, color = WodColors.Amber)
+                            }
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = WodColors.PanelHover,
+                        border = BorderStroke(1.dp, WodColors.LineStrong),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                newProfileName = ""
+                                saveProfileModalOpen = true
+                            }
+                            .testTag("gym_profile_save_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, tint = accent.primary, modifier = Modifier.size(15.dp))
+                            Text(c.saveProfileButton, style = MaterialTheme.typography.labelMedium, color = WodColors.Ink)
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+                HorizontalDivider(color = WodColors.Line)
                 Spacer(Modifier.height(10.dp))
                 val equipEntries = t.equip.entries.toList()
                 equipEntries.chunked(2).forEachIndexed { idx, rowItems ->

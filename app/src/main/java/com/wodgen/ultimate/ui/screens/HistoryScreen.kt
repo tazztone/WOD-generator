@@ -15,6 +15,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -85,6 +87,7 @@ import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.engine.Calculator
 import com.wodgen.ultimate.engine.EngineUtils
 import com.wodgen.ultimate.engine.ScalingEngine
+import com.wodgen.ultimate.engine.WeeklyLoadSummary
 import com.wodgen.ultimate.storage.WodStorage
 import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodButtonVariant
@@ -182,10 +185,12 @@ internal fun computeStreakDays(
     return streak
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HistoryScreen(
     history: List<HistoryEntry>,
     savedWorkouts: List<Workout>,
+    weeklyLoadSummary: WeeklyLoadSummary = WeeklyLoadSummary(),
     lang: String,
     exportJson: () -> String,
     exportCsv: () -> String,
@@ -194,6 +199,7 @@ fun HistoryScreen(
     onDeleteEntry: (String) -> Unit,
     onDeleteSaved: (Workout) -> Unit,
     onRenameSaved: (id: String, title: String) -> Unit,
+    onEditBlueprint: (Workout) -> Unit = {},
     onPreviewWorkout: (Workout) -> Unit,
     onStartWorkout: (Workout) -> Unit,
     onCritiqueWorkout: (Workout) -> Unit = {},
@@ -641,6 +647,16 @@ fun HistoryScreen(
 
             // HISTORY TAB
             if (activeTab == "history") {
+                if (weeklyLoadSummary.sessionsLast7 > 0) {
+                    item(key = "logbook_weekly_load") {
+                        WeeklyLoadTelemetryCard(
+                            summary = weeklyLoadSummary,
+                            lang = lang,
+                            titleOverride = c.logbookWeeklyTitle,
+                            modifier = Modifier.testTag("logbook_weekly_load_card")
+                        )
+                    }
+                }
                 if (history.isNotEmpty()) {
                     item(key = "history_filters") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -971,7 +987,11 @@ fun HistoryScreen(
                                 Spacer(Modifier.height(12.dp))
                                 HorizontalDivider(color = WodColors.Line)
                                 Spacer(Modifier.height(10.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
                                     WodButton(
                                         onClick = { onPreviewWorkout(entry.toWorkout()) },
                                         variant = WodButtonVariant.GHOST,
@@ -979,7 +999,7 @@ fun HistoryScreen(
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                                     ) {
                                         Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Text(ui.view, style = MaterialTheme.typography.labelMedium)
+                                        Text(ui.view, style = MaterialTheme.typography.labelMedium, maxLines = 1)
                                     }
                                     WodButton(
                                         onClick = { onCritiqueWorkout(entry.toWorkout()) },
@@ -989,7 +1009,7 @@ fun HistoryScreen(
                                         modifier = Modifier.testTag("history_critique_${entry.id}")
                                     ) {
                                         Icon(Icons.Default.Analytics, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Text(c.critiqueButton, style = MaterialTheme.typography.labelMedium)
+                                        Text(c.critiqueButton, style = MaterialTheme.typography.labelMedium, maxLines = 1)
                                     }
                                     WodButton(
                                         onClick = { onStartWorkout(entry.toWorkout()) },
@@ -998,7 +1018,7 @@ fun HistoryScreen(
                                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                                     ) {
                                         Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Text(ui.runAgain, style = MaterialTheme.typography.labelMedium)
+                                        Text(ui.runAgain, style = MaterialTheme.typography.labelMedium, maxLines = 1)
                                     }
                                 }
                             }
@@ -1107,22 +1127,37 @@ fun HistoryScreen(
                             Spacer(Modifier.height(12.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 WodButton(
                                     onClick = { onStartWorkout(w) },
                                     variant = WodButtonVariant.SECONDARY,
                                     minHeight = 48.dp,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Text(t.startWorkout, style = MaterialTheme.typography.labelMedium)
+                                    Text(
+                                        text = t.startWorkout,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                WodButton(
+                                    onClick = { onEditBlueprint(w) },
+                                    variant = WodButtonVariant.GHOST,
+                                    minHeight = 48.dp,
+                                    contentPadding = PaddingValues(horizontal = 12.dp),
+                                    modifier = Modifier.testTag("saved_edit_blueprint_${w.id}")
+                                ) {
+                                    Icon(Icons.Default.Edit, contentDescription = c.editBlueprintAction, modifier = Modifier.size(18.dp))
                                 }
                                 WodButton(
                                     onClick = { onCritiqueWorkout(w) },
                                     variant = WodButtonVariant.GHOST,
                                     minHeight = 48.dp,
-                                    contentPadding = PaddingValues(horizontal = 14.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp),
                                     modifier = Modifier.testTag("saved_critique_${w.id}")
                                 ) {
                                     Icon(Icons.Default.Analytics, contentDescription = c.critiqueButton, modifier = Modifier.size(18.dp))
@@ -1131,7 +1166,7 @@ fun HistoryScreen(
                                     onClick = { onPreviewWorkout(w) },
                                     variant = WodButtonVariant.GHOST,
                                     minHeight = 48.dp,
-                                    contentPadding = PaddingValues(horizontal = 14.dp)
+                                    contentPadding = PaddingValues(horizontal = 12.dp)
                                 ) {
                                     Icon(Icons.Default.Visibility, contentDescription = ui.view, modifier = Modifier.size(18.dp))
                                 }

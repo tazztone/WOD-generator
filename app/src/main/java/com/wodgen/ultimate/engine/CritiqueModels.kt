@@ -72,6 +72,9 @@ enum class CritiqueFindingCode {
     STRENGTH_MUSCLE_OVERLOAD,
     STRENGTH_ANTAGONIST_IMBALANCE,
     RECENT_HISTORY_OVERLAP,
+    WEEKLY_CONSECUTIVE_STACK,
+    WEEKLY_PULL_NEGLECTED,
+    WEEKLY_HIGH_FREQUENCY_FATIGUE,
     MISSING_WARMUP,
     // Positive coaching strengths
     PASS_SAFETY,
@@ -79,7 +82,8 @@ enum class CritiqueFindingCode {
     PASS_FLOW,
     PASS_BALANCE,
     PASS_STRENGTH_ORDER,
-    PASS_VARIETY
+    PASS_VARIETY,
+    PASS_WEEKLY_BALANCE
 }
 
 data class ClashTransition(
@@ -153,7 +157,8 @@ data class WorkoutMetrics(
     val totalHardSets: Int = 0,
     val recentOverlapIds: Set<String> = emptySet(),
     val parsedLadderTotalReps: Int? = null,
-    val parsedLadderRounds: Int? = null
+    val parsedLadderRounds: Int? = null,
+    val weeklyLoad: WeeklyLoadSummary = WeeklyLoadSummary()
 )
 
 data class WorkoutCritique(

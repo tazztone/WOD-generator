@@ -87,7 +87,8 @@ data class Exercise(
     val id_g: String? = null,
     val modes: List<String> = listOf("wod", "strength"),
     val role: String = "compound",
-    val muscles: List<String> = emptyList()
+    val muscles: List<String> = emptyList(),
+    val isCustom: Boolean = false
 )
 
 @Serializable
@@ -136,6 +137,71 @@ data class EquipmentConfig(
         "machine" -> machine
         "bench" -> bench
         else -> false
+    }
+}
+
+@Serializable
+data class EquipmentProfile(
+    val id: String,
+    val name: String,
+    val equipment: EquipmentConfig,
+    val isBuiltIn: Boolean = false
+) {
+    companion object {
+        const val ID_FULL_BOX = "full_box"
+        const val ID_HOME_DUMBBELLS = "home_dumbbells"
+        const val ID_HOTEL_BODYWEIGHT = "hotel_bodyweight"
+
+        fun builtInDefaults(): List<EquipmentProfile> = listOf(
+            EquipmentProfile(
+                id = ID_FULL_BOX,
+                name = "Full Box",
+                equipment = EquipmentConfig(
+                    barbell = true,
+                    dumbbell = true,
+                    kettlebell = true,
+                    pullupBar = true,
+                    rings = true,
+                    box = true,
+                    jumpRope = true,
+                    machine = true,
+                    bench = true
+                ),
+                isBuiltIn = true
+            ),
+            EquipmentProfile(
+                id = ID_HOME_DUMBBELLS,
+                name = "Home Dumbbells",
+                equipment = EquipmentConfig(
+                    barbell = false,
+                    dumbbell = true,
+                    kettlebell = false,
+                    pullupBar = true,
+                    rings = false,
+                    box = false,
+                    jumpRope = true,
+                    machine = false,
+                    bench = true
+                ),
+                isBuiltIn = true
+            ),
+            EquipmentProfile(
+                id = ID_HOTEL_BODYWEIGHT,
+                name = "Hotel Bodyweight",
+                equipment = EquipmentConfig(
+                    barbell = false,
+                    dumbbell = false,
+                    kettlebell = false,
+                    pullupBar = false,
+                    rings = false,
+                    box = false,
+                    jumpRope = false,
+                    machine = false,
+                    bench = false
+                ),
+                isBuiltIn = true
+            )
+        )
     }
 }
 
@@ -190,7 +256,8 @@ data class WorkoutConfig(
     val volume: Float = 0.7f,
     val audioSettings: AudioSettings = AudioSettings(),
     val isPartner: Boolean = false,
-    val strengthConfig: StrengthConfig = StrengthConfig()
+    val strengthConfig: StrengthConfig = StrengthConfig(),
+    val activeEquipmentProfileId: String? = EquipmentProfile.ID_FULL_BOX
 )
 
 @Serializable
@@ -429,10 +496,12 @@ data class PlateBreakdown(
 
 @Serializable
 data class BackupPayload(
-    val version: Int = 2,
+    val version: Int = 3,
     val timestamp: String = "",
     val config: WorkoutConfig? = null,
     val history: List<HistoryEntry> = emptyList(),
     val savedWorkouts: List<Workout> = emptyList(),
-    val liftPRs: List<LiftPR> = emptyList()
+    val liftPRs: List<LiftPR> = emptyList(),
+    val gymProfiles: List<EquipmentProfile> = emptyList(),
+    val customExercises: List<Exercise> = emptyList()
 )
