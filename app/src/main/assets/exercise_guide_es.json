@@ -1022,5 +1022,117 @@
       "Empuja fuerte los talones y aprieta glúteos en la extensión completa.",
       "Mantén costillas bajas y barbilla neutra evitando hiperextender."
     ]
+  },
+  "db_bench_press": {
+    "summary": "Press de banca plano con mancuernas para desarrollar pecho, hombros y tríceps con rango natural.",
+    "cues": [
+      "Apoya bien los pies y retrae escápulas contra el banco.",
+      "Baja las mancuernas con control al nivel del pecho con codos a 45°.",
+      "Empuja suavemente arriba hasta extender sobre la parte media del pecho."
+    ]
+  },
+  "incline_db_press": {
+    "summary": "Press inclinado con mancuernas enfocado en pecho superior y deltoides anteriores.",
+    "cues": [
+      "Fija la espalda alta en el banco y mantén muñecas alineadas con codos.",
+      "Desciende las mancuernas hacia la parte alta del pecho con control.",
+      "Empuja arriba y ligeramente hacia adentro hasta bloquear con estabilidad."
+    ]
+  },
+  "arnold_press": {
+    "summary": "Press militar con mancuernas que trabaja todas las cabezas del deltoides en un recorrido completo.",
+    "cues": [
+      "Inicia de pie con mancuernas frente a los hombros y core firme.",
+      "Empuja arriba manteniendo costillas bajas y espalda neutra.",
+      "Bloquea sobre los hombros antes de bajar con control total."
+    ]
+  },
+  "db_lateral_raise": {
+    "summary": "Elevación lateral con mancuernas aislando el deltoides medio para amplitud y estabilidad de hombro.",
+    "cues": [
+      "Mantén torso erguido y codos ligeramente flexionados a los costados.",
+      "Eleva los brazos hasta la altura de los hombros sin balancearte.",
+      "Haz una breve pausa arriba y baja lento sin encoger trapecios."
+    ]
+  },
+  "db_tricep_ext": {
+    "summary": "Extensión de tríceps sobre la cabeza con mancuerna priorizando la cabeza larga del tríceps.",
+    "cues": [
+      "Activa el core y mantén los brazos verticales cerca de las orejas.",
+      "Flexiona solo los codos bajando la mancuerna detrás de la cabeza.",
+      "Extiende los antebrazos arriba sin abrir los codos hacia fuera."
+    ]
+  },
+  "skull_crusher": {
+    "summary": "Extensión de tríceps acostado con barra en banco para máxima tensión en las tres cabezas.",
+    "cues": [
+      "Acuéstate firme con pies plantados y barra alineada sobre los hombros.",
+      "Dobla solo los codos bajando la barra con control hacia la frente.",
+      "Extiende hasta bloquear manteniendo los húmeros inmóviles."
+    ]
+  },
+  "chinup": {
+    "summary": "Dominada supina enfatizando dorsales, bíceps y espalda alta con gran palanca mecánica.",
+    "cues": [
+      "Inicia en suspensión activa con palmas hacia ti al ancho de hombros.",
+      "Tira llevando codos hacia las costillas hasta superar la barra con la barbilla.",
+      "Desciende controlado hasta estirar brazos sin balancear piernas."
+    ]
+  },
+  "bb_bicep_curl": {
+    "summary": "Curl clásico con barra de pie para desarrollar fuerza y volumen simétrico de bíceps.",
+    "cues": [
+      "Mantén postura firme con codos pegados al torso y abdomen apretado.",
+      "Sube la barra hacia los hombros sin inclinarte hacia atrás.",
+      "Aprieta arriba y baja lento hasta extender con control."
+    ]
+  },
+  "db_bicep_curl": {
+    "summary": "Curl de bíceps con mancuernas trabajando cada brazo de forma independiente y equilibrada.",
+    "cues": [
+      "Mantén los brazos superiores quietos a los lados con hombros bajos.",
+      "Flexiona ambas mancuernas hacia los hombros con muñecas firmes.",
+      "Controla toda la bajada sin impulsar con la cadera."
+    ]
+  },
+  "db_hammer_curl": {
+    "summary": "Curl martillo en agarre neutro enfocado en braquial, antebrazos y fuerza de agarre.",
+    "cues": [
+      "Sujeta mancuernas con palmas enfrentadas y codos junto a las costillas.",
+      "Sube las pesas hacia la parte frontal de los hombros sin impulso.",
+      "Haz una breve pausa arriba y baja manteniendo tensión continua."
+    ]
+  },
+  "db_rear_delt_fly": {
+    "summary": "Pájaros inclinados con mancuernas para fortalecer deltoides posteriores y romboides.",
+    "cues": [
+      "Inclina la cadera atrás con espalda plana y brazos colgando bajo hombros.",
+      "Abre los brazos hacia los lados juntando escápulas en el punto alto.",
+      "Desciende suavemente sin levantar el torso."
+    ]
+  },
+  "bb_shrug": {
+    "summary": "Encogimientos con barra de pie para fortalecer trapecios superiores y agarre pesado.",
+    "cues": [
+      "Sujeta la barra con brazos rectos, pecho erguido y core firme.",
+      "Eleva los hombros recto hacia las orejas sin rotarlos.",
+      "Sostén un instante la contracción y baja con control."
+    ]
+  },
+  "bb_hip_thrust": {
+    "summary": "Empuje de cadera con barra apoyado en banco para máxima potencia de glúteos.",
+    "cues": [
+      "Apoya escápulas en el banco con la barra protegida sobre la cadera.",
+      "Empuja con talones hasta extender horizontalmente y aprieta glúteos.",
+      "Mantén barbilla neutra y costillas abajo sin arquear la lumbar."
+    ]
+  },
+  "standing_calf_raise": {
+    "summary": "Elevación de talones de pie fortaleciendo gemelos, sóleo y estabilidad de tobillo.",
+    "cues": [
+      "Párate erguido repartiendo el peso por igual en ambos antepiés.",
+      "Sube suave sobre las puntas hasta contraer al máximo las pantorrillas.",
+      "Pausa arriba y baja talones lentamente al suelo."
+    ]
   }
 }

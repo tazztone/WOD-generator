@@ -4,11 +4,15 @@ import android.content.Context
 import com.wodgen.ultimate.data.BackupPayload
 import com.wodgen.ultimate.data.HistoryEntry
 import com.wodgen.ultimate.data.LiftPR
+import com.wodgen.ultimate.data.StrengthConfig
+import com.wodgen.ultimate.data.StrengthSessionCheckpoint
 import com.wodgen.ultimate.data.TimerCheckpoint
+import com.wodgen.ultimate.data.TrainingMode
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.data.WorkoutConfig
 import com.wodgen.ultimate.engine.EngineUtils
 import com.wodgen.ultimate.engine.ScalingEngine
+import com.wodgen.ultimate.engine.StrengthGenerator
 import com.wodgen.ultimate.engine.WorkoutGenerator
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -28,6 +32,7 @@ class WodStorage(context: Context) {
         private const val KEY_SAVED = "wod_saved_v1"
         private const val KEY_PRS = "wod_lift_prs_v1"
         private const val KEY_TIMER = "wod_timer_v1"
+        private const val KEY_STRENGTH_SESSION = "wod_strength_session_v1"
         private const val KEY_LANG = "wod_lang"
         private const val KEY_UNIT = "wod_unit"
         private const val KEY_NOTIF_ASKED = "wod_notif_asked"
@@ -42,6 +47,9 @@ class WodStorage(context: Context) {
         const val MAX_TITLE_LEN = 60
         const val MAX_LIFT_NAME_LEN = 60
 
+        private val ALLOWED_MODES = setOf("WOD", "STRENGTH")
+        private val ALLOWED_SPLITS = StrengthGenerator.SPLITS.toSet()
+        private val ALLOWED_GOALS = StrengthGenerator.GOALS.toSet()
         private val ALLOWED_DIFFICULTIES = setOf("Rx", "Scaled", "Beginner")
         private val ALLOWED_FOCUS = setOf("Balanced", "Cardio", "Strength", "Gymnastics", "Core")
         private val ALLOWED_TEMPLATES = setOf("Random", "AMRAP", "RFT", "EMOM", "Chipper", "Tabata", "Ladder", "Death By")
@@ -66,7 +74,20 @@ class WodStorage(context: Context) {
             return ((clamped + 2) / 5) * 5
         }
 
+        private fun snapStrengthDuration(minutes: Int): Int {
+            val clamped = minutes.coerceIn(20, 90)
+            return ((clamped + 2) / 5) * 5
+        }
+
+        fun sanitizeStrengthConfig(sc: StrengthConfig): StrengthConfig = sc.copy(
+            split = sc.split.takeIf { it in ALLOWED_SPLITS } ?: "Full Body",
+            goal = sc.goal.takeIf { it in ALLOWED_GOALS } ?: "Hypertrophy",
+            duration = snapStrengthDuration(sc.duration),
+            numExercises = sc.numExercises.coerceIn(3, 8)
+        )
+
         fun sanitizeConfig(config: WorkoutConfig): WorkoutConfig = config.copy(
+            mode = config.mode.takeIf { it in ALLOWED_MODES } ?: TrainingMode.WOD.id,
             duration = snapDuration(config.duration),
             numExercises = config.numExercises.coerceIn(2, 12),
             warmupDuration = snapToAllowed(config.warmupDuration, ALLOWED_WARMUP_DURATIONS),
@@ -75,7 +96,8 @@ class WodStorage(context: Context) {
             focus = config.focus.takeIf { it in ALLOWED_FOCUS } ?: "Balanced",
             templateType = config.templateType.takeIf { it in ALLOWED_TEMPLATES } ?: "Random",
             avoid = config.avoid.filter { it in ALLOWED_INJURIES }.distinct(),
-            volume = if (config.volume.isFinite()) config.volume.coerceIn(0f, 1f) else 0.7f
+            volume = if (config.volume.isFinite()) config.volume.coerceIn(0f, 1f) else 0.7f,
+            strengthConfig = sanitizeStrengthConfig(config.strengthConfig)
         )
 
         fun sanitizeTimerCheckpoint(cp: TimerCheckpoint): TimerCheckpoint? {
@@ -92,28 +114,84 @@ class WodStorage(context: Context) {
             )
         }
 
-        fun sanitizeHistoryEntry(entry: HistoryEntry): HistoryEntry = entry.copy(
-            id = entry.id.trim().take(80),
-            title = entry.title?.trim()?.take(MAX_TITLE_LEN)?.ifEmpty { null },
-            template = entry.template.takeIf { it in ALLOWED_TEMPLATES && it != "Random" } ?: "AMRAP",
-            timeCap = entry.timeCap.coerceIn(1, 240),
-            rounds = entry.rounds?.coerceIn(1, 500),
-            difficulty = entry.difficulty.takeIf { it in ALLOWED_DIFFICULTIES } ?: "Rx",
-            focus = entry.focus.takeIf { it in ALLOWED_FOCUS } ?: "Balanced",
-            score = entry.score.trim().take(MAX_SCORE_LEN).ifEmpty { "Completed" },
-            notes = entry.notes.trim().take(MAX_NOTES_LEN),
-            timeTaken = entry.timeTaken.coerceIn(0, 86400)
-        )
+        fun sanitizeStrengthCheckpoint(cp: StrengthSessionCheckpoint): StrengthSessionCheckpoint? {
+            if (cp.state.isFinished || cp.state.exercises.isEmpty()) return null
+            val safeWorkout = sanitizeWorkout(cp.workout)
+            val safeState = cp.state.copy(
+                workoutId = cp.state.workoutId.trim().take(80),
+                split = cp.state.split.takeIf { it in ALLOWED_SPLITS } ?: "Full Body",
+                goal = cp.state.goal.takeIf { it in ALLOWED_GOALS } ?: "Hypertrophy",
+                unit = sanitizeUnit(cp.state.unit),
+                elapsedSeconds = cp.state.elapsedSeconds.coerceIn(0, 86400),
+                restSecondsLeft = cp.state.restSecondsLeft.coerceIn(0, 600),
+                restTotalSeconds = cp.state.restTotalSeconds.coerceIn(0, 600),
+                activeExerciseIndex = cp.state.activeExerciseIndex.coerceIn(0, (cp.state.exercises.size - 1).coerceAtLeast(0))
+            )
+            return cp.copy(
+                workout = safeWorkout,
+                state = safeState,
+                savedAt = maxOf(0L, cp.savedAt)
+            )
+        }
 
-        fun sanitizeWorkout(workout: Workout): Workout = workout.copy(
-            id = workout.id.trim().take(80),
-            title = workout.title?.trim()?.take(MAX_TITLE_LEN)?.ifEmpty { null },
-            template = workout.template.takeIf { it in ALLOWED_TEMPLATES && it != "Random" } ?: "AMRAP",
-            timeCap = workout.timeCap.coerceIn(1, 240),
-            rounds = workout.rounds?.coerceIn(1, 500),
-            difficulty = workout.difficulty.takeIf { it in ALLOWED_DIFFICULTIES } ?: "Rx",
-            focus = workout.focus.takeIf { it in ALLOWED_FOCUS } ?: "Balanced"
-        )
+        fun sanitizeHistoryEntry(entry: HistoryEntry): HistoryEntry {
+            val safeMode = entry.mode.takeIf { it in ALLOWED_MODES } ?: TrainingMode.WOD.id
+            val isStrength = safeMode == TrainingMode.STRENGTH.id
+            val safeTemplate = if (isStrength) {
+                entry.template.takeIf { it in ALLOWED_SPLITS } ?: entry.strengthSplit?.takeIf { it in ALLOWED_SPLITS } ?: "Full Body"
+            } else {
+                entry.template.takeIf { it in ALLOWED_TEMPLATES && it != "Random" } ?: "AMRAP"
+            }
+            val safeFocus = if (isStrength) {
+                entry.focus.takeIf { it in ALLOWED_GOALS } ?: entry.strengthGoal?.takeIf { it in ALLOWED_GOALS } ?: "Hypertrophy"
+            } else {
+                entry.focus.takeIf { it in ALLOWED_FOCUS } ?: "Balanced"
+            }
+            return entry.copy(
+                id = entry.id.trim().take(80),
+                title = entry.title?.trim()?.take(MAX_TITLE_LEN)?.ifEmpty { null },
+                mode = safeMode,
+                template = safeTemplate,
+                timeCap = entry.timeCap.coerceIn(1, 240),
+                rounds = entry.rounds?.coerceIn(1, 500),
+                difficulty = entry.difficulty.takeIf { it in ALLOWED_DIFFICULTIES } ?: "Rx",
+                focus = safeFocus,
+                strengthSplit = if (isStrength) (entry.strengthSplit?.takeIf { it in ALLOWED_SPLITS } ?: safeTemplate) else null,
+                strengthGoal = if (isStrength) (entry.strengthGoal?.takeIf { it in ALLOWED_GOALS } ?: safeFocus) else null,
+                score = entry.score.trim().take(MAX_SCORE_LEN).ifEmpty { "Completed" },
+                notes = entry.notes.trim().take(MAX_NOTES_LEN),
+                timeTaken = entry.timeTaken.coerceIn(0, 86400),
+                totalVolume = if (entry.totalVolume.isFinite()) entry.totalVolume.coerceIn(0.0, 10_000_000.0) else 0.0,
+                unit = sanitizeUnit(entry.unit)
+            )
+        }
+
+        fun sanitizeWorkout(workout: Workout): Workout {
+            val safeMode = workout.mode.takeIf { it in ALLOWED_MODES } ?: TrainingMode.WOD.id
+            val isStrength = safeMode == TrainingMode.STRENGTH.id
+            val safeTemplate = if (isStrength) {
+                workout.template.takeIf { it in ALLOWED_SPLITS } ?: workout.strengthSplit?.takeIf { it in ALLOWED_SPLITS } ?: "Full Body"
+            } else {
+                workout.template.takeIf { it in ALLOWED_TEMPLATES && it != "Random" } ?: "AMRAP"
+            }
+            val safeFocus = if (isStrength) {
+                workout.focus.takeIf { it in ALLOWED_GOALS } ?: workout.strengthGoal?.takeIf { it in ALLOWED_GOALS } ?: "Hypertrophy"
+            } else {
+                workout.focus.takeIf { it in ALLOWED_FOCUS } ?: "Balanced"
+            }
+            return workout.copy(
+                id = workout.id.trim().take(80),
+                title = workout.title?.trim()?.take(MAX_TITLE_LEN)?.ifEmpty { null },
+                mode = safeMode,
+                template = safeTemplate,
+                timeCap = workout.timeCap.coerceIn(1, 240),
+                rounds = workout.rounds?.coerceIn(1, 500),
+                difficulty = workout.difficulty.takeIf { it in ALLOWED_DIFFICULTIES } ?: "Rx",
+                focus = safeFocus,
+                strengthSplit = if (isStrength) (workout.strengthSplit?.takeIf { it in ALLOWED_SPLITS } ?: safeTemplate) else null,
+                strengthGoal = if (isStrength) (workout.strengthGoal?.takeIf { it in ALLOWED_GOALS } ?: safeFocus) else null
+            )
+        }
 
         fun sanitizeLiftPR(pr: LiftPR): LiftPR = pr.copy(
             id = pr.id.trim().take(80),
@@ -285,6 +363,20 @@ class WodStorage(context: Context) {
         prefs.edit().remove(KEY_TIMER).apply()
     }
 
+    fun loadStrengthSessionCheckpoint(): StrengthSessionCheckpoint? {
+        val raw = prefs.getString(KEY_STRENGTH_SESSION, null) ?: return null
+        val cp = runCatching { compactJson.decodeFromString<StrengthSessionCheckpoint>(raw) }.getOrNull() ?: return null
+        return sanitizeStrengthCheckpoint(cp)
+    }
+
+    fun saveStrengthSessionCheckpoint(cp: StrengthSessionCheckpoint) {
+        prefs.edit().putString(KEY_STRENGTH_SESSION, compactJson.encodeToString(cp)).apply()
+    }
+
+    fun clearStrengthSessionCheckpoint() {
+        prefs.edit().remove(KEY_STRENGTH_SESSION).apply()
+    }
+
     fun exportBackupJson(
         config: WorkoutConfig = loadConfig(),
         history: List<HistoryEntry> = loadHistory(),
@@ -324,13 +416,19 @@ class WodStorage(context: Context) {
     fun escapeCsvCell(value: String): String = escapeCsvCellStatic(value)
 
     fun exportHistoryCsv(history: List<HistoryEntry>, lang: String): String {
-        val header = "Date,Template,Score,PR,TimeTakenSec,TimeCapMin,Rounds,Partner,Exercises,Notes"
+        val header = "Date,Mode,Template,Score,PR,TimeTakenSec,TimeCapMin,Rounds,Partner,Volume,Exercises,Notes"
         val rows = history.map { entry ->
             val exercises = entry.exercises.joinToString(" | ") { we ->
                 "${ScalingEngine.formatReps(we.reps, we.exercise)} ${EngineUtils.getExerciseName(we.exercise, lang)}"
             }
+            val volumeCell = if (entry.totalVolume > 0.0) {
+                "${entry.totalVolume.toInt()} ${entry.unit}"
+            } else {
+                ""
+            }
             listOf(
                 entry.date.ifEmpty { entry.timestamp },
+                entry.mode,
                 entry.template,
                 entry.score,
                 if (entry.isPR) "Yes" else "No",
@@ -338,6 +436,7 @@ class WodStorage(context: Context) {
                 entry.timeCap.toString(),
                 entry.rounds?.toString().orEmpty(),
                 if (entry.isPartner) "Yes" else "No",
+                volumeCell,
                 exercises,
                 entry.notes
             ).joinToString(",") { escapeCsvCell(it) }

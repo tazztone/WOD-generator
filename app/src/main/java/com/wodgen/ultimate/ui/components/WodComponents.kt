@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.wodgen.ultimate.ui.theme.DisplayFont
+import com.wodgen.ultimate.ui.theme.LocalModeAccent
 import com.wodgen.ultimate.ui.theme.WodColors
 
 enum class WodButtonVariant { PRIMARY, SECONDARY, GHOST, DANGER }
@@ -98,6 +99,7 @@ fun WodButton(
     content: @Composable RowScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(12.dp)
+    val accent = LocalModeAccent.current
     when (variant) {
         WodButtonVariant.PRIMARY -> Button(
             onClick = onClick,
@@ -105,9 +107,9 @@ fun WodButton(
             shape = shape,
             contentPadding = contentPadding,
             colors = ButtonDefaults.buttonColors(
-                containerColor = WodColors.Volt,
+                containerColor = accent.primary,
                 contentColor = WodColors.Canvas,
-                disabledContainerColor = WodColors.Volt.copy(alpha = 0.28f),
+                disabledContainerColor = accent.primary.copy(alpha = 0.28f),
                 disabledContentColor = WodColors.Canvas.copy(alpha = 0.6f)
             ),
             modifier = modifier.heightIn(min = minHeight)
@@ -181,8 +183,9 @@ fun WodSwitch(
     modifier: Modifier = Modifier,
     interactive: Boolean = true
 ) {
+    val accent = LocalModeAccent.current
     val trackColor by animateColorAsState(
-        targetValue = if (checked) WodColors.Volt else WodColors.PanelHover,
+        targetValue = if (checked) accent.primary else WodColors.PanelHover,
         label = "switchTrack"
     )
     val thumbColor by animateColorAsState(
@@ -216,7 +219,7 @@ fun WodSwitch(
             .background(trackColor)
             .border(
                 width = 1.dp,
-                color = if (checked) WodColors.Volt else WodColors.LineStrong,
+                color = if (checked) accent.primary else WodColors.LineStrong,
                 shape = CircleShape
             ),
         contentAlignment = Alignment.CenterStart
@@ -300,13 +303,14 @@ fun <T> WodDropdown(
             onDismissRequest = { expanded = false },
             containerColor = WodColors.PanelHover
         ) {
+            val accent = LocalModeAccent.current
             options.forEach { (value, label) ->
                 val isSelected = value == selected
                 DropdownMenuItem(
                     text = {
                         Text(
                             text = label,
-                            color = if (isSelected) WodColors.Volt else WodColors.Ink,
+                            color = if (isSelected) accent.primary else WodColors.Ink,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                         )
                     },

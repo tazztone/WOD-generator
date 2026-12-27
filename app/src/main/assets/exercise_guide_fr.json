@@ -1022,5 +1022,117 @@
       "Ancrez les talons et contractez fort les fessiers en extension.",
       "Gardez côtes rentrées et menton neutre sans cambrer le bas du dos."
     ]
+  },
+  "db_bench_press": {
+    "summary": "Développé couché aux haltères pour bâtir pectoraux, épaules et triceps sur une amplitude naturelle.",
+    "cues": [
+      "Ancrez les pieds au sol et serrez les omoplates contre le banc.",
+      "Descendez les haltères vers la poitrine avec les coudes à 45 degrés.",
+      "Poussez de manière fluide jusqu'au verrouillage au-dessus du buste."
+    ]
+  },
+  "incline_db_press": {
+    "summary": "Développé incliné aux haltères ciblant le haut des pectoraux et les deltoïdes antérieurs.",
+    "cues": [
+      "Plaquez le haut du dos sur le banc, poignets alignés avec les coudes.",
+      "Descendez les haltères vers le haut de la poitrine sous contrôle.",
+      "Poussez vers le haut et légèrement vers le centre jusqu'au verrouillage."
+    ]
+  },
+  "arnold_press": {
+    "summary": "Développé épaules aux haltères sollicitant l'ensemble du deltoïde sur une trajectoire complète.",
+    "cues": [
+      "Démarrez debout, haltères devant les épaules et gainage ferme.",
+      "Poussez au-dessus de la tête en gardant les côtes rentrées.",
+      "Verrouillez aligné avant de redescendre lentement."
+    ]
+  },
+  "db_lateral_raise": {
+    "summary": "Élévations latérales aux haltères isolant le faisceau moyen des épaules.",
+    "cues": [
+      "Restez droit, haltères le long du corps et coudes légèrement fléchis.",
+      "Montez les bras jusqu'à hauteur d'épaules sans élan du buste.",
+      "Marquez une courte pause puis redescendez sans hausser les trapèzes."
+    ]
+  },
+  "db_tricep_ext": {
+    "summary": "Extension triceps au-dessus de la tête ciblant le chef long en position étirée.",
+    "cues": [
+      "Gainez le tronc et gardez les bras verticaux près des oreilles.",
+      "Pliez uniquement les coudes pour descendre l'haltère derrière la tête.",
+      "Tendez les avant-bras sans écarter les coudes."
+    ]
+  },
+  "skull_crusher": {
+    "summary": "Barre au front sur banc générant une forte tension sur l'ensemble des triceps.",
+    "cues": [
+      "Allongez-vous stable, pieds ancrés et barre au-dessus des épaules.",
+      "Fléchissez uniquement les coudes en amenant la barre vers le front.",
+      "Verrouillez en haut en gardant les humérus parfaitement fixes."
+    ]
+  },
+  "chinup": {
+    "summary": "Tractions en supination développant fortement dorsaux, biceps et haut du dos.",
+    "cues": [
+      "Partez en suspension active, paumes vers vous largeur d'épaules.",
+      "Tirez les coudes vers les côtes jusqu'à passer le menton au-dessus.",
+      "Redescendez bras tendus avec contrôle sans balancer les jambes."
+    ]
+  },
+  "bb_bicep_curl": {
+    "summary": "Curl biceps à la barre debout chargeant symétriquement les deux bras.",
+    "cues": [
+      "Tenez-vous droit, coudes près du buste et abdominaux gainés.",
+      "Montez la barre vers les épaules sans pencher le dos en arrière.",
+      "Contractez en haut puis redescendez lentement."
+    ]
+  },
+  "db_bicep_curl": {
+    "summary": "Curl aux haltères debout renforçant chaque biceps indépendamment.",
+    "cues": [
+      "Gardez les bras immobiles le long du buste et les épaules basses.",
+      "Montez les haltères vers les épaules avec poignets neutres.",
+      "Contrôlez toute la descente sans élan des hanches."
+    ]
+  },
+  "db_hammer_curl": {
+    "summary": "Curl marteau en prise neutre ciblant brachial, avant-bras et poigne.",
+    "cues": [
+      "Tenez les haltères paumes face à face, coudes contre les côtes.",
+      "Montez droit vers l'avant des épaules de manière fluide.",
+      "Marquez un temps en haut et redescendez sous tension."
+    ]
+  },
+  "db_rear_delt_fly": {
+    "summary": "Oiseau buste penché renforçant l'arrière des épaules et les rhomboïdes.",
+    "cues": [
+      "Penchez le buste dos plat avec haltères suspendus sous les épaules.",
+      "Écartez les bras coudes souples en serrant les omoplates en haut.",
+      "Revenez lentement sans redresser le buste."
+    ]
+  },
+  "bb_shrug": {
+    "summary": "Haussements d'épaules à la barre pour renforcer trapèzes supérieurs et prise.",
+    "cues": [
+      "Restez droit bras tendus en tenant fermement la barre.",
+      "Montez les épaules verticalement vers les oreilles sans rouler.",
+      "Maintenez une seconde en haut avant de redescendre doucement."
+    ]
+  },
+  "bb_hip_thrust": {
+    "summary": "Hip thrust lourd à la barre sur banc maximisant la force des fessiers.",
+    "cues": [
+      "Appuyez les omoplates sur le banc, barre protégée sur les hanches.",
+      "Poussez dans les talons jusqu'à l'extension horizontale des hanches.",
+      "Gardez côtes basses et menton rentré sans cambrer les lombaires."
+    ]
+  },
+  "standing_calf_raise": {
+    "summary": "Extensions mollets debout renforçant mollets et stabilité de cheville.",
+    "cues": [
+      "Tenez-vous droit, poids réparti sur l'avant des deux pieds.",
+      "Montez sur la pointe des pieds jusqu'à contraction complète.",
+      "Marquez une pause en haut puis redescendez les talons lentement."
+    ]
   }
 }

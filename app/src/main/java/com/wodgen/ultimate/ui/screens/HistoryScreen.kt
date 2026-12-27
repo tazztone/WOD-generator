@@ -71,7 +71,9 @@ import androidx.compose.ui.unit.sp
 import com.wodgen.ultimate.data.HistoryEntry
 import com.wodgen.ultimate.data.Locales
 import com.wodgen.ultimate.data.LocalesUi
+import com.wodgen.ultimate.data.TrainingMode
 import com.wodgen.ultimate.data.Workout
+import com.wodgen.ultimate.engine.Calculator
 import com.wodgen.ultimate.engine.EngineUtils
 import com.wodgen.ultimate.engine.ScalingEngine
 import com.wodgen.ultimate.storage.WodStorage
@@ -81,7 +83,10 @@ import com.wodgen.ultimate.ui.components.WodCard
 import com.wodgen.ultimate.ui.components.WodDropdown
 import com.wodgen.ultimate.ui.components.WodModal
 import com.wodgen.ultimate.ui.theme.DisplayFont
+import com.wodgen.ultimate.ui.theme.LocalModeAccent
 import com.wodgen.ultimate.ui.theme.MonoFont
+import com.wodgen.ultimate.ui.theme.StrengthAccent
+import com.wodgen.ultimate.ui.theme.WodAccent
 import com.wodgen.ultimate.ui.theme.WodColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -192,8 +197,10 @@ fun HistoryScreen(
     val scope = rememberCoroutineScope()
     val t = Locales.get(lang)
     val ui = LocalesUi.get(lang)
+    val accent = LocalModeAccent.current
     var activeTab by rememberSaveable { mutableStateOf("history") }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var modeFilter by rememberSaveable { mutableStateOf("all") }
     var templateFilter by rememberSaveable { mutableStateOf("All") }
     var prOnly by rememberSaveable { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
@@ -268,9 +275,10 @@ fun HistoryScreen(
     val prCount = remember(history) { history.count { it.isPR } }
     val streakDays = remember(history) { computeStreakDays(history) }
 
-    val filteredHistory = remember(history, searchQuery, templateFilter, prOnly, lang) {
+    val filteredHistory = remember(history, searchQuery, modeFilter, templateFilter, prOnly, lang) {
         val q = searchQuery.trim().lowercase()
         history.filter { entry ->
+            if (modeFilter != "all" && TrainingMode.fromId(entry.mode).id != modeFilter) return@filter false
             if (templateFilter != "All" && entry.template != templateFilter) return@filter false
             if (prOnly && !entry.isPR) return@filter false
             if (q.isEmpty()) return@filter true
@@ -279,6 +287,8 @@ fun HistoryScreen(
                 entry.score.lowercase().contains(q) ||
                 entry.notes.lowercase().contains(q) ||
                 (entry.title?.lowercase()?.contains(q) == true) ||
+                (entry.strengthSplit?.lowercase()?.contains(q) == true) ||
+                (entry.strengthGoal?.lowercase()?.contains(q) == true) ||
                 exText.contains(q)
         }
     }
@@ -591,13 +601,13 @@ fun HistoryScreen(
                                 .testTag("history_tab_$id"),
                             shape = RoundedCornerShape(9.dp),
                             color = if (active) WodColors.PanelHover else WodColors.Panel,
-                            border = if (active) BorderStroke(1.dp, WodColors.VoltBorder) else null
+                            border = if (active) BorderStroke(1.dp, accent.border) else null
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (active) WodColors.Volt else WodColors.InkMuted,
+                                    color = if (active) accent.primary else WodColors.InkMuted,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -636,15 +646,62 @@ fun HistoryScreen(
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(
+                                    "all" to ui.allModes,
+                                    TrainingMode.WOD.id to ui.modeWod,
+                                    TrainingMode.STRENGTH.id to ui.modeStrength
+                                ).forEach { (id, label) ->
+                                    val selectedMode = modeFilter == id
+                                    val chipAccent = when (id) {
+                                        TrainingMode.STRENGTH.id -> StrengthAccent
+                                        TrainingMode.WOD.id -> WodAccent
+                                        else -> accent
+                                    }
+                                    Surface(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .semantics {
+                                                role = Role.RadioButton
+                                                selected = selectedMode
+                                            }
+                                            .clickable {
+                                                modeFilter = id
+                                                if (id == TrainingMode.STRENGTH.id) templateFilter = "All"
+                                            }
+                                            .testTag("history_mode_$id"),
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (selectedMode) chipAccent.soft else WodColors.Panel,
+                                        border = BorderStroke(1.dp, if (selectedMode) chipAccent.border else WodColors.Line)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = if (selectedMode) chipAccent.primary else WodColors.InkMuted,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                WodDropdown(
-                                    selected = templateFilter,
-                                    options = TEMPLATE_FILTERS.map { it to (if (it == "All") ui.allTemplates else it) },
-                                    onSelect = { templateFilter = it },
-                                    modifier = Modifier.weight(1f)
-                                )
+                                if (modeFilter != TrainingMode.STRENGTH.id) {
+                                    WodDropdown(
+                                        selected = templateFilter,
+                                        options = TEMPLATE_FILTERS.map { it to (if (it == "All") ui.allTemplates else it) },
+                                        onSelect = { templateFilter = it },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
                                 Surface(
                                     modifier = Modifier
                                         .heightIn(min = 48.dp)
@@ -656,8 +713,8 @@ fun HistoryScreen(
                                         .clickable { prOnly = !prOnly }
                                         .testTag("history_pr_filter"),
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (prOnly) WodColors.VoltSoft else WodColors.Panel,
-                                    border = BorderStroke(1.dp, if (prOnly) WodColors.VoltBorder else WodColors.Line)
+                                    color = if (prOnly) accent.soft else WodColors.Panel,
+                                    border = BorderStroke(1.dp, if (prOnly) accent.border else WodColors.Line)
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 14.dp),
@@ -667,13 +724,13 @@ fun HistoryScreen(
                                         Icon(
                                             Icons.Default.EmojiEvents,
                                             contentDescription = null,
-                                            tint = if (prOnly) WodColors.Volt else WodColors.InkMuted,
+                                            tint = if (prOnly) accent.primary else WodColors.InkMuted,
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Text(
                                             ui.prsOnly,
                                             style = MaterialTheme.typography.labelMedium,
-                                            color = if (prOnly) WodColors.Volt else WodColors.InkMuted
+                                            color = if (prOnly) accent.primary else WodColors.InkMuted
                                         )
                                     }
                                 }
@@ -716,6 +773,15 @@ fun HistoryScreen(
                     }
                     else -> {
                         items(items = filteredHistory, key = { it.id }) { entry ->
+                            val isStrengthEntry = TrainingMode.fromId(entry.mode) == TrainingMode.STRENGTH
+                            val entryAccent = if (isStrengthEntry) StrengthAccent else WodAccent
+                            val entryTitle = entry.title?.takeIf { it.isNotBlank() }
+                                ?: if (isStrengthEntry) {
+                                    val splitKey = entry.strengthSplit ?: entry.template
+                                    ui.splitNames[splitKey] ?: splitKey
+                                } else {
+                                    entry.template
+                                }
                             WodCard {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -727,18 +793,32 @@ fun HistoryScreen(
                                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(5.dp),
+                                                color = entryAccent.soft,
+                                                border = BorderStroke(1.dp, entryAccent.border)
+                                            ) {
+                                                Text(
+                                                    text = if (isStrengthEntry) ui.modeStrength.uppercase() else ui.modeWod,
+                                                    fontFamily = MonoFont,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 9.sp,
+                                                    color = entryAccent.primary,
+                                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                                )
+                                            }
                                             Text(
-                                                text = entry.title?.takeIf { it.isNotBlank() } ?: entry.template,
+                                                text = entryTitle,
                                                 fontFamily = MonoFont,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 12.sp,
-                                                color = WodColors.Volt
+                                                color = entryAccent.primary
                                             )
                                             if (entry.timeTaken > 0) {
                                                 Text("· ${formatSec(entry.timeTaken)}", fontFamily = MonoFont, fontSize = 12.sp, color = WodColors.InkMuted)
                                             }
                                             if (entry.isPR) {
-                                                Text("· PR", fontFamily = MonoFont, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = WodColors.Volt)
+                                                Text("· PR", fontFamily = MonoFont, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = entryAccent.primary)
                                             }
                                         }
                                         Spacer(Modifier.height(4.dp))
@@ -833,6 +913,15 @@ fun HistoryScreen(
                     }
                 } else {
                     items(items = savedWorkouts, key = { it.id }) { w ->
+                        val isSavedStrength = TrainingMode.fromId(w.mode) == TrainingMode.STRENGTH
+                        val savedAccent = if (isSavedStrength) StrengthAccent else WodAccent
+                        val savedTitle = w.title?.takeIf { it.isNotBlank() }
+                            ?: if (isSavedStrength) {
+                                val splitKey = w.strengthSplit ?: w.template
+                                ui.splitNames[splitKey] ?: splitKey
+                            } else {
+                                w.template
+                            }
                         WodCard {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -840,19 +929,43 @@ fun HistoryScreen(
                                 verticalAlignment = Alignment.Top
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = w.title?.takeIf { it.isNotBlank() } ?: w.template,
-                                        fontFamily = DisplayFont,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 24.sp,
-                                        color = WodColors.Ink,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Surface(
+                                            shape = RoundedCornerShape(5.dp),
+                                            color = savedAccent.soft,
+                                            border = BorderStroke(1.dp, savedAccent.border)
+                                        ) {
+                                            Text(
+                                                text = if (isSavedStrength) ui.modeStrength.uppercase() else ui.modeWod,
+                                                fontFamily = MonoFont,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 9.sp,
+                                                color = savedAccent.primary,
+                                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                            )
+                                        }
+                                        Text(
+                                            text = savedTitle,
+                                            fontFamily = DisplayFont,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 24.sp,
+                                            color = WodColors.Ink,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                     Text(
                                         text = buildString {
-                                            append("${w.template} · ${w.timeCap} ${ui.minShort}")
-                                            if (w.rounds != null) append(" · ${w.rounds} ${t.rounds}")
+                                            if (isSavedStrength) {
+                                                val goalKey = w.strengthGoal ?: w.focus
+                                                append("${ui.goalNames[goalKey] ?: goalKey} · ${w.timeCap} ${ui.minShort}")
+                                            } else {
+                                                append("${w.template} · ${w.timeCap} ${ui.minShort}")
+                                                if (w.rounds != null) append(" · ${w.rounds} ${t.rounds}")
+                                            }
                                         },
                                         fontFamily = MonoFont,
                                         fontSize = 12.sp,

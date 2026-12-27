@@ -33,7 +33,7 @@ object WorkoutGenerator {
         val exerciseMap = exerciseDb.associateBy { it.id }
         val forbiddenTags = EngineUtils.buildForbiddenTags(config.avoid, injuryMap)
 
-        val basePool = exerciseDb.filter { EngineUtils.isExerciseValid(it, config, forbiddenTags) }
+        val basePool = exerciseDb.filter { EngineUtils.isExerciseValid(it, config, forbiddenTags, requiredMode = "wod") }
         val staticFiltered = Pipeline.focusRelevanceFilter(
             Pipeline.skillFilter(basePool, config),
             config
@@ -42,7 +42,7 @@ object WorkoutGenerator {
         val resolvedPool = Pipeline.focusRelevanceFilter(
             staticFiltered
                 .map { ScalingEngine.resolveExercise(it, config.difficulty, exerciseMap, config, forbiddenTags) }
-                .filter { EngineUtils.isExerciseValid(it, config, forbiddenTags) }
+                .filter { EngineUtils.isExerciseValid(it, config, forbiddenTags, requiredMode = "wod") }
                 .distinctBy { it.id },
             config
         )

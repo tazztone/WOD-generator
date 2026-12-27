@@ -7,8 +7,8 @@ data class AnimationPack(
 )
 
 /**
- * Unified registry of all 128 authored 3D exercise form animations (100% coverage of exercises.json),
- * organized cleanly across 14 modular movement-family packs.
+ * Unified registry of all 142 authored 3D exercise form animations (100% coverage of exercises.json),
+ * organized cleanly across 15 modular movement-family packs.
  */
 object ExerciseAnimationCatalog {
 
@@ -26,7 +26,8 @@ object ExerciseAnimationCatalog {
         AnimationPack("dynamic_core", "Dynamic Core", DynamicCoreAnimations.all),
         AnimationPack("cardio_plyo", "Cardio & Plyo", CardioPlyoAnimations.all),
         AnimationPack("locomotion", "Locomotion & Jump", LocomotionJumpAnimations.all),
-        AnimationPack("machine_cardio", "Machine Cardio", MachineCardioAnimations.all)
+        AnimationPack("machine_cardio", "Machine Cardio", MachineCardioAnimations.all),
+        AnimationPack("strength_gym", "Strength Gym", StrengthGymAnimations.all)
     ).map { pack ->
         pack.copy(
             specs = pack.specs.map { spec ->

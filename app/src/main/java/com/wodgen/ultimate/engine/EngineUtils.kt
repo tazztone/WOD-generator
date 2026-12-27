@@ -21,9 +21,11 @@ object EngineUtils {
     fun isExerciseValid(
         ex: Exercise?,
         config: WorkoutConfig,
-        forbiddenTags: Set<String>
+        forbiddenTags: Set<String>,
+        requiredMode: String? = null
     ): Boolean {
         if (ex == null) return false
+        if (requiredMode != null && requiredMode !in ex.modes) return false
         val eq = config.equipment
         when (ex.equipment) {
             "Barbell" -> if (!eq.barbell) return false
@@ -35,6 +37,7 @@ object EngineUtils {
             "JumpRope" -> if (!eq.jumpRope) return false
             "Machine" -> if (!eq.machine) return false
         }
+        if ("bench" in ex.tags && !eq.bench) return false
         if ((config.difficulty == "Beginner" || config.difficulty == "Scaled") && ex.intensity == "VeryHigh") {
             return false
         }

@@ -33,7 +33,7 @@ class ExerciseAnimationTest {
         val assetIds = idRegex.findAll(raw).map { it.groupValues[1] }.toSet()
         val catalogIds = ExerciseAnimationCatalog.allSpecs().map { it.exerciseId }.toSet()
 
-        assertEquals("Expected 128 exercises in exercises.json", 128, assetIds.size)
+        assertEquals("Expected 142 exercises in exercises.json", 142, assetIds.size)
         val missing = assetIds - catalogIds
         val extra = catalogIds - assetIds
         assertTrue("Missing animations for exercises.json IDs: $missing", missing.isEmpty())
@@ -858,8 +858,8 @@ class ExerciseAnimationTest {
     }
 
     @Test
-    fun animationQualityScorerEvaluatesAllSpecsAcrossAllFourteenPacks() {
-        assertEquals("Expected 14 family packs", 14, ExerciseAnimationCatalog.packs.size)
+    fun animationQualityScorerEvaluatesAllSpecsAcrossAllFifteenPacks() {
+        assertEquals("Expected 15 family packs", 15, ExerciseAnimationCatalog.packs.size)
         var evaluated = 0
         for (pack in ExerciseAnimationCatalog.packs) {
             assertTrue("Pack ${pack.key} non-empty", pack.specs.isNotEmpty())
@@ -937,7 +937,7 @@ class ExerciseAnimationTest {
                 evaluated++
             }
         }
-        assertEquals("All 128 specs evaluated across packs", 128, evaluated)
+        assertEquals("All 142 specs evaluated across packs", 142, evaluated)
     }
 
     @Test

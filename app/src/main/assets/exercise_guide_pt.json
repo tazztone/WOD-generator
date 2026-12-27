@@ -1022,5 +1022,117 @@
       "Empurre firme os calcanhares e contraia bem os glúteos na trava.",
       "Mantenha costelas baixas e queixo neutro evitando hiperestender."
     ]
+  },
+  "db_bench_press": {
+    "summary": "Supino reto com halteres desenvolvendo peito, ombros e tríceps com amplitude natural.",
+    "cues": [
+      "Firme os pés no chão e retraia as escápulas contra o banco.",
+      "Desça os halteres com controle até o peito com cotovelos a 45 graus.",
+      "Empurre para cima até estender os braços sobre o centro do peito."
+    ]
+  },
+  "incline_db_press": {
+    "summary": "Supino inclinado com halteres focado no peitoral superior e deltoide anterior.",
+    "cues": [
+      "Apoie firme a parte alta das costas com punhos alinhados aos cotovelos.",
+      "Desça os halteres em direção à parte alta do peito sob controle.",
+      "Empurre para cima e levemente para o centro até travar."
+    ]
+  },
+  "arnold_press": {
+    "summary": "Desenvolvimento com halteres trabalhando todas as porções dos ombros em arco amplo.",
+    "cues": [
+      "Comece em pé com halteres à frente dos ombros e core travado.",
+      "Empurre acima da cabeça mantendo costelas baixas e coluna neutra.",
+      "Estabilize no topo antes de descer de forma controlada."
+    ]
+  },
+  "db_lateral_raise": {
+    "summary": "Elevação lateral com halteres isolando o deltoide medial para largura e estabilidade.",
+    "cues": [
+      "Fique ereto com halteres ao lado do corpo e cotovelos levemente flexionados.",
+      "Eleve os braços até a linha dos ombros sem balançar o tronco.",
+      "Pause no topo e desça devagar sem encolher os trapézios."
+    ]
+  },
+  "db_tricep_ext": {
+    "summary": "Tríceps francês acima da cabeça enfatizando a cabeça longa em alongamento.",
+    "cues": [
+      "Ative o abdômen e mantenha os braços verticais próximos às orelhas.",
+      "Flexione apenas os cotovelos descendo o halter atrás da cabeça.",
+      "Estenda os antebraços até travar sem abrir os cotovelos."
+    ]
+  },
+  "skull_crusher": {
+    "summary": "Tríceps testa com barra no banco gerando alta tensão nas três cabeças do tríceps.",
+    "cues": [
+      "Deite firme com pés plantados e barra alinhada sobre os ombros.",
+      "Flexione apenas os cotovelos levando a barra com controle à testa.",
+      "Estenda até travar mantendo os braços superiores imóveis."
+    ]
+  },
+  "chinup": {
+    "summary": "Barra fixa supinada destacando dorsais, bíceps e parte superior das costas.",
+    "cues": [
+      "Inicie pendurado ativo com palmas voltadas para você na largura dos ombros.",
+      "Puxe cotovelos rumo às costelas até o queixo passar a barra.",
+      "Desça controlado até estender totalmente sem balançar pernas."
+    ]
+  },
+  "bb_bicep_curl": {
+    "summary": "Rosca direta com barra em pé para força e hipertrofia simétrica dos bíceps.",
+    "cues": [
+      "Fique ereto com cotovelos junto ao tronco e core contraído.",
+      "Suba a barra até os ombros sem inclinar as costas para trás.",
+      "Contraia no topo e desça devagar até estender com controle."
+    ]
+  },
+  "db_bicep_curl": {
+    "summary": "Rosca alternada ou simultânea com halteres equilibrando a força de cada bíceps.",
+    "cues": [
+      "Mantenha os braços superiores parados ao lado do corpo e ombros baixos.",
+      "Flexione ambos os halteres até os ombros com punhos neutros.",
+      "Controle toda a descida sem usar impulso do quadril."
+    ]
+  },
+  "db_hammer_curl": {
+    "summary": "Rosca martelo com pegada neutra focando braquial, antebraços e pegada.",
+    "cues": [
+      "Segure halteres com palmas frente a frente e cotovelos colados às costelas.",
+      "Eleve as cargas direto à frente dos ombros com fluidez.",
+      "Pause brevemente no topo e desça sob tensão constante."
+    ]
+  },
+  "db_rear_delt_fly": {
+    "summary": "Crucifixo inverso inclinado fortalecendo deltoides posteriores e romboides.",
+    "cues": [
+      "Incline o quadril atrás com coluna reta e halteres sob os ombros.",
+      "Abra os braços com cotovelos suaves apertando escápulas no topo.",
+      "Desça devagar sem erguer o tronco."
+    ]
+  },
+  "bb_shrug": {
+    "summary": "Encolhimento com barra em pé fortalecendo trapézio superior e pegada pesada.",
+    "cues": [
+      "Fique ereto segurando a barra com braços estendidos e core firme.",
+      "Eleve os ombros direto rumo às orelhas sem girar para frente.",
+      "Segure a contração no topo e desça suavemente."
+    ]
+  },
+  "bb_hip_thrust": {
+    "summary": "Elevação pélvica pesada com barra no banco maximizando força e potência dos glúteos.",
+    "cues": [
+      "Apoie escápulas no banco com a barra acolchoada sobre o quadril.",
+      "Empurre pelos calcanhares até extensão horizontal e contraia glúteos.",
+      "Mantenha costelas baixas e queixo neutro sem arquear a lombar."
+    ]
+  },
+  "standing_calf_raise": {
+    "summary": "Elevação de panturrilha em pé fortalecendo gastrocnêmio, sóleo e tornozelos.",
+    "cues": [
+      "Fique ereto distribuindo o peso igualmente na ponta dos dois pés.",
+      "Suba de forma controlada até contrair totalmente as panturrilhas.",
+      "Pause no ponto alto e desça os calcanhares devagar até o chão."
+    ]
   }
 }

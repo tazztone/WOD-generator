@@ -142,7 +142,8 @@ object Locales {
             "rings" to "Gymnastics Rings",
             "box" to "Plyo Box",
             "jumpRope" to "Jump Rope",
-            "machine" to "Cardio Machine"
+            "machine" to "Cardio Machine",
+            "bench" to "Weight Bench"
         ),
         audioSettings = linkedMapOf(
             "countdowns" to "Countdowns (3-2-1)",
@@ -247,7 +248,8 @@ object Locales {
             "rings" to "Turnringe",
             "box" to "Plyo Box",
             "jumpRope" to "Springseil",
-            "machine" to "Cardio Gerät"
+            "machine" to "Cardio Gerät",
+            "bench" to "Hantelbank"
         ),
         audioSettings = linkedMapOf(
             "countdowns" to "Countdowns (3-2-1)",
@@ -352,7 +354,8 @@ object Locales {
             "rings" to "Anillas de Gimnasia",
             "box" to "Caja Pliométrica",
             "jumpRope" to "Cuerda de Saltar",
-            "machine" to "Máquina de Cardio"
+            "machine" to "Máquina de Cardio",
+            "bench" to "Banco de Pesas"
         ),
         audioSettings = linkedMapOf(
             "countdowns" to "Cuenta regresiva (3-2-1)",
@@ -457,7 +460,8 @@ object Locales {
             "rings" to "Anneaux",
             "box" to "Box Pliométrique",
             "jumpRope" to "Corde à sauter",
-            "machine" to "Machine Cardio"
+            "machine" to "Machine Cardio",
+            "bench" to "Banc de Musculation"
         ),
         audioSettings = linkedMapOf(
             "countdowns" to "Comptes à rebours (3-2-1)",
@@ -562,7 +566,8 @@ object Locales {
             "rings" to "Argolas",
             "box" to "Caixa Pliométrica",
             "jumpRope" to "Corda de Pular",
-            "machine" to "Máquina de Cardio"
+            "machine" to "Máquina de Cardio",
+            "bench" to "Banco de Supino"
         ),
         audioSettings = linkedMapOf(
             "countdowns" to "Contagem regressiva (3-2-1)",

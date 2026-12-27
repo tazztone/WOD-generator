@@ -265,7 +265,8 @@ sealed interface EquipmentProp {
         val headRadius: Float = 0.072f,
         val handleHalfLen: Float = 0.055f,
         val orientation: DumbbellOrientation = DumbbellOrientation.INLINE_X,
-        val attachment: HandAttachment = HandAttachment.BOTH_HANDS
+        val attachment: HandAttachment = HandAttachment.BOTH_HANDS,
+        val bench: Bench? = null
     ) : EquipmentProp
 
     data class PullupBar(

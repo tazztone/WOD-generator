@@ -1,9 +1,15 @@
 package com.wodgen.ultimate.ui.theme
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -11,6 +17,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.wodgen.ultimate.R
+import com.wodgen.ultimate.data.TrainingMode
 
 object WodColors {
     val Canvas = Color(0xFF090B0E)
@@ -26,6 +33,10 @@ object WodColors {
     val VoltHover = Color(0xFFDEFF6B)
     val VoltSoft = Color(0x1FD2FF3A)
     val VoltBorder = Color(0x59D2FF3A)
+    val Strength = Color(0xFFFFB020)
+    val StrengthHover = Color(0xFFFFC44D)
+    val StrengthSoft = Color(0x1FFFB020)
+    val StrengthBorder = Color(0x59FFB020)
     val Rest = Color(0xFF38BDF8)
     val RestSoft = Color(0x2438BDF8)
     val RestBg = Color(0xFF070B10)
@@ -38,6 +49,35 @@ object WodColors {
     val StageFloor = Color(0x38FFFFFF)
     val StageRig = Color(0xFF7B8CA3)
 }
+
+@Immutable
+data class ModeAccent(
+    val primary: Color,
+    val hover: Color,
+    val soft: Color,
+    val border: Color
+)
+
+val WodAccent = ModeAccent(
+    primary = WodColors.Volt,
+    hover = WodColors.VoltHover,
+    soft = WodColors.VoltSoft,
+    border = WodColors.VoltBorder
+)
+
+val StrengthAccent = ModeAccent(
+    primary = WodColors.Strength,
+    hover = WodColors.StrengthHover,
+    soft = WodColors.StrengthSoft,
+    border = WodColors.StrengthBorder
+)
+
+fun accentForMode(mode: TrainingMode): ModeAccent = when (mode) {
+    TrainingMode.STRENGTH -> StrengthAccent
+    TrainingMode.WOD -> WodAccent
+}
+
+val LocalModeAccent = compositionLocalOf { WodAccent }
 
 val DisplayFont = FontFamily(
     Font(R.font.barlow_condensed, FontWeight.SemiBold),
@@ -57,11 +97,11 @@ val MonoFont = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.Bold)
 )
 
-private val WodDarkColorScheme = darkColorScheme(
-    primary = WodColors.Volt,
+private fun buildDarkColorScheme(accent: ModeAccent) = darkColorScheme(
+    primary = accent.primary,
     onPrimary = WodColors.Canvas,
-    primaryContainer = WodColors.VoltSoft,
-    onPrimaryContainer = WodColors.Volt,
+    primaryContainer = accent.soft,
+    onPrimaryContainer = accent.primary,
     secondary = WodColors.Rest,
     onSecondary = WodColors.Canvas,
     secondaryContainer = WodColors.RestSoft,
@@ -152,10 +192,23 @@ val WodTypography = Typography(
 )
 
 @Composable
-fun WodGenTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = WodDarkColorScheme,
-        typography = WodTypography,
-        content = content
-    )
+fun WodGenTheme(
+    mode: TrainingMode = TrainingMode.WOD,
+    content: @Composable () -> Unit
+) {
+    val target = accentForMode(mode)
+    val animSpec = tween<Color>(durationMillis = 220)
+    val primary by animateColorAsState(target.primary, animationSpec = animSpec, label = "modePrimary")
+    val hover by animateColorAsState(target.hover, animationSpec = animSpec, label = "modeHover")
+    val soft by animateColorAsState(target.soft, animationSpec = animSpec, label = "modeSoft")
+    val border by animateColorAsState(target.border, animationSpec = animSpec, label = "modeBorder")
+    val animatedAccent = ModeAccent(primary = primary, hover = hover, soft = soft, border = border)
+
+    CompositionLocalProvider(LocalModeAccent provides animatedAccent) {
+        MaterialTheme(
+            colorScheme = buildDarkColorScheme(animatedAccent),
+            typography = WodTypography,
+            content = content
+        )
+    }
 }

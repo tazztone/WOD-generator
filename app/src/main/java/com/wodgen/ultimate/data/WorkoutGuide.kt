@@ -113,6 +113,24 @@ object WorkoutGuide {
                 title = "Injury Filters",
                 badge = "Joint Protection",
                 summary = "Selecting Shoulders, Knees, or Back excludes movements tagged with aggravating mechanics across both the main WOD and Part A strength."
+            ),
+            TermGuideItem(
+                id = "strength_splits",
+                title = "Strength Splits",
+                badge = "Strength Mode",
+                summary = "Choose Full Body, Upper, Lower, Push, Pull, or Legs. Sessions order lifts from heavy primary compounds down to targeted accessories and isolations."
+            ),
+            TermGuideItem(
+                id = "strength_goals",
+                title = "Rep Schemes & RPE",
+                badge = "Strength Mode",
+                summary = "Strength targets 3–6 reps with 2.5–3 min rest, Hypertrophy targets 8–12 reps, Powerbuilding mixes heavy compounds with hypertrophy accessories, and Endurance targets 15+ reps with short rests."
+            ),
+            TermGuideItem(
+                id = "supersets",
+                title = "Accessory Supersets",
+                badge = "A1 / A2 Pairing",
+                summary = "When enabled, secondary lifts pair into back-to-back stations (A1/A2). Complete both partner sets before the automatic rest countdown begins."
             )
         )
     )
@@ -206,6 +224,24 @@ object WorkoutGuide {
                 title = "Verletzungsfilter",
                 badge = "Gelenkschutz",
                 summary = "Die Wahl von Schultern, Knien oder Rücken blendet belastende Bewegungen sowohl im Haupt-WOD als auch im Kraftteil aus."
+            ),
+            TermGuideItem(
+                id = "strength_splits",
+                title = "Kraft-Splits",
+                badge = "Kraft-Modus",
+                summary = "Wähle Ganzkörper, Oberkörper, Unterkörper, Push, Pull oder Beine. Übungen starten mit schweren Grundübungen und schließen mit gezielter Isolation ab."
+            ),
+            TermGuideItem(
+                id = "strength_goals",
+                title = "Wiederholungsbereiche & RPE",
+                badge = "Kraft-Modus",
+                summary = "Kraft zielt auf 3–6 Wdh mit langen Pausen, Hypertrophie auf 8–12 Wdh, Powerbuilding kombiniert beides und Kraftausdauer nutzt 15+ Wdh mit kurzen Pausen."
+            ),
+            TermGuideItem(
+                id = "supersets",
+                title = "Supersätze (A1 / A2)",
+                badge = "Zeitsparend",
+                summary = "Wenn aktiv, werden Assistenzübungen paarweise gekoppelt. Der automatische Pausentimer startet erst nach Abschluss beider Partner-Sätze."
             )
         )
     )
@@ -299,6 +335,24 @@ object WorkoutGuide {
                 title = "Filtros de Lesiones",
                 badge = "Protección Articular",
                 summary = "Activar Hombros, Rodillas o Espalda excluye ejercicios que sobrecargan esas zonas tanto en el WOD como en la Parte A."
+            ),
+            TermGuideItem(
+                id = "strength_splits",
+                title = "Divisiones de Fuerza",
+                badge = "Modo Fuerza",
+                summary = "Elige Cuerpo Completo, Tren Superior, Tren Inferior, Empuje, Tirón o Piernas. Las sesiones ordenan los compuestos pesados antes que accesorios y aislamientos."
+            ),
+            TermGuideItem(
+                id = "strength_goals",
+                title = "Rangos y RPE",
+                badge = "Modo Fuerza",
+                summary = "Fuerza usa 3–6 reps con descansos largos, Hipertrofia 8–12 reps, Powerbuilding combina ambos y Resistencia trabaja 15+ reps con pausas cortas."
+            ),
+            TermGuideItem(
+                id = "supersets",
+                title = "Superseries (A1 / A2)",
+                badge = "Ahorro de Tiempo",
+                summary = "Al activarse, empareja ejercicios accesorios consecutivos. El descanso automático comienza al completar la serie de ambos ejercicios."
             )
         )
     )
@@ -392,6 +446,24 @@ object WorkoutGuide {
                 title = "Filtres Blessures",
                 badge = "Protection Articulaire",
                 summary = "Sélectionner Épaules, Genoux ou Dos écarte les mouvements contraignants dans le WOD principal comme dans la Partie A."
+            ),
+            TermGuideItem(
+                id = "strength_splits",
+                title = "Splits de Force",
+                badge = "Mode Force",
+                summary = "Choisissez Full Body, Haut, Bas, Push, Pull ou Jambes. Les exercices commencent par les polyarticulaires lourds puis les isolations."
+            ),
+            TermGuideItem(
+                id = "strength_goals",
+                title = "Schémas & RPE",
+                badge = "Mode Force",
+                summary = "Force vise 3–6 reps avec repos longs, Hypertrophie 8–12 reps, Powerbuilding combine les deux et Endurance 15+ reps avec repos courts."
+            ),
+            TermGuideItem(
+                id = "supersets",
+                title = "Supersets (A1 / A2)",
+                badge = "Gain de Temps",
+                summary = "Associe les exercices secondaires par paires. Le compte à rebours de repos démarre après avoir validé la série des deux exercices."
             )
         )
     )
@@ -485,6 +557,24 @@ object WorkoutGuide {
                 title = "Filtros de Lesão",
                 badge = "Proteção Articular",
                 summary = "Selecionar Ombros, Joelhos ou Costas remove movimentos agravantes tanto no WOD principal quanto na Parte A."
+            ),
+            TermGuideItem(
+                id = "strength_splits",
+                title = "Divisões de Força",
+                badge = "Modo Força",
+                summary = "Escolha Corpo Inteiro, Superiores, Inferiores, Push, Pull ou Pernas. Os treinos ordenam compostos pesados antes dos acessórios e isolamentos."
+            ),
+            TermGuideItem(
+                id = "strength_goals",
+                title = "Faixas e RPE",
+                badge = "Modo Força",
+                summary = "Força foca 3–6 reps com descansos longos, Hipertrofia 8–12 reps, Powerbuilding mistura ambos e Resistência usa 15+ reps com pausas curtas."
+            ),
+            TermGuideItem(
+                id = "supersets",
+                title = "Bisets (A1 / A2)",
+                badge = "Agilidade",
+                summary = "Agrupa exercícios acessórios em pares consecutivos. O descanso automático começa após concluir a série de ambos os exercícios."
             )
         )
     )

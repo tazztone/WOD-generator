@@ -66,6 +66,7 @@ import com.wodgen.ultimate.ui.components.WodButton
 import com.wodgen.ultimate.ui.components.WodButtonVariant
 import com.wodgen.ultimate.ui.components.WodCard
 import com.wodgen.ultimate.ui.theme.DisplayFont
+import com.wodgen.ultimate.ui.theme.LocalModeAccent
 import com.wodgen.ultimate.ui.theme.MonoFont
 import com.wodgen.ultimate.ui.theme.WodColors
 
@@ -87,14 +88,17 @@ fun GuideScreen(
     BackHandler { onBack() }
 
     val ui = LocalesUi.get(lang)
+    val accent = LocalModeAccent.current
     val workoutGuide = remember(lang) { WorkoutGuide.get(lang) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedMode by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedPattern by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedEquipment by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val filteredExercises = remember(exercises, exerciseGuides, lang, searchQuery, selectedPattern, selectedEquipment) {
+    val filteredExercises = remember(exercises, exerciseGuides, lang, searchQuery, selectedMode, selectedPattern, selectedEquipment) {
         val q = searchQuery.trim().lowercase()
         exercises.filter { ex ->
+            if (selectedMode != null && selectedMode !in ex.modes) return@filter false
             if (selectedPattern != null && ex.pattern != selectedPattern) return@filter false
             if (selectedEquipment != null && ex.equipment != selectedEquipment) return@filter false
             if (q.isEmpty()) return@filter true
@@ -156,13 +160,13 @@ fun GuideScreen(
                             .testTag("guide_tab_${tab.name.lowercase()}"),
                         shape = RoundedCornerShape(9.dp),
                         color = if (active) WodColors.PanelHover else WodColors.Panel,
-                        border = if (active) BorderStroke(1.dp, WodColors.VoltBorder) else null
+                        border = if (active) BorderStroke(1.dp, accent.border) else null
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (active) WodColors.Volt else WodColors.InkMuted,
+                                color = if (active) accent.primary else WodColors.InkMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -190,11 +194,11 @@ fun GuideScreen(
                         }
                     },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = WodColors.VoltBorder,
+                        focusedBorderColor = accent.border,
                         unfocusedBorderColor = WodColors.LineStrong,
                         focusedTextColor = WodColors.Ink,
                         unfocusedTextColor = WodColors.Ink,
-                        cursorColor = WodColors.Volt,
+                        cursorColor = accent.primary,
                         focusedContainerColor = WodColors.Panel,
                         unfocusedContainerColor = WodColors.Panel
                     ),
@@ -205,6 +209,35 @@ fun GuideScreen(
                 )
 
                 Spacer(Modifier.height(10.dp))
+
+                // Mode filter chips (All / WOD / Strength)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChipItem(
+                        label = ui.allModes,
+                        selected = selectedMode == null,
+                        onClick = { selectedMode = null },
+                        tag = "guide_mode_all"
+                    )
+                    FilterChipItem(
+                        label = ui.modeWod,
+                        selected = selectedMode == "wod",
+                        onClick = { selectedMode = if (selectedMode == "wod") null else "wod" },
+                        tag = "guide_mode_wod"
+                    )
+                    FilterChipItem(
+                        label = ui.modeStrength,
+                        selected = selectedMode == "strength",
+                        onClick = { selectedMode = if (selectedMode == "strength") null else "strength" },
+                        tag = "guide_mode_strength"
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
 
                 // Pattern chips
                 Row(
@@ -267,17 +300,18 @@ fun GuideScreen(
                         fontSize = 11.sp,
                         color = WodColors.InkDim
                     )
-                    if (searchQuery.isNotEmpty() || selectedPattern != null || selectedEquipment != null) {
+                    if (searchQuery.isNotEmpty() || selectedMode != null || selectedPattern != null || selectedEquipment != null) {
                         WodButton(
                             onClick = {
                                 searchQuery = ""
+                                selectedMode = null
                                 selectedPattern = null
                                 selectedEquipment = null
                             },
                             variant = WodButtonVariant.GHOST,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Text(ui.guideResetFilters, style = MaterialTheme.typography.labelMedium, color = WodColors.Volt)
+                            Text(ui.guideResetFilters, style = MaterialTheme.typography.labelMedium, color = accent.primary)
                         }
                     }
                 }
@@ -301,6 +335,7 @@ fun GuideScreen(
                             WodButton(
                                 onClick = {
                                     searchQuery = ""
+                                    selectedMode = null
                                     selectedPattern = null
                                     selectedEquipment = null
                                 },
@@ -442,10 +477,11 @@ private fun FilterChipItem(
     onClick: () -> Unit,
     tag: String
 ) {
+    val accent = LocalModeAccent.current
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = if (selected) WodColors.VoltSoft else WodColors.Panel,
-        border = BorderStroke(1.dp, if (selected) WodColors.VoltBorder else WodColors.Line),
+        color = if (selected) accent.soft else WodColors.Panel,
+        border = BorderStroke(1.dp, if (selected) accent.border else WodColors.Line),
         modifier = Modifier
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(10.dp))
@@ -463,7 +499,7 @@ private fun FilterChipItem(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (selected) WodColors.Volt else WodColors.InkMuted,
+                color = if (selected) accent.primary else WodColors.InkMuted,
                 maxLines = 1
             )
         }

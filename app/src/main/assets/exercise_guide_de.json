@@ -1022,5 +1022,117 @@
       "Drücke die Fersen kraftvoll in den Boden und spanne das Gesäß maximal an.",
       "Halte Rippen tief und Blick neutral, ohne die Lendenwirbelsäule zu überstrecken."
     ]
+  },
+  "db_bench_press": {
+    "summary": "Kurzhantel-Bankdrücken auf der Flachbank für ausgewogene Brust-, Schulter- und Trizepskraft mit natürlichem Bewegungsradius.",
+    "cues": [
+      "Stelle die Füße stabil ab und ziehe die Schulterblätter fest in die Bank.",
+      "Senke die Hanteln kontrolliert auf Brusthöhe mit etwa 45° Ellbogenwinkel.",
+      "Drücke sauber nach oben bis zur stabilen Streckung über der Brustmitte."
+    ]
+  },
+  "incline_db_press": {
+    "summary": "Kurzhantel-Schrägbankdrücken mit Fokus auf obere Brust und vordere Schultern bei unabhängiger Armführung.",
+    "cues": [
+      "Drücke den oberen Rücken in die Bank und halte Handgelenke über den Ellbogen.",
+      "Senke die Hanteln ruhig Richtung obere Brust mit leicht angewinkelten Ellbogen.",
+      "Drücke kraftvoll nach oben und leicht zusammen in die kontrollierte Streckung."
+    ]
+  },
+  "arnold_press": {
+    "summary": "Schulterdrücken mit Kurzhanteln aus der vorderen Ablage für umfassende Aktivierung aller Schulteranteile.",
+    "cues": [
+      "Starte stabil im Stand mit Hanteln vor den Schultern und festem Rumpf.",
+      "Drücke die Hanteln sauber über Kopf, ohne ins Hohlkreuz zu fallen.",
+      "Stabilisiere oben kurz und senke kontrolliert in die Ausgangsposition ab."
+    ]
+  },
+  "db_lateral_raise": {
+    "summary": "Isolationsübung für die seitlichen Schultermuskeln zur Stärkung von Schulterbreite und Stabilität.",
+    "cues": [
+      "Stehe aufrecht mit Hanteln seitlich am Körper und leicht gebeugten Ellbogen.",
+      "Hebe die Arme kontrolliert bis auf Schulterhöhe ohne Schwung aus dem Rücken.",
+      "Halte oben kurz Spannung und senke langsam ab, ohne die Schultern hochzuziehen."
+    ]
+  },
+  "db_tricep_ext": {
+    "summary": "Überkopf-Trizepsdrücken mit Kurzhantel für den langen Trizepskopf aus gedehnter Ausgangsposition.",
+    "cues": [
+      "Spanne den Rumpf an und halte die Oberarme senkrecht nah am Kopf.",
+      "Beuge ausschließlich die Ellbogen und senke das Gewicht hinter den Kopf.",
+      "Strecke die Unterarme kontrolliert nach oben ohne Ausweichen der Ellbogen."
+    ]
+  },
+  "skull_crusher": {
+    "summary": "Liegendes Langhantel-Stirndrücken auf der Bank für hohe mechanische Spannung auf den gesamten Trizeps.",
+    "cues": [
+      "Liege stabil mit festen Füßen und halte die Hantel direkt über den Schultern.",
+      "Beuge nur die Ellbogen und senke die Stange kontrolliert Richtung Haaransatz.",
+      "Strecke die Arme sauber nach oben, während die Oberarme ruhig bleiben."
+    ]
+  },
+  "chinup": {
+    "summary": "Klimmzug im Untergriff für starke Entwicklung von Latissimus, Bizeps und oberem Rücken.",
+    "cues": [
+      "Starte im aktiven Hang mit schulterbreitem Untergriff und festem Rumpf.",
+      "Ziehe die Ellbogen Richtung Rippen, bis das Kinn klar über die Stange kommt.",
+      "Senke dich kontrolliert bis in die volle Streckung ohne Beinschwung ab."
+    ]
+  },
+  "bb_bicep_curl": {
+    "summary": "Klassischer Langhantel-Bizepscurl für gleichmäßige Armkraft und Muskelaufbau.",
+    "cues": [
+      "Stehe stabil mit ruhig anliegenden Ellbogen und angespanntem Rumpf.",
+      "Führe die Stange kontrolliert Richtung Schultern ohne Zurücklehnen.",
+      "Spanne oben bewusst an und senke langsam in die fast gestreckte Position."
+    ]
+  },
+  "db_bicep_curl": {
+    "summary": "Stehender Kurzhantel-Bizepscurl für ausgeglichene Bizepskraft auf beiden Seiten.",
+    "cues": [
+      "Halte die Oberarme ruhig am Oberkörper und die Schultern tief.",
+      "Beuge beide Arme gleichmäßig Richtung Schultern mit stabilen Handgelenken.",
+      "Senke die Gewichte langsam und kontrolliert ohne Hüftschwung ab."
+    ]
+  },
+  "db_hammer_curl": {
+    "summary": "Neutral gegriffener Kurzhantelcurl für Brachialis, Unterarme und Griffkraft.",
+    "cues": [
+      "Halte die Hanteln im neutralen Hammergriff mit Ellbogen nah am Körper.",
+      "Ziehe die Hanteln sauber nach oben Richtung vordere Schultern.",
+      "Halte oben kurz und senke unter voller Muskelspannung wieder ab."
+    ]
+  },
+  "db_rear_delt_fly": {
+    "summary": "Vorgebeugte Reverse Flys mit Kurzhanteln für hintere Schultern, oberen Rücken und stabile Haltung.",
+    "cues": [
+      "Beuge dich mit geradem Rücken aus der Hüfte vor, Hanteln hängen locker.",
+      "Führe die Arme mit leicht gebeugten Ellbogen weit nach außen oben.",
+      "Senke kontrolliert ab, ohne den Oberkörper aufzurichten."
+    ]
+  },
+  "bb_shrug": {
+    "summary": "Langhantel-Shrugs im Stand für starken Trapezmuskel, Schultergürtel und Griffkraft.",
+    "cues": [
+      "Stehe aufrecht mit gestreckten Armen und festem Griff an der Langhantel.",
+      "Ziehe die Schultern gerade nach oben Richtung Ohren ohne zu kreisen.",
+      "Halte die obere Kontraktion kurz und senke kontrolliert wieder ab."
+    ]
+  },
+  "bb_hip_thrust": {
+    "summary": "Schwerer Langhantel-Hip-Thrust an der Bank für maximale Gesäßkraft bei minimaler Rückenbelastung.",
+    "cues": [
+      "Stütze den oberen Rücken stabil an der Bank ab, Hantel gepolstert auf der Hüfte.",
+      "Drücke über die Fersen kräftig in die waagerechte Hüftstreckung.",
+      "Halte Rippen tief und Blick neutral, um ein Hohlkreuz zu vermeiden."
+    ]
+  },
+  "standing_calf_raise": {
+    "summary": "Kontrolliertes Wadenheben im Stand für starke Wadenmuskulatur und stabile Sprunggelenke.",
+    "cues": [
+      "Stehe aufrecht mit gleichmäßiger Belastung auf beiden Fußballen.",
+      "Drücke dich kontrolliert hoch auf die Zehenspitzen bis zur vollen Anspannung.",
+      "Halte oben kurz und senke die Fersen langsam zum Boden ab."
+    ]
   }
 }

@@ -117,6 +117,10 @@ internal object StagePropsRenderer3D {
                 prop.bench?.let { submitBench3D(it, lateral, cam, pool) }
             }
 
+            is EquipmentProp.Dumbbell -> {
+                prop.bench?.let { submitBench3D(it, lateral, cam, pool) }
+            }
+
             is EquipmentProp.Wall -> submitWall3D(prop, cam, pool)
 
             is EquipmentProp.MedBall -> {

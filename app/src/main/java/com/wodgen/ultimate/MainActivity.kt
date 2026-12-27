@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -55,9 +54,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,18 +61,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wodgen.ultimate.data.LocalesUi
+import com.wodgen.ultimate.data.TrainingMode
 import com.wodgen.ultimate.data.Workout
 import com.wodgen.ultimate.ui.Screen
 import com.wodgen.ultimate.ui.WodViewModel
@@ -84,6 +81,7 @@ import com.wodgen.ultimate.ui.components.ExerciseDetailModal
 import com.wodgen.ultimate.ui.components.PreferencesDialog
 import com.wodgen.ultimate.ui.components.StyleInfoModal
 import com.wodgen.ultimate.ui.components.WodModal
+import com.wodgen.ultimate.ui.screens.ActiveStrengthScreen
 import com.wodgen.ultimate.ui.screens.ActiveTimerScreen
 import com.wodgen.ultimate.ui.screens.ConfigScreen
 import com.wodgen.ultimate.ui.screens.GuideScreen
@@ -92,6 +90,7 @@ import com.wodgen.ultimate.ui.screens.HistoryScreen
 import com.wodgen.ultimate.ui.screens.OneRepMaxScreen
 import com.wodgen.ultimate.ui.screens.PreviewScreen
 import com.wodgen.ultimate.ui.theme.DisplayFont
+import com.wodgen.ultimate.ui.theme.LocalModeAccent
 import com.wodgen.ultimate.ui.theme.WodColors
 import com.wodgen.ultimate.ui.theme.WodGenTheme
 
@@ -105,9 +104,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         setContent {
-            WodGenTheme {
-                WodGenApp(viewModel = viewModel)
-            }
+            WodGenApp(viewModel = viewModel)
         }
     }
 
@@ -120,7 +117,24 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun WodGenApp(viewModel: WodViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val isActiveTimer = state.screen == Screen.ActiveTimer
+    val activeMode = when (state.screen) {
+        Screen.Preview, Screen.ActiveTimer, Screen.ActiveStrength ->
+            TrainingMode.fromId(state.workout?.mode ?: state.config.mode)
+        else -> TrainingMode.fromId(state.config.mode)
+    }
+
+    WodGenTheme(mode = activeMode) {
+        WodGenAppContent(viewModel = viewModel, state = state)
+    }
+}
+
+@Composable
+private fun WodGenAppContent(
+    viewModel: WodViewModel,
+    state: com.wodgen.ultimate.ui.WodUiState
+) {
+    val accent = LocalModeAccent.current
+    val isFullScreenSession = state.screen == Screen.ActiveTimer || state.screen == Screen.ActiveStrength
     val context = LocalContext.current
     val notifPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -194,7 +208,7 @@ private fun WodGenApp(viewModel: WodViewModel) {
             .fillMaxSize()
             .background(
                 Brush.radialGradient(
-                    colors = listOf(WodColors.Volt.copy(alpha = 0.055f), WodColors.Canvas),
+                    colors = listOf(accent.primary.copy(alpha = 0.055f), WodColors.Canvas),
                     radius = 1200f
                 )
             )
@@ -203,7 +217,7 @@ private fun WodGenApp(viewModel: WodViewModel) {
             containerColor = androidx.compose.ui.graphics.Color.Transparent,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
-                if (!isActiveTimer) {
+                if (!isFullScreenSession) {
                     WodTopBar(
                         preferencesLabel = ui.preferences,
                         onBrandClick = viewModel::clearWorkoutToConfig,
@@ -212,7 +226,7 @@ private fun WodGenApp(viewModel: WodViewModel) {
                 }
             },
             bottomBar = {
-                if (!isActiveTimer) {
+                if (!isFullScreenSession) {
                     WodBottomNav(
                         buildLabel = ui.navBuild,
                         guideLabel = ui.navGuide,
@@ -238,11 +252,16 @@ private fun WodGenApp(viewModel: WodViewModel) {
                         lang = state.lang,
                         validExercisesCount = state.validExercisesCount,
                         resumeCandidate = state.resumeCandidate,
+                        strengthResumeCandidate = state.strengthResumeCandidate,
+                        onSelectMode = viewModel::setTrainingMode,
                         onUpdateConfig = viewModel::updateConfig,
+                        onUpdateStrengthConfig = viewModel::updateStrengthConfig,
                         onGenerate = viewModel::generateWorkout,
                         onReset = viewModel::resetConfig,
                         onResumeWorkout = { startWorkoutWithNotifPrompt(it, Screen.Config) },
                         onDismissCheckpoint = viewModel::dismissResumeCheckpoint,
+                        onResumeStrengthSession = viewModel::resumeSavedStrengthSession,
+                        onDismissStrengthCheckpoint = viewModel::dismissStrengthResumeCheckpoint,
                         onShowInfo = viewModel::showInfo,
                         onShowStyleInfo = viewModel::showStyleInfo
                     )
@@ -263,10 +282,13 @@ private fun WodGenApp(viewModel: WodViewModel) {
                                     workout = w,
                                     config = state.config,
                                     lang = state.lang,
+                                    unit = state.unit,
+                                    liftPRs = state.liftPRs,
                                     isSaved = state.savedWorkouts.any { it.id == w.id },
                                     validExercises = viewModel.validExercisesForCurrentConfig(w.difficulty),
                                     resolveExercise = viewModel::resolveExercise,
                                     isExerciseValid = viewModel::isExerciseValidForConfig,
+                                    strengthSwapCandidates = viewModel::strengthSwapCandidates,
                                     formatShareText = viewModel::formatShareText,
                                     onManualSwap = viewModel::swapExercise,
                                     onStart = { startWorkoutWithNotifPrompt(w, Screen.Preview) },
@@ -320,6 +342,38 @@ private fun WodGenApp(viewModel: WodViewModel) {
                                 renderConfig()
                             }
                         }
+                        Screen.ActiveStrength -> {
+                            val session = state.strengthSession
+                            if (session != null) {
+                                ActiveStrengthScreen(
+                                    session = session,
+                                    config = state.config,
+                                    lang = state.lang,
+                                    existingPrs = state.liftPRs,
+                                    onToggleSet = viewModel::toggleStrengthSet,
+                                    onUpdateWeight = viewModel::updateStrengthWeight,
+                                    onUpdateReps = viewModel::updateStrengthReps,
+                                    onAddSet = viewModel::addStrengthSet,
+                                    onRemoveSet = viewModel::removeStrengthSet,
+                                    onStartRest = viewModel::startStrengthRest,
+                                    onAdjustRest = viewModel::adjustStrengthRest,
+                                    onSkipRest = viewModel::skipStrengthRest,
+                                    onToggleRestPause = viewModel::toggleStrengthRestPause,
+                                    onFinish = viewModel::finishStrengthSession,
+                                    onSaveSession = viewModel::saveStrengthSession,
+                                    onExitDiscard = viewModel::discardStrengthSession,
+                                    onToggleAudio = { key ->
+                                        viewModel.updateConfig { cfg -> cfg.copy(audioSettings = cfg.audioSettings.toggle(key)) }
+                                    },
+                                    onVolumeChange = { vol ->
+                                        viewModel.updateConfig { cfg -> cfg.copy(volume = vol) }
+                                    },
+                                    onShowExerciseInfoById = viewModel::showExerciseInfoById
+                                )
+                            } else {
+                                renderConfig()
+                            }
+                        }
                         Screen.History -> HistoryScreen(
                             history = state.history,
                             savedWorkouts = state.savedWorkouts,
@@ -363,7 +417,7 @@ private fun WodGenApp(viewModel: WodViewModel) {
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = WodColors.PanelHover,
-                border = BorderStroke(1.dp, WodColors.VoltBorder),
+                border = BorderStroke(1.dp, accent.border),
                 shadowElevation = 8.dp,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             ) {
@@ -544,7 +598,8 @@ private fun BottomNavItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val tint = if (active) WodColors.Volt else WodColors.InkMuted
+    val accent = LocalModeAccent.current
+    val tint = if (active) accent.primary else WodColors.InkMuted
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -560,7 +615,7 @@ private fun BottomNavItem(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .clip(RoundedCornerShape(12.dp))
-                .background(if (active) WodColors.VoltSoft else androidx.compose.ui.graphics.Color.Transparent)
+                .background(if (active) accent.soft else androidx.compose.ui.graphics.Color.Transparent)
                 .padding(horizontal = 16.dp, vertical = 4.dp)
         ) {
             Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))

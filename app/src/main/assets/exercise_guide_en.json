@@ -1022,5 +1022,117 @@
       "Drive heels firmly into the floor and squeeze glutes hard at lockout.",
       "Keep ribs down and chin tucked to avoid arching the lower back."
     ]
+  },
+  "db_bench_press": {
+    "summary": "Flat dumbbell chest press building balanced pectoral, anterior deltoid, and tricep strength with a natural range of motion.",
+    "cues": [
+      "Plant feet firmly and pull shoulder blades down and back into the bench.",
+      "Lower dumbbells with control to chest level with elbows angled ~45 degrees.",
+      "Press smoothly overhead until arms lock out directly above the mid-chest."
+    ]
+  },
+  "incline_db_press": {
+    "summary": "Angled dumbbell bench press emphasizing the upper chest and front shoulders while stabilizing each arm independently.",
+    "cues": [
+      "Brace upper back into the bench and keep wrists stacked directly over elbows.",
+      "Lower dumbbells smoothly toward the upper chest with elbows slightly tucked.",
+      "Drive weights up and slightly inward to a controlled lockout over the shoulders."
+    ]
+  },
+  "arnold_press": {
+    "summary": "Standing overhead dumbbell press starting from a supinated front rack to train all three deltoid heads through a long arc.",
+    "cues": [
+      "Start with dumbbells racked in front of the shoulders and core braced tight.",
+      "Press smoothly upward while keeping ribs down and lower back neutral.",
+      "Finish stacked cleanly overhead before lowering under full control."
+    ]
+  },
+  "db_lateral_raise": {
+    "summary": "Targeted dumbbell abduction lift isolating the medial deltoids to build shoulder width and overhead stability.",
+    "cues": [
+      "Stand tall with dumbbells at your sides and a slight soft bend in the elbows.",
+      "Sweep arms out to shoulder height leading with elbows rather than swinging.",
+      "Pause briefly at the top and lower slowly without shrugging the traps."
+    ]
+  },
+  "db_tricep_ext": {
+    "summary": "Overhead dumbbell tricep extension emphasizing the long head of the triceps through a deep stretched position.",
+    "cues": [
+      "Brace your core and keep upper arms vertical close to your ears.",
+      "Bend strictly at the elbows to lower the dumbbell behind your head.",
+      "Extend forearms smoothly to full lockout without flaring elbows outward."
+    ]
+  },
+  "skull_crusher": {
+    "summary": "Supine barbell tricep extension on a bench delivering high mechanical tension across all three tricep heads.",
+    "cues": [
+      "Lie flat with feet planted and hold the barbell stacked above your shoulders.",
+      "Hinge strictly at the elbows to lower the bar smoothly toward the hairline.",
+      "Drive forearms straight back to lockout while keeping upper arms steady."
+    ]
+  },
+  "chinup": {
+    "summary": "Underhand-grip vertical pull emphasizing the lats, biceps, and upper back with strong mechanical leverage.",
+    "cues": [
+      "Start from an active dead hang with palms facing you at shoulder width.",
+      "Pull elbows down toward your ribs until your chin clears the bar cleanly.",
+      "Lower with full control to straight arms without swinging your legs."
+    ]
+  },
+  "bb_bicep_curl": {
+    "summary": "Classic standing barbell curl loading both biceps symmetrically for arm strength and hypertrophy.",
+    "cues": [
+      "Stand tall with elbows pinned gently by your sides and core braced.",
+      "Curl the barbell smoothly toward the shoulders without leaning backward.",
+      "Squeeze at the top and lower slowly to a controlled straight-arm finish."
+    ]
+  },
+  "db_bicep_curl": {
+    "summary": "Standing dumbbell curl building balanced bicep size and elbow flexor strength on each side independently.",
+    "cues": [
+      "Keep upper arms quiet alongside your torso with shoulders down and back.",
+      "Curl both dumbbells smoothly up toward the shoulders with wrists neutral.",
+      "Control the eccentric all the way down without using hip momentum."
+    ]
+  },
+  "db_hammer_curl": {
+    "summary": "Neutral-grip dumbbell curl targeting the brachialis, brachioradialis, and biceps for thick arm and grip strength.",
+    "cues": [
+      "Hold dumbbells with palms facing inward and elbows anchored by your ribs.",
+      "Curl weights straight up toward the front of the shoulders smoothly.",
+      "Pause briefly at the top and lower steadily under full tension."
+    ]
+  },
+  "db_rear_delt_fly": {
+    "summary": "Hinged dumbbell reverse fly strengthening the posterior deltoids and rhomboids for shoulder health and posture.",
+    "cues": [
+      "Hinge hips back with a flat spine and let dumbbells hang beneath shoulders.",
+      "Sweep arms wide with soft elbows, squeezing shoulder blades at the top.",
+      "Lower slowly back to the start without jerking your torso upright."
+    ]
+  },
+  "bb_shrug": {
+    "summary": "Standing barbell trap shrug building upper-back thickness, scapular elevation strength, and heavy grip endurance.",
+    "cues": [
+      "Stand tall holding the barbell at arm's length with arms straight and core braced.",
+      "Elevate shoulders straight up toward your ears without rolling them forward.",
+      "Hold the peak squeeze for a beat before lowering smoothly."
+    ]
+  },
+  "bb_hip_thrust": {
+    "summary": "Heavy bench-supported barbell hip extension maximizing glute strength and lockout power with minimal spinal shear.",
+    "cues": [
+      "Rest upper back firmly across the bench with barbell padded over the hip crease.",
+      "Drive through your heels to full horizontal hip extension and squeeze glutes.",
+      "Keep chin tucked and ribs stacked so the lumbar spine stays neutral."
+    ]
+  },
+  "standing_calf_raise": {
+    "summary": "Controlled plantarflexion raise targeting the gastrocnemius and soleus for ankle power and lower-leg durability.",
+    "cues": [
+      "Stand tall with weight evenly balanced across the balls of both feet.",
+      "Drive smoothly up onto your tiptoes until calves are fully contracted.",
+      "Pause at peak height, then lower heels slowly back to the floor."
+    ]
   }
 }

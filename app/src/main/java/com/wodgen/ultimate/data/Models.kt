@@ -63,6 +63,19 @@ sealed class RepValue {
 }
 
 @Serializable
+enum class TrainingMode(val id: String) {
+    WOD("WOD"),
+    STRENGTH("STRENGTH");
+
+    companion object {
+        fun fromId(raw: String?): TrainingMode = when (raw?.trim()?.uppercase()) {
+            "STRENGTH" -> STRENGTH
+            else -> WOD
+        }
+    }
+}
+
+@Serializable
 data class Exercise(
     val id: String,
     val name: String,
@@ -71,7 +84,10 @@ data class Exercise(
     val equipment: String,
     val intensity: String,
     val tags: List<String> = emptyList(),
-    val id_g: String? = null
+    val id_g: String? = null,
+    val modes: List<String> = listOf("wod", "strength"),
+    val role: String = "compound",
+    val muscles: List<String> = emptyList()
 )
 
 @Serializable
@@ -89,10 +105,11 @@ data class EquipmentConfig(
     val rings: Boolean = true,
     val box: Boolean = true,
     val jumpRope: Boolean = true,
-    val machine: Boolean = true
+    val machine: Boolean = true,
+    val bench: Boolean = true
 ) {
     fun enabledCount(): Int = listOf(
-        barbell, dumbbell, kettlebell, pullupBar, rings, box, jumpRope, machine
+        barbell, dumbbell, kettlebell, pullupBar, rings, box, jumpRope, machine, bench
     ).count { it }
 
     fun toggleByKey(key: String): EquipmentConfig = when (key) {
@@ -104,6 +121,7 @@ data class EquipmentConfig(
         "box" -> copy(box = !box)
         "jumpRope" -> copy(jumpRope = !jumpRope)
         "machine" -> copy(machine = !machine)
+        "bench" -> copy(bench = !bench)
         else -> this
     }
 
@@ -116,6 +134,7 @@ data class EquipmentConfig(
         "box" -> box
         "jumpRope" -> jumpRope
         "machine" -> machine
+        "bench" -> bench
         else -> false
     }
 }
@@ -142,8 +161,20 @@ data class AudioSettings(
 }
 
 @Serializable
+data class StrengthConfig(
+    val split: String = "Full Body",
+    val goal: String = "Hypertrophy",
+    val duration: Int = 45,
+    val autoExerciseCount: Boolean = true,
+    val numExercises: Int = 5,
+    val supersetAccessories: Boolean = false,
+    val includeWarmup: Boolean = true
+)
+
+@Serializable
 data class WorkoutConfig(
     val version: Int = 1,
+    val mode: String = TrainingMode.WOD.id,
     val duration: Int = 15,
     val difficulty: String = "Rx",
     val focus: String = "Balanced",
@@ -157,13 +188,20 @@ data class WorkoutConfig(
     val equipment: EquipmentConfig = EquipmentConfig(),
     val volume: Float = 0.7f,
     val audioSettings: AudioSettings = AudioSettings(),
-    val isPartner: Boolean = false
+    val isPartner: Boolean = false,
+    val strengthConfig: StrengthConfig = StrengthConfig()
 )
 
 @Serializable
 data class WorkoutExercise(
     val exercise: Exercise,
-    val reps: RepValue
+    val reps: RepValue,
+    val sets: Int? = null,
+    val repRange: String? = null,
+    val restSeconds: Int? = null,
+    val supersetGroup: String? = null,
+    val rpeTarget: String? = null,
+    val role: String? = null
 )
 
 @Serializable
@@ -180,6 +218,7 @@ data class StrengthBlock(
 data class Workout(
     val id: String = "wod-${UUID.randomUUID()}",
     val title: String? = null,
+    val mode: String = TrainingMode.WOD.id,
     val template: String,
     val timeCap: Int,
     val rounds: Int? = null,
@@ -189,6 +228,8 @@ data class Workout(
     val isPartner: Boolean = false,
     val difficulty: String = "Rx",
     val focus: String = "Balanced",
+    val strengthSplit: String? = null,
+    val strengthGoal: String? = null,
     val generatedAt: String = "",
     val savedAt: String? = null,
     val warmup: List<String> = emptyList(),
@@ -196,9 +237,73 @@ data class Workout(
 )
 
 @Serializable
+data class LoggedSet(
+    val setNumber: Int,
+    val targetReps: String = "",
+    val weight: Double? = null,
+    val reps: Int? = null,
+    val completed: Boolean = false
+)
+
+@Serializable
+data class ExerciseSessionLog(
+    val exerciseId: String,
+    val exerciseName: String,
+    val pattern: String = "",
+    val equipment: String = "None",
+    val role: String = "compound",
+    val supersetGroup: String? = null,
+    val restSeconds: Int = 90,
+    val rpeTarget: String? = null,
+    val sets: List<LoggedSet> = emptyList()
+)
+
+@Serializable
+data class StrengthSessionState(
+    val workoutId: String,
+    val split: String = "Full Body",
+    val goal: String = "Hypertrophy",
+    val unit: String = "kg",
+    val exercises: List<ExerciseSessionLog> = emptyList(),
+    val elapsedSeconds: Int = 0,
+    val restSecondsLeft: Int = 0,
+    val restTotalSeconds: Int = 0,
+    val restPaused: Boolean = false,
+    val activeExerciseIndex: Int = 0,
+    val isFinished: Boolean = false
+) {
+    val isResting: Boolean get() = restSecondsLeft > 0
+    val completedSets: Int get() = exercises.sumOf { ex -> ex.sets.count { it.completed } }
+    val totalSets: Int get() = exercises.sumOf { it.sets.size }
+}
+
+@Serializable
+data class StrengthSessionCheckpoint(
+    val workout: Workout,
+    val state: StrengthSessionState,
+    val savedAt: Long = 0L
+)
+
+data class DetectedPr(
+    val exerciseId: String,
+    val liftName: String,
+    val weight: Double,
+    val reps: Int,
+    val unit: String,
+    val estimated1RM: Int,
+    val previousBest1RM: Int?
+)
+
+data class StrengthTickResult(
+    val state: StrengthSessionState,
+    val events: List<TimerEvent>
+)
+
+@Serializable
 data class HistoryEntry(
     val id: String = "log-${UUID.randomUUID()}",
     val title: String? = null,
+    val mode: String = TrainingMode.WOD.id,
     val template: String = "AMRAP",
     val timeCap: Int = 15,
     val rounds: Int? = null,
@@ -208,6 +313,8 @@ data class HistoryEntry(
     val isPartner: Boolean = false,
     val difficulty: String = "Rx",
     val focus: String = "Balanced",
+    val strengthSplit: String? = null,
+    val strengthGoal: String? = null,
     val warmup: List<String> = emptyList(),
     val strength: StrengthBlock? = null,
     val score: String = "Completed",
@@ -215,11 +322,15 @@ data class HistoryEntry(
     val isPR: Boolean = false,
     val timeTaken: Int = 0,
     val date: String = "",
-    val timestamp: String = ""
+    val timestamp: String = "",
+    val loggedExercises: List<ExerciseSessionLog> = emptyList(),
+    val totalVolume: Double = 0.0,
+    val unit: String = "kg"
 ) {
     fun toWorkout(): Workout = Workout(
         id = id,
         title = title,
+        mode = mode,
         template = template,
         timeCap = timeCap,
         rounds = rounds,
@@ -229,6 +340,8 @@ data class HistoryEntry(
         isPartner = isPartner,
         difficulty = difficulty,
         focus = focus,
+        strengthSplit = strengthSplit,
+        strengthGoal = strengthGoal,
         generatedAt = date.ifEmpty { timestamp },
         warmup = warmup,
         strength = strength
