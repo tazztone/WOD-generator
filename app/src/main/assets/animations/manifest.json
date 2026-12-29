@@ -669,7 +669,7 @@
                 "z": -0.0433
             },
             "cameraDist": 2.268,
-            "formGuide": "PLANK_ALIGNMENT",
+            "formGuide": "NONE",
             "motionPathTarget": "HAND",
             "phases": [
                 {
@@ -954,6 +954,17 @@
                     "staticPosition": null,
                     "staticRotationDeg": null,
                     "staticScale": null
+                },
+                {
+                    "assetPath": "animations/props/assault_bike.glb",
+                    "attachNode": null,
+                    "staticPosition": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "staticRotationDeg": null,
+                    "staticScale": null
                 }
             ]
         },
@@ -971,7 +982,7 @@
                 "z": -0.1106
             },
             "cameraDist": 2.546,
-            "formGuide": "PLANK_ALIGNMENT",
+            "formGuide": "NONE",
             "motionPathTarget": "HAND",
             "phases": [
                 {
@@ -1178,54 +1189,54 @@
         },
         "box_jump_over": {
             "exerciseId": "box_jump_over",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/cardio_plyo.glb",
             "clipName": "box_jump_over",
-            "durationSec": 3.8,
-            "teachingFrameT": 0.25,
-            "defaultYawDeg": 56.0,
+            "durationSec": 4.2,
+            "teachingFrameT": 0.2,
+            "defaultYawDeg": 26.0,
             "target": {
-                "x": -0.0,
-                "y": 1.104,
-                "z": 0.1353
+                "x": 0.0,
+                "y": 1.0897,
+                "z": 0.0
             },
-            "cameraDist": 4.827,
+            "cameraDist": 4.78,
             "formGuide": "NONE",
             "motionPathTarget": "HIP",
             "phases": [
                 {
                     "startT": 0.0,
-                    "endT": 0.2,
-                    "phaseKey": "JUMP",
-                    "inspectT": 0.14,
+                    "endT": 0.08,
+                    "phaseKey": "LOAD",
+                    "inspectT": 0.06,
                     "cueIndex": 0
                 },
                 {
-                    "startT": 0.2,
-                    "endT": 0.34,
-                    "phaseKey": "LAND",
-                    "inspectT": 0.25,
+                    "startT": 0.08,
+                    "endT": 0.24,
+                    "phaseKey": "JUMP",
+                    "inspectT": 0.14,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.34,
-                    "endT": 0.54,
-                    "phaseKey": "STEP_DOWN",
-                    "inspectT": 0.44,
+                    "startT": 0.24,
+                    "endT": 0.5,
+                    "phaseKey": "LAND",
+                    "inspectT": 0.34,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.54,
+                    "startT": 0.5,
                     "endT": 0.74,
                     "phaseKey": "JUMP",
-                    "inspectT": 0.66,
-                    "cueIndex": 0
+                    "inspectT": 0.64,
+                    "cueIndex": 1
                 },
                 {
                     "startT": 0.74,
                     "endT": 1.0,
-                    "phaseKey": "STEP_DOWN",
-                    "inspectT": 0.88,
+                    "phaseKey": "LAND",
+                    "inspectT": 0.84,
                     "cueIndex": 2
                 }
             ],
@@ -1256,54 +1267,54 @@
         },
         "box_step_over": {
             "exerciseId": "box_step_over",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/lunge_box.glb",
             "clipName": "box_step_over",
-            "durationSec": 3.6,
-            "teachingFrameT": 0.28,
+            "durationSec": 4.4,
+            "teachingFrameT": 0.18,
             "defaultYawDeg": 26.0,
             "target": {
-                "x": 0.0189,
-                "y": 1.1547,
-                "z": -0.0664
+                "x": 0.0027,
+                "y": 1.103,
+                "z": 0.0054
             },
-            "cameraDist": 5.031,
+            "cameraDist": 4.755,
             "formGuide": "NONE",
             "motionPathTarget": "HIP",
             "phases": [
                 {
                     "startT": 0.0,
-                    "endT": 0.14,
+                    "endT": 0.08,
                     "phaseKey": "SET",
                     "inspectT": 0.04,
                     "cueIndex": 0
                 },
                 {
-                    "startT": 0.14,
-                    "endT": 0.34,
+                    "startT": 0.08,
+                    "endT": 0.26,
                     "phaseKey": "DRIVE_UP",
-                    "inspectT": 0.28,
+                    "inspectT": 0.18,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.34,
-                    "endT": 0.56,
+                    "startT": 0.26,
+                    "endT": 0.5,
                     "phaseKey": "STEP_DOWN",
-                    "inspectT": 0.44,
+                    "inspectT": 0.34,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.56,
-                    "endT": 0.84,
+                    "startT": 0.5,
+                    "endT": 0.74,
                     "phaseKey": "DRIVE_UP",
-                    "inspectT": 0.76,
+                    "inspectT": 0.68,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.84,
+                    "startT": 0.74,
                     "endT": 1.0,
                     "phaseKey": "STEP_DOWN",
-                    "inspectT": 0.92,
+                    "inspectT": 0.84,
                     "cueIndex": 2
                 }
             ],
@@ -4159,6 +4170,17 @@
                     "staticPosition": null,
                     "staticRotationDeg": null,
                     "staticScale": null
+                },
+                {
+                    "assetPath": "animations/props/ghd.glb",
+                    "attachNode": null,
+                    "staticPosition": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "staticRotationDeg": null,
+                    "staticScale": null
                 }
             ]
         },
@@ -4821,7 +4843,7 @@
                 "z": 0.0357
             },
             "cameraDist": 4.373,
-            "formGuide": "PLANK_ALIGNMENT",
+            "formGuide": "NONE",
             "motionPathTarget": "HIP",
             "phases": [
                 {
@@ -4899,7 +4921,7 @@
                 "z": 0.097
             },
             "cameraDist": 4.414,
-            "formGuide": "PLANK_ALIGNMENT",
+            "formGuide": "NONE",
             "motionPathTarget": "HAND",
             "phases": [
                 {
@@ -4948,7 +4970,7 @@
                 "z": -0.2985
             },
             "cameraDist": 4.108,
-            "formGuide": "PLANK_ALIGNMENT",
+            "formGuide": "NONE",
             "motionPathTarget": "HAND",
             "phases": [
                 {
@@ -6078,7 +6100,7 @@
                 "z": -0.2615
             },
             "cameraDist": 3.098,
-            "formGuide": "PLANK_ALIGNMENT",
+            "formGuide": "NONE",
             "motionPathTarget": "FOOT",
             "phases": [
                 {
@@ -7882,6 +7904,17 @@
                     "staticPosition": null,
                     "staticRotationDeg": null,
                     "staticScale": null
+                },
+                {
+                    "assetPath": "animations/props/rower.glb",
+                    "attachNode": null,
+                    "staticPosition": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "staticRotationDeg": null,
+                    "staticScale": null
                 }
             ]
         },
@@ -8408,6 +8441,17 @@
                     "staticPosition": null,
                     "staticRotationDeg": null,
                     "staticScale": null
+                },
+                {
+                    "assetPath": "animations/props/skierg.glb",
+                    "attachNode": null,
+                    "staticPosition": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "staticRotationDeg": null,
+                    "staticScale": null
                 }
             ]
         },
@@ -8619,6 +8663,21 @@
                     "staticPosition": null,
                     "staticRotationDeg": null,
                     "staticScale": null
+                },
+                {
+                    "assetPath": "animations/props/sled.glb",
+                    "attachNode": null,
+                    "staticPosition": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": -0.18
+                    },
+                    "staticRotationDeg": {
+                        "x": 0.0,
+                        "y": 180.0,
+                        "z": 0.0
+                    },
+                    "staticScale": null
                 }
             ]
         },
@@ -8666,6 +8725,17 @@
                     "assetPath": "animations/props/studio_floor.glb",
                     "attachNode": null,
                     "staticPosition": null,
+                    "staticRotationDeg": null,
+                    "staticScale": null
+                },
+                {
+                    "assetPath": "animations/props/sled.glb",
+                    "attachNode": null,
+                    "staticPosition": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.16
+                    },
                     "staticRotationDeg": null,
                     "staticScale": null
                 }
@@ -9956,7 +10026,7 @@
                 "z": -0.1518
             },
             "cameraDist": 4.663,
-            "formGuide": "PLANK_ALIGNMENT",
+            "formGuide": "NONE",
             "motionPathTarget": "HIP",
             "phases": [
                 {

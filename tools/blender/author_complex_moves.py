@@ -932,7 +932,241 @@ def author_bear_crawl() -> None:
     bake_authored_clip(
         "bear_crawl", "locomotion", 1.8, 30, eval_fn, [], phases,
         teaching_frame_t=0.25, default_yaw_deg=30.0,
-        form_guide="PLANK_ALIGNMENT", motion_path_target="HAND",
+        form_guide="NONE", motion_path_target="HAND",
+    )
+
+
+def _rot_y(pt: Tuple[float, float, float], yaw_deg: float, pivot_z: float = 0.0) -> Tuple[float, float, float]:
+    """Rotates point `pt` around vertical Y axis passing through `(0, 0, pivot_z)`."""
+    r = deg(yaw_deg)
+    c, s = math.cos(r), math.sin(r)
+    x = pt[0]
+    z = pt[2] - pivot_z
+    return (x * c + z * s, pt[1], -x * s + z * c + pivot_z)
+
+
+def _rot_vec_y(v: Tuple[float, float, float], yaw_deg: float) -> Tuple[float, float, float]:
+    r = deg(yaw_deg)
+    c, s = math.cos(r), math.sin(r)
+    return (v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c)
+
+
+def author_box_overs() -> None:
+    """
+    Authors true 2-way 180°-turnaround `box_step_over` (box top y=0.44m) and `box_jump_over`
+    (box top y=0.50m) so the athlete ALWAYS faces the plyo box when crossing, pivots 180°
+    athletically on the far side, crosses back facing the box, and pivots back for a seamless
+    0.00mm loop.
+    """
+
+    # ---- 1. Box Step-Over (box top y=0.44, z in [-0.21, +0.21]) ----
+    # One forward crossing in facing frame (+Z toward box, start z=-0.52, end z=+0.52)
+    step_pass_kfs = [
+        # Start standing facing box at z=-0.52
+        (0.00, {"hy": 0.94, "hz": -0.52, "pitch":  4.0, "fl": ( 0.13, 0.08, -0.52), "fr": (-0.13, 0.08, -0.52), "hl": ( 0.23, 0.96, -0.44), "hr": (-0.23, 0.96, -0.44)}),
+        # Lift & plant L foot cleanly on top of box (y=0.44 -> ankle y=0.52, z=-0.02)
+        (0.22, {"hy": 0.90, "hz": -0.34, "pitch": 18.0, "fl": ( 0.13, 0.52, -0.02), "fr": (-0.13, 0.08, -0.52), "hl": ( 0.22, 1.05, -0.14), "hr": (-0.23, 0.88, -0.40)}),
+        # Drive up standing atop box; R foot sweeps up to tap/cross cleanly over box
+        (0.48, {"hy": 1.34, "hz":  0.00, "pitch":  8.0, "fl": ( 0.13, 0.52, -0.02), "fr": (-0.13, 0.58,  0.06), "hl": ( 0.24, 1.36, -0.06), "hr": (-0.24, 1.44,  0.14)}),
+        # Step R foot down onto far floor (z=+0.52) while L foot stays anchored on box
+        (0.74, {"hy": 0.94, "hz":  0.32, "pitch": 14.0, "fl": ( 0.13, 0.52,  0.02), "fr": (-0.13, 0.08,  0.52), "hl": ( 0.23, 1.02,  0.42), "hr": (-0.23, 0.96,  0.22)}),
+        # Bring L foot down beside R on far side (z=+0.52), standing upright ready to pivot 180°
+        (1.00, {"hy": 0.94, "hz":  0.52, "pitch":  4.0, "fl": ( 0.13, 0.08,  0.52), "fr": (-0.13, 0.08,  0.52), "hl": ( 0.23, 0.96,  0.60), "hr": (-0.23, 0.96,  0.60)}),
+    ]
+
+    def eval_step_over(t: float, s: RigPoseSolver) -> None:
+        if t < 0.38:
+            # Forward pass 1 (+Z, yaw=0°)
+            u = t / 0.38
+            p = eval_keyframes(step_pass_kfs, u, ease_cos)
+            yaw, piv = 0.0, 0.0
+            hp = (0.0, p["hy"], p["hz"])
+            fl, fr, hl, hr = p["fl"], p["fr"], p["hl"], p["hr"]
+            pitch = p["pitch"]
+        elif t < 0.50:
+            # Athletic 180° turnaround pivot on far side (z=+0.52) with alternating foot lift
+            u = (t - 0.38) / 0.12
+            yaw = 180.0 * ease_cos(u)
+            piv = 0.52
+            l_lift = 0.055 * math.sin(math.pi * min(1.0, u * 2.0)) if u < 0.5 else 0.0
+            r_lift = 0.055 * math.sin(math.pi * max(0.0, (u - 0.5) * 2.0)) if u >= 0.5 else 0.0
+            hp = (0.0, 0.94 - 0.02 * math.sin(math.pi * u), 0.52)
+            fl = ( 0.13, 0.08 + l_lift, 0.52)
+            fr = (-0.13, 0.08 + r_lift, 0.52)
+            hl = ( 0.23, 0.96, 0.58)
+            hr = (-0.23, 0.96, 0.58)
+            pitch = 4.0
+        elif t < 0.88:
+            # Return pass 2 (-Z, yaw=180° — facing box again!)
+            u = (t - 0.50) / 0.38
+            p = eval_keyframes(step_pass_kfs, u, ease_cos)
+            yaw, piv = 180.0, 0.0
+            hp = (0.0, p["hy"], p["hz"])
+            fl, fr, hl, hr = p["fl"], p["fr"], p["hl"], p["hr"]
+            pitch = p["pitch"]
+        else:
+            # Athletic 180° return pivot on near side (z=-0.52) back to yaw=360° (=0°)
+            u = (t - 0.88) / 0.12
+            yaw = 180.0 + 180.0 * ease_cos(u)
+            piv = -0.52
+            l_lift = 0.055 * math.sin(math.pi * min(1.0, u * 2.0)) if u < 0.5 else 0.0
+            r_lift = 0.055 * math.sin(math.pi * max(0.0, (u - 0.5) * 2.0)) if u >= 0.5 else 0.0
+            hp = (0.0, 0.94 - 0.02 * math.sin(math.pi * u), -0.52)
+            fl = ( 0.13, 0.08 + l_lift, -0.52)
+            fr = (-0.13, 0.08 + r_lift, -0.52)
+            hl = ( 0.23, 0.96, -0.46)
+            hr = (-0.23, 0.96, -0.46)
+            pitch = 4.0
+
+        # Transform local facing pose into world space by yaw around pivot_z
+        if piv == 0.0:
+            w_hp = _rot_y(hp, yaw, 0.0)
+            w_fl = _rot_y(fl, yaw, 0.0)
+            w_fr = _rot_y(fr, yaw, 0.0)
+            w_hl = _rot_y(hl, yaw, 0.0)
+            w_hr = _rot_y(hr, yaw, 0.0)
+        else:
+            # During pivot at z=piv: rotate local offsets around (0, 0, piv)
+            local_yaw = yaw if piv > 0 else (yaw - 180.0)
+            base_yaw = 0.0 if piv > 0 else 180.0
+            # Foot/hand positions relative to pivot in local facing frame
+            def piv_xform(pt):
+                rel = (pt[0], pt[1], pt[2] - piv)
+                r1 = _rot_vec_y(rel, base_yaw + local_yaw)
+                return (r1[0], pt[1], r1[2] + piv)
+            w_hp = (0.0, hp[1], piv)
+            w_fl = piv_xform(fl)
+            w_fr = piv_xform(fr)
+            w_hl = piv_xform(hl)
+            w_hr = piv_xform(hr)
+
+        fwd_w = _rot_vec_y((0.0, 0.0, 1.0), yaw)
+        s.set_torso(
+            hips_pos=w_hp,
+            hips_rot=q_euler_yxz(yaw, pitch * 0.45, 0.0),
+            spine_rot=q_euler_yxz(0.0, pitch * 0.30, 0.0),
+            chest_rot=q_euler_yxz(0.0, pitch * 0.25, 0.0),
+            head_rot=q_euler_yxz(0.0, -pitch * 0.55, 0.0),
+        )
+        s.solve_leg("L", w_fl, _rot_vec_y(( 0.08, 0.0, 1.0), yaw), fwd_w, (0.0, 1.0, 0.0))
+        s.solve_leg("R", w_fr, _rot_vec_y((-0.08, 0.0, 1.0), yaw), fwd_w, (0.0, 1.0, 0.0))
+        s.solve_arm("L", w_hl, _rot_vec_y(( 0.30, -0.35, -0.85), yaw))
+        s.solve_arm("R", w_hr, _rot_vec_y((-0.30, -0.35, -0.85), yaw))
+
+    phases_bso = [
+        {"startT": 0.00, "endT": 0.08, "phaseKey": "SET", "inspectT": 0.04, "cueIndex": 0},
+        {"startT": 0.08, "endT": 0.26, "phaseKey": "DRIVE_UP", "inspectT": 0.18, "cueIndex": 1},
+        {"startT": 0.26, "endT": 0.50, "phaseKey": "STEP_DOWN", "inspectT": 0.34, "cueIndex": 2},
+        {"startT": 0.50, "endT": 0.74, "phaseKey": "DRIVE_UP", "inspectT": 0.68, "cueIndex": 1},
+        {"startT": 0.74, "endT": 1.00, "phaseKey": "STEP_DOWN", "inspectT": 0.84, "cueIndex": 2},
+    ]
+    bake_authored_clip(
+        "box_step_over", "lunge_box", 4.4, 30, eval_step_over, [], phases_bso,
+        teaching_frame_t=0.18, default_yaw_deg=26.0,
+        form_guide="NONE", motion_path_target="HIP",
+    )
+
+    # ---- 2. Box Jump-Over (box top y=0.50, z in [-0.26, +0.26]) ----
+    jump_pass_kfs = [
+        # Start standing at z=-0.60 facing box
+        (0.00, {"hy": 0.94, "hz": -0.60, "pitch":  4.0, "fl": ( 0.14, 0.08, -0.60), "fr": (-0.14, 0.08, -0.60), "hl": ( 0.23, 0.94, -0.56), "hr": (-0.23, 0.94, -0.56)}),
+        # Explosive countermovement load (arms swing back, hips drop)
+        (0.18, {"hy": 0.68, "hz": -0.64, "pitch": 30.0, "fl": ( 0.15, 0.08, -0.60), "fr": (-0.15, 0.08, -0.60), "hl": ( 0.25, 0.82, -0.94), "hr": (-0.25, 0.82, -0.94)}),
+        # Airborne flight peak clearing front edge of 0.50m box (knees tucked!)
+        (0.36, {"hy": 1.38, "hz": -0.26, "pitch": 12.0, "fl": ( 0.15, 0.72, -0.20), "fr": (-0.15, 0.72, -0.20), "hl": ( 0.24, 1.72, -0.02), "hr": (-0.24, 1.72, -0.02)}),
+        # Soft athletic quarter-squat landing cleanly on top of 0.50m box (ankle y=0.58)
+        (0.54, {"hy": 1.24, "hz": -0.02, "pitch": 20.0, "fl": ( 0.15, 0.58,  0.00), "fr": (-0.15, 0.58,  0.00), "hl": ( 0.24, 1.36,  0.24), "hr": (-0.24, 1.36,  0.24)}),
+        # Hop / step down off far side of box
+        (0.76, {"hy": 1.06, "hz":  0.34, "pitch": 14.0, "fl": ( 0.15, 0.36,  0.36), "fr": (-0.15, 0.36,  0.36), "hl": ( 0.25, 1.18,  0.46), "hr": (-0.25, 1.18,  0.46)}),
+        # Absorb landing on far side (z=+0.60)
+        (0.90, {"hy": 0.76, "hz":  0.58, "pitch": 22.0, "fl": ( 0.15, 0.08,  0.60), "fr": (-0.15, 0.08,  0.60), "hl": ( 0.24, 0.96,  0.76), "hr": (-0.24, 0.96,  0.76)}),
+        # Stand tall ready for 180° turnaround pivot
+        (1.00, {"hy": 0.94, "hz":  0.60, "pitch":  4.0, "fl": ( 0.14, 0.08,  0.60), "fr": (-0.14, 0.08,  0.60), "hl": ( 0.23, 0.94,  0.64), "hr": (-0.23, 0.94,  0.64)}),
+    ]
+
+    def eval_jump_over(t: float, s: RigPoseSolver) -> None:
+        if t < 0.38:
+            u = t / 0.38
+            p = eval_keyframes(jump_pass_kfs, u, ease_cos)
+            yaw, piv = 0.0, 0.0
+            hp = (0.0, p["hy"], p["hz"])
+            fl, fr, hl, hr = p["fl"], p["fr"], p["hl"], p["hr"]
+            pitch = p["pitch"]
+        elif t < 0.50:
+            u = (t - 0.38) / 0.12
+            yaw = 180.0 * ease_cos(u)
+            piv = 0.60
+            l_lift = 0.055 * math.sin(math.pi * min(1.0, u * 2.0)) if u < 0.5 else 0.0
+            r_lift = 0.055 * math.sin(math.pi * max(0.0, (u - 0.5) * 2.0)) if u >= 0.5 else 0.0
+            hp = (0.0, 0.94 - 0.02 * math.sin(math.pi * u), 0.60)
+            fl = ( 0.14, 0.08 + l_lift, 0.60)
+            fr = (-0.14, 0.08 + r_lift, 0.60)
+            hl = ( 0.23, 0.94, 0.64)
+            hr = (-0.23, 0.94, 0.64)
+            pitch = 4.0
+        elif t < 0.88:
+            u = (t - 0.50) / 0.38
+            p = eval_keyframes(jump_pass_kfs, u, ease_cos)
+            yaw, piv = 180.0, 0.0
+            hp = (0.0, p["hy"], p["hz"])
+            fl, fr, hl, hr = p["fl"], p["fr"], p["hl"], p["hr"]
+            pitch = p["pitch"]
+        else:
+            u = (t - 0.88) / 0.12
+            yaw = 180.0 + 180.0 * ease_cos(u)
+            piv = -0.60
+            l_lift = 0.055 * math.sin(math.pi * min(1.0, u * 2.0)) if u < 0.5 else 0.0
+            r_lift = 0.055 * math.sin(math.pi * max(0.0, (u - 0.5) * 2.0)) if u >= 0.5 else 0.0
+            hp = (0.0, 0.94 - 0.02 * math.sin(math.pi * u), -0.60)
+            fl = ( 0.14, 0.08 + l_lift, -0.60)
+            fr = (-0.14, 0.08 + r_lift, -0.60)
+            hl = ( 0.23, 0.94, -0.56)
+            hr = (-0.23, 0.94, -0.56)
+            pitch = 4.0
+
+        if piv == 0.0:
+            w_hp = _rot_y(hp, yaw, 0.0)
+            w_fl = _rot_y(fl, yaw, 0.0)
+            w_fr = _rot_y(fr, yaw, 0.0)
+            w_hl = _rot_y(hl, yaw, 0.0)
+            w_hr = _rot_y(hr, yaw, 0.0)
+        else:
+            local_yaw = yaw if piv > 0 else (yaw - 180.0)
+            base_yaw = 0.0 if piv > 0 else 180.0
+            def piv_xform(pt):
+                rel = (pt[0], pt[1], pt[2] - piv)
+                r1 = _rot_vec_y(rel, base_yaw + local_yaw)
+                return (r1[0], pt[1], r1[2] + piv)
+            w_hp = (0.0, hp[1], piv)
+            w_fl = piv_xform(fl)
+            w_fr = piv_xform(fr)
+            w_hl = piv_xform(hl)
+            w_hr = piv_xform(hr)
+
+        fwd_w = _rot_vec_y((0.0, 0.0, 1.0), yaw)
+        s.set_torso(
+            hips_pos=w_hp,
+            hips_rot=q_euler_yxz(yaw, pitch * 0.45, 0.0),
+            spine_rot=q_euler_yxz(0.0, pitch * 0.30, 0.0),
+            chest_rot=q_euler_yxz(0.0, pitch * 0.25, 0.0),
+            head_rot=q_euler_yxz(0.0, -pitch * 0.55, 0.0),
+        )
+        s.solve_leg("L", w_fl, _rot_vec_y(( 0.08, 0.0, 1.0), yaw), fwd_w, (0.0, 1.0, 0.0))
+        s.solve_leg("R", w_fr, _rot_vec_y((-0.08, 0.0, 1.0), yaw), fwd_w, (0.0, 1.0, 0.0))
+        s.solve_arm("L", w_hl, _rot_vec_y(( 0.35, -0.35, -0.85), yaw))
+        s.solve_arm("R", w_hr, _rot_vec_y((-0.35, -0.35, -0.85), yaw))
+
+    phases_bjo = [
+        {"startT": 0.00, "endT": 0.08, "phaseKey": "LOAD", "inspectT": 0.06, "cueIndex": 0},
+        {"startT": 0.08, "endT": 0.24, "phaseKey": "JUMP", "inspectT": 0.14, "cueIndex": 1},
+        {"startT": 0.24, "endT": 0.50, "phaseKey": "LAND", "inspectT": 0.34, "cueIndex": 2},
+        {"startT": 0.50, "endT": 0.74, "phaseKey": "JUMP", "inspectT": 0.64, "cueIndex": 1},
+        {"startT": 0.74, "endT": 1.00, "phaseKey": "LAND", "inspectT": 0.84, "cueIndex": 2},
+    ]
+    bake_authored_clip(
+        "box_jump_over", "cardio_plyo", 4.2, 30, eval_jump_over, [], phases_bjo,
+        teaching_frame_t=0.20, default_yaw_deg=26.0,
+        form_guide="NONE", motion_path_target="HIP",
     )
 
 
@@ -1281,6 +1515,7 @@ def main() -> None:
         author_tgu()
         author_side_plank()
         author_bear_crawl()
+        author_box_overs()
 
     if args.group in ("olympic", "all"):
         author_snatch_family()
