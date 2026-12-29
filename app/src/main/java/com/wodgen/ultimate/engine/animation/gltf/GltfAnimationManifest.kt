@@ -2,6 +2,7 @@ package com.wodgen.ultimate.engine.animation.gltf
 
 import com.wodgen.ultimate.engine.animation.FormGuide
 import com.wodgen.ultimate.engine.animation.MotionPathTarget
+import com.wodgen.ultimate.engine.animation.OrbitCameraMath
 import com.wodgen.ultimate.engine.animation.PhaseKey
 import kotlinx.serialization.Serializable
 
@@ -72,7 +73,32 @@ data class GltfClipEntry(
     val motionPathTarget: MotionPathTarget = MotionPathTarget.NONE,
     val phases: List<ManifestPhaseWindow> = emptyList(),
     val props: List<ManifestPropBinding> = emptyList()
-)
+) {
+    fun resolvePhaseIndex(t: Float): Int {
+        if (phases.isEmpty()) return 0
+        val w = OrbitCameraMath.wrapUnit(t)
+        for (i in phases.indices) {
+            val p = phases[i]
+            if (w >= p.startT && w < p.endT) return i
+        }
+        return phases.lastIndex
+    }
+
+    fun nextPhaseInspectT(currentPhaseIndex: Int): Float {
+        if (phases.isEmpty()) return teachingFrameT
+        val safeIdx = currentPhaseIndex.coerceIn(0, phases.lastIndex)
+        val currentKey = phases[safeIdx].phaseKey
+        val n = phases.size
+        for (step in 1..n) {
+            val idx = (safeIdx + step) % n
+            if (phases[idx].phaseKey != currentKey) return phases[idx].inspectT
+        }
+        return phases[(safeIdx + 1) % n].inspectT
+    }
+
+    fun inspectTForCue(cueIndex: Int): Float? =
+        phases.lastOrNull { it.cueIndex == cueIndex }?.inspectT
+}
 
 /**
  * Root runtime manifest committed at `app/src/main/assets/animations/manifest.json`.

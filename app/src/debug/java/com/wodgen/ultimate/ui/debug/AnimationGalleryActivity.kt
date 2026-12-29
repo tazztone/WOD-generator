@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,12 +34,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wodgen.ultimate.data.TrainingMode
-import com.wodgen.ultimate.engine.animation.ExerciseAnimationCatalog
 import com.wodgen.ultimate.ui.animation3d.FilamentRuntime
+import com.wodgen.ultimate.ui.animation3d.GltfManifestRepository
 import com.wodgen.ultimate.ui.animation3d.LocalStageRendererMode
 import com.wodgen.ultimate.ui.animation3d.StageRendererMode
 import com.wodgen.ultimate.ui.components.ExerciseAnimationStage
@@ -53,7 +53,6 @@ import kotlinx.coroutines.launch
 /**
  * Debug-only on-device QA gallery (excluded from release APK).
  * Launch via: `adb shell am start -n com.wodgen.ultimate/.ui.debug.AnimationGalleryActivity`
- * Cycles all 150 clips with live Canvas vs Filament side-by-side comparison and a 20-cycle leak stress check.
  */
 class AnimationGalleryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,23 +67,38 @@ class AnimationGalleryActivity : ComponentActivity() {
 
 @Composable
 private fun AnimationGalleryScreen() {
-    val packs = remember { ExerciseAnimationCatalog.packs }
+    val context = LocalContext.current
+    val packs = remember {
+        val manifest = GltfManifestRepository.getManifest(context)
+        manifest?.clips?.values
+            ?.groupBy { it.packAssetPath.substringAfterLast('/').removeSuffix(".glb") }
+            ?.entries
+            ?.sortedBy { it.key }
+            ?.map { (k, v) -> k to v.sortedBy { it.exerciseId } }
+            .orEmpty()
+    }
+    if (packs.isEmpty()) {
+        Box(Modifier.fillMaxSize().background(WodColors.Canvas), contentAlignment = Alignment.Center) {
+            Text("No glTF clips found in manifest.json", color = WodColors.Ink)
+        }
+        return
+    }
+
     var selectedPackIdx by remember { mutableIntStateOf(0) }
-    val specs = packs[selectedPackIdx].specs
-    var specIdx by remember(selectedPackIdx) { mutableIntStateOf(0) }
-    var sideBySide by remember { mutableStateOf(true) }
+    val clips = packs[selectedPackIdx].second
+    var clipIdx by remember(selectedPackIdx) { mutableIntStateOf(0) }
     var autoCycle by remember { mutableStateOf(false) }
     var stressRunning by remember { mutableStateOf(false) }
     var stressMountVisible by remember { mutableStateOf(true) }
     var stressReport by remember { mutableStateOf("Idle") }
     val scope = rememberCoroutineScope()
 
-    val spec = specs[specIdx.coerceIn(0, specs.lastIndex)]
+    val clip = clips[clipIdx.coerceIn(0, clips.lastIndex)]
 
     LaunchedEffect(autoCycle, selectedPackIdx) {
         while (autoCycle) {
             delay(2500L)
-            specIdx = (specIdx + 1) % specs.size
+            clipIdx = (clipIdx + 1) % clips.size
         }
     }
 
@@ -105,11 +119,11 @@ private fun AnimationGalleryScreen() {
         )
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            itemsIndexed(packs) { idx, pack ->
+            itemsIndexed(packs) { idx, (key, list) ->
                 FilterChip(
                     selected = idx == selectedPackIdx,
                     onClick = { selectedPackIdx = idx },
-                    label = { Text("${pack.key} (${pack.specs.size})", fontSize = 11.sp) }
+                    label = { Text("$key (${list.size})", fontSize = 11.sp) }
                 )
             }
         }
@@ -119,48 +133,24 @@ private fun AnimationGalleryScreen() {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Button(onClick = { specIdx = (specIdx - 1 + specs.size) % specs.size }) {
-                Text("Prev")
-            }
+            Button(onClick = { clipIdx = (clipIdx - 1 + clips.size) % clips.size }) { Text("Prev") }
             Text(
-                text = "${spec.exerciseId} (${specIdx + 1}/${specs.size})",
+                text = "${clip.exerciseId} (${clipIdx + 1}/${clips.size})",
                 fontFamily = MonoFont,
                 fontWeight = FontWeight.Bold,
                 color = WodColors.Ink,
                 fontSize = 13.sp
             )
-            Button(onClick = { specIdx = (specIdx + 1) % specs.size }) {
-                Text("Next")
-            }
+            Button(onClick = { clipIdx = (clipIdx + 1) % clips.size }) { Text("Next") }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(onClick = { sideBySide = !sideBySide }, modifier = Modifier.weight(1f)) {
-                Text(if (sideBySide) "Mode: Side-by-Side" else "Mode: Filament Only", fontSize = 11.sp)
-            }
-            Button(onClick = { autoCycle = !autoCycle }, modifier = Modifier.weight(1f)) {
-                Text(if (autoCycle) "Stop Auto" else "Auto-Cycle", fontSize = 11.sp)
-            }
+        Button(onClick = { autoCycle = !autoCycle }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (autoCycle) "Stop Auto-Cycle" else "Auto-Cycle Pack", fontSize = 11.sp)
         }
 
         if (stressMountVisible) {
-            if (sideBySide) {
-                Text("FILAMENT (glTF 2.0)", fontFamily = MonoFont, fontSize = 11.sp, color = WodColors.Volt)
-                CompositionLocalProvider(LocalStageRendererMode provides StageRendererMode.FORCE_FILAMENT) {
-                    ExerciseAnimationStage(spec = spec, exerciseName = spec.exerciseId, lang = "en")
-                }
-                Spacer(Modifier.height(6.dp))
-                Text("CANVAS (Legacy 2.5D)", fontFamily = MonoFont, fontSize = 11.sp, color = WodColors.InkMuted)
-                CompositionLocalProvider(LocalStageRendererMode provides StageRendererMode.FORCE_CANVAS) {
-                    ExerciseAnimationStage(spec = spec, exerciseName = spec.exerciseId, lang = "en")
-                }
-            } else {
-                CompositionLocalProvider(LocalStageRendererMode provides StageRendererMode.FORCE_FILAMENT) {
-                    ExerciseAnimationStage(spec = spec, exerciseName = spec.exerciseId, lang = "en")
-                }
+            CompositionLocalProvider(LocalStageRendererMode provides StageRendererMode.FORCE_FILAMENT) {
+                ExerciseAnimationStage(clip = clip, exerciseName = clip.exerciseId, lang = "en")
             }
         } else {
             Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {

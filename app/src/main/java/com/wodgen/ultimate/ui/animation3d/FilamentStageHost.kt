@@ -29,9 +29,9 @@ import com.google.android.filament.Viewport
 import com.google.android.filament.android.UiHelper
 import com.google.android.filament.gltfio.FilamentAsset
 import com.wodgen.ultimate.engine.animation.MotionPathTarget
-import com.wodgen.ultimate.engine.animation.PhaseWindow
 import com.wodgen.ultimate.engine.animation.gltf.CanonicalRigNames
 import com.wodgen.ultimate.engine.animation.gltf.GltfClipEntry
+import com.wodgen.ultimate.engine.animation.gltf.ManifestPhaseWindow
 import java.nio.ByteBuffer
 import kotlin.math.PI
 import kotlin.math.cos
@@ -526,7 +526,7 @@ internal fun FilamentStageHost(
     progressState: FloatState,
     yawState: FloatState,
     pitchState: FloatState,
-    phases: List<PhaseWindow>,
+    phases: List<ManifestPhaseWindow>,
     activePhaseIndex: Int,
     isPlaying: Boolean,
     isOrbiting: Boolean,

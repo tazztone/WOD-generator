@@ -1,41 +1,45 @@
 package com.wodgen.ultimate.engine.animation.gltf
 
-import com.wodgen.ultimate.engine.animation.ExerciseAnimationCatalog
-import com.wodgen.ultimate.engine.animation.KinematicsEvaluator
-import com.wodgen.ultimate.engine.animation.MutableEvaluatedPose
-import com.wodgen.ultimate.engine.animation.MutablePose3D
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
-import kotlin.math.max
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.charset.StandardCharsets
+import kotlin.math.acos
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
- * Pure-JVM glTF 2.0 Forward-Kinematics (FK) parity & asset integrity verification suite.
- * Parses exported `.glb` binaries independently from disk, reconstructs 3D world joint positions
- * via FK matrix chains, and enforces <= 5 mm parity against [MutablePose3D].
+ * Pure-JVM verification suite for the glTF 2.0 + Filament animation pipeline:
+ * 1. Pure-Kotlin engine invariant (zero Android/Compose/Filament imports in `engine/`).
+ * 2. 100% coverage of all 150 `exercises.json` entries in `manifest.json`, `.glb` packs, and `.webp` thumbnails.
+ * 3. Canonical 21-bone + 6-prop-node contract, `metallicFactor == 0.0`, translation restriction,
+ *    loop closure (`<= 5 mm`), and runtime asset size budget (`<= 8 MB`).
  */
 class GltfAssetIntegrityTest {
 
     companion object {
-        val PILOT_IDS = listOf("air_squat", "kb_swing", "tgu")
-        private const val FK_PARITY_TOL_METERS = 0.005f // 5 mm net of legacy 2.5D bone stretch
-        private const val FK_ANGLE_TOL_DEG = 1.0f // 1.0 deg directional parity on every rigid bone
-        private const val LOOP_CLOSURE_TOL_METERS = 0.005f // 5 mm
-        private const val MAX_TOTAL_RUNTIME_ASSET_BYTES = 8L * 1024L * 1024L // 8 MB hard budget
+        private const val GLB_MAGIC = 0x46546C67
+        private const val GLB_VERSION = 2
+        private const val CHUNK_JSON = 0x4E4F534A
+        private const val CHUNK_BIN = 0x004E4942
+        private const val LOOP_CLOSURE_TOL_METERS = 0.005f
+        private const val MAX_TOTAL_RUNTIME_ASSET_BYTES = 8L * 1024L * 1024L
     }
 
     private fun repoRoot(): File {
-        var dir = File(System.getProperty("user.dir") ?: ".").canonicalFile
+        val dir = File(System.getProperty("user.dir") ?: ".").canonicalFile
         if (File(dir, "app/src/main/assets").exists()) return dir
         val parent = dir.parentFile
         if (dir.name == "app" && parent != null && File(parent, "app/src/main/assets").exists()) return parent
@@ -43,405 +47,242 @@ class GltfAssetIntegrityTest {
     }
 
     @Test
-    fun pilotClipsPassFkParityLoopClosureAndSchemaChecks() {
-        val root = repoRoot()
-        val exportFlag = System.getProperty("gltf.export.pilot", "false").toBoolean()
-        val targetRoot = if (exportFlag) root else createTempDir("gltf-pilot-test")
-
-        try {
-            val results = BootstrapGltfExporter.exportSpecsToDisk(
-                repoRoot = targetRoot,
-                exerciseIds = PILOT_IDS,
-                packName = "pilot"
-            )
-
-            val packFile = File(targetRoot, "app/src/main/assets/animations/packs/pilot.glb")
-            assertTrue("Expected pilot.glb at ${packFile.absolutePath}", packFile.exists())
-            val packBytes = packFile.readBytes()
-            val parsed = ParsedGlb.parse(packBytes)
-
-            // 1. Verify exact 21 deforming bones + 6 prop nodes + metallicFactor == 0.0
-            verifyCanonicalStructure(parsed, expectedClipNames = PILOT_IDS)
-
-            // 2. Verify byte-for-byte determinism
-            val secondBytes = GltfBinaryWriter.writeCanonicalMannequinGlb(results.map { it.clip })
-            assertArrayEquals("GLB export must be byte-for-byte deterministic", packBytes, secondBytes)
-
-            // 3. Verify FK parity (<= 5 mm) & loop closure (<= 5 mm) on every pilot clip
-            val manifestFile = File(targetRoot, "app/src/main/assets/animations/manifest.json")
-            val manifest = Json.decodeFromString(AnimationManifest.serializer(), manifestFile.readText())
-            assertEquals(PILOT_IDS.toSet(), manifest.clips.keys)
-
-            val failures = mutableListOf<String>()
-            for (res in results) {
-                val id = res.manifestEntry.exerciseId
-                val spec = ExerciseAnimationCatalog.get(id)!!
-                val fkReport = verifyFkParity(parsed, id, spec, sampleCount = 60)
-                println(
-                    "GLTF FK Parity [$id]: maxNetErr=${"%.2f".format(fkReport.maxNetErrorMeters * 1000f)}mm " +
-                        "(raw=${"%.2f".format(fkReport.maxRawErrorMeters * 1000f)}mm, " +
-                        "maxAngleErr=${"%.2f".format(fkReport.maxAngleErrorDeg)}deg on ${fkReport.worstAngleSegment}), " +
-                        "worstJoint=${fkReport.worstJoint} @ t=${"%.3f".format(fkReport.worstT)}, " +
-                        "loopGap=${"%.2f".format(fkReport.loopGapMeters * 1000f)}mm, " +
-                        "legacySegVar=${"%.2f".format(res.varianceReport.maxSegmentVarianceMeters * 1000f)}mm " +
-                        "(${res.varianceReport.worstSegment})"
-                )
-                if (fkReport.maxNetErrorMeters > FK_PARITY_TOL_METERS) {
-                    failures += "FK net position parity failed for '$id': ${fkReport.maxNetErrorMeters * 1000f}mm on ${fkReport.worstJoint} at t=${fkReport.worstT}"
-                }
-                if (fkReport.maxAngleErrorDeg > FK_ANGLE_TOL_DEG) {
-                    failures += "FK bone angle parity failed for '$id': ${fkReport.maxAngleErrorDeg}deg on ${fkReport.worstAngleSegment}"
-                }
-                if (fkReport.loopGapMeters > LOOP_CLOSURE_TOL_METERS) {
-                    failures += "Loop closure failed for '$id': gap ${fkReport.loopGapMeters * 1000f}mm"
+    fun engineAnimationPackageContainsZeroAndroidOrComposeImports() {
+        val engineAnimDir = File(repoRoot(), "app/src/main/java/com/wodgen/ultimate/engine/animation")
+        assertTrue("Expected engine/animation directory", engineAnimDir.isDirectory)
+        val forbidden = listOf("import android.", "import androidx.", "import com.google.android.filament.")
+        val violations = mutableListOf<String>()
+        engineAnimDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { file ->
+            file.readLines().forEachIndexed { idx, line ->
+                val trimmed = line.trim()
+                if (forbidden.any { trimmed.startsWith(it) }) {
+                    violations += "${file.name}:${idx + 1}: $trimmed"
                 }
             }
-            assertTrue(failures.joinToString("\n"), failures.isEmpty())
-        } finally {
-            if (!exportFlag) targetRoot.deleteRecursively()
         }
+        assertTrue("Forbidden Android/Filament imports in engine/animation/:\n${violations.joinToString("\n")}", violations.isEmpty())
     }
 
     @Test
-    fun all150PacksPassSchemaLoopClosureAndSizeBudget() {
+    fun all150ExercisesCoveredByManifestPacksPropsAndThumbnails() {
         val root = repoRoot()
-        val exportAll = System.getProperty("gltf.export.all", "false").toBoolean()
-        if (exportAll) {
-            BootstrapGltfExporter.exportAll150PacksToDisk(root)
-        }
+        val assetsDir = File(root, "app/src/main/assets")
+        val animAssetsDir = File(assetsDir, "animations")
 
-        val assetsRoot = File(root, "app/src/main/assets/animations")
-        val manifestFile = File(assetsRoot, "manifest.json")
-        assertTrue("Missing manifest.json at ${manifestFile.absolutePath}", manifestFile.exists())
+        // 1. Load canonical exercise IDs from exercises.json
+        val exercisesJson = Json.parseToJsonElement(File(assetsDir, "exercises.json").readText()).jsonArray
+        val expectedIds = exercisesJson.map { it.jsonObject["id"]!!.jsonPrimitive.content }.toSet()
+        assertEquals("Expected 150 exercises in exercises.json", 150, expectedIds.size)
+
+        // 2. Load manifest.json and assert 100% coverage
+        val manifestFile = File(animAssetsDir, "manifest.json")
+        assertTrue("Missing manifest.json", manifestFile.exists())
         val manifest = Json.decodeFromString(AnimationManifest.serializer(), manifestFile.readText())
+        assertEquals(AnimationManifest.CURRENT_VERSION, manifest.version)
+        assertEquals(CanonicalRigNames.RIG_VERSION, manifest.rigVersion)
+        assertEquals("manifest.json must cover all 150 exercises", expectedIds, manifest.clips.keys)
 
-        // If only pilot clips are committed (pre-Phase 3), skip full 150-clip gate unless exporting
-        if (manifest.clips.size < 150 && !exportAll) return
-
-        val allExpectedIds = ExerciseAnimationCatalog.allSpecs().map { it.exerciseId }.toSet()
-        assertEquals("Manifest must cover all 150 exercises", allExpectedIds, manifest.clips.keys)
-
-        // Check total runtime asset size budget
-        val totalBytes = assetsRoot.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-        println("GLTF Runtime Assets Total Size: ${"%.2f".format(totalBytes / (1024.0 * 1024.0))} MB (${manifest.clips.size} clips)")
+        // 3. Check total runtime asset size budget (packs + props + thumbs + manifest)
+        val totalBytes = animAssetsDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+        println("GLTF + WebP Runtime Assets Total: ${"%.2f".format(totalBytes / (1024.0 * 1024.0))} MB")
         assertTrue(
-            "Runtime glTF assets exceed 8 MB budget: ${totalBytes / (1024.0 * 1024.0)} MB",
+            "Total runtime animation assets exceed 8 MB budget (${totalBytes / (1024.0 * 1024.0)} MB)",
             totalBytes <= MAX_TOTAL_RUNTIME_ASSET_BYTES
         )
 
-        // Verify all 15 pack .glb files
-        val parsedPacks = HashMap<String, ParsedGlb>()
-        var worstNetErr = 0f
-        var worstNetId = ""
-        var worstAngleErr = 0f
-        var worstAngleId = ""
-        val loopFailures = mutableListOf<String>()
-        val fkOutliers = mutableListOf<String>()
-
-        for (pack in ExerciseAnimationCatalog.packs) {
-            val packFile = File(assetsRoot, "packs/${pack.key}.glb")
-            assertTrue("Missing pack ${packFile.name}", packFile.exists())
-            val parsed = ParsedGlb.parse(packFile.readBytes())
-            verifyCanonicalStructure(parsed, expectedClipNames = pack.specs.map { it.exerciseId })
-            parsedPacks[pack.key] = parsed
-
-            for (spec in pack.specs) {
-                val fk = verifyFkParity(parsed, spec.exerciseId, spec, sampleCount = 30)
-                if (fk.maxNetErrorMeters > worstNetErr) {
-                    worstNetErr = fk.maxNetErrorMeters
-                    worstNetId = spec.exerciseId
-                }
-                if (fk.maxAngleErrorDeg > worstAngleErr) {
-                    worstAngleErr = fk.maxAngleErrorDeg
-                    worstAngleId = spec.exerciseId
-                }
-                if (fk.loopGapMeters > LOOP_CLOSURE_TOL_METERS) {
-                    loopFailures += "${spec.exerciseId}: loopGap=${"%.2f".format(fk.loopGapMeters * 1000f)}mm"
-                }
-                if (fk.maxNetErrorMeters > FK_PARITY_TOL_METERS) {
-                    fkOutliers += "${spec.exerciseId}: net=${"%.2f".format(fk.maxNetErrorMeters * 1000f)}mm " +
-                        "(raw=${"%.2f".format(fk.maxRawErrorMeters * 1000f)}mm, ang=${"%.2f".format(fk.maxAngleErrorDeg)}deg on ${fk.worstAngleSegment})"
-                }
-            }
-        }
-
-        println(
-            "GLTF 150-Clip Summary: worstNet=${"%.2f".format(worstNetErr * 1000f)}mm ($worstNetId), " +
-                "worstAngle=${"%.2f".format(worstAngleErr)}deg ($worstAngleId), outliers=${fkOutliers.size}"
-        )
-        if (fkOutliers.isNotEmpty()) {
-            println("GLTF FK Outliers (>5mm, Blender polish queue):\n" + fkOutliers.joinToString("\n"))
-        }
-        assertTrue("Loop closure failures:\n${loopFailures.joinToString("\n")}", loopFailures.isEmpty())
-    }
-
-    @Test
-    fun exporterRefusesToOverwriteAuthoredClip() {
-        val tempRoot = createTempDir("gltf-provenance-test")
-        try {
-            BootstrapGltfExporter.exportSpecsToDisk(tempRoot, listOf("air_squat"), "pilot")
-            val manifestFile = File(tempRoot, "app/src/main/assets/animations/manifest.json")
-            val json = Json { prettyPrint = true; encodeDefaults = true }
-            val current = json.decodeFromString(AnimationManifest.serializer(), manifestFile.readText())
-            val authored = current.copy(
-                clips = current.clips.mapValues { (k, v) ->
-                    if (k == "air_squat") v.copy(provenance = ClipProvenance.AUTHORED) else v
-                }
-            )
-            manifestFile.writeText(json.encodeToString(AnimationManifest.serializer(), authored))
-
-            try {
-                BootstrapGltfExporter.exportSpecsToDisk(tempRoot, listOf("air_squat"), "pilot")
-                fail("Exporter must refuse to overwrite AUTHORED clip without force flag")
-            } catch (e: IllegalStateException) {
-                assertTrue(e.message!!.contains("AUTHORED"))
-            }
-        } finally {
-            tempRoot.deleteRecursively()
-        }
-    }
-
-    private fun verifyCanonicalStructure(parsed: ParsedGlb, expectedClipNames: List<String>) {
-        // Nodes & skin joint names
-        val nodeNames = parsed.nodes.map { it.jsonObject["name"]!!.jsonPrimitive.content }
-        assertEquals(CanonicalRigNames.RIG_ROOT, nodeNames[0])
-        assertEquals(1, parsed.skins.size)
-        val skinJoints = parsed.skins[0].jsonObject["joints"]!!.jsonArray.map {
-            nodeNames[it.jsonPrimitive.int]
-        }
-        assertEquals("Skin must bind exactly 21 deforming bones", CanonicalRigNames.DEFORMING_BONES, skinJoints)
-        for (propNode in CanonicalRigNames.PROP_NODES) {
-            assertTrue("Missing prop node $propNode", propNode in nodeNames)
-            assertTrue("Prop node $propNode must NOT be in skin.joints", propNode !in skinJoints)
-        }
-
-        // Materials: all metallicFactor == 0.0
-        val matNames = parsed.materials.map { it.jsonObject["name"]!!.jsonPrimitive.content }
-        assertEquals(CanonicalRigNames.MATERIALS, matNames)
-        for (matEl in parsed.materials) {
-            val pbr = matEl.jsonObject["pbrMetallicRoughness"]!!.jsonObject
-            val metallic = pbr["metallicFactor"]?.jsonPrimitive?.float ?: 0f
-            assertEquals("metallicFactor must be 0.0", 0f, metallic, 1e-6f)
-        }
-
-        // Animations: lookup by name & translation channel restriction
-        val animNames = parsed.animations.map { it.jsonObject["name"]!!.jsonPrimitive.content }
-        assertEquals(expectedClipNames, animNames)
-        for (animEl in parsed.animations) {
-            val animObj = animEl.jsonObject
-            val channels = animObj["channels"]!!.jsonArray
-            for (chEl in channels) {
-                val target = chEl.jsonObject["target"]!!.jsonObject
-                val nodeName = nodeNames[target["node"]!!.jsonPrimitive.int]
-                val path = target["path"]!!.jsonPrimitive.content
-                if (path == "translation") {
+        // 4. Verify all 150 WebP thumbnails & referenced prop .glb files exist
+        for (entry in manifest.clips.values) {
+            val thumb = File(animAssetsDir, "thumbs/${entry.exerciseId}.webp")
+            assertTrue("Missing WebP thumbnail: ${thumb.name}", thumb.exists() && thumb.length() > 100L)
+            assertTrue("Clip ${entry.exerciseId} must have >= 1 phase", entry.phases.isNotEmpty())
+            assertTrue("Clip ${entry.exerciseId} durationSec must be > 0", entry.durationSec > 0f)
+            for (prop in entry.props) {
+                val propFile = File(assetsDir, prop.assetPath)
+                assertTrue("Missing prop asset ${prop.assetPath} for ${entry.exerciseId}", propFile.exists())
+                if (prop.attachNode != null) {
                     assertTrue(
-                        "Forbidden translation channel on '$nodeName'",
-                        nodeName in CanonicalRigNames.TRANSLATION_ALLOWED_NODES
+                        "Invalid attachNode '${prop.attachNode}' for ${entry.exerciseId}",
+                        prop.attachNode in CanonicalRigNames.PROP_NODES
                     )
                 }
             }
         }
-    }
 
-    private data class FkParityReport(
-        val maxRawErrorMeters: Float,
-        val maxNetErrorMeters: Float,
-        val maxAngleErrorDeg: Float,
-        val worstAngleSegment: String,
-        val worstJoint: String,
-        val worstT: Float,
-        val loopGapMeters: Float
-    )
+        // 5. Parse every pack .glb and verify canonical 21-bone rig, materials, channels, and loop closure
+        val clipsByPack = manifest.clips.values.groupBy { it.packAssetPath }
+        val loopFailures = mutableListOf<String>()
 
-    private fun verifyFkParity(
-        parsed: ParsedGlb,
-        clipName: String,
-        spec: com.wodgen.ultimate.engine.animation.ExerciseAnimationSpec,
-        sampleCount: Int
-    ): FkParityReport {
-        val nodeNames = parsed.nodes.map { it.jsonObject["name"]!!.jsonPrimitive.content }
-        val nodeRestTrans = parsed.nodes.map { el ->
-            val arr = el.jsonObject["translation"]?.jsonArray
-            if (arr != null) Vec3f(arr[0].jsonPrimitive.float, arr[1].jsonPrimitive.float, arr[2].jsonPrimitive.float)
-            else Vec3f()
-        }
-        val parentOf = IntArray(nodeNames.size) { -1 }
-        parsed.nodes.forEachIndexed { pIdx, el ->
-            el.jsonObject["children"]?.jsonArray?.forEach { c ->
-                parentOf[c.jsonPrimitive.int] = pIdx
+        for ((packRelPath, entries) in clipsByPack) {
+            val packFile = File(assetsDir, packRelPath)
+            assertTrue("Missing pack $packRelPath", packFile.exists())
+            val parsed = parseGlb(packFile.readBytes())
+
+            val nodeNames = parsed.nodes.map { it.jsonObject["name"]!!.jsonPrimitive.content }
+            assertEquals(CanonicalRigNames.RIG_ROOT, nodeNames[0])
+            assertEquals(1, parsed.skins.size)
+            val skinJoints = parsed.skins[0].jsonObject["joints"]!!.jsonArray.map {
+                nodeNames[it.jsonPrimitive.int]
+            }
+            assertEquals("Pack $packRelPath must bind exact 21 deforming bones", CanonicalRigNames.DEFORMING_BONES, skinJoints)
+            for (propNode in CanonicalRigNames.PROP_NODES) {
+                assertTrue("Pack $packRelPath missing $propNode", propNode in nodeNames)
+                assertTrue("Prop $propNode must not be in skin.joints", propNode !in skinJoints)
+            }
+
+            for (matEl in parsed.materials) {
+                val pbr = matEl.jsonObject["pbrMetallicRoughness"]!!.jsonObject
+                val metallic = pbr["metallicFactor"]?.jsonPrimitive?.float ?: 0f
+                assertEquals("metallicFactor must be 0.0 in $packRelPath", 0f, metallic, 1e-6f)
+            }
+
+            val animByName = parsed.animations.associateBy { it.jsonObject["name"]!!.jsonPrimitive.content }
+            for (entry in entries) {
+                val animObj = animByName[entry.clipName]?.jsonObject
+                    ?: throw AssertionError("Clip '${entry.clipName}' missing from $packRelPath")
+
+                for (chEl in animObj["channels"]!!.jsonArray) {
+                    val target = chEl.jsonObject["target"]!!.jsonObject
+                    val nodeName = nodeNames[target["node"]!!.jsonPrimitive.int]
+                    val path = target["path"]!!.jsonPrimitive.content
+                    if (path == "translation") {
+                        assertTrue(
+                            "Forbidden translation track on '$nodeName' in ${entry.clipName}",
+                            nodeName in CanonicalRigNames.TRANSLATION_ALLOWED_NODES
+                        )
+                    }
+                }
+
+                val loopGap = measureLoopGapMeters(parsed, animObj, nodeNames)
+                if (loopGap > LOOP_CLOSURE_TOL_METERS) {
+                    loopFailures += "${entry.exerciseId}: loopGap=${"%.2f".format(loopGap * 1000f)}mm"
+                }
             }
         }
+        assertTrue("Loop closure failures:\n${loopFailures.joinToString("\n")}", loopFailures.isEmpty())
+    }
 
-        val animObj = parsed.animations.first { it.jsonObject["name"]!!.jsonPrimitive.content == clipName }.jsonObject
+    private data class GlbDoc(val root: JsonObject, val bin: ByteArray) {
+        val nodes: JsonArray get() = root["nodes"]!!.jsonArray
+        val materials: JsonArray get() = root["materials"]?.jsonArray ?: JsonArray(emptyList())
+        val skins: JsonArray get() = root["skins"]?.jsonArray ?: JsonArray(emptyList())
+        val animations: JsonArray get() = root["animations"]?.jsonArray ?: JsonArray(emptyList())
+        val accessors: JsonArray get() = root["accessors"]!!.jsonArray
+        val bufferViews: JsonArray get() = root["bufferViews"]!!.jsonArray
+
+        fun readFloats(accessorIdx: Int): FloatArray {
+            val acc = accessors[accessorIdx].jsonObject
+            val bv = bufferViews[acc["bufferView"]!!.jsonPrimitive.int].jsonObject
+            val offset = (bv["byteOffset"]?.jsonPrimitive?.int ?: 0) + (acc["byteOffset"]?.jsonPrimitive?.int ?: 0)
+            val count = acc["count"]!!.jsonPrimitive.int
+            val comps = when (acc["type"]!!.jsonPrimitive.content) {
+                "SCALAR" -> 1; "VEC2" -> 2; "VEC3" -> 3; "VEC4" -> 4; "MAT4" -> 16
+                else -> error("Unsupported accessor type")
+            }
+            val out = FloatArray(count * comps)
+            val bb = ByteBuffer.wrap(bin, offset, out.size * 4).order(ByteOrder.LITTLE_ENDIAN)
+            for (i in out.indices) out[i] = bb.float
+            return out
+        }
+    }
+
+    private fun parseGlb(bytes: ByteArray): GlbDoc {
+        val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals(GLB_MAGIC, bb.int)
+        assertEquals(GLB_VERSION, bb.int)
+        assertEquals(bytes.size, bb.int)
+        val jsonLen = bb.int
+        assertEquals(CHUNK_JSON, bb.int)
+        val jsonBytes = ByteArray(jsonLen).also { bb.get(it) }
+        val root = Json.parseToJsonElement(String(jsonBytes, StandardCharsets.UTF_8).trimEnd('\u0000', ' ')).jsonObject
+        val binLen = bb.int
+        assertEquals(CHUNK_BIN, bb.int)
+        val binBytes = ByteArray(binLen).also { bb.get(it) }
+        return GlbDoc(root, binBytes)
+    }
+
+    private fun measureLoopGapMeters(doc: GlbDoc, animObj: JsonObject, nodeNames: List<String>): Float {
+        val restT = doc.nodes.map { el ->
+            val arr = el.jsonObject["translation"]?.jsonArray
+            if (arr != null) floatArrayOf(arr[0].jsonPrimitive.float, arr[1].jsonPrimitive.float, arr[2].jsonPrimitive.float)
+            else floatArrayOf(0f, 0f, 0f)
+        }
+        val parentOf = IntArray(nodeNames.size) { -1 }
+        doc.nodes.forEachIndexed { pIdx, el ->
+            el.jsonObject["children"]?.jsonArray?.forEach { parentOf[it.jsonPrimitive.int] = pIdx }
+        }
         val samplers = animObj["samplers"]!!.jsonArray
         val channels = animObj["channels"]!!.jsonArray
 
-        // Decode all animation tracks for this clip from binary GLB
-        data class DecodedTrack(val nodeIdx: Int, val path: String, val times: FloatArray, val values: FloatArray)
-        val tracks = channels.map { chEl ->
-            val ch = chEl.jsonObject
-            val target = ch["target"]!!.jsonObject
-            val sampler = samplers[ch["sampler"]!!.jsonPrimitive.int].jsonObject
-            DecodedTrack(
-                nodeIdx = target["node"]!!.jsonPrimitive.int,
-                path = target["path"]!!.jsonPrimitive.content,
-                times = parsed.readFloatAccessor(sampler["input"]!!.jsonPrimitive.int),
-                values = parsed.readFloatAccessor(sampler["output"]!!.jsonPrimitive.int)
-            )
-        }
-        val durationSec = tracks.maxOf { it.times.last() }
-        val nodeIdxByName = nodeNames.withIndex().associate { it.value to it.index }
-
-        fun evalWorldPositions(timeSec: Float): Map<String, Vec3f> {
-            val localT = nodeRestTrans.toMutableList()
-            val localR = MutableList(nodeNames.size) { Quat.IDENTITY }
-
-            for (tr in tracks) {
-                val ts = tr.times
-                val clamped = timeSec.coerceIn(ts.first(), ts.last())
-                var i = 0
-                while (i < ts.size - 2 && clamped > ts[i + 1]) i++
-                val span = (ts[i + 1] - ts[i]).coerceAtLeast(1e-6f)
-                val u = ((clamped - ts[i]) / span).coerceIn(0f, 1f)
-                if (tr.path == "translation") {
-                    val a = Vec3f(tr.values[i * 3], tr.values[i * 3 + 1], tr.values[i * 3 + 2])
-                    val b = Vec3f(tr.values[(i + 1) * 3], tr.values[(i + 1) * 3 + 1], tr.values[(i + 1) * 3 + 2])
-                    localT[tr.nodeIdx] = lerpVec3(a, b, u)
-                } else if (tr.path == "rotation") {
-                    val a = Quat(tr.values[i * 4], tr.values[i * 4 + 1], tr.values[i * 4 + 2], tr.values[i * 4 + 3])
-                    val b = Quat(tr.values[(i + 1) * 4], tr.values[(i + 1) * 4 + 1], tr.values[(i + 1) * 4 + 2], tr.values[(i + 1) * 4 + 3])
-                    localR[tr.nodeIdx] = Quat.slerp(a, b, u)
+        fun evalEndpoint(useEnd: Boolean): Array<FloatArray> {
+            val localT = restT.map { it.copyOf() }.toTypedArray()
+            val localR = Array(nodeNames.size) { floatArrayOf(0f, 0f, 0f, 1f) }
+            for (chEl in channels) {
+                val ch = chEl.jsonObject
+                val target = ch["target"]!!.jsonObject
+                val nodeIdx = target["node"]!!.jsonPrimitive.int
+                val path = target["path"]!!.jsonPrimitive.content
+                val sampler = samplers[ch["sampler"]!!.jsonPrimitive.int].jsonObject
+                val vals = doc.readFloats(sampler["output"]!!.jsonPrimitive.int)
+                if (path == "translation") {
+                    val base = if (useEnd) vals.size - 3 else 0
+                    localT[nodeIdx] = floatArrayOf(vals[base], vals[base + 1], vals[base + 2])
+                } else if (path == "rotation") {
+                    val base = if (useEnd) vals.size - 4 else 0
+                    localR[nodeIdx] = floatArrayOf(vals[base], vals[base + 1], vals[base + 2], vals[base + 3])
                 }
             }
-
-            // Compute world positions & rotations top-down (node indices are topological: parent < child)
-            val worldP = Array(nodeNames.size) { Vec3f() }
-            val worldR = Array(nodeNames.size) { Quat.IDENTITY }
-            for (idx in nodeNames.indices) {
-                val p = parentOf[idx]
+            val worldP = Array(nodeNames.size) { floatArrayOf(0f, 0f, 0f) }
+            val worldR = Array(nodeNames.size) { floatArrayOf(0f, 0f, 0f, 1f) }
+            for (i in nodeNames.indices) {
+                val p = parentOf[i]
                 if (p < 0) {
-                    worldP[idx] = localT[idx]
-                    worldR[idx] = localR[idx]
+                    worldP[i] = localT[i]
+                    worldR[i] = localR[i]
                 } else {
-                    worldP[idx] = worldP[p] + worldR[p].rotate(localT[idx])
-                    worldR[idx] = (worldR[p] * localR[idx]).normalized()
+                    val rotT = quatRotate(worldR[p], localT[i])
+                    worldP[i] = floatArrayOf(worldP[p][0] + rotT[0], worldP[p][1] + rotT[1], worldP[p][2] + rotT[2])
+                    worldR[i] = quatMul(worldR[p], localR[i])
                 }
             }
-            return CanonicalRigNames.DEFORMING_BONES.associateWith { b -> worldP[nodeIdxByName[b]!!] }
+            return worldP
         }
 
-        // Loop closure at t=0 vs t=durationSec
-        val startPos = evalWorldPositions(0f)
-        val endPos = evalWorldPositions(durationSec)
-        val loopGap = CanonicalRigNames.DEFORMING_BONES.maxOf { b -> startPos[b]!!.distTo(endPos[b]!!) }
-
-        // FK parity across sampleCount frames against MutablePose3D
-        val pose2D = MutableEvaluatedPose()
-        val p3 = MutablePose3D()
-        val restOffsets = CanonicalRigNames.REST_LOCAL_OFFSETS.mapValues { it.value.toVec3f().length() }
-        var maxRawErr = 0f
-        var maxNetErr = 0f
-        var maxAngleDeg = 0f
-        var worstAngleSeg = ""
-        var worstJoint = ""
-        var worstT = 0f
-
-        val boneSegments = listOf(
-            Triple("lowerSpine", CanonicalRigNames.HIPS, CanonicalRigNames.SPINE),
-            Triple("upperSpine", CanonicalRigNames.SPINE, CanonicalRigNames.CHEST),
-            Triple("neck", CanonicalRigNames.CHEST, CanonicalRigNames.NECK),
-            Triple("headOffset", CanonicalRigNames.NECK, CanonicalRigNames.HEAD),
-            Triple("thigh_L", CanonicalRigNames.UPPER_LEG_L, CanonicalRigNames.LOWER_LEG_L),
-            Triple("shin_L", CanonicalRigNames.LOWER_LEG_L, CanonicalRigNames.FOOT_L),
-            Triple("thigh_R", CanonicalRigNames.UPPER_LEG_R, CanonicalRigNames.LOWER_LEG_R),
-            Triple("shin_R", CanonicalRigNames.LOWER_LEG_R, CanonicalRigNames.FOOT_R),
-            Triple("upperArm_L", CanonicalRigNames.UPPER_ARM_L, CanonicalRigNames.LOWER_ARM_L),
-            Triple("forearm_L", CanonicalRigNames.LOWER_ARM_L, CanonicalRigNames.HAND_L),
-            Triple("upperArm_R", CanonicalRigNames.UPPER_ARM_R, CanonicalRigNames.LOWER_ARM_R),
-            Triple("forearm_R", CanonicalRigNames.LOWER_ARM_R, CanonicalRigNames.HAND_R)
-        )
-
-        for (s in 0 until sampleCount) {
-            val t = s.toFloat() / sampleCount
-            val fkGltf = evalWorldPositions(t * durationSec)
-            KinematicsEvaluator.evaluateInto(spec, t, pose2D)
-            p3.liftFrom(pose2D, spec.lateral, spec.skeleton)
-
-            val expectedMap = mapOf(
-                CanonicalRigNames.HIPS to Vec3f(p3.hipCenter.x, p3.hipCenter.y, p3.hipCenter.z),
-                CanonicalRigNames.SPINE to Vec3f(p3.midSpine.x, p3.midSpine.y, p3.midSpine.z),
-                CanonicalRigNames.CHEST to Vec3f(p3.shoulderCenter.x, p3.shoulderCenter.y, p3.shoulderCenter.z),
-                CanonicalRigNames.NECK to Vec3f(p3.neckTop.x, p3.neckTop.y, p3.neckTop.z),
-                CanonicalRigNames.HEAD to Vec3f(p3.head.x, p3.head.y, p3.head.z),
-                CanonicalRigNames.UPPER_LEG_L to Vec3f(p3.leftHip.x, p3.leftHip.y, p3.leftHip.z),
-                CanonicalRigNames.LOWER_LEG_L to Vec3f(p3.leftKnee.x, p3.leftKnee.y, p3.leftKnee.z),
-                CanonicalRigNames.FOOT_L to Vec3f(p3.leftAnkle.x, p3.leftAnkle.y, p3.leftAnkle.z),
-                CanonicalRigNames.UPPER_LEG_R to Vec3f(p3.rightHip.x, p3.rightHip.y, p3.rightHip.z),
-                CanonicalRigNames.LOWER_LEG_R to Vec3f(p3.rightKnee.x, p3.rightKnee.y, p3.rightKnee.z),
-                CanonicalRigNames.FOOT_R to Vec3f(p3.rightAnkle.x, p3.rightAnkle.y, p3.rightAnkle.z),
-                CanonicalRigNames.UPPER_ARM_L to Vec3f(p3.leftShoulder.x, p3.leftShoulder.y, p3.leftShoulder.z),
-                CanonicalRigNames.LOWER_ARM_L to Vec3f(p3.leftElbow.x, p3.leftElbow.y, p3.leftElbow.z),
-                CanonicalRigNames.HAND_L to Vec3f(p3.leftHand.x, p3.leftHand.y, p3.leftHand.z),
-                CanonicalRigNames.UPPER_ARM_R to Vec3f(p3.rightShoulder.x, p3.rightShoulder.y, p3.rightShoulder.z),
-                CanonicalRigNames.LOWER_ARM_R to Vec3f(p3.rightElbow.x, p3.rightElbow.y, p3.rightElbow.z),
-                CanonicalRigNames.HAND_R to Vec3f(p3.rightHand.x, p3.rightHand.y, p3.rightHand.z)
-            )
-
-            // 1. Directional angle parity on every rigid bone segment (independent of legacy 2.5D length stretch)
-            for ((segName, parentBone, childBone) in boneSegments) {
-                val expDir = (expectedMap[childBone]!! - expectedMap[parentBone]!!).normalized()
-                val actDir = (gltfToLegacy(fkGltf[childBone]!!) - gltfToLegacy(fkGltf[parentBone]!!)).normalized()
-                val dot = expDir.dot(actDir).coerceIn(-1f, 1f)
-                val angleDeg = (kotlin.math.acos(dot) * (180.0 / kotlin.math.PI)).toFloat()
-                if (angleDeg > maxAngleDeg) {
-                    maxAngleDeg = angleDeg
-                    worstAngleSeg = segName
-                }
-            }
-
-            // 2. Position parity net of irreducible legacy 2.5D chain bone-length stretch
-            fun chainStretch(bone: String): Float {
-                var cur = bone
-                var stretch = 0f
-                while (true) {
-                    val parent = CanonicalRigNames.BONE_PARENTS[cur] ?: break
-                    if (parent == CanonicalRigNames.RIG_ROOT) break
-                    val expA = expectedMap[parent]
-                    val expB = expectedMap[cur]
-                    if (expA != null && expB != null) {
-                        val restLen = restOffsets[cur] ?: 0f
-                        stretch += kotlin.math.abs(expA.distTo(expB) - restLen)
-                    }
-                    cur = parent
-                }
-                return stretch
-            }
-
-            for ((bone, exp) in expectedMap) {
-                val actualLegacy = gltfToLegacy(fkGltf[bone]!!)
-                val rawErr = actualLegacy.distTo(exp)
-                val netErr = (rawErr - chainStretch(bone)).coerceAtLeast(0f)
-                if (rawErr > maxRawErr) maxRawErr = rawErr
-                if (netErr > maxNetErr) {
-                    maxNetErr = netErr
-                    worstJoint = bone
-                    worstT = t
-                }
-            }
+        val startP = evalEndpoint(useEnd = false)
+        val endP = evalEndpoint(useEnd = true)
+        val idxByName = nodeNames.withIndex().associate { it.value to it.index }
+        var maxGap = 0f
+        for (bone in CanonicalRigNames.DEFORMING_BONES) {
+            val idx = idxByName[bone]!!
+            val dx = startP[idx][0] - endP[idx][0]
+            val dy = startP[idx][1] - endP[idx][1]
+            val dz = startP[idx][2] - endP[idx][2]
+            val d = sqrt(dx * dx + dy * dy + dz * dz)
+            if (d > maxGap) maxGap = d
         }
-
-        return FkParityReport(
-            maxRawErrorMeters = maxRawErr,
-            maxNetErrorMeters = maxNetErr,
-            maxAngleErrorDeg = maxAngleDeg,
-            worstAngleSegment = worstAngleSeg,
-            worstJoint = worstJoint,
-            worstT = worstT,
-            loopGapMeters = loopGap
-        )
+        return maxGap
     }
 
-    private fun createTempDir(prefix: String): File =
-        java.nio.file.Files.createTempDirectory(prefix).toFile()
+    private fun quatMul(a: FloatArray, b: FloatArray): FloatArray {
+        val ax = a[0]; val ay = a[1]; val az = a[2]; val aw = a[3]
+        val bx = b[0]; val by = b[1]; val bz = b[2]; val bw = b[3]
+        val x = aw * bx + ax * bw + ay * bz - az * by
+        val y = aw * by - ax * bz + ay * bw + az * bx
+        val z = aw * bz + ax * by - ay * bx + az * bw
+        val w = aw * bw - ax * bx - ay * by - az * bz
+        val len = sqrt(x * x + y * y + z * z + w * w).coerceAtLeast(1e-7f)
+        return floatArrayOf(x / len, y / len, z / len, w / len)
+    }
+
+    private fun quatRotate(q: FloatArray, v: FloatArray): FloatArray {
+        val qx = q[0]; val qy = q[1]; val qz = q[2]; val qw = q[3]
+        val vx = v[0]; val vy = v[1]; val vz = v[2]
+        val tx = 2f * (qy * vz - qz * vy)
+        val ty = 2f * (qz * vx - qx * vz)
+        val tz = 2f * (qx * vy - qy * vx)
+        return floatArrayOf(
+            vx + qw * tx + (qy * tz - qz * ty),
+            vy + qw * ty + (qz * tx - qx * tz),
+            vz + qw * tz + (qx * ty - qy * tx)
+        )
+    }
 }

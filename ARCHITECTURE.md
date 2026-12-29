@@ -21,16 +21,18 @@ flowchart LR
 | `app/src/main/java/com/wodgen/ultimate/MainActivity.kt` | Edge-to-edge host, top/bottom nav shell, screen dispatch, `onStop()` timer checkpoint flush |
 | `ui/WodViewModel.kt` | Single UI state holder (`WodUiState`), 100 ms timer loop, event dispatch to `AudioCoach`, storage coordination |
 | `ui/screens/` | `ConfigScreen`, `PreviewScreen`, `ActiveTimerScreen`, `HistoryScreen`, `OneRepMaxScreen` |
-| `ui/components/` | `WodComponents`, `PreferencesSheet` |
+| `ui/components/` | `WodComponents`, `PreferencesSheet`, `ExerciseAnimationStage`, `ExerciseAnimationThumbnail` |
+| `ui/animation3d/` | App-scoped Google Filament (`1.75.1`) + `gltfio` runtime (`FilamentRuntime`, `FilamentStageHost`, `StageOverlay2D`, `GltfManifestRepository`) |
 | `ui/theme/Theme.kt` | `WodColors` (`#090B0E` canvas, `#D2FF3A` volt, `#38BDF8` rest, `#FBBF24` amber, `#FF5B5B` coral) + typography |
-| `engine/` | Pure Kotlin logic: `WorkoutGenerator`, `Pipeline`, `ScalingEngine`, `Strategies`, `FlowRules`, `EngineUtils`, `TimerEngine`, `Calculator` |
+| `engine/` | Pure Kotlin logic: `WorkoutGenerator`, `Pipeline`, `ScalingEngine`, `Strategies`, `FlowRules`, `EngineUtils`, `TimerEngine`, `Calculator`, `animation/` (`AnimationEnums`, `gltf/GltfAnimationManifest`) |
 | `data/` | Serializable models (`Models.kt`), constants/substitutions (`WorkoutConfigConstants.kt`), `ExerciseRepository`, `Locales`, `LocalesExtras` |
 | `storage/WodStorage.kt` | `SharedPreferences` persistence, SAF JSON backup export/import, CSV export |
 | `timer/` | `TimerBus` (in-process `StateFlow`/`SharedFlow`) + `TimerService` (foreground `health` service, wake lock, notification) |
 | `audio/AudioCoach.kt` | Synthesized PCM tones (`AudioTrack`), `TextToSpeech`, haptics (`Vibrator`/`VibratorManager`) |
-| `app/src/main/assets/` | `exercises.json` (150 exercises; 6 patterns, 9 equipment types incl. `Bodyweight`, 4 intensities), `injuries.json` (3 body areas) |
+| `app/src/main/assets/` | `exercises.json` (150 exercises), `injuries.json`, `animations/` (15 deduplicated glTF 2.0 `.glb` packs, shared props, `manifest.json`, 150 `224×224` WebP thumbnails) |
+| `tools/blender/` | Headless Blender 4.x authoring, packing (`pack_gltf_assets.py`), Cycles CPU thumbnail baking (`render_thumbnails.py`), and round-trip validation (`validate_roundtrip.sh`) |
 | `app/src/main/res/font/` | Bundled `barlow_condensed.ttf`, `plus_jakarta_sans.ttf`, `jetbrains_mono.ttf` |
-| `app/src/test/java/com/wodgen/ultimate/engine/` | JUnit 4 tests: `EngineCoreTest`, `WorkoutGeneratorTest`, `TimerEngineTest` |
+| `app/src/test/java/com/wodgen/ultimate/engine/` | JUnit 4 tests: `EngineCoreTest`, `WorkoutGeneratorTest`, `TimerEngineTest`, `animation/gltf/GltfAssetIntegrityTest` |
 
 ## Workout Generation Pipeline
 

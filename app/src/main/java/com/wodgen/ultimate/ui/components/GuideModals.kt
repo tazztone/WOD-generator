@@ -46,8 +46,7 @@ import com.wodgen.ultimate.data.LocalesUi
 import com.wodgen.ultimate.data.TermId
 import com.wodgen.ultimate.data.WorkoutGuide
 import com.wodgen.ultimate.engine.EngineUtils
-import com.wodgen.ultimate.engine.animation.ExerciseAnimationCatalog
-import com.wodgen.ultimate.engine.animation.KinematicsEvaluator
+import com.wodgen.ultimate.ui.animation3d.GltfManifestRepository
 import com.wodgen.ultimate.ui.theme.LocalModeAccent
 import com.wodgen.ultimate.ui.theme.MonoFont
 import com.wodgen.ultimate.ui.theme.WodColors
@@ -133,15 +132,16 @@ fun ExerciseDetailModal(
             }
         }
 
-        val animationSpec = ExerciseAnimationCatalog.get(exercise.id)
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val animationClip = remember(exercise.id) { GltfManifestRepository.getClip(context, exercise.id) }
         var activePhaseIndex by remember(exercise.id) { mutableIntStateOf(0) }
         var seekTargetT by remember(exercise.id) { mutableStateOf<Float?>(null) }
         var seekNonce by remember(exercise.id) { mutableIntStateOf(0) }
 
-        if (animationSpec != null) {
+        if (animationClip != null) {
             Spacer(Modifier.height(14.dp))
             ExerciseAnimationStage(
-                spec = animationSpec,
+                clip = animationClip,
                 exerciseName = displayName,
                 lang = lang,
                 seekTargetT = seekTargetT,
@@ -159,7 +159,7 @@ fun ExerciseDetailModal(
             )
 
             if (guideEntry.cues.isNotEmpty()) {
-                val activeCueIndex = animationSpec?.phases?.getOrNull(activePhaseIndex)?.cueIndex
+                val activeCueIndex = animationClip?.phases?.getOrNull(activePhaseIndex)?.cueIndex
                 Spacer(Modifier.height(16.dp))
                 HorizontalDivider(color = WodColors.Line)
                 Spacer(Modifier.height(14.dp))
@@ -171,7 +171,7 @@ fun ExerciseDetailModal(
                 Spacer(Modifier.height(10.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     guideEntry.cues.forEachIndexed { idx, cue ->
-                        val inspectT = animationSpec?.let { KinematicsEvaluator.inspectTForCue(it, idx) }
+                        val inspectT = animationClip?.inspectTForCue(idx)
                         val isActive = inspectT != null && activeCueIndex == idx
                         if (inspectT != null) {
                             val bgColor by animateColorAsState(

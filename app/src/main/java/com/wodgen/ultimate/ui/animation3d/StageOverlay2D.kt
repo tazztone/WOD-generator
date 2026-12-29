@@ -11,9 +11,9 @@ import androidx.compose.ui.unit.dp
 import com.wodgen.ultimate.engine.animation.FormGuide
 import com.wodgen.ultimate.engine.animation.MotionPathTarget
 import com.wodgen.ultimate.engine.animation.PhaseKey
-import com.wodgen.ultimate.engine.animation.PhaseWindow
 import com.wodgen.ultimate.engine.animation.gltf.CanonicalRigNames
 import com.wodgen.ultimate.engine.animation.gltf.GltfClipEntry
+import com.wodgen.ultimate.engine.animation.gltf.ManifestPhaseWindow
 import com.wodgen.ultimate.ui.components.drawScrubTrack
 import kotlin.math.PI
 import kotlin.math.abs
@@ -148,7 +148,7 @@ internal fun StageOverlay2D(
     overlayVersion: Int,
     clipEntry: GltfClipEntry,
     t: Float,
-    phases: List<PhaseWindow>,
+    phases: List<ManifestPhaseWindow>,
     activePhaseIndex: Int,
     isScrubbing: Boolean,
     isPlaying: Boolean,
