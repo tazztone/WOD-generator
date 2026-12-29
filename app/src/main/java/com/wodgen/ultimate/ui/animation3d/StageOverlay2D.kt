@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.wodgen.ultimate.engine.animation.FormGuide
 import com.wodgen.ultimate.engine.animation.MotionPathTarget
@@ -42,6 +43,12 @@ internal class ProjectedSkeleton2D {
     var motionCount: Int = 0
         private set
     var motionPeakIdx: Int = -1
+        private set
+
+    private val secondaryMotion3D = FloatArray(32 * 3)
+    val secondaryMotionScreenX = FloatArray(32)
+    val secondaryMotionScreenY = FloatArray(32)
+    var secondaryMotionCount: Int = 0
         private set
 
     fun beginFrame(
@@ -95,6 +102,7 @@ internal class ProjectedSkeleton2D {
     fun clearMotionPath() {
         motionCount = 0
         motionPeakIdx = -1
+        secondaryMotionCount = 0
     }
 
     fun setMotionPathPoint3D(index: Int, x: Float, y: Float, z: Float) {
@@ -104,8 +112,16 @@ internal class ProjectedSkeleton2D {
         motion3D[index * 3 + 2] = z
     }
 
-    fun finalizeMotionPath3D(count: Int) {
+    fun setSecondaryMotionPathPoint3D(index: Int, x: Float, y: Float, z: Float) {
+        if (index !in 0 until 32) return
+        secondaryMotion3D[index * 3] = x
+        secondaryMotion3D[index * 3 + 1] = y
+        secondaryMotion3D[index * 3 + 2] = z
+    }
+
+    fun finalizeMotionPath3D(count: Int, hasSecondary: Boolean = false) {
         motionCount = count.coerceIn(0, 32)
+        secondaryMotionCount = if (hasSecondary) motionCount else 0
         if (motionCount < 2) {
             motionPeakIdx = -1
             return
@@ -132,6 +148,11 @@ internal class ProjectedSkeleton2D {
             projectWorld(motion3D[i * 3], motion3D[i * 3 + 1], motion3D[i * 3 + 2], tmp)
             motionScreenX[i] = tmp[0]
             motionScreenY[i] = tmp[1]
+        }
+        for (i in 0 until secondaryMotionCount) {
+            projectWorld(secondaryMotion3D[i * 3], secondaryMotion3D[i * 3 + 1], secondaryMotion3D[i * 3 + 2], tmp)
+            secondaryMotionScreenX[i] = tmp[0]
+            secondaryMotionScreenY[i] = tmp[1]
         }
     }
 }
@@ -164,26 +185,37 @@ internal fun StageOverlay2D(
         val pA = FloatArray(2)
         val pB = FloatArray(2)
 
-        // 1. Motion path arc + live driver halo
+        // 1. Motion path arc(s) + sleek non-occluding live driver ring
         val n = projectedSkeleton.motionCount
         if (n >= 2 && clipEntry.motionPathTarget != MotionPathTarget.NONE) {
-            for (i in 0 until n) {
-                val x = projectedSkeleton.motionScreenX[i]
-                val y = projectedSkeleton.motionScreenY[i]
-                if (!x.isFinite() || !y.isFinite()) continue
-                val sampleT = i.toFloat() / n
-                var behind = (t - sampleT) % 1f
-                if (behind < 0f) behind += 1f
-                val wake = if (behind <= 0.24f) 1f - (behind / 0.24f) else 0f
-                val alpha = 0.14f + 0.56f * wake * wake
-                drawCircle(
-                    color = accentColor.copy(alpha = alpha),
-                    radius = (1.3f + 0.85f * wake).dp.toPx(),
-                    center = Offset(x, y)
+            fun drawTrail(xs: FloatArray, ys: FloatArray, count: Int, alphaScale: Float) {
+                for (i in 0 until count) {
+                    val x = xs[i]
+                    val y = ys[i]
+                    if (!x.isFinite() || !y.isFinite()) continue
+                    val sampleT = i.toFloat() / count
+                    var behind = (t - sampleT) % 1f
+                    if (behind < 0f) behind += 1f
+                    val wake = if (behind <= 0.24f) 1f - (behind / 0.24f) else 0f
+                    val alpha = (0.12f + 0.48f * wake * wake) * alphaScale
+                    drawCircle(
+                        color = accentColor.copy(alpha = alpha),
+                        radius = (1.15f + 0.70f * wake).dp.toPx(),
+                        center = Offset(x, y)
+                    )
+                }
+            }
+            drawTrail(projectedSkeleton.motionScreenX, projectedSkeleton.motionScreenY, n, 1f)
+            if (projectedSkeleton.secondaryMotionCount >= 2) {
+                drawTrail(
+                    projectedSkeleton.secondaryMotionScreenX,
+                    projectedSkeleton.secondaryMotionScreenY,
+                    projectedSkeleton.secondaryMotionCount,
+                    0.82f
                 )
             }
 
-            // Live driver halo on rendered joint
+            // Sleek hollow ring halo so dumbbell/hand grip stays clearly visible
             val driverName = when (clipEntry.motionPathTarget) {
                 MotionPathTarget.HIP -> CanonicalRigNames.HIPS
                 MotionPathTarget.CHEST -> CanonicalRigNames.CHEST
@@ -197,19 +229,28 @@ internal fun StageOverlay2D(
                 MotionPathTarget.FOOT -> CanonicalRigNames.TOES_R
                 MotionPathTarget.NONE -> null
             }
-            val drv = driverName?.let { projectedSkeleton.getScreen(it) }
-            if (drv != null && drv[0].isFinite() && drv[1].isFinite()) {
-                val isPeak = phaseKey == PhaseKey.BOTTOM || phaseKey == PhaseKey.SQUEEZE || phaseKey == PhaseKey.LOCKOUT
+            val isPeak = phaseKey == PhaseKey.BOTTOM || phaseKey == PhaseKey.SQUEEZE || phaseKey == PhaseKey.LOCKOUT
+            val ringStroke = Stroke(width = 1.4.dp.toPx())
+            fun drawDriverRing(name: String) {
+                val drv = projectedSkeleton.getScreen(name) ?: return
+                if (!drv[0].isFinite() || !drv[1].isFinite()) return
                 drawCircle(
-                    color = accentColor.copy(alpha = if (isPeak) 0.38f else 0.26f),
-                    radius = (if (isPeak) 6.8f else 5.4f).dp.toPx(),
-                    center = Offset(drv[0], drv[1])
+                    color = accentColor.copy(alpha = if (isPeak) 0.72f else 0.50f),
+                    radius = (if (isPeak) 4.8f else 3.9f).dp.toPx(),
+                    center = Offset(drv[0], drv[1]),
+                    style = ringStroke
                 )
                 drawCircle(
-                    color = accentColor,
-                    radius = (if (isPeak) 2.9f else 2.4f).dp.toPx(),
+                    color = accentColor.copy(alpha = 0.85f),
+                    radius = 1.4.dp.toPx(),
                     center = Offset(drv[0], drv[1])
                 )
+            }
+            if (driverName != null) {
+                drawDriverRing(driverName)
+                if (projectedSkeleton.secondaryMotionCount >= 2 && driverName == CanonicalRigNames.HAND_R) {
+                    drawDriverRing(CanonicalRigNames.HAND_L)
+                }
             }
         }
 

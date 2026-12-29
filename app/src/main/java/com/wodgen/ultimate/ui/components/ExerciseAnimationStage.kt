@@ -318,7 +318,7 @@ fun ExerciseAnimationStage(
             border = BorderStroke(1.dp, if (isOrbiting) accent.border else WodColors.Line),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(220.dp)
+                .height(252.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .testTag("exercise_animation_stage_${clip.exerciseId}")
         ) {

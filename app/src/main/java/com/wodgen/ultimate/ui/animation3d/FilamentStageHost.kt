@@ -103,9 +103,9 @@ internal class FilamentStageController(
         skybox = Skybox.Builder().color(bgR, bgG, bgB, 1f).build(engine)
         scene.skybox = skybox
 
-        // 3-band spherical harmonics IBL (zero KTX asset footprint; pairs with metallicFactor = 0.0)
+        // 3-band spherical harmonics IBL (balanced ambient so sculpted forms show clear light-to-shadow depth)
         val shBands = floatArrayOf(
-            0.52f, 0.56f, 0.64f,
+            0.46f, 0.50f, 0.58f,
             0.00f, 0.14f, 0.18f,
             0.02f, 0.02f, 0.04f,
             0.08f, 0.09f, 0.11f,
@@ -117,24 +117,24 @@ internal class FilamentStageController(
         )
         indirectLight = IndirectLight.Builder()
             .irradiance(3, shBands)
-            .intensity(24_000f)
+            .intensity(15_000f)
             .build(engine)
         scene.indirectLight = indirectLight
 
-        // Overhead studio key light with soft PCF shadows
+        // Sculpted 3/4 overhead studio key light (prevents flat chalk-white blowout while casting crisp shadows)
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(0.98f, 0.99f, 1.0f)
-            .intensity(95_000f)
-            .direction(-0.35f, -0.82f, -0.45f)
+            .color(1.0f, 0.99f, 0.97f)
+            .intensity(68_000f)
+            .direction(-0.42f, -0.78f, -0.46f)
             .castShadows(true)
             .build(engine, keyLightEntity)
         scene.addEntity(keyLightEntity)
 
-        // Subtle cool fill/rim light
+        // Crisp cool edge/rim fill separating gunmetal props and silhouette from #090B0E backdrop
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(0.74f, 0.84f, 1.0f)
-            .intensity(32_000f)
-            .direction(0.55f, -0.30f, 0.78f)
+            .color(0.76f, 0.86f, 1.0f)
+            .intensity(36_000f)
+            .direction(0.58f, -0.28f, 0.76f)
             .castShadows(false)
             .build(engine, rimLightEntity)
         scene.addEntity(rimLightEntity)
@@ -337,13 +337,24 @@ internal class FilamentStageController(
             }
             MotionPathTarget.FOOT -> CanonicalRigNames.TOES_R
         }
+        val secondaryNodeName = if (
+            clip.motionPathTarget == MotionPathTarget.HAND &&
+            targetNodeName == CanonicalRigNames.HAND_R &&
+            clip.props.any { it.attachNode == CanonicalRigNames.PROP_HAND_L }
+        ) {
+            CanonicalRigNames.HAND_L
+        } else {
+            null
+        }
         val entity = jointEntities[targetNodeName] ?: return
+        val secondaryEntity = secondaryNodeName?.let { jointEntities[it] }
         val animator = packAsset?.instance?.animator ?: return
         if (activeClipIndex < 0) return
 
         val tm = engine.transformManager
         val inst = tm.getInstance(entity)
         if (inst == 0) return
+        val secInst = secondaryEntity?.let { tm.getInstance(it) } ?: 0
 
         val sampleCount = 28
         for (i in 0 until sampleCount) {
@@ -352,8 +363,12 @@ internal class FilamentStageController(
             animator.updateBoneMatrices()
             tm.getWorldTransform(inst, scratchMat16)
             projectedSkeleton.setMotionPathPoint3D(i, scratchMat16[12], scratchMat16[13], scratchMat16[14])
+            if (secInst != 0) {
+                tm.getWorldTransform(secInst, scratchMat16)
+                projectedSkeleton.setSecondaryMotionPathPoint3D(i, scratchMat16[12], scratchMat16[13], scratchMat16[14])
+            }
         }
-        projectedSkeleton.finalizeMotionPath3D(sampleCount)
+        projectedSkeleton.finalizeMotionPath3D(sampleCount, hasSecondary = secInst != 0)
         // Restore currentT pose immediately
         animator.applyAnimation(activeClipIndex, currentT * clip.durationSec)
         animator.updateBoneMatrices()
@@ -432,17 +447,32 @@ internal class FilamentStageController(
                         tm.setParent(childInst, parentInst)
                     }
                 }
-            } else if (binding.staticPosition != null || binding.staticScale != null) {
+            } else if (binding.staticPosition != null || binding.staticScale != null || binding.staticRotationDeg != null) {
                 val rootInst = tm.getInstance(propAsset.root)
                 if (rootInst != 0) {
                     val p = binding.staticPosition
                     val s = binding.staticScale
+                    val r = binding.staticRotationDeg
                     val sx = s?.x ?: 1f; val sy = s?.y ?: 1f; val sz = s?.z ?: 1f
                     val tx = p?.x ?: 0f; val ty = p?.y ?: 0f; val tz = p?.z ?: 0f
+                    val rx = (r?.x ?: 0f) * (PI / 180.0); val ry = (r?.y ?: 0f) * (PI / 180.0); val rz = (r?.z ?: 0f) * (PI / 180.0)
+                    val cx = cos(rx).toFloat(); val sxr = sin(rx).toFloat()
+                    val cy = cos(ry).toFloat(); val syr = sin(ry).toFloat()
+                    val cz = cos(rz).toFloat(); val szr = sin(rz).toFloat()
+                    // Column-major T * Rz * Ry * Rx * S
+                    val m00 = (cy * cz) * sx
+                    val m10 = (cy * szr) * sx
+                    val m20 = (-syr) * sx
+                    val m01 = (sxr * syr * cz - cx * szr) * sy
+                    val m11 = (sxr * syr * szr + cx * cz) * sy
+                    val m21 = (sxr * cy) * sy
+                    val m02 = (cx * syr * cz + sxr * szr) * sz
+                    val m12 = (cx * syr * szr - sxr * cz) * sz
+                    val m22 = (cx * cy) * sz
                     val mat = floatArrayOf(
-                        sx, 0f, 0f, 0f,
-                        0f, sy, 0f, 0f,
-                        0f, 0f, sz, 0f,
+                        m00, m10, m20, 0f,
+                        m01, m11, m21, 0f,
+                        m02, m12, m22, 0f,
                         tx, ty, tz, 1f
                     )
                     tm.setTransform(rootInst, mat)
