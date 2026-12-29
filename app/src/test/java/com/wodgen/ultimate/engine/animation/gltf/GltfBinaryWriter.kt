@@ -786,6 +786,86 @@ internal object GltfBinaryWriter {
             )
         )
     }
+
+    /** Unit 1x1x1m box (y in [0, 1]) scaled & positioned via ManifestPropBinding.staticScale/staticPosition. */
+    fun writeUnitBoxGlb(name: String = "UnitBox", topAccent: Boolean = false): ByteArray {
+        val hw = 0.5f; val hd = 0.5f
+        val pos = floatArrayOf(
+            // Front (+Z)
+            -hw, 0f, hd,  hw, 0f, hd,  hw, 1f, hd, -hw, 1f, hd,
+            // Back (-Z)
+            hw, 0f, -hd, -hw, 0f, -hd, -hw, 1f, -hd, hw, 1f, -hd,
+            // Left (+X)
+            hw, 0f, hd,   hw, 0f, -hd, hw, 1f, -hd,  hw, 1f, hd,
+            // Right (-X)
+            -hw, 0f, -hd, -hw, 0f, hd, -hw, 1f, hd, -hw, 1f, -hd,
+            // Top (+Y)
+            -hw, 1f, hd,  hw, 1f, hd,  hw, 1f, -hd, -hw, 1f, -hd
+        )
+        val norm = floatArrayOf(
+            0f, 0f, 1f,  0f, 0f, 1f,  0f, 0f, 1f,  0f, 0f, 1f,
+            0f, 0f, -1f, 0f, 0f, -1f, 0f, 0f, -1f, 0f, 0f, -1f,
+            1f, 0f, 0f,  1f, 0f, 0f,  1f, 0f, 0f,  1f, 0f, 0f,
+            -1f, 0f, 0f, -1f, 0f, 0f, -1f, 0f, 0f, -1f, 0f, 0f,
+            0f, 1f, 0f,  0f, 1f, 0f,  0f, 1f, 0f,  0f, 1f, 0f
+        )
+        val sideIdx = shortArrayOf(
+            0, 1, 2, 0, 2, 3,
+            4, 5, 6, 4, 6, 7,
+            8, 9, 10, 8, 10, 11,
+            12, 13, 14, 12, 14, 15
+        )
+        val topIdx = shortArrayOf(16, 17, 18, 16, 18, 19)
+        return writeStaticPropGlb(
+            name = name,
+            primitives = listOf(
+                MeshPrimitiveData(pos, norm, sideIdx, materialIndex = 0),
+                MeshPrimitiveData(pos, norm, topIdx, materialIndex = if (topAccent) 1 else 0)
+            ),
+            materials = listOf(
+                PbrMaterialSpec("Mat_PropBody", floatArrayOf(0.08f, 0.10f, 0.14f, 1f), 0f, 0.72f),
+                PbrMaterialSpec(CanonicalRigNames.MAT_ACCENT, floatArrayOf(1f, 1f, 1f, 1f), 0f, 0.50f)
+            )
+        )
+    }
+
+    /** Pull-up rig frame centered on x=0, z=0, bar at y=2.22m (scaled vertically if needed). */
+    fun writePullupBarGlb(): ByteArray {
+        val rig = SkinnedMeshAccumulator(0)
+        val bar = SkinnedMeshAccumulator(1)
+        val halfX = 0.56f
+        val barY = 2.22f
+        rig.addTaperedSegment(Vec3f(-halfX, 0f, 0f), Vec3f(-halfX, barY + 0.06f, 0f), 0.022f, 0.022f, 0, 8)
+        rig.addTaperedSegment(Vec3f(halfX, 0f, 0f), Vec3f(halfX, barY + 0.06f, 0f), 0.022f, 0.022f, 0, 8)
+        bar.addTaperedSegment(Vec3f(-halfX, barY, 0f), Vec3f(halfX, barY, 0f), 0.016f, 0.016f, 0, 10)
+        return writeStaticPropGlb(
+            name = "PullupBar",
+            primitives = listOf(
+                rig.build().copy(joints = null, weights = null),
+                bar.build().copy(joints = null, weights = null)
+            ),
+            materials = listOf(
+                PbrMaterialSpec("Mat_RigFrame", floatArrayOf(0.14f, 0.18f, 0.24f, 1f), 0f, 0.65f),
+                PbrMaterialSpec("Mat_Bar", floatArrayOf(0.45f, 0.50f, 0.58f, 1f), 0f, 0.42f)
+            )
+        )
+    }
+
+    /** Parallel dip bars centered on x=0, z=0, height=1.25m, halfWidth=0.27m. */
+    fun writeDipBarsGlb(): ByteArray {
+        val rig = SkinnedMeshAccumulator(0)
+        val h = 1.25f; val hw = 0.27f; val hz = 0.36f
+        for (sx in listOf(-hw, hw)) {
+            rig.addTaperedSegment(Vec3f(sx, h, -hz), Vec3f(sx, h, hz), 0.020f, 0.020f, 0, 8)
+            rig.addTaperedSegment(Vec3f(sx, 0f, -hz + 0.06f), Vec3f(sx, h, -hz + 0.06f), 0.020f, 0.020f, 0, 8)
+            rig.addTaperedSegment(Vec3f(sx, 0f, hz - 0.06f), Vec3f(sx, h, hz - 0.06f), 0.020f, 0.020f, 0, 8)
+        }
+        return writeStaticPropGlb(
+            name = "DipBars",
+            primitives = listOf(rig.build().copy(joints = null, weights = null)),
+            materials = listOf(PbrMaterialSpec("Mat_RigFrame", floatArrayOf(0.22f, 0.28f, 0.36f, 1f), 0f, 0.58f))
+        )
+    }
 }
 
 /**

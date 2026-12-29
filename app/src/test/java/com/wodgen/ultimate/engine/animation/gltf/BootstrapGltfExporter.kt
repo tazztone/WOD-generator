@@ -469,9 +469,22 @@ internal object BootstrapGltfExporter {
 
         val manifestProps = buildList {
             add(ManifestPropBinding(assetPath = "animations/props/studio_floor.glb", attachNode = null))
+            fun addBench(b: EquipmentProp.Bench) {
+                // Legacy X -> glTF Z, Legacy Z -> glTF X
+                add(
+                    ManifestPropBinding(
+                        assetPath = "animations/props/bench.glb",
+                        attachNode = null,
+                        staticPosition = Vec3Data(0f, 0f, b.x),
+                        staticScale = Vec3Data(b.width, b.height, b.length)
+                    )
+                )
+            }
             when (val prop = spec.prop) {
-                is EquipmentProp.Barbell ->
+                is EquipmentProp.Barbell -> {
                     add(ManifestPropBinding("animations/props/barbell.glb", attachNode = CanonicalRigNames.PROP_BARBELL))
+                    prop.bench?.let { addBench(it) }
+                }
                 is EquipmentProp.Kettlebell -> when (prop.attachment) {
                     HandAttachment.CENTERED_BOTH ->
                         add(ManifestPropBinding("animations/props/kettlebell.glb", attachNode = CanonicalRigNames.PROP_FREE))
@@ -484,24 +497,79 @@ internal object BootstrapGltfExporter {
                         add(ManifestPropBinding("animations/props/kettlebell.glb", attachNode = CanonicalRigNames.PROP_HAND_L))
                     }
                 }
-                is EquipmentProp.Dumbbell -> when (prop.attachment) {
-                    HandAttachment.CENTERED_BOTH ->
-                        add(ManifestPropBinding("animations/props/dumbbell.glb", attachNode = CanonicalRigNames.PROP_FREE))
-                    HandAttachment.RIGHT_ONLY ->
-                        add(ManifestPropBinding("animations/props/dumbbell.glb", attachNode = CanonicalRigNames.PROP_HAND_R))
-                    HandAttachment.LEFT_ONLY ->
-                        add(ManifestPropBinding("animations/props/dumbbell.glb", attachNode = CanonicalRigNames.PROP_HAND_L))
-                    HandAttachment.BOTH_HANDS -> {
-                        add(ManifestPropBinding("animations/props/dumbbell.glb", attachNode = CanonicalRigNames.PROP_HAND_R))
-                        add(ManifestPropBinding("animations/props/dumbbell.glb", attachNode = CanonicalRigNames.PROP_HAND_L))
+                is EquipmentProp.Dumbbell -> {
+                    when (prop.attachment) {
+                        HandAttachment.CENTERED_BOTH ->
+                            add(ManifestPropBinding("animations/props/dumbbell.glb", attachNode = CanonicalRigNames.PROP_FREE))
+                        HandAttachment.RIGHT_ONLY ->
+                            add(ManifestPropBinding("animations/props/dumbbell.glb", attachNode = CanonicalRigNames.PROP_HAND_R))
+                        HandAttachment.LEFT_ONLY ->
+                            add(ManifestPropBinding("animations/props/dumbbell.glb", attachNode = CanonicalRigNames.PROP_HAND_L))
+                        HandAttachment.BOTH_HANDS -> {
+                            add(ManifestPropBinding("animations/props/dumbbell.glb", attachNode = CanonicalRigNames.PROP_HAND_R))
+                            add(ManifestPropBinding("animations/props/dumbbell.glb", attachNode = CanonicalRigNames.PROP_HAND_L))
+                        }
+                    }
+                    prop.bench?.let { addBench(it) }
+                }
+                is EquipmentProp.MedBall -> {
+                    add(ManifestPropBinding("animations/props/med_ball.glb", attachNode = CanonicalRigNames.PROP_FREE))
+                    prop.wall?.let { w ->
+                        add(
+                            ManifestPropBinding(
+                                assetPath = "animations/props/wall.glb",
+                                attachNode = null,
+                                staticPosition = Vec3Data(0f, 0f, w.x),
+                                staticScale = Vec3Data(w.width, w.height, 0.05f)
+                            )
+                        )
                     }
                 }
-                is EquipmentProp.MedBall ->
-                    add(ManifestPropBinding("animations/props/med_ball.glb", attachNode = CanonicalRigNames.PROP_FREE))
                 is EquipmentProp.Rings -> {
                     add(ManifestPropBinding("animations/props/ring.glb", attachNode = CanonicalRigNames.PROP_RING_R))
                     add(ManifestPropBinding("animations/props/ring.glb", attachNode = CanonicalRigNames.PROP_RING_L))
                 }
+                is EquipmentProp.PlyoBox -> add(
+                    ManifestPropBinding(
+                        assetPath = "animations/props/plyo_box.glb",
+                        attachNode = null,
+                        staticPosition = Vec3Data(0f, 0f, prop.x),
+                        staticScale = Vec3Data(prop.depth, prop.height, prop.width)
+                    )
+                )
+                is EquipmentProp.Bench -> addBench(prop)
+                is EquipmentProp.PullupBar -> add(
+                    ManifestPropBinding(
+                        assetPath = "animations/props/pullup_bar.glb",
+                        attachNode = null,
+                        staticPosition = Vec3Data(0f, 0f, prop.anchor.x),
+                        staticScale = Vec3Data(1f, prop.anchor.y / 2.22f, 1f)
+                    )
+                )
+                is EquipmentProp.DipBars -> add(
+                    ManifestPropBinding(
+                        assetPath = "animations/props/dip_bars.glb",
+                        attachNode = null,
+                        staticPosition = Vec3Data(0f, 0f, prop.x),
+                        staticScale = Vec3Data(prop.halfWidth / 0.27f, prop.height / 1.25f, 1f)
+                    )
+                )
+                is EquipmentProp.Wall -> add(
+                    ManifestPropBinding(
+                        assetPath = "animations/props/wall.glb",
+                        attachNode = null,
+                        staticPosition = Vec3Data(0f, 0f, prop.x),
+                        staticScale = Vec3Data(prop.width, prop.height, 0.05f)
+                    )
+                )
+                is EquipmentProp.AbMat -> add(
+                    ManifestPropBinding(
+                        assetPath = "animations/props/bench.glb",
+                        attachNode = null,
+                        staticPosition = Vec3Data(0f, 0f, prop.x),
+                        staticScale = Vec3Data(0.32f, prop.height, prop.width)
+                    )
+                )
                 else -> Unit
             }
         }
@@ -567,6 +635,11 @@ internal object BootstrapGltfExporter {
         File(propsDir, "dumbbell.glb").writeBytes(GltfBinaryWriter.writeDumbbellGlb())
         File(propsDir, "med_ball.glb").writeBytes(GltfBinaryWriter.writeMedBallGlb())
         File(propsDir, "ring.glb").writeBytes(GltfBinaryWriter.writeRingGlb())
+        File(propsDir, "plyo_box.glb").writeBytes(GltfBinaryWriter.writeUnitBoxGlb("PlyoBox", topAccent = true))
+        File(propsDir, "bench.glb").writeBytes(GltfBinaryWriter.writeUnitBoxGlb("Bench", topAccent = false))
+        File(propsDir, "wall.glb").writeBytes(GltfBinaryWriter.writeUnitBoxGlb("Wall", topAccent = false))
+        File(propsDir, "pullup_bar.glb").writeBytes(GltfBinaryWriter.writePullupBarGlb())
+        File(propsDir, "dip_bars.glb").writeBytes(GltfBinaryWriter.writeDipBarsGlb())
 
         val packAssetPath = "animations/packs/$packName.glb"
         val results = mutableListOf<ExportedClipResult>()

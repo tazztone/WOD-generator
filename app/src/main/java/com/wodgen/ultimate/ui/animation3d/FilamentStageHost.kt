@@ -432,6 +432,21 @@ internal class FilamentStageController(
                         tm.setParent(childInst, parentInst)
                     }
                 }
+            } else if (binding.staticPosition != null || binding.staticScale != null) {
+                val rootInst = tm.getInstance(propAsset.root)
+                if (rootInst != 0) {
+                    val p = binding.staticPosition
+                    val s = binding.staticScale
+                    val sx = s?.x ?: 1f; val sy = s?.y ?: 1f; val sz = s?.z ?: 1f
+                    val tx = p?.x ?: 0f; val ty = p?.y ?: 0f; val tz = p?.z ?: 0f
+                    val mat = floatArrayOf(
+                        sx, 0f, 0f, 0f,
+                        0f, sy, 0f, 0f,
+                        0f, 0f, sz, 0f,
+                        tx, ty, tz, 1f
+                    )
+                    tm.setTransform(rootInst, mat)
+                }
             }
         }
     }
