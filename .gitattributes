@@ -1,0 +1,4 @@
+# Source 3D art assets (Blender sources and per-clip glTF exports) use Git LFS.
+# Runtime packs under app/src/main/assets/animations/ stay in regular git for self-contained CI builds.
+art/**/*.blend filter=lfs diff=lfs merge=lfs -text
+art/**/*.glb filter=lfs diff=lfs merge=lfs -text
