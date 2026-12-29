@@ -1940,12 +1940,12 @@
         },
         "clean_bb": {
             "exerciseId": "clean_bb",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/olympic.glb",
             "clipName": "clean_bb",
             "durationSec": 3.4,
-            "teachingFrameT": 0.44,
-            "defaultYawDeg": 26.0,
+            "teachingFrameT": 0.46,
+            "defaultYawDeg": 30.0,
             "target": {
                 "x": -0.0,
                 "y": 0.8849337,
@@ -1966,28 +1966,28 @@
                     "startT": 0.12,
                     "endT": 0.36,
                     "phaseKey": "PULL",
-                    "inspectT": 0.3,
+                    "inspectT": 0.32,
                     "cueIndex": 1
                 },
                 {
                     "startT": 0.36,
-                    "endT": 0.54,
+                    "endT": 0.58,
                     "phaseKey": "BOTTOM",
-                    "inspectT": 0.44,
+                    "inspectT": 0.46,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.54,
-                    "endT": 0.76,
+                    "startT": 0.58,
+                    "endT": 0.8,
                     "phaseKey": "LOCKOUT",
-                    "inspectT": 0.68,
+                    "inspectT": 0.72,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.76,
+                    "startT": 0.8,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.86,
+                    "inspectT": 0.9,
                     "cueIndex": 0
                 }
             ],
@@ -4493,12 +4493,12 @@
         },
         "hang_pwr_clean": {
             "exerciseId": "hang_pwr_clean",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/olympic.glb",
             "clipName": "hang_pwr_clean",
-            "durationSec": 2.6,
-            "teachingFrameT": 0.44,
-            "defaultYawDeg": 26.0,
+            "durationSec": 2.7,
+            "teachingFrameT": 0.49,
+            "defaultYawDeg": 30.0,
             "target": {
                 "x": -0.0,
                 "y": 0.8849337,
@@ -4510,37 +4510,37 @@
             "phases": [
                 {
                     "startT": 0.0,
-                    "endT": 0.12,
+                    "endT": 0.24,
                     "phaseKey": "SET",
-                    "inspectT": 0.05,
+                    "inspectT": 0.18,
                     "cueIndex": 0
                 },
                 {
-                    "startT": 0.12,
-                    "endT": 0.36,
+                    "startT": 0.24,
+                    "endT": 0.42,
                     "phaseKey": "PULL",
-                    "inspectT": 0.3,
+                    "inspectT": 0.34,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.36,
-                    "endT": 0.54,
+                    "startT": 0.42,
+                    "endT": 0.62,
                     "phaseKey": "BOTTOM",
-                    "inspectT": 0.44,
+                    "inspectT": 0.49,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.54,
-                    "endT": 0.76,
+                    "startT": 0.62,
+                    "endT": 0.84,
                     "phaseKey": "LOCKOUT",
-                    "inspectT": 0.68,
+                    "inspectT": 0.74,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.76,
+                    "startT": 0.84,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.86,
+                    "inspectT": 0.92,
                     "cueIndex": 0
                 }
             ],
@@ -4563,12 +4563,12 @@
         },
         "hang_pwr_snatch": {
             "exerciseId": "hang_pwr_snatch",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/olympic.glb",
             "clipName": "hang_pwr_snatch",
-            "durationSec": 2.7,
-            "teachingFrameT": 0.46,
-            "defaultYawDeg": 30.0,
+            "durationSec": 2.8,
+            "teachingFrameT": 0.49,
+            "defaultYawDeg": 32.0,
             "target": {
                 "x": -0.0,
                 "y": 1.1075,
@@ -4580,37 +4580,37 @@
             "phases": [
                 {
                     "startT": 0.0,
-                    "endT": 0.12,
+                    "endT": 0.24,
                     "phaseKey": "SET",
-                    "inspectT": 0.05,
+                    "inspectT": 0.18,
                     "cueIndex": 0
                 },
                 {
-                    "startT": 0.12,
-                    "endT": 0.36,
+                    "startT": 0.24,
+                    "endT": 0.42,
                     "phaseKey": "PULL",
-                    "inspectT": 0.3,
+                    "inspectT": 0.34,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.36,
-                    "endT": 0.54,
+                    "startT": 0.42,
+                    "endT": 0.62,
                     "phaseKey": "BOTTOM",
-                    "inspectT": 0.45,
+                    "inspectT": 0.49,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.54,
-                    "endT": 0.76,
+                    "startT": 0.62,
+                    "endT": 0.84,
                     "phaseKey": "LOCKOUT",
-                    "inspectT": 0.68,
+                    "inspectT": 0.74,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.76,
+                    "startT": 0.84,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.86,
+                    "inspectT": 0.92,
                     "cueIndex": 0
                 }
             ],
@@ -6760,12 +6760,12 @@
         },
         "push_jerk_bb": {
             "exerciseId": "push_jerk_bb",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/push_inverted.glb",
             "clipName": "push_jerk_bb",
             "durationSec": 3.0,
-            "teachingFrameT": 0.45,
-            "defaultYawDeg": 26.0,
+            "teachingFrameT": 0.47,
+            "defaultYawDeg": 28.0,
             "target": {
                 "x": -0.0,
                 "y": 1.1075,
@@ -6784,30 +6784,30 @@
                 },
                 {
                     "startT": 0.12,
-                    "endT": 0.34,
+                    "endT": 0.36,
                     "phaseKey": "LOAD",
-                    "inspectT": 0.22,
+                    "inspectT": 0.24,
                     "cueIndex": 0
                 },
                 {
-                    "startT": 0.34,
-                    "endT": 0.54,
+                    "startT": 0.36,
+                    "endT": 0.6,
                     "phaseKey": "PUSH",
-                    "inspectT": 0.45,
+                    "inspectT": 0.48,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.54,
-                    "endT": 0.76,
+                    "startT": 0.6,
+                    "endT": 0.82,
                     "phaseKey": "LOCKOUT",
-                    "inspectT": 0.66,
+                    "inspectT": 0.74,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.76,
+                    "startT": 0.82,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.86,
+                    "inspectT": 0.92,
                     "cueIndex": 0
                 }
             ],
@@ -7054,12 +7054,12 @@
         },
         "pwr_clean": {
             "exerciseId": "pwr_clean",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/olympic.glb",
             "clipName": "pwr_clean",
             "durationSec": 3.0,
             "teachingFrameT": 0.46,
-            "defaultYawDeg": 26.0,
+            "defaultYawDeg": 30.0,
             "target": {
                 "x": -0.0,
                 "y": 0.8849337,
@@ -7080,28 +7080,28 @@
                     "startT": 0.12,
                     "endT": 0.36,
                     "phaseKey": "PULL",
-                    "inspectT": 0.3,
+                    "inspectT": 0.32,
                     "cueIndex": 1
                 },
                 {
                     "startT": 0.36,
-                    "endT": 0.54,
+                    "endT": 0.58,
                     "phaseKey": "BOTTOM",
-                    "inspectT": 0.44,
+                    "inspectT": 0.46,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.54,
-                    "endT": 0.76,
+                    "startT": 0.58,
+                    "endT": 0.8,
                     "phaseKey": "LOCKOUT",
-                    "inspectT": 0.68,
+                    "inspectT": 0.72,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.76,
+                    "startT": 0.8,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.86,
+                    "inspectT": 0.9,
                     "cueIndex": 0
                 }
             ],
@@ -7124,12 +7124,12 @@
         },
         "pwr_snatch": {
             "exerciseId": "pwr_snatch",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/olympic.glb",
             "clipName": "pwr_snatch",
             "durationSec": 3.1,
             "teachingFrameT": 0.46,
-            "defaultYawDeg": 30.0,
+            "defaultYawDeg": 32.0,
             "target": {
                 "x": -0.0,
                 "y": 1.1075,
@@ -7155,23 +7155,23 @@
                 },
                 {
                     "startT": 0.36,
-                    "endT": 0.54,
+                    "endT": 0.56,
                     "phaseKey": "BOTTOM",
-                    "inspectT": 0.45,
+                    "inspectT": 0.46,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.54,
-                    "endT": 0.76,
+                    "startT": 0.56,
+                    "endT": 0.78,
                     "phaseKey": "LOCKOUT",
-                    "inspectT": 0.68,
+                    "inspectT": 0.7,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.76,
+                    "startT": 0.78,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.86,
+                    "inspectT": 0.88,
                     "cueIndex": 0
                 }
             ],
@@ -8673,12 +8673,12 @@
         },
         "snatch_bb": {
             "exerciseId": "snatch_bb",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/olympic.glb",
             "clipName": "snatch_bb",
             "durationSec": 3.5,
-            "teachingFrameT": 0.45,
-            "defaultYawDeg": 30.0,
+            "teachingFrameT": 0.46,
+            "defaultYawDeg": 32.0,
             "target": {
                 "x": -0.0,
                 "y": 1.1075,
@@ -8704,23 +8704,23 @@
                 },
                 {
                     "startT": 0.36,
-                    "endT": 0.54,
+                    "endT": 0.56,
                     "phaseKey": "BOTTOM",
-                    "inspectT": 0.45,
+                    "inspectT": 0.46,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.54,
-                    "endT": 0.76,
+                    "startT": 0.56,
+                    "endT": 0.78,
                     "phaseKey": "LOCKOUT",
-                    "inspectT": 0.68,
+                    "inspectT": 0.7,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.76,
+                    "startT": 0.78,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.86,
+                    "inspectT": 0.88,
                     "cueIndex": 0
                 }
             ],
@@ -8813,11 +8813,11 @@
         },
         "split_jerk_bb": {
             "exerciseId": "split_jerk_bb",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/push_inverted.glb",
             "clipName": "split_jerk_bb",
             "durationSec": 3.4,
-            "teachingFrameT": 0.45,
+            "teachingFrameT": 0.48,
             "defaultYawDeg": 28.0,
             "target": {
                 "x": -0.0,
@@ -8830,37 +8830,37 @@
             "phases": [
                 {
                     "startT": 0.0,
-                    "endT": 0.1,
+                    "endT": 0.12,
                     "phaseKey": "SET",
                     "inspectT": 0.05,
                     "cueIndex": 0
                 },
                 {
-                    "startT": 0.1,
-                    "endT": 0.28,
+                    "startT": 0.12,
+                    "endT": 0.36,
                     "phaseKey": "LOAD",
-                    "inspectT": 0.2,
+                    "inspectT": 0.24,
                     "cueIndex": 0
                 },
                 {
-                    "startT": 0.28,
-                    "endT": 0.54,
+                    "startT": 0.36,
+                    "endT": 0.6,
                     "phaseKey": "PUSH",
-                    "inspectT": 0.45,
+                    "inspectT": 0.48,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.54,
-                    "endT": 0.76,
+                    "startT": 0.6,
+                    "endT": 0.82,
                     "phaseKey": "LOCKOUT",
-                    "inspectT": 0.66,
+                    "inspectT": 0.74,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.76,
+                    "startT": 0.82,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.86,
+                    "inspectT": 0.92,
                     "cueIndex": 0
                 }
             ],
@@ -9388,12 +9388,12 @@
         },
         "thruster_bb": {
             "exerciseId": "thruster_bb",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/press_push.glb",
             "clipName": "thruster_bb",
             "durationSec": 3.4,
-            "teachingFrameT": 0.36,
-            "defaultYawDeg": 28.0,
+            "teachingFrameT": 0.37,
+            "defaultYawDeg": 30.0,
             "target": {
                 "x": -0.0,
                 "y": 1.1175,
@@ -9405,13 +9405,13 @@
             "phases": [
                 {
                     "startT": 0.0,
-                    "endT": 0.1,
+                    "endT": 0.09,
                     "phaseKey": "SET",
-                    "inspectT": 0.05,
+                    "inspectT": 0.04,
                     "cueIndex": 0
                 },
                 {
-                    "startT": 0.1,
+                    "startT": 0.09,
                     "endT": 0.32,
                     "phaseKey": "DESCEND",
                     "inspectT": 0.22,
@@ -9419,30 +9419,30 @@
                 },
                 {
                     "startT": 0.32,
-                    "endT": 0.42,
+                    "endT": 0.44,
                     "phaseKey": "BOTTOM",
-                    "inspectT": 0.36,
+                    "inspectT": 0.37,
                     "cueIndex": 0
                 },
                 {
-                    "startT": 0.42,
+                    "startT": 0.44,
                     "endT": 0.68,
                     "phaseKey": "DRIVE_UP",
-                    "inspectT": 0.56,
+                    "inspectT": 0.58,
                     "cueIndex": 1
                 },
                 {
                     "startT": 0.68,
-                    "endT": 0.8,
+                    "endT": 0.82,
                     "phaseKey": "LOCKOUT",
                     "inspectT": 0.74,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.8,
+                    "startT": 0.82,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.9,
+                    "inspectT": 0.92,
                     "cueIndex": 0
                 }
             ],
