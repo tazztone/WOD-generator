@@ -109,7 +109,7 @@ def solve_two_bone_ik(
     diff = gltf_lib.v_sub(target_pos, root_pos)
     dist = gltf_lib.v_len(diff)
     min_d = abs(l1 - l2) + 0.015
-    max_d = l1 + l2 - 0.004
+    max_d = l1 + l2 - 0.0005
     clamped_d = max(min_d, min(max_d, dist))
     axis = gltf_lib.v_norm(diff, (0.0, -1.0, 0.0))
     end_pos = gltf_lib.v_add(root_pos, gltf_lib.v_scale(axis, clamped_d))
@@ -509,6 +509,87 @@ def author_arnold_press() -> None:
         ["Prop_Hand_R", "Prop_Hand_L"], phases,
         teaching_frame_t=0.27, default_yaw_deg=42.0,
         form_guide="LOCKOUT_STACK", motion_path_target="HAND",
+    )
+
+
+def author_bb_shrug() -> None:
+    """
+    Anatomical Straight-Arm Barbell Shrug (2.8 s cycle with 1.4x controlled eccentric):
+      SET     (0.00..0.14): Relaxed depressed clavicles (-4°), straight arms hanging down
+                            holding barbell cleanly at upper-thigh level (zero curling!).
+      PULL    (0.14..0.42): Pure bilateral clavicular/scapular elevation (+26° local Z on
+                            Shoulder_L, -26° on Shoulder_R) + subtle 4° posterior retraction,
+                            heaving shoulders, traps, straight arms, and barbell ~6.5 cm straight up.
+      SQUEEZE (0.42..0.60): Crisp peak trap squeeze hold [TEACHING_FRAME] with tall still head.
+      LOWER   (0.60..0.90): Controlled 1.4x eccentric descent back to full scapular stretch.
+    """
+    GRIP_HALF = 0.245
+    # Reach corresponding to ~5.5° natural soft elbow lock (zero bicep curl!)
+    ARM_REACH = math.sqrt(LEN_UPPER_ARM**2 + LEN_FOREARM**2 + 2 * LEN_UPPER_ARM * LEN_FOREARM * math.cos(deg(5.5)))
+
+    kfs = [
+        # t, sh_elev (deg local Z on Shoulder_L; negated on Shoulder_R), sh_retract (deg local Y), bar_z
+        (0.00, {"elev": -4.0, "ret": 0.0, "bz": 0.115}),
+        (0.14, {"elev": -4.0, "ret": 0.0, "bz": 0.115}),
+        (0.42, {"elev": 26.0, "ret": 4.5, "bz": 0.112}),
+        (0.60, {"elev": 26.0, "ret": 4.5, "bz": 0.112}),
+        (0.90, {"elev": -4.0, "ret": 0.0, "bz": 0.115}),
+        (1.00, {"elev": -4.0, "ret": 0.0, "bz": 0.115}),
+    ]
+
+    def eval_fn(t: float, s: RigPoseSolver) -> None:
+        p = eval_keyframes(kfs, t, ease_cos)
+        elev = p["elev"]
+        ret = p["ret"]
+        # Steady athletic torso (3° forward lean so bar brushes front of thighs cleanly; head stays plumb still!)
+        s.set_torso(
+            hips_pos=(0.0, 0.950, 0.0),
+            hips_rot=q_euler_yxz(0.0, 0.0, 0.0),
+            spine_rot=q_euler_yxz(0.0, 1.5, 0.0),
+            chest_rot=q_euler_yxz(0.0, 1.5, 0.0),
+            neck_rot=q_euler_yxz(0.0, -1.5, 0.0),
+            head_rot=q_euler_yxz(0.0, -1.5, 0.0),
+            # Positive local Z on Shoulder_L elevates (+X -> +Y); negative local Z on Shoulder_R elevates (-X -> +Y)
+            sh_l_rot=q_euler_yxz(-ret, 0.0,  elev),
+            sh_r_rot=q_euler_yxz( ret, 0.0, -elev),
+        )
+        s.solve_leg("L", ( 0.145, 0.080, 0.0), ( 0.04, 0.0, 1.0))
+        s.solve_leg("R", (-0.145, 0.080, 0.0), (-0.04, 0.0, 1.0))
+
+        # Place hands straight below elevated shoulders at exact straight-arm reach (elbow bend ~5.5°, zero curl!)
+        sh_l = s.wp["UpperArm_L"]
+        dx = GRIP_HALF - sh_l[0]
+        dz = p["bz"] - sh_l[2]
+        horiz_sq = dx * dx + dz * dz
+        dy = -math.sqrt(max(0.01, ARM_REACH * ARM_REACH - horiz_sq))
+        hand_y = sh_l[1] + dy
+
+        # Pronated overhand grip (+85°), olecranon pointing cleanly backward-outward
+        s.solve_arm("L", ( GRIP_HALF, hand_y, p["bz"]), ( 0.25, 0.0, -1.0), pronation_deg=85.0)
+        s.solve_arm("R", (-GRIP_HALF, hand_y, p["bz"]), (-0.25, 0.0, -1.0), pronation_deg=85.0)
+
+        # Lock Prop_Barbell cleanly into evaluated palm midpoint
+        h_l = s.wp["Hand_L"]
+        h_r = s.wp["Hand_R"]
+        f_l = gltf_lib.v_norm(gltf_lib.v_sub(h_l, s.wp["LowerArm_L"]), (0.0, -1.0, 0.0))
+        f_r = gltf_lib.v_norm(gltf_lib.v_sub(h_r, s.wp["LowerArm_R"]), (0.0, -1.0, 0.0))
+        palm_l = gltf_lib.v_add(h_l, gltf_lib.v_scale(f_l, 0.028))
+        palm_r = gltf_lib.v_add(h_r, gltf_lib.v_scale(f_r, 0.028))
+        bar_pos = (0.0, 0.5 * (palm_l[1] + palm_r[1]), 0.5 * (palm_l[2] + palm_r[2]))
+        s.set_prop("Prop_Barbell", bar_pos, (0.0, 0.0, 0.0, 1.0))
+
+    phases = [
+        {"startT": 0.0, "endT": 0.14, "phaseKey": "SET", "inspectT": 0.06, "cueIndex": 0},
+        {"startT": 0.14, "endT": 0.42, "phaseKey": "PULL", "inspectT": 0.28, "cueIndex": 1},
+        {"startT": 0.42, "endT": 0.60, "phaseKey": "SQUEEZE", "inspectT": 0.50, "cueIndex": 2},
+        {"startT": 0.60, "endT": 0.90, "phaseKey": "LOWER", "inspectT": 0.75, "cueIndex": 1},
+        {"startT": 0.90, "endT": 1.0, "phaseKey": "SET", "inspectT": 0.95, "cueIndex": 0},
+    ]
+    bake_authored_clip(
+        "bb_shrug", "strength_gym", 2.8, 30, eval_fn,
+        ["Prop_Barbell"], phases,
+        teaching_frame_t=0.50, default_yaw_deg=38.0,
+        form_guide="BAR_PATH_LINE", motion_path_target="HAND",
     )
 
 
@@ -1195,6 +1276,7 @@ def main() -> None:
 
     if args.group in ("core", "all"):
         author_arnold_press()
+        author_bb_shrug()
         author_russian_twist()
         author_tgu()
         author_side_plank()
