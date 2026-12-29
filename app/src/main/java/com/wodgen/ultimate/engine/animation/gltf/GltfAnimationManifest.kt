@@ -232,12 +232,37 @@ object CanonicalRigNames {
         addAll(PROP_NODES)
     }
 
-    // 3 canonical mannequin PBR materials (all authored with metallicFactor = 0.0)
+    // 3 base mannequin PBR materials + 14 anatomical muscle-zone heatmap materials (all metallicFactor = 0.0)
     const val MAT_BODY: String = "Mat_Body"
     const val MAT_JOINT: String = "Mat_Joint"
     const val MAT_ACCENT: String = "Mat_Accent"
+    const val MUSCLE_MATERIAL_PREFIX: String = "Mat_Muscle_"
 
-    val MATERIALS: List<String> = listOf(MAT_BODY, MAT_JOINT, MAT_ACCENT)
+    val MUSCLE_KEYS: List<String> = listOf(
+        "chest",
+        "shoulders",
+        "rear_delts",
+        "traps",
+        "upper_back",
+        "lats",
+        "biceps",
+        "triceps",
+        "forearms",
+        "core",
+        "glutes",
+        "quads",
+        "hamstrings",
+        "calves"
+    )
+
+    fun muscleMaterialName(muscleKey: String): String = "$MUSCLE_MATERIAL_PREFIX$muscleKey"
+
+    val MATERIALS: List<String> = buildList {
+        add(MAT_BODY)
+        add(MAT_JOINT)
+        add(MAT_ACCENT)
+        MUSCLE_KEYS.forEach { add(muscleMaterialName(it)) }
+    }
 
     // Blender timeline marker conventions
     const val MARKER_PHASE_PREFIX: String = "PHASE:"

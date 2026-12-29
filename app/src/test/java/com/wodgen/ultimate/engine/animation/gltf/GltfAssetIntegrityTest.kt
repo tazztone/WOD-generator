@@ -129,6 +129,22 @@ class GltfAssetIntegrityTest {
                 assertTrue("Prop $propNode must not be in skin.joints", propNode !in skinJoints)
             }
 
+            val matNames = parsed.materials.map { it.jsonObject["name"]!!.jsonPrimitive.content }
+            assertEquals(
+                "Pack $packRelPath must declare exact 17 canonical materials (3 base + 14 muscle zones)",
+                CanonicalRigNames.MATERIALS,
+                matNames
+            )
+            // Verify all 17 materials are actually referenced by distinct mesh primitives (guards against accidental dedup)
+            val referencedMatIndices = parsed.root["meshes"]!!.jsonArray[0].jsonObject["primitives"]!!.jsonArray
+                .map { it.jsonObject["material"]!!.jsonPrimitive.int }
+                .toSet()
+            assertEquals(
+                "Pack $packRelPath must reference all 17 materials across mesh primitives",
+                (0 until CanonicalRigNames.MATERIALS.size).toSet(),
+                referencedMatIndices
+            )
+
             for (matEl in parsed.materials) {
                 val pbr = matEl.jsonObject["pbrMetallicRoughness"]!!.jsonObject
                 val metallic = pbr["metallicFactor"]?.jsonPrimitive?.float ?: 0f

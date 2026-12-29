@@ -116,15 +116,17 @@ At runtime, Filament loads shared prop `.glb` assets from `app/src/main/assets/a
 
 ## 5. Material & Shading Contract
 
-The mannequin mesh uses **exactly 3 named PBR materials**:
+The mannequin mesh uses **17 named PBR materials** (3 base materials + 14 anatomical muscle-zone heatmap materials):
 
 | Material Name | Role | `metallicFactor` | Target `roughnessFactor` | Base Color |
 | --- | --- | --- | --- | --- |
-| `Mat_Body` | Primary matte athletic body shell | `0.0` | `0.65` | Neutral studio light/mid tone |
-| `Mat_Joint` | Articulated joint accents (knees, elbows, ankles, wrists, shoulders) | `0.0` | `0.55` | Darker contrast tone |
-| `Mat_Accent` | Mode-reactive trim (belt/collar/cuffs) | `0.0` | `0.45` | Authored white `[1, 1, 1, 1]`; tinted at runtime |
+| `Mat_Body` | Non-muscle neutral body shell (head, neck, hands, feet, front shins) | `0.0` | `0.62` | Neutral studio slate `[0.62, 0.67, 0.75]` |
+| `Mat_Joint` | Articulated joint accents (knees, elbows, ankles, wrists, shoulders, brow visor) | `0.0` | `0.52` | Darker contrast tone `[0.12, 0.16, 0.22]` |
+| `Mat_Accent` | Mode-reactive trim (belt/collar/cuffs) | `0.0` | `0.44` | Authored white `[1, 1, 1, 1]`; tinted at runtime |
+| `Mat_Muscle_<key>` (×14) | Sculpted muscle-zone primitives (`chest`, `shoulders`, `rear_delts`, `traps`, `upper_back`, `lats`, `biceps`, `triceps`, `forearms`, `core`, `glutes`, `quads`, `hamstrings`, `calves`) | `0.0` | `0.62` | Default `[0.62, 0.67, 0.75]`, `emissiveFactor = [0, 0, 0]`; tinted at runtime for muscle heatmap |
 
 - **`metallicFactor = 0.0` invariant:** Runtime lighting uses spherical-harmonics-only `IndirectLight` (no reflection cubemap) plus key/rim directional lights. Metallic materials render black without a reflection map and are forbidden on the mannequin.
+- **Seamless boundary vertices:** Smooth normals and skin weights are computed across the unified mannequin mesh *before* partitioning into the 17 primitives, ensuring untargeted zones shade seamlessly into `Mat_Body` with zero visible facet seams. Every pack must preserve all 17 distinct material indices across its mesh primitives (never deduplicate by material factors).
 - **Runtime `Mat_Accent` sRGB → linear conversion:** Convert Compose `LocalModeAccent.current.primary` per channel `c ∈ [0, 1]` before calling `materialInstance.setParameter("baseColorFactor", rLin, gLin, bLin, 1f)`:
 
 ```text
