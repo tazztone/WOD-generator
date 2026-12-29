@@ -534,11 +534,13 @@ def build_sculpted_arm(acc: MeshAccumulator, side: str) -> None:
         up_perp = gltf_lib.v_scale(up_perp, -1.0)
 
     # Distance s along arm starting from UpperArm joint (s=0.0 -> elbow s=0.30 -> wrist s=0.58 -> fingertip s=0.68)
+    # Proximal deltoid cap starts smoothly at s=-0.020 tucked inside the torso shoulder shelf so arms rotating
+    # forward (front rack) or downward (shrugs) never stretch a pointy horn above the shoulder.
     # (s, r_up, r_fwd, mat_distal)
     slices = [
-        (-0.045, 0.056, 0.056, MAT_JOINT),   # 0: Deltoid root tuck into shoulder
-        ( 0.000, 0.064, 0.062, MAT_BODY),    # 1: Deltoid cap peak
-        ( 0.065, 0.060, 0.056, MAT_BODY),    # 2: Lower deltoid taper (deltoid / bicep-tricep boundary)
+        (-0.020, 0.044, 0.044, MAT_JOINT),   # 0: Rounded deltoid root tucked smoothly into shoulder socket
+        ( 0.008, 0.062, 0.060, MAT_BODY),    # 1: Deltoid cap peak
+        ( 0.068, 0.059, 0.056, MAT_BODY),    # 2: Lower deltoid taper (deltoid / bicep-tricep boundary)
         ( 0.150, 0.054, 0.052, MAT_BODY),    # 3: Mid bicep/tricep
         ( 0.245, 0.046, 0.045, MAT_JOINT),   # 4: Distal upper arm -> elbow collar
         ( 0.300, 0.043, 0.042, MAT_JOINT),   # 5: Elbow center
@@ -557,8 +559,8 @@ def build_sculpted_arm(acc: MeshAccumulator, side: str) -> None:
         c = gltf_lib.v_add(p_ua, gltf_lib.v_scale(arm_dir, s))
         # Smooth joint weights along arm length (broad distal forearm -> hand blend prevents wrist candy-wrapper)
         if s <= 0.02:
-            t = smoothstep(-0.045, 0.03, s)
-            w = [("Chest", 0.20 * (1.0 - t)), (sh, 0.80 * (1.0 - t)), (ua, t)]
+            t = smoothstep(-0.025, 0.025, s)
+            w = [(sh, 0.45 * (1.0 - t)), (ua, 0.55 + 0.45 * t)]
         elif s <= 0.25:
             w = [(ua, 1.0)]
         elif s <= 0.35:

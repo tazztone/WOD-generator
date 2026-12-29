@@ -1331,10 +1331,10 @@ def author_snatch_family() -> None:
 
 
 def author_clean_family() -> None:
-    """Authors clean_bb (full front squat catch), pwr_clean (quarter squat), hang_pwr_clean with HIGH HORIZONTAL FRONT-RACK ELBOWS!"""
-    CLEAN_GRIP = 0.28
+    """Authors clean_bb (full front squat catch), pwr_clean (quarter squat), hang_pwr_clean with TEXTBOOK PARALLEL HIGH FRONT-RACK ELBOWS!"""
+    CLEAN_GRIP = 0.235
 
-    # High-elbow front-rack pole: (epx=0.12, epy=-0.10, epz=+1.0) punches elbows sharply forward & horizontal!
+    # Textbook front-rack shelf: bar rests ON anterior delts (bz=0.07, by = sh_y + 0.04) -> elbows shoot straight FORWARD (+Z) at shoulder width (+-0.22m)!
     # 4. Full Clean (clean_bb)
     kfs_cl = [
         (0.00, {"hy": 0.60, "hz": -0.17, "pitch": 48.0, "sw": 0.15, "heel_lift": 0.00, "shrug":  0.0, "by": 0.23, "bz": 0.14, "epx": 0.35, "epy":  0.05, "epz": -0.75}),
@@ -1342,12 +1342,12 @@ def author_clean_family() -> None:
         (0.22, {"hy": 0.78, "hz": -0.13, "pitch": 36.0, "sw": 0.15, "heel_lift": 0.00, "shrug":  0.0, "by": 0.56, "bz": 0.13, "epx": 0.40, "epy":  0.05, "epz": -0.75}),
         # Triple extension + shrug
         (0.33, {"hy": 0.99, "hz": -0.02, "pitch": -4.0, "sw": 0.15, "heel_lift": 0.055,"shrug": 14.0, "by": 0.96, "bz": 0.12, "epx": 0.85, "epy":  0.50, "epz": -0.35}),
-        # Deep front-squat catch with HIGH ATHLETIC ELBOWS [TEACHING_FRAME]
-        (0.46, {"hy": 0.47, "hz": -0.08, "pitch": 12.0, "sw": 0.20, "heel_lift": 0.00, "shrug":  2.0, "by": 0.96, "bz": 0.13, "epx": 0.12, "epy": -0.38, "epz":  0.92}),
-        (0.55, {"hy": 0.47, "hz": -0.08, "pitch": 12.0, "sw": 0.20, "heel_lift": 0.00, "shrug":  2.0, "by": 0.96, "bz": 0.13, "epx": 0.12, "epy": -0.38, "epz":  0.92}),
-        # Stand tall in high-elbow front rack
-        (0.70, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.17, "heel_lift": 0.00, "shrug":  0.0, "by": 1.44, "bz": 0.12, "epx": 0.12, "epy": -0.38, "epz":  0.92}),
-        (0.78, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.17, "heel_lift": 0.00, "shrug":  0.0, "by": 1.44, "bz": 0.12, "epx": 0.12, "epy": -0.38, "epz":  0.92}),
+        # Deep front-squat catch with TEXTBOOK PARALLEL HIGH ELBOWS [TEACHING_FRAME]
+        (0.46, {"hy": 0.47, "hz": -0.08, "pitch": 12.0, "sw": 0.20, "heel_lift": 0.00, "shrug":  2.0, "by": 1.02, "bz": 0.09, "epx": 0.28, "epy": -0.35, "epz":  0.90}),
+        (0.55, {"hy": 0.47, "hz": -0.08, "pitch": 12.0, "sw": 0.20, "heel_lift": 0.00, "shrug":  2.0, "by": 1.02, "bz": 0.09, "epx": 0.28, "epy": -0.35, "epz":  0.90}),
+        # Stand tall in parallel high-elbow front rack (bar resting on front delts, elbows straight forward!)
+        (0.70, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.17, "heel_lift": 0.00, "shrug":  0.0, "by": 1.50, "bz": 0.07, "epx": 0.28, "epy": -0.35, "epz":  0.90}),
+        (0.78, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.17, "heel_lift": 0.00, "shrug":  0.0, "by": 1.50, "bz": 0.07, "epx": 0.28, "epy": -0.35, "epz":  0.90}),
         # Lower back to floor
         (0.89, {"hy": 0.80, "hz": -0.10, "pitch": 28.0, "sw": 0.15, "heel_lift": 0.00, "shrug":  0.0, "by": 0.68, "bz": 0.14, "epx": 0.35, "epy":  0.05, "epz": -0.75}),
         (1.00, {"hy": 0.60, "hz": -0.17, "pitch": 48.0, "sw": 0.15, "heel_lift": 0.00, "shrug":  0.0, "by": 0.23, "bz": 0.14, "epx": 0.35, "epy":  0.05, "epz": -0.75}),
@@ -1366,17 +1366,17 @@ def author_clean_family() -> None:
         form_guide="BAR_PATH_LINE", motion_path_target="HAND",
     )
 
-    # 5. Power Clean (pwr_clean) — athletic quarter-squat catch with high elbows
+    # 5. Power Clean (pwr_clean) — athletic quarter-squat catch with textbook parallel high elbows
     kfs_pcl = [
         (0.00, {"hy": 0.60, "hz": -0.17, "pitch": 48.0, "sw": 0.15, "heel_lift": 0.00, "shrug":  0.0, "by": 0.23, "bz": 0.14, "epx": 0.35, "epy":  0.05, "epz": -0.75}),
         (0.10, {"hy": 0.60, "hz": -0.17, "pitch": 48.0, "sw": 0.15, "heel_lift": 0.00, "shrug":  0.0, "by": 0.23, "bz": 0.14, "epx": 0.35, "epy":  0.05, "epz": -0.75}),
         (0.22, {"hy": 0.78, "hz": -0.13, "pitch": 36.0, "sw": 0.15, "heel_lift": 0.00, "shrug":  0.0, "by": 0.56, "bz": 0.13, "epx": 0.40, "epy":  0.05, "epz": -0.75}),
         (0.33, {"hy": 0.99, "hz": -0.02, "pitch": -4.0, "sw": 0.15, "heel_lift": 0.055,"shrug": 14.0, "by": 0.98, "bz": 0.12, "epx": 0.85, "epy":  0.50, "epz": -0.35}),
-        # Power catch (quarter squat, HIGH athletic elbows!)
-        (0.46, {"hy": 0.74, "hz": -0.08, "pitch": 10.0, "sw": 0.20, "heel_lift": 0.00, "shrug":  2.0, "by": 1.23, "bz": 0.12, "epx": 0.12, "epy": -0.38, "epz":  0.92}),
-        (0.55, {"hy": 0.74, "hz": -0.08, "pitch": 10.0, "sw": 0.20, "heel_lift": 0.00, "shrug":  2.0, "by": 1.23, "bz": 0.12, "epx": 0.12, "epy": -0.38, "epz":  0.92}),
-        (0.69, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.17, "heel_lift": 0.00, "shrug":  0.0, "by": 1.44, "bz": 0.12, "epx": 0.12, "epy": -0.38, "epz":  0.92}),
-        (0.77, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.17, "heel_lift": 0.00, "shrug":  0.0, "by": 1.44, "bz": 0.12, "epx": 0.12, "epy": -0.38, "epz":  0.92}),
+        # Power catch (quarter squat, TEXTBOOK PARALLEL HIGH elbows!)
+        (0.46, {"hy": 0.74, "hz": -0.08, "pitch": 10.0, "sw": 0.20, "heel_lift": 0.00, "shrug":  2.0, "by": 1.29, "bz": 0.08, "epx": 0.28, "epy": -0.35, "epz":  0.90}),
+        (0.55, {"hy": 0.74, "hz": -0.08, "pitch": 10.0, "sw": 0.20, "heel_lift": 0.00, "shrug":  2.0, "by": 1.29, "bz": 0.08, "epx": 0.28, "epy": -0.35, "epz":  0.90}),
+        (0.69, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.17, "heel_lift": 0.00, "shrug":  0.0, "by": 1.50, "bz": 0.07, "epx": 0.28, "epy": -0.35, "epz":  0.90}),
+        (0.77, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.17, "heel_lift": 0.00, "shrug":  0.0, "by": 1.50, "bz": 0.07, "epx": 0.28, "epy": -0.35, "epz":  0.90}),
         (0.89, {"hy": 0.80, "hz": -0.10, "pitch": 28.0, "sw": 0.15, "heel_lift": 0.00, "shrug":  0.0, "by": 0.68, "bz": 0.14, "epx": 0.35, "epy":  0.05, "epz": -0.75}),
         (1.00, {"hy": 0.60, "hz": -0.17, "pitch": 48.0, "sw": 0.15, "heel_lift": 0.00, "shrug":  0.0, "by": 0.23, "bz": 0.14, "epx": 0.35, "epy":  0.05, "epz": -0.75}),
     ]
@@ -1392,10 +1392,10 @@ def author_clean_family() -> None:
         (0.00, {"hy": 0.93, "hz": -0.03, "pitch":  6.0, "sw": 0.15, "heel_lift": 0.00, "shrug":  0.0, "by": 0.82, "bz": 0.14, "epx": 0.35, "epy":  0.00, "epz": -0.75}),
         (0.20, {"hy": 0.82, "hz": -0.15, "pitch": 38.0, "sw": 0.15, "heel_lift": 0.00, "shrug":  0.0, "by": 0.56, "bz": 0.14, "epx": 0.40, "epy":  0.05, "epz": -0.75}),
         (0.35, {"hy": 0.99, "hz": -0.02, "pitch": -4.0, "sw": 0.15, "heel_lift": 0.055,"shrug": 14.0, "by": 0.98, "bz": 0.12, "epx": 0.85, "epy":  0.50, "epz": -0.35}),
-        (0.49, {"hy": 0.74, "hz": -0.08, "pitch": 10.0, "sw": 0.20, "heel_lift": 0.00, "shrug":  2.0, "by": 1.23, "bz": 0.12, "epx": 0.12, "epy": -0.38, "epz":  0.92}),
-        (0.59, {"hy": 0.74, "hz": -0.08, "pitch": 10.0, "sw": 0.20, "heel_lift": 0.00, "shrug":  2.0, "by": 1.23, "bz": 0.12, "epx": 0.12, "epy": -0.38, "epz":  0.92}),
-        (0.73, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.17, "heel_lift": 0.00, "shrug":  0.0, "by": 1.44, "bz": 0.12, "epx": 0.12, "epy": -0.38, "epz":  0.92}),
-        (0.83, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.17, "heel_lift": 0.00, "shrug":  0.0, "by": 1.44, "bz": 0.12, "epx": 0.12, "epy": -0.38, "epz":  0.92}),
+        (0.49, {"hy": 0.74, "hz": -0.08, "pitch": 10.0, "sw": 0.20, "heel_lift": 0.00, "shrug":  2.0, "by": 1.29, "bz": 0.08, "epx": 0.28, "epy": -0.35, "epz":  0.90}),
+        (0.59, {"hy": 0.74, "hz": -0.08, "pitch": 10.0, "sw": 0.20, "heel_lift": 0.00, "shrug":  2.0, "by": 1.29, "bz": 0.08, "epx": 0.28, "epy": -0.35, "epz":  0.90}),
+        (0.73, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.17, "heel_lift": 0.00, "shrug":  0.0, "by": 1.50, "bz": 0.07, "epx": 0.28, "epy": -0.35, "epz":  0.90}),
+        (0.83, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.17, "heel_lift": 0.00, "shrug":  0.0, "by": 1.50, "bz": 0.07, "epx": 0.28, "epy": -0.35, "epz":  0.90}),
         (1.00, {"hy": 0.93, "hz": -0.03, "pitch":  6.0, "sw": 0.15, "heel_lift": 0.00, "shrug":  0.0, "by": 0.82, "bz": 0.14, "epx": 0.35, "epy":  0.00, "epz": -0.75}),
     ]
     phases_hc = [
@@ -1414,27 +1414,27 @@ def author_clean_family() -> None:
 
 
 def author_jerk_and_thruster() -> None:
-    """Authors split_jerk_bb, push_jerk_bb, and thruster_bb with high-elbow rack + fiercely locked straight overhead arms."""
-    GRIP = 0.29
+    """Authors split_jerk_bb, push_jerk_bb, and thruster_bb with TEXTBOOK PARALLEL front-rack elbows + straight overhead arms."""
+    GRIP = 0.245
 
     # 7. Split Jerk (split_jerk_bb)
     kfs_sj = [
-        # High-elbow front rack
-        (0.00, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "fl_z": 0.00, "fr_z":  0.00, "back_heel_lift": 0.00, "by": 1.46, "bz": 0.13, "epx": 0.14, "epy": -0.25, "epz": 0.95}),
-        (0.10, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "fl_z": 0.00, "fr_z":  0.00, "back_heel_lift": 0.00, "by": 1.46, "bz": 0.13, "epx": 0.14, "epy": -0.25, "epz": 0.95}),
+        # Parallel high-elbow front rack (bar resting on delts at by=1.50, bz=0.07 -> elbows straight forward at +-0.22m!)
+        (0.00, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "fl_z": 0.00, "fr_z":  0.00, "back_heel_lift": 0.00, "by": 1.50, "bz": 0.07, "epx": 0.30, "epy": -0.35, "epz": 0.90}),
+        (0.10, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "fl_z": 0.00, "fr_z":  0.00, "back_heel_lift": 0.00, "by": 1.50, "bz": 0.07, "epx": 0.30, "epy": -0.35, "epz": 0.90}),
         # Crisp vertical dip (upright torso!)
-        (0.24, {"hy": 0.79, "hz": -0.02, "pitch":  3.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "fl_z": 0.00, "fr_z":  0.00, "back_heel_lift": 0.00, "by": 1.30, "bz": 0.13, "epx": 0.14, "epy": -0.25, "epz": 0.95}),
+        (0.24, {"hy": 0.79, "hz": -0.02, "pitch":  3.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "fl_z": 0.00, "fr_z":  0.00, "back_heel_lift": 0.00, "by": 1.34, "bz": 0.07, "epx": 0.30, "epy": -0.35, "epz": 0.90}),
         # Explosive vertical drive (plantarflexion!)
-        (0.35, {"hy": 0.99, "hz":  0.00, "pitch": -2.0, "sw": 0.16, "heel_lift": 0.055,"shrug": 8.0, "fl_z": 0.00, "fr_z":  0.00, "back_heel_lift": 0.00, "by": 1.66, "bz": 0.08, "epx": 0.25, "epy": -0.20, "epz": 0.80}),
+        (0.35, {"hy": 0.99, "hz":  0.00, "pitch": -2.0, "sw": 0.16, "heel_lift": 0.055,"shrug": 8.0, "fl_z": 0.00, "fr_z":  0.00, "back_heel_lift": 0.00, "by": 1.66, "bz": 0.06, "epx": 0.45, "epy": -0.30, "epz": 0.75}),
         # Explosive SPLIT CATCH [TEACHING_FRAME]: front shin vertical (L z=+0.42), back heel raised (R z=-0.46), STRAIGHT LOCKED OVERHEAD ARMS!
-        (0.48, {"hy": 0.75, "hz":  0.00, "pitch":  0.0, "sw": 0.18, "heel_lift": 0.00, "shrug": 4.0, "fl_z": 0.42, "fr_z": -0.46, "back_heel_lift": 0.075,"by": 1.85, "bz": 0.00, "epx": 0.50, "epy": -0.20, "epz": -0.50}),
-        (0.58, {"hy": 0.75, "hz":  0.00, "pitch":  0.0, "sw": 0.18, "heel_lift": 0.00, "shrug": 4.0, "fl_z": 0.42, "fr_z": -0.46, "back_heel_lift": 0.075,"by": 1.85, "bz": 0.00, "epx": 0.50, "epy": -0.20, "epz": -0.50}),
+        (0.48, {"hy": 0.75, "hz":  0.00, "pitch":  0.0, "sw": 0.18, "heel_lift": 0.00, "shrug": 4.0, "fl_z": 0.42, "fr_z": -0.46, "back_heel_lift": 0.075,"by": 1.85, "bz": 0.00, "epx": 0.55, "epy": -0.20, "epz": -0.50}),
+        (0.58, {"hy": 0.75, "hz":  0.00, "pitch":  0.0, "sw": 0.18, "heel_lift": 0.00, "shrug": 4.0, "fl_z": 0.42, "fr_z": -0.46, "back_heel_lift": 0.075,"by": 1.85, "bz": 0.00, "epx": 0.55, "epy": -0.20, "epz": -0.50}),
         # Disciplined split recovery (front foot halfway back -> back foot joins) to full overhead lockout
-        (0.72, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 4.0, "fl_z": 0.00, "fr_z":  0.00, "back_heel_lift": 0.00, "by": 2.05, "bz": 0.00, "epx": 0.50, "epy": -0.20, "epz": -0.50}),
-        (0.80, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 4.0, "fl_z": 0.00, "fr_z":  0.00, "back_heel_lift": 0.00, "by": 2.05, "bz": 0.00, "epx": 0.50, "epy": -0.20, "epz": -0.50}),
+        (0.72, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 4.0, "fl_z": 0.00, "fr_z":  0.00, "back_heel_lift": 0.00, "by": 2.05, "bz": 0.00, "epx": 0.55, "epy": -0.20, "epz": -0.50}),
+        (0.80, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 4.0, "fl_z": 0.00, "fr_z":  0.00, "back_heel_lift": 0.00, "by": 2.05, "bz": 0.00, "epx": 0.55, "epy": -0.20, "epz": -0.50}),
         # Lower softly back to front rack
-        (0.92, {"hy": 0.91, "hz": -0.01, "pitch":  2.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "fl_z": 0.00, "fr_z":  0.00, "back_heel_lift": 0.00, "by": 1.42, "bz": 0.13, "epx": 0.14, "epy": -0.25, "epz": 0.95}),
-        (1.00, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "fl_z": 0.00, "fr_z":  0.00, "back_heel_lift": 0.00, "by": 1.46, "bz": 0.13, "epx": 0.14, "epy": -0.25, "epz": 0.95}),
+        (0.92, {"hy": 0.91, "hz": -0.01, "pitch":  2.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "fl_z": 0.00, "fr_z":  0.00, "back_heel_lift": 0.00, "by": 1.46, "bz": 0.07, "epx": 0.30, "epy": -0.35, "epz": 0.90}),
+        (1.00, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "fl_z": 0.00, "fr_z":  0.00, "back_heel_lift": 0.00, "by": 1.50, "bz": 0.07, "epx": 0.30, "epy": -0.35, "epz": 0.90}),
     ]
     phases_jk = [
         {"startT": 0.0, "endT": 0.12, "phaseKey": "SET", "inspectT": 0.05, "cueIndex": 0},
@@ -1452,17 +1452,17 @@ def author_jerk_and_thruster() -> None:
 
     # 8. Push Jerk (push_jerk_bb) — dip-drive -> quarter-squat straight-arm catch -> stand
     kfs_pj = [
-        (0.00, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "by": 1.46, "bz": 0.13, "epx": 0.14, "epy": -0.25, "epz": 0.95}),
-        (0.10, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "by": 1.46, "bz": 0.13, "epx": 0.14, "epy": -0.25, "epz": 0.95}),
-        (0.24, {"hy": 0.79, "hz": -0.02, "pitch":  3.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "by": 1.30, "bz": 0.13, "epx": 0.14, "epy": -0.25, "epz": 0.95}),
-        (0.35, {"hy": 0.99, "hz":  0.00, "pitch": -2.0, "sw": 0.16, "heel_lift": 0.055,"shrug": 8.0, "by": 1.66, "bz": 0.08, "epx": 0.25, "epy": -0.20, "epz": 0.80}),
+        (0.00, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "by": 1.50, "bz": 0.07, "epx": 0.30, "epy": -0.35, "epz": 0.90}),
+        (0.10, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "by": 1.50, "bz": 0.07, "epx": 0.30, "epy": -0.35, "epz": 0.90}),
+        (0.24, {"hy": 0.79, "hz": -0.02, "pitch":  3.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "by": 1.34, "bz": 0.07, "epx": 0.30, "epy": -0.35, "epz": 0.90}),
+        (0.35, {"hy": 0.99, "hz":  0.00, "pitch": -2.0, "sw": 0.16, "heel_lift": 0.055,"shrug": 8.0, "by": 1.66, "bz": 0.06, "epx": 0.45, "epy": -0.30, "epz": 0.75}),
         # Quarter-squat locked overhead catch [TEACHING_FRAME]
-        (0.47, {"hy": 0.74, "hz": -0.06, "pitch":  8.0, "sw": 0.20, "heel_lift": 0.00, "shrug": 4.0, "by": 1.84, "bz": 0.00, "epx": 0.50, "epy": -0.20, "epz": -0.50}),
-        (0.56, {"hy": 0.74, "hz": -0.06, "pitch":  8.0, "sw": 0.20, "heel_lift": 0.00, "shrug": 4.0, "by": 1.84, "bz": 0.00, "epx": 0.50, "epy": -0.20, "epz": -0.50}),
-        (0.70, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.18, "heel_lift": 0.00, "shrug": 4.0, "by": 2.05, "bz": 0.00, "epx": 0.50, "epy": -0.20, "epz": -0.50}),
-        (0.78, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.18, "heel_lift": 0.00, "shrug": 4.0, "by": 2.05, "bz": 0.00, "epx": 0.50, "epy": -0.20, "epz": -0.50}),
-        (0.91, {"hy": 0.91, "hz": -0.01, "pitch":  2.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "by": 1.42, "bz": 0.13, "epx": 0.14, "epy": -0.25, "epz": 0.95}),
-        (1.00, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "by": 1.46, "bz": 0.13, "epx": 0.14, "epy": -0.25, "epz": 0.95}),
+        (0.47, {"hy": 0.74, "hz": -0.06, "pitch":  8.0, "sw": 0.20, "heel_lift": 0.00, "shrug": 4.0, "by": 1.84, "bz": 0.00, "epx": 0.55, "epy": -0.20, "epz": -0.50}),
+        (0.56, {"hy": 0.74, "hz": -0.06, "pitch":  8.0, "sw": 0.20, "heel_lift": 0.00, "shrug": 4.0, "by": 1.84, "bz": 0.00, "epx": 0.55, "epy": -0.20, "epz": -0.50}),
+        (0.70, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.18, "heel_lift": 0.00, "shrug": 4.0, "by": 2.05, "bz": 0.00, "epx": 0.55, "epy": -0.20, "epz": -0.50}),
+        (0.78, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.18, "heel_lift": 0.00, "shrug": 4.0, "by": 2.05, "bz": 0.00, "epx": 0.55, "epy": -0.20, "epz": -0.50}),
+        (0.91, {"hy": 0.91, "hz": -0.01, "pitch":  2.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "by": 1.46, "bz": 0.07, "epx": 0.30, "epy": -0.35, "epz": 0.90}),
+        (1.00, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.16, "heel_lift": 0.00, "shrug": 0.0, "by": 1.50, "bz": 0.07, "epx": 0.30, "epy": -0.35, "epz": 0.90}),
     ]
     bake_authored_clip(
         "push_jerk_bb", "push_inverted", 3.0, 30,
@@ -1471,21 +1471,21 @@ def author_jerk_and_thruster() -> None:
         form_guide="BAR_PATH_LINE", motion_path_target="HAND",
     )
 
-    # 9. Barbell Thruster (thruster_bb) — deep high-elbow front squat -> explosive overhead lockout
+    # 9. Barbell Thruster (thruster_bb) — deep textbook front squat -> explosive overhead lockout
     kfs_th = [
-        (0.00, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.19, "heel_lift": 0.00, "shrug": 0.0, "by": 1.44, "bz": 0.12, "epx": 0.12, "epy": -0.38, "epz": 0.92}),
-        (0.08, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.19, "heel_lift": 0.00, "shrug": 0.0, "by": 1.44, "bz": 0.12, "epx": 0.12, "epy": -0.38, "epz": 0.92}),
-        # Deep below-parallel front squat with HIGH ATHLETIC ELBOWS [TEACHING_FRAME]
-        (0.35, {"hy": 0.47, "hz": -0.08, "pitch": 13.0, "sw": 0.20, "heel_lift": 0.00, "shrug": 0.0, "by": 0.96, "bz": 0.13, "epx": 0.12, "epy": -0.36, "epz": 0.92}),
-        (0.42, {"hy": 0.47, "hz": -0.08, "pitch": 13.0, "sw": 0.20, "heel_lift": 0.00, "shrug": 0.0, "by": 0.96, "bz": 0.13, "epx": 0.12, "epy": -0.36, "epz": 0.92}),
+        (0.00, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.19, "heel_lift": 0.00, "shrug": 0.0, "by": 1.50, "bz": 0.07, "epx": 0.30, "epy": -0.38, "epz": 0.90}),
+        (0.08, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.19, "heel_lift": 0.00, "shrug": 0.0, "by": 1.50, "bz": 0.07, "epx": 0.30, "epy": -0.38, "epz": 0.90}),
+        # Deep below-parallel front squat with TEXTBOOK PARALLEL HIGH ELBOWS [TEACHING_FRAME]
+        (0.35, {"hy": 0.47, "hz": -0.08, "pitch": 13.0, "sw": 0.20, "heel_lift": 0.00, "shrug": 0.0, "by": 1.02, "bz": 0.09, "epx": 0.30, "epy": -0.36, "epz": 0.90}),
+        (0.42, {"hy": 0.47, "hz": -0.08, "pitch": 13.0, "sw": 0.20, "heel_lift": 0.00, "shrug": 0.0, "by": 1.02, "bz": 0.09, "epx": 0.30, "epy": -0.36, "epz": 0.90}),
         # Explosive drive out of squat launching bar upward
-        (0.58, {"hy": 0.96, "hz":  0.00, "pitch":  0.0, "sw": 0.19, "heel_lift": 0.02, "shrug": 4.0, "by": 1.66, "bz": 0.08, "epx": 0.25, "epy": -0.25, "epz": 0.75}),
+        (0.58, {"hy": 0.96, "hz":  0.00, "pitch":  0.0, "sw": 0.19, "heel_lift": 0.02, "shrug": 4.0, "by": 1.66, "bz": 0.06, "epx": 0.45, "epy": -0.30, "epz": 0.75}),
         # Full straight-arm overhead lockout (head through window!)
-        (0.70, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.19, "heel_lift": 0.00, "shrug": 4.0, "by": 2.05, "bz": 0.00, "epx": 0.50, "epy": -0.20, "epz": -0.50}),
-        (0.80, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.19, "heel_lift": 0.00, "shrug": 4.0, "by": 2.05, "bz": 0.00, "epx": 0.50, "epy": -0.20, "epz": -0.50}),
+        (0.70, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.19, "heel_lift": 0.00, "shrug": 4.0, "by": 2.05, "bz": 0.00, "epx": 0.55, "epy": -0.20, "epz": -0.50}),
+        (0.80, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.19, "heel_lift": 0.00, "shrug": 4.0, "by": 2.05, "bz": 0.00, "epx": 0.55, "epy": -0.20, "epz": -0.50}),
         # Lower smoothly back into front rack
-        (0.92, {"hy": 0.92, "hz": -0.01, "pitch":  2.0, "sw": 0.19, "heel_lift": 0.00, "shrug": 0.0, "by": 1.42, "bz": 0.12, "epx": 0.12, "epy": -0.38, "epz": 0.92}),
-        (1.00, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.19, "heel_lift": 0.00, "shrug": 0.0, "by": 1.44, "bz": 0.12, "epx": 0.12, "epy": -0.38, "epz": 0.92}),
+        (0.92, {"hy": 0.92, "hz": -0.01, "pitch":  2.0, "sw": 0.19, "heel_lift": 0.00, "shrug": 0.0, "by": 1.47, "bz": 0.07, "epx": 0.30, "epy": -0.38, "epz": 0.90}),
+        (1.00, {"hy": 0.95, "hz":  0.00, "pitch":  0.0, "sw": 0.19, "heel_lift": 0.00, "shrug": 0.0, "by": 1.50, "bz": 0.07, "epx": 0.30, "epy": -0.38, "epz": 0.90}),
     ]
     phases_th = [
         {"startT": 0.0, "endT": 0.09, "phaseKey": "SET", "inspectT": 0.04, "cueIndex": 0},
