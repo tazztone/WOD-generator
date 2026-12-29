@@ -82,6 +82,11 @@ import com.wodgen.ultimate.engine.animation.MutableEvaluatedPose
 import com.wodgen.ultimate.engine.animation.RenderPool3D
 import com.wodgen.ultimate.engine.animation.StageCamera3D
 import com.wodgen.ultimate.engine.animation.StageSceneRenderer3D
+import com.wodgen.ultimate.ui.animation3d.FilamentRuntime
+import com.wodgen.ultimate.ui.animation3d.FilamentStageHost
+import com.wodgen.ultimate.ui.animation3d.GltfManifestRepository
+import com.wodgen.ultimate.ui.animation3d.LocalStageRendererMode
+import com.wodgen.ultimate.ui.animation3d.StageRendererMode
 import com.wodgen.ultimate.ui.theme.LocalModeAccent
 import com.wodgen.ultimate.ui.theme.MonoFont
 import com.wodgen.ultimate.ui.theme.WodColors
@@ -124,6 +129,13 @@ fun ExerciseAnimationStage(
     val scope = rememberCoroutineScope()
     val ui = LocalesUi.get(lang)
     val accent = LocalModeAccent.current
+    val rendererMode = LocalStageRendererMode.current
+    val gltfClip = remember(spec.exerciseId) { GltfManifestRepository.getClip(context, spec.exerciseId) }
+    val useFilament = when (rendererMode) {
+        StageRendererMode.FORCE_CANVAS -> false
+        StageRendererMode.FORCE_FILAMENT, StageRendererMode.AUTO ->
+            gltfClip != null && FilamentRuntime.isAvailable
+    }
     val locale = remember(lang) { Locale.forLanguageTag(lang) }
     val reducedMotion = remember(context) { isReducedMotionEnabled(context) }
 
@@ -335,33 +347,56 @@ fun ExerciseAnimationStage(
                         )
                     )
             ) {
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .semantics {
-                            role = Role.Button
-                            contentDescription = stageDesc
-                            stateDescription = stageState
+                if (useFilament && gltfClip != null) {
+                    FilamentStageHost(
+                        clipEntry = gltfClip,
+                        progressState = progressState,
+                        yawState = yawState,
+                        pitchState = pitchState,
+                        phases = spec.phases,
+                        activePhaseIndex = activePhaseIndex,
+                        isPlaying = isPlaying,
+                        isOrbiting = isOrbiting,
+                        isScrubbing = isScrubbing,
+                        accentColor = accent.primary,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .semantics {
+                                role = Role.Button
+                                contentDescription = stageDesc
+                                stateDescription = stageState
+                            }
+                            .testTag("anim_canvas_toggle")
+                    )
+                } else {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .semantics {
+                                role = Role.Button
+                                contentDescription = stageDesc
+                                stateDescription = stageState
+                            }
+                            .testTag("anim_canvas_toggle")
+                    ) {
+                        val t = progressState.floatValue
+                        val activeYaw = yawState.floatValue
+                        val activePitch = pitchState.floatValue
+                        stageCanvas.withDrawScope(this) { canvas ->
+                            StageSceneRenderer3D.renderFrame(
+                                canvas = canvas,
+                                spec = spec,
+                                t = t,
+                                yawDeg = activeYaw,
+                                pitchDeg = activePitch,
+                                poseBuffer = poseBuffer,
+                                pool = renderPool,
+                                motionPath = motionPath,
+                                accentArgb = accent.primary.toArgb()
+                            )
                         }
-                        .testTag("anim_canvas_toggle")
-                ) {
-                    val t = progressState.floatValue
-                    val activeYaw = yawState.floatValue
-                    val activePitch = pitchState.floatValue
-                    stageCanvas.withDrawScope(this) { canvas ->
-                        StageSceneRenderer3D.renderFrame(
-                            canvas = canvas,
-                            spec = spec,
-                            t = t,
-                            yawDeg = activeYaw,
-                            pitchDeg = activePitch,
-                            poseBuffer = poseBuffer,
-                            pool = renderPool,
-                            motionPath = motionPath,
-                            accentArgb = accent.primary.toArgb()
-                        )
+                        drawScrubTrack(t, spec.phases, isScrubbing, isPlaying, accentColor = accent.primary)
                     }
-                    drawScrubTrack(t, spec.phases, isScrubbing, isPlaying, accentColor = accent.primary)
                 }
 
                 // Upper gesture layer: instant tap toggles playback; horizontal-gated drag orbits yaw + pitch
