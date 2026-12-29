@@ -31,7 +31,16 @@ def parse_args() -> argparse.Namespace:
 
 def configure_render(size: int) -> None:
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items else "BLENDER_EEVEE"
+    # Use CYCLES CPU so headless LXC/CI environments render with zero OpenGL/display context.
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 12
+    scene.cycles.use_denoising = False
+    scene.cycles.max_bounces = 2
+    scene.cycles.diffuse_bounces = 1
+    scene.cycles.glossy_bounces = 1
+    scene.cycles.transmission_bounces = 0
+    scene.cycles.transparent_max_bounces = 0
     scene.render.resolution_x = size
     scene.render.resolution_y = size
     scene.render.resolution_percentage = 100
@@ -44,7 +53,17 @@ def configure_render(size: int) -> None:
     bg = world.node_tree.nodes.get("Background")
     if bg:
         bg.inputs[0].default_value = (0.004, 0.005, 0.007, 1.0)
-        bg.inputs[1].default_value = 0.7
+        bg.inputs[1].default_value = 0.85
+
+
+def tint_accent_material() -> None:
+    """Tints Mat_Accent to WOD Gen Volt (#D2FF3A in linear RGB) for consistent thumbnail branding."""
+    mat = bpy.data.materials.get("Mat_Accent")
+    if not mat or not mat.use_nodes:
+        return
+    bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = (0.644, 1.0, 0.042, 1.0)
 
 
 def position_camera(cam_obj, target, dist: float, yaw_deg: float, pitch_deg: float = 10.0) -> None:
@@ -91,35 +110,58 @@ def main() -> None:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         configure_render(args.size)
         bpy.ops.import_scene.gltf(filepath=pack_path)
+        tint_accent_material()
 
-        # Studio key light
-        light_data = bpy.data.lights.new("KeyLight", type="SUN")
-        light_data.energy = 3.0
-        light_obj = bpy.data.objects.new("KeyLight", light_data)
-        bpy.context.collection.objects.link(light_obj)
-        light_obj.rotation_euler = (math.radians(48.0), 0.0, math.radians(-30.0))
+        # 3-point studio lighting (key from front-right camera side + soft fill + rim)
+        for lname, energy, rot_deg, color in [
+            ("KeyLight", 4.5, (52.0, 0.0, -48.0), (1.0, 0.99, 0.98)),
+            ("FillLight", 2.2, (35.0, 0.0, 45.0), (0.82, 0.89, 1.0)),
+            ("RimLight", 2.0, (68.0, 0.0, 155.0), (0.76, 0.86, 1.0)),
+        ]:
+            light_data = bpy.data.lights.new(lname, type="SUN")
+            light_data.energy = energy
+            light_data.color = color
+            light_obj = bpy.data.objects.new(lname, light_data)
+            bpy.context.collection.objects.link(light_obj)
+            light_obj.rotation_euler = tuple(math.radians(a) for a in rot_deg)
 
         cam_data = bpy.data.cameras.new("ThumbCam")
         cam_data.lens_unit = "FOV"
-        cam_data.angle = math.radians(36.0)
+        cam_data.angle = math.radians(34.0)
         cam_obj = bpy.data.objects.new("ThumbCam", cam_data)
         bpy.context.collection.objects.link(cam_obj)
         bpy.context.scene.camera = cam_obj
 
         armature = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
+        actions_by_name = {}
+        if armature and armature.animation_data:
+            for track in list(armature.animation_data.nla_tracks):
+                for strip in track.strips:
+                    if strip.action:
+                        actions_by_name[track.name] = strip.action
+                        actions_by_name[strip.name] = strip.action
+                armature.animation_data.nla_tracks.remove(track)
+        for act in bpy.data.actions:
+            actions_by_name[act.name] = act
+
         for entry in entries:
             ex_id = entry["exerciseId"]
-            action = bpy.data.actions.get(entry["clipName"])
+            clip_name = entry["clipName"]
+            action = actions_by_name.get(clip_name) or next(
+                (a for k, a in actions_by_name.items() if k == clip_name or k.startswith(clip_name + ".")),
+                None,
+            )
             if armature and action:
                 armature.animation_data_create()
                 armature.animation_data.action = action
                 f0, f1 = action.frame_range
                 frame = f0 + (f1 - f0) * float(entry.get("teachingFrameT", 0.5))
                 bpy.context.scene.frame_set(int(round(frame)))
+                bpy.context.view_layer.update()
             position_camera(
                 cam_obj,
                 entry.get("target", {"x": 0.0, "y": 0.9, "z": 0.0}),
-                float(entry.get("cameraDist", 4.0)),
+                float(entry.get("cameraDist", 4.0)) * 0.78,
                 float(entry.get("defaultYawDeg", 26.0)),
             )
             out_path = os.path.join(thumbs_dir, f"{ex_id}.webp")

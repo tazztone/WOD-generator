@@ -526,8 +526,9 @@ internal object GltfBinaryWriter {
                 val a1 = (baseVert + j).toShort()
                 val b0 = (baseVert + sides + i).toShort()
                 val b1 = (baseVert + sides + j).toShort()
-                idx.add(a0); idx.add(b0); idx.add(b1)
-                idx.add(a0); idx.add(b1); idx.add(a1)
+                // Outward CCW winding: (a1 - a0) x (b0 - a0) = +v x +axis = +u (outward)
+                idx.add(a0); idx.add(a1); idx.add(b1)
+                idx.add(a0); idx.add(b1); idx.add(b0)
             }
             // End caps
             val capA = (pos.size / 3).toShort()
@@ -560,8 +561,9 @@ internal object GltfBinaryWriter {
                     val v01 = (baseVert + r * sectors + nextS).toShort()
                     val v10 = (baseVert + (r + 1) * sectors + s).toShort()
                     val v11 = (baseVert + (r + 1) * sectors + nextS).toShort()
-                    idx.add(v00); idx.add(v10); idx.add(v11)
-                    idx.add(v00); idx.add(v11); idx.add(v01)
+                    // Outward CCW winding: (v01 - v00) x (v10 - v00) points along +n
+                    idx.add(v00); idx.add(v01); idx.add(v11)
+                    idx.add(v00); idx.add(v11); idx.add(v10)
                 }
             }
         }

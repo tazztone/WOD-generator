@@ -1,9 +1,12 @@
 package com.wodgen.ultimate.ui.components
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.provider.Settings
+import android.util.LruCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -21,13 +24,17 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -46,9 +53,30 @@ import com.wodgen.ultimate.engine.animation.StageCamera3D
 import com.wodgen.ultimate.engine.animation.StageSceneRenderer3D
 import com.wodgen.ultimate.ui.theme.LocalModeAccent
 import com.wodgen.ultimate.ui.theme.WodColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
 private const val THUMBNAIL_FRAME_INTERVAL_NANOS = 40_000_000L // ~25 fps for smooth, low-power list previews
+
+private object WebpThumbnailCache {
+    private val cache = LruCache<String, ImageBitmap>(64)
+
+    fun get(exerciseId: String): ImageBitmap? = cache.get(exerciseId)
+
+    suspend fun load(context: Context, exerciseId: String): ImageBitmap? {
+        cache.get(exerciseId)?.let { return it }
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                context.applicationContext.assets.open("animations/thumbs/$exerciseId.webp").use { stream ->
+                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                }
+            }.getOrNull()?.also { bmp ->
+                cache.put(exerciseId, bmp)
+            }
+        }
+    }
+}
 
 internal class ThumbnailRenderResources {
     val poseBuffer = MutableEvaluatedPose()
@@ -147,8 +175,17 @@ fun ExerciseAnimationThumbnail(
     onClick: (() -> Unit)? = null,
     contentDescription: String? = null
 ) {
+    val context = LocalContext.current
     val spec = remember(exerciseId) { ExerciseAnimationCatalog.get(exerciseId) } ?: return
     val accent = LocalModeAccent.current
+    val webpThumb by produceState<ImageBitmap?>(
+        initialValue = WebpThumbnailCache.get(exerciseId),
+        key1 = exerciseId
+    ) {
+        if (value == null) {
+            value = WebpThumbnailCache.load(context, exerciseId)
+        }
+    }
     val sharedClock = LocalThumbnailClock.current
     val reducedMotion = LocalThumbnailReducedMotion.current
     val sharedResources = LocalThumbnailResources.current
@@ -197,23 +234,33 @@ fun ExerciseAnimationThumbnail(
                     )
                 )
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val t = if (reducedMotion || sharedClock == null) {
-                    spec.teachingFrameT
-                } else {
-                    KinematicsEvaluator.wrapUnit((sharedClock.floatValue / durationSec) + phaseOffset)
-                }
-                resources.stageCanvas.withDrawScope(this) { canvas ->
-                    StageSceneRenderer3D.renderThumbnailFrame(
-                        canvas = canvas,
-                        spec = spec,
-                        t = t,
-                        yawDeg = spec.lateral.defaultYawDeg,
-                        pitchDeg = StageCamera3D.DEFAULT_PITCH_DEG,
-                        poseBuffer = resources.poseBuffer,
-                        pool = resources.renderPool,
-                        accentArgb = accent.primary.toArgb()
-                    )
+            val bitmap = webpThumb
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val t = if (reducedMotion || sharedClock == null) {
+                        spec.teachingFrameT
+                    } else {
+                        KinematicsEvaluator.wrapUnit((sharedClock.floatValue / durationSec) + phaseOffset)
+                    }
+                    resources.stageCanvas.withDrawScope(this) { canvas ->
+                        StageSceneRenderer3D.renderThumbnailFrame(
+                            canvas = canvas,
+                            spec = spec,
+                            t = t,
+                            yawDeg = spec.lateral.defaultYawDeg,
+                            pitchDeg = StageCamera3D.DEFAULT_PITCH_DEG,
+                            poseBuffer = resources.poseBuffer,
+                            pool = resources.renderPool,
+                            accentArgb = accent.primary.toArgb()
+                        )
+                    }
                 }
             }
         }
