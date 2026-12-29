@@ -137,12 +137,12 @@
         },
         "arnold_press": {
             "exerciseId": "arnold_press",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/strength_gym.glb",
             "clipName": "arnold_press",
-            "durationSec": 3.1,
+            "durationSec": 3.2,
             "teachingFrameT": 0.28,
-            "defaultYawDeg": 44.0,
+            "defaultYawDeg": 42.0,
             "target": {
                 "x": -0.0,
                 "y": 1.048375,
@@ -154,37 +154,37 @@
             "phases": [
                 {
                     "startT": 0.0,
-                    "endT": 0.14,
+                    "endT": 0.12,
                     "phaseKey": "SET",
                     "inspectT": 0.06,
                     "cueIndex": 0
                 },
                 {
-                    "startT": 0.14,
-                    "endT": 0.44,
+                    "startT": 0.12,
+                    "endT": 0.46,
                     "phaseKey": "PUSH",
                     "inspectT": 0.28,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.44,
+                    "startT": 0.46,
                     "endT": 0.6,
                     "phaseKey": "LOCKOUT",
-                    "inspectT": 0.5,
+                    "inspectT": 0.53,
                     "cueIndex": 2
                 },
                 {
                     "startT": 0.6,
-                    "endT": 0.88,
+                    "endT": 0.9,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.74,
+                    "inspectT": 0.76,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.88,
+                    "startT": 0.9,
                     "endT": 1.0,
                     "phaseKey": "SET",
-                    "inspectT": 0.94,
+                    "inspectT": 0.95,
                     "cueIndex": 0
                 }
             ],
@@ -657,11 +657,11 @@
         },
         "bear_crawl": {
             "exerciseId": "bear_crawl",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/locomotion.glb",
             "clipName": "bear_crawl",
-            "durationSec": 1.6,
-            "teachingFrameT": 0.0,
+            "durationSec": 1.8,
+            "teachingFrameT": 0.25,
             "defaultYawDeg": 30.0,
             "target": {
                 "x": -0.0,
@@ -674,23 +674,23 @@
             "phases": [
                 {
                     "startT": 0.0,
-                    "endT": 0.34,
+                    "endT": 0.2,
                     "phaseKey": "SET",
                     "inspectT": 0.06,
                     "cueIndex": 0
                 },
                 {
-                    "startT": 0.34,
-                    "endT": 0.68,
+                    "startT": 0.2,
+                    "endT": 0.56,
                     "phaseKey": "DRIVE_UP",
-                    "inspectT": 0.5,
+                    "inspectT": 0.25,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.68,
+                    "startT": 0.56,
                     "endT": 1.0,
                     "phaseKey": "REACH",
-                    "inspectT": 0.78,
+                    "inspectT": 0.75,
                     "cueIndex": 2
                 }
             ],
@@ -7936,10 +7936,10 @@
         },
         "russian_twist": {
             "exerciseId": "russian_twist",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/dynamic_core.glb",
             "clipName": "russian_twist",
-            "durationSec": 2.2,
+            "durationSec": 2.4,
             "teachingFrameT": 0.25,
             "defaultYawDeg": 44.0,
             "target": {
@@ -7953,20 +7953,20 @@
             "phases": [
                 {
                     "startT": 0.0,
-                    "endT": 0.14,
+                    "endT": 0.12,
                     "phaseKey": "SET",
                     "inspectT": 0.04,
                     "cueIndex": 0
                 },
                 {
-                    "startT": 0.14,
-                    "endT": 0.5,
+                    "startT": 0.12,
+                    "endT": 0.48,
                     "phaseKey": "SQUEEZE",
                     "inspectT": 0.25,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.5,
+                    "startT": 0.48,
                     "endT": 1.0,
                     "phaseKey": "REACH",
                     "inspectT": 0.75,
@@ -8167,12 +8167,12 @@
         },
         "side_plank": {
             "exerciseId": "side_plank",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/plank_iso.glb",
             "clipName": "side_plank",
             "durationSec": 3.0,
-            "teachingFrameT": 0.48,
-            "defaultYawDeg": 22.0,
+            "teachingFrameT": 0.5,
+            "defaultYawDeg": 24.0,
             "target": {
                 "x": -0.0,
                 "y": 0.37228438,
@@ -8186,7 +8186,7 @@
                     "startT": 0.0,
                     "endT": 0.3,
                     "phaseKey": "SET",
-                    "inspectT": 0.15,
+                    "inspectT": 0.14,
                     "cueIndex": 0
                 },
                 {
@@ -9318,12 +9318,12 @@
         },
         "tgu": {
             "exerciseId": "tgu",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/dynamic_core.glb",
             "clipName": "tgu",
-            "durationSec": 5.2,
+            "durationSec": 5.6,
             "teachingFrameT": 0.36,
-            "defaultYawDeg": 30.0,
+            "defaultYawDeg": 34.0,
             "target": {
                 "x": -0.0,
                 "y": 1.0499139,
@@ -9342,30 +9342,30 @@
                 },
                 {
                     "startT": 0.12,
-                    "endT": 0.42,
+                    "endT": 0.44,
                     "phaseKey": "DRIVE_UP",
-                    "inspectT": 0.18,
+                    "inspectT": 0.36,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.42,
-                    "endT": 0.58,
+                    "startT": 0.44,
+                    "endT": 0.6,
                     "phaseKey": "LOCKOUT",
-                    "inspectT": 0.5,
+                    "inspectT": 0.52,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.58,
+                    "startT": 0.6,
                     "endT": 0.9,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.66,
-                    "cueIndex": 1
+                    "inspectT": 0.74,
+                    "cueIndex": 2
                 },
                 {
                     "startT": 0.9,
                     "endT": 1.0,
                     "phaseKey": "SET",
-                    "inspectT": 0.96,
+                    "inspectT": 0.95,
                     "cueIndex": 0
                 }
             ],

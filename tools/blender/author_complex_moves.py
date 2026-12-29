@@ -1,0 +1,807 @@
+"""
+Parametric 3D IK animation authoring tool for WOD Gen complex exercises.
+
+Authors true multi-plane 3D animations onto the canonical 21-bone A-pose rig
+with analytical 2-bone limb IK, 3D spine/pelvis/head-gaze solvers, and tight
+`Prop_*` grip/barbell bindings. Outputs individual `.glb` clips under
+`art/animations/<pack>/<exerciseId>.glb` with `extras` metadata (`phases`,
+`teachingFrameT`, `durationSec`, `defaultYawDeg`) ready for `pack_gltf_assets.py --mark-authored`.
+
+Usage:
+  python3 tools/blender/author_complex_moves.py --group core
+  python3 tools/blender/author_complex_moves.py --group olympic
+  python3 tools/blender/author_complex_moves.py --group all
+"""
+
+import argparse
+import math
+import os
+import sys
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+import gltf_lib  # noqa: E402
+
+REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
+MANNEQUIN_GLB = os.path.join(REPO_ROOT, "art", "rig", "mannequin.glb")
+
+# Canonical bone lengths from REST_LOCAL_OFFSETS
+LEN_THIGH = 0.440
+LEN_SHIN = 0.430
+LEN_UPPER_ARM = 0.300
+LEN_FOREARM = 0.280
+
+# Canonical A-pose rest directions in parent bone space
+REST_DIR_LEG = (0.0, -1.0, 0.0)
+REST_DIR_ARM_L = gltf_lib.v_norm((0.245746, -0.172073, 0.0))
+REST_DIR_ARM_R = gltf_lib.v_norm((-0.245746, -0.172073, 0.0))
+REST_DIR_TOES = gltf_lib.v_norm((0.0, -0.080, 0.170))
+
+
+# ---------------- Math & Interpolation Helpers ----------------
+
+def deg(a: float) -> float:
+    return math.radians(a)
+
+
+def lerp(a: float, b: float, t: float) -> float:
+    return a + (b - a) * t
+
+
+def v_lerp(a, b, t: float):
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
+
+
+def ease_cos(t: float) -> float:
+    t = max(0.0, min(1.0, t))
+    return 0.5 - 0.5 * math.cos(math.pi * t)
+
+
+def ease_in_out_cubic(t: float) -> float:
+    t = max(0.0, min(1.0, t))
+    return 4 * t * t * t if t < 0.5 else 1 - ((-2 * t + 2) ** 3) / 2
+
+
+def q_euler_yxz(yaw_deg: float = 0.0, pitch_deg: float = 0.0, roll_deg: float = 0.0):
+    """Right-handed glTF rotation: yaw (+Y), then pitch (+X: + leans forward), then roll (+Z)."""
+    qy = gltf_lib.q_from_axis_angle((0.0, 1.0, 0.0), deg(yaw_deg))
+    qx = gltf_lib.q_from_axis_angle((1.0, 0.0, 0.0), deg(pitch_deg))
+    qz = gltf_lib.q_from_axis_angle((0.0, 0.0, 1.0), deg(roll_deg))
+    return gltf_lib.q_mul(gltf_lib.q_mul(qy, qx), qz)
+
+
+def eval_keyframes(kfs: List[Tuple[float, Dict[str, Any]]], t: float, ease_fn=ease_cos) -> Dict[str, Any]:
+    """Smoothly interpolates scalar & 3-tuple pose parameters across sorted `(t, dict)` keyframes."""
+    t = max(0.0, min(1.0, t))
+    for i in range(len(kfs) - 1):
+        t0, d0 = kfs[i]
+        t1, d1 = kfs[i + 1]
+        if t <= t1 or i == len(kfs) - 2:
+            span = max(1e-6, t1 - t0)
+            u = ease_fn((t - t0) / span)
+            out: Dict[str, Any] = {}
+            for k in d0:
+                v0, v1 = d0[k], d1[k]
+                if isinstance(v0, tuple):
+                    out[k] = v_lerp(v0, v1, u)
+                else:
+                    out[k] = lerp(float(v0), float(v1), u)
+            return out
+    return dict(kfs[-1][1])
+
+
+# ---------------- Analytical 3D Two-Bone Limb IK ----------------
+
+def solve_two_bone_ik(
+    root_pos: Tuple[float, float, float],
+    target_pos: Tuple[float, float, float],
+    l1: float,
+    l2: float,
+    pole_dir: Tuple[float, float, float],
+) -> Tuple[Tuple[float, float, float], Tuple[float, float, float]]:
+    """
+    Computes exact mid-joint (knee/elbow) and clamped end-joint (ankle/wrist) world positions
+    using Law of Cosines in the plane defined by `(target - root)` and `pole_dir`.
+    """
+    diff = gltf_lib.v_sub(target_pos, root_pos)
+    dist = gltf_lib.v_len(diff)
+    min_d = abs(l1 - l2) + 0.015
+    max_d = l1 + l2 - 0.004
+    clamped_d = max(min_d, min(max_d, dist))
+    axis = gltf_lib.v_norm(diff, (0.0, -1.0, 0.0))
+    end_pos = gltf_lib.v_add(root_pos, gltf_lib.v_scale(axis, clamped_d))
+
+    # Orthogonalize pole vector against root->end axis
+    pole_ortho = gltf_lib.v_sub(pole_dir, gltf_lib.v_scale(axis, gltf_lib.v_dot(pole_dir, axis)))
+    if gltf_lib.v_len(pole_ortho) < 1e-4:
+        # Fallback perpendicular
+        alt = (0.0, 0.0, 1.0) if abs(axis[2]) < 0.8 else (1.0, 0.0, 0.0)
+        pole_ortho = gltf_lib.v_sub(alt, gltf_lib.v_scale(axis, gltf_lib.v_dot(alt, axis)))
+    pole_u = gltf_lib.v_norm(pole_ortho)
+
+    cos_a = (l1 * l1 + clamped_d * clamped_d - l2 * l2) / (2.0 * l1 * clamped_d)
+    cos_a = max(-1.0, min(1.0, cos_a))
+    sin_a = math.sqrt(max(0.0, 1.0 - cos_a * cos_a))
+
+    mid_pos = gltf_lib.v_add(
+        root_pos,
+        gltf_lib.v_add(
+            gltf_lib.v_scale(axis, l1 * cos_a),
+            gltf_lib.v_scale(pole_u, l1 * sin_a),
+        ),
+    )
+    return mid_pos, end_pos
+
+
+def bone_world_rot_from_dir_and_up(
+    rest_dir: Tuple[float, float, float],
+    rest_ref: Tuple[float, float, float],
+    target_dir: Tuple[float, float, float],
+    target_ref: Tuple[float, float, float],
+):
+    """
+    Constructs a twist-stabilized world quaternion rotating `rest_dir -> target_dir`
+    while aligning the perpendicular reference vector `rest_ref -> target_ref`.
+    """
+    rd = gltf_lib.v_norm(rest_dir)
+    rr = gltf_lib.v_norm(gltf_lib.v_sub(rest_ref, gltf_lib.v_scale(rd, gltf_lib.v_dot(rest_ref, rd))))
+    rs = gltf_lib.v_norm(gltf_lib.v_cross(rd, rr))
+
+    td = gltf_lib.v_norm(target_dir)
+    tr_proj = gltf_lib.v_sub(target_ref, gltf_lib.v_scale(td, gltf_lib.v_dot(target_ref, td)))
+    if gltf_lib.v_len(tr_proj) < 1e-4:
+        alt = (0.0, 0.0, 1.0) if abs(td[2]) < 0.8 else (1.0, 0.0, 0.0)
+        tr_proj = gltf_lib.v_sub(alt, gltf_lib.v_scale(td, gltf_lib.v_dot(alt, td)))
+    tr = gltf_lib.v_norm(tr_proj)
+    ts = gltf_lib.v_norm(gltf_lib.v_cross(td, tr))
+
+    # M = [td, tr, ts] * [rd, rr, rs]^T -> column k of M is sum_j T_j * R_j[k]
+    def col(k: int):
+        return (
+            td[0] * rd[k] + tr[0] * rr[k] + ts[0] * rs[k],
+            td[1] * rd[k] + tr[1] * rr[k] + ts[1] * rs[k],
+            td[2] * rd[k] + tr[2] * rr[k] + ts[2] * rs[k],
+        )
+
+    return gltf_lib.q_from_basis(col(0), col(1), col(2))
+
+
+class RigPoseSolver:
+    """Builds a full 21-bone + 6-prop pose cleanly in world space, then outputs local quaternions."""
+
+    def __init__(self) -> None:
+        self.local_t: Dict[str, Tuple[float, float, float]] = {}
+        self.local_r: Dict[str, Tuple[float, float, float, float]] = {
+            b: (0.0, 0.0, 0.0, 1.0) for b in gltf_lib.DEFORMING_BONES
+        }
+        self.wp: Dict[str, Tuple[float, float, float]] = {}
+        self.wr: Dict[str, Tuple[float, float, float, float]] = {}
+
+    def _refresh_fk(self) -> None:
+        self.wp, self.wr = gltf_lib.eval_clip_fk_frame(self.local_t, self.local_r)
+
+    def set_torso(
+        self,
+        hips_pos: Tuple[float, float, float],
+        hips_rot,
+        spine_rot=(0.0, 0.0, 0.0, 1.0),
+        chest_rot=(0.0, 0.0, 0.0, 1.0),
+        neck_rot=(0.0, 0.0, 0.0, 1.0),
+        head_rot=(0.0, 0.0, 0.0, 1.0),
+        sh_l_rot=(0.0, 0.0, 0.0, 1.0),
+        sh_r_rot=(0.0, 0.0, 0.0, 1.0),
+    ) -> None:
+        self.local_t["Hips"] = hips_pos
+        self.local_r["Hips"] = hips_rot
+        self.local_r["Spine"] = spine_rot
+        self.local_r["Chest"] = chest_rot
+        self.local_r["Neck"] = neck_rot
+        self.local_r["Head"] = head_rot
+        self.local_r["Shoulder_L"] = sh_l_rot
+        self.local_r["Shoulder_R"] = sh_r_rot
+        self._refresh_fk()
+
+    def aim_head_at(self, world_target: Tuple[float, float, float], blend: float = 0.75) -> None:
+        """Rotates Neck + Head smoothly so the athlete's brow visor (+Z) tracks `world_target`."""
+        self._refresh_fk()
+        head_p = self.wp["Head"]
+        to_t = gltf_lib.v_norm(gltf_lib.v_sub(world_target, head_p), (0.0, 0.0, 1.0))
+        chest_r = self.wr["Chest"]
+        chest_up = gltf_lib.q_rot(chest_r, (0.0, 1.0, 0.0))
+        # Target world rot where local +Z = to_t and local +Y aligns near world up / chest up
+        up_ref = gltf_lib.v_norm(v_lerp(chest_up, (0.0, 1.0, 0.0), 0.5))
+        q_world = bone_world_rot_from_dir_and_up((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), to_t, up_ref)
+        q_rel = gltf_lib.q_mul(gltf_lib.q_conj(chest_r), q_world)
+        # Split angle gently 40% Neck, 60% Head
+        ang = 2.0 * math.acos(max(-1.0, min(1.0, abs(q_rel[3]))))
+        if ang > 1e-4:
+            sign = 1.0 if q_rel[3] >= 0 else -1.0
+            ax = gltf_lib.v_norm((q_rel[0] * sign, q_rel[1] * sign, q_rel[2] * sign))
+            clamped = min(ang * blend, deg(68.0))
+            self.local_r["Neck"] = gltf_lib.q_from_axis_angle(ax, clamped * 0.40)
+            self.local_r["Head"] = gltf_lib.q_from_axis_angle(ax, clamped * 0.60)
+        self._refresh_fk()
+
+    def solve_leg(
+        self,
+        side: str,
+        ankle_target: Tuple[float, float, float],
+        knee_pole: Tuple[float, float, float],
+        foot_world_fwd: Tuple[float, float, float] = (0.0, 0.0, 1.0),
+        foot_world_up: Tuple[float, float, float] = (0.0, 1.0, 0.0),
+    ) -> None:
+        self._refresh_fk()
+        up_b, lo_b, ft_b = f"UpperLeg_{side}", f"LowerLeg_{side}", f"Foot_{side}"
+        hip_p = self.wp[up_b]
+        knee_p, ankle_p = solve_two_bone_ik(hip_p, ankle_target, LEN_THIGH, LEN_SHIN, knee_pole)
+
+        thigh_dir = gltf_lib.v_norm(gltf_lib.v_sub(knee_p, hip_p))
+        shin_dir = gltf_lib.v_norm(gltf_lib.v_sub(ankle_p, knee_p))
+        # Knee pole ref = forward (+Z in leg rest pose)
+        q_up_w = bone_world_rot_from_dir_and_up(REST_DIR_LEG, (0.0, 0.0, 1.0), thigh_dir, knee_pole)
+        self.local_r[up_b] = gltf_lib.q_mul(gltf_lib.q_conj(self.wr["Hips"]), q_up_w)
+
+        q_lo_w = bone_world_rot_from_dir_and_up(REST_DIR_LEG, (0.0, 0.0, 1.0), shin_dir, knee_pole)
+        self.local_r[lo_b] = gltf_lib.q_mul(gltf_lib.q_conj(q_up_w), q_lo_w)
+
+        # Foot orientation: local +Z aligns with foot_world_fwd, local +Y aligns with foot_world_up
+        q_ft_w = bone_world_rot_from_dir_and_up((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), foot_world_fwd, foot_world_up)
+        self.local_r[ft_b] = gltf_lib.q_mul(gltf_lib.q_conj(q_lo_w), q_ft_w)
+        self._refresh_fk()
+
+    def solve_arm(
+        self,
+        side: str,
+        hand_target: Tuple[float, float, float],
+        elbow_pole: Tuple[float, float, float],
+        forearm_twist_deg: float = 0.0,
+    ) -> None:
+        self._refresh_fk()
+        sh_b, ua_b, la_b = f"Shoulder_{side}", f"UpperArm_{side}", f"LowerArm_{side}"
+        rest_d = REST_DIR_ARM_L if side == "L" else REST_DIR_ARM_R
+        sh_p = self.wp[ua_b]
+        elbow_p, wrist_p = solve_two_bone_ik(sh_p, hand_target, LEN_UPPER_ARM, LEN_FOREARM, elbow_pole)
+
+        ua_dir = gltf_lib.v_norm(gltf_lib.v_sub(elbow_p, sh_p))
+        la_dir = gltf_lib.v_norm(gltf_lib.v_sub(wrist_p, elbow_p))
+
+        q_ua_w = bone_world_rot_from_dir_and_up(rest_d, (0.0, 0.0, -1.0), ua_dir, elbow_pole)
+        self.local_r[ua_b] = gltf_lib.q_mul(gltf_lib.q_conj(self.wr[sh_b]), q_ua_w)
+
+        q_la_w = bone_world_rot_from_dir_and_up(rest_d, (0.0, 0.0, -1.0), la_dir, elbow_pole)
+        if abs(forearm_twist_deg) > 1e-3:
+            q_twist = gltf_lib.q_from_axis_angle(la_dir, deg(forearm_twist_deg))
+            q_la_w = gltf_lib.q_mul(q_twist, q_la_w)
+        self.local_r[la_b] = gltf_lib.q_mul(gltf_lib.q_conj(q_ua_w), q_la_w)
+        self._refresh_fk()
+
+    def set_prop(self, prop_name: str, pos: Tuple[float, float, float], rot=(0.0, 0.0, 0.0, 1.0)) -> None:
+        self.local_t[prop_name] = pos
+        self.local_r[prop_name] = gltf_lib.q_norm(rot)
+
+
+def bake_authored_clip(
+    exercise_id: str,
+    pack_key: str,
+    duration_sec: float,
+    fps: int,
+    eval_frame_fn: Callable[[float, RigPoseSolver], None],
+    prop_nodes_used: List[str],
+    phases: List[Dict[str, Any]],
+    teaching_frame_t: float,
+    default_yaw_deg: float,
+    form_guide: Optional[str] = None,
+    motion_path_target: Optional[str] = None,
+) -> str:
+    """Evaluates `eval_frame_fn(t, solver)` across `[0, 1]` and writes canonical `.glb` clip."""
+    n_steps = max(24, int(round(duration_sec * fps)))
+    times = [duration_sec * (i / float(n_steps)) for i in range(n_steps + 1)]
+
+    bone_rot_tracks: Dict[str, List[Tuple[float, float, float, float]]] = {b: [] for b in gltf_lib.DEFORMING_BONES}
+    hips_pos_track: List[Tuple[float, float, float]] = []
+    prop_pos_tracks: Dict[str, List[Tuple[float, float, float]]] = {p: [] for p in prop_nodes_used}
+    prop_rot_tracks: Dict[str, List[Tuple[float, float, float, float]]] = {p: [] for p in prop_nodes_used}
+
+    for i in range(n_steps + 1):
+        t = i / float(n_steps)
+        # Exact closure at t=1.0 using t=0.0
+        t_eval = 0.0 if i == n_steps else t
+        solver = RigPoseSolver()
+        eval_frame_fn(t_eval, solver)
+        hips_pos_track.append(solver.local_t.get("Hips", gltf_lib.REST_LOCAL_OFFSETS["Hips"]))
+        for b in gltf_lib.DEFORMING_BONES:
+            bone_rot_tracks[b].append(solver.local_r[b])
+        for p in prop_nodes_used:
+            prop_pos_tracks[p].append(solver.local_t.get(p, (0.0, 0.0, 0.0)))
+            prop_rot_tracks[p].append(solver.local_r.get(p, (0.0, 0.0, 0.0, 1.0)))
+
+    channels: List[Dict[str, Any]] = []
+    channels.append({
+        "node_name": "Hips",
+        "path": "translation",
+        "times": times,
+        "values": [c for pt in hips_pos_track for c in pt],
+        "interpolation": "LINEAR",
+    })
+    for b in gltf_lib.DEFORMING_BONES:
+        qs = gltf_lib.ensure_hemisphere(bone_rot_tracks[b])
+        channels.append({
+            "node_name": b,
+            "path": "rotation",
+            "times": times,
+            "values": [c for q in qs for c in q],
+            "interpolation": "LINEAR",
+        })
+    for p in prop_nodes_used:
+        channels.append({
+            "node_name": p,
+            "path": "translation",
+            "times": times,
+            "values": [c for pt in prop_pos_tracks[p] for c in pt],
+            "interpolation": "LINEAR",
+        })
+        qs = gltf_lib.ensure_hemisphere(prop_rot_tracks[p])
+        channels.append({
+            "node_name": p,
+            "path": "rotation",
+            "times": times,
+            "values": [c for q in qs for c in q],
+            "interpolation": "LINEAR",
+        })
+
+    extras: Dict[str, Any] = {
+        "durationSec": round(duration_sec, 4),
+        "phases": phases,
+        "teachingFrameT": round(teaching_frame_t, 4),
+        "defaultYawDeg": round(default_yaw_deg, 2),
+    }
+    if form_guide:
+        extras["formGuide"] = form_guide
+    if motion_path_target:
+        extras["motionPathTarget"] = motion_path_target
+
+    out_path = os.path.join(REPO_ROOT, "art", "animations", pack_key, f"{exercise_id}.glb")
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    stats = gltf_lib.build_canonical_pack_glb(
+        mannequin_glb_path=MANNEQUIN_GLB,
+        clips=[{"name": exercise_id, "channels": channels, "extras": extras}],
+        out_glb_path=out_path,
+        verify_loop_tol=0.005,
+    )
+    print(f"[author] {exercise_id:18s} -> {pack_key}/{exercise_id}.glb ({n_steps+1} frames, loopGap={stats['max_loop_gap_mm']:.2f}mm)")
+    return out_path
+
+
+# ==============================================================================
+# PHASE 3: CORE / FLOOR / QUADRUPED / ARNOLD PRESS AUTHORED MOVES
+# ==============================================================================
+
+def author_arnold_press() -> None:
+    """
+    Authentic Arnold Press:
+      SET     (0.00..0.12): Supinated front rack — elbows tucked forward, palms facing athlete, DB shafts horizontal across chest.
+      PUSH    (0.12..0.46): Elbows flare laterally while dumbbells rotate smoothly 180° (supinated -> neutral -> pronated) as arms press overhead.
+      LOCKOUT (0.46..0.60): Straight-arm overhead stack, palms facing forward, DB shafts horizontal.
+      LOWER   (0.60..0.90): Controlled 180° reverse back into supinated front rack.
+    """
+    kfs = [
+        # t, hand_x, hand_y, hand_z, elbow_pole_x, elbow_pole_y, elbow_pole_z, spin_deg (0=supinated palms-in -> 90=neutral -> 180=pronated palms-fwd), spine_pitch
+        (0.00, {"hx": 0.165, "hy": 1.46, "hz": 0.25, "px": 0.10, "py": -0.60, "pz":  0.80, "spin":   0.0, "sp":  2.0}),
+        (0.12, {"hx": 0.165, "hy": 1.46, "hz": 0.25, "px": 0.10, "py": -0.60, "pz":  0.80, "spin":   0.0, "sp":  2.0}),
+        (0.28, {"hx": 0.345, "hy": 1.62, "hz": 0.11, "px": 0.92, "py": -0.35, "pz":  0.15, "spin":  92.0, "sp": -1.5}),
+        (0.46, {"hx": 0.235, "hy": 2.02, "hz": 0.02, "px": 0.70, "py": -0.15, "pz":  0.20, "spin": 180.0, "sp": -2.5}),
+        (0.60, {"hx": 0.235, "hy": 2.02, "hz": 0.02, "px": 0.70, "py": -0.15, "pz":  0.20, "spin": 180.0, "sp": -2.5}),
+        (0.76, {"hx": 0.345, "hy": 1.62, "hz": 0.11, "px": 0.92, "py": -0.35, "pz":  0.15, "spin":  92.0, "sp": -1.5}),
+        (0.90, {"hx": 0.165, "hy": 1.46, "hz": 0.25, "px": 0.10, "py": -0.60, "pz":  0.80, "spin":   0.0, "sp":  2.0}),
+        (1.00, {"hx": 0.165, "hy": 1.46, "hz": 0.25, "px": 0.10, "py": -0.60, "pz":  0.80, "spin":   0.0, "sp":  2.0}),
+    ]
+
+    def eval_fn(t: float, s: RigPoseSolver) -> None:
+        p = eval_keyframes(kfs, t, ease_cos)
+        s.set_torso(
+            hips_pos=(0.0, 0.950, 0.0),
+            hips_rot=q_euler_yxz(0.0, 0.0, 0.0),
+            spine_rot=q_euler_yxz(0.0, p["sp"] * 0.5, 0.0),
+            chest_rot=q_euler_yxz(0.0, p["sp"] * 0.5, 0.0),
+            head_rot=q_euler_yxz(0.0, -p["sp"] * 0.8, 0.0),
+        )
+        # Athletic hip-width grounded stance
+        s.solve_leg("L", ( 0.135, 0.080, 0.0), ( 0.04, 0.0, 1.0))
+        s.solve_leg("R", (-0.135, 0.080, 0.0), (-0.04, 0.0, 1.0))
+
+        # Bilateral Arnold press arms
+        s.solve_arm("L", ( p["hx"], p["hy"], p["hz"]), ( p["px"], p["py"], p["pz"]))
+        s.solve_arm("R", (-p["hx"], p["hy"], p["hz"]), (-p["px"], p["py"], p["pz"]))
+
+        # Dumbbell orientations: visibly rotate 180° around vertical forearm/grip axis!
+        # spin=0 (supinated front-rack): shaft horizontal (+-X) with subtle 15° inward V;
+        # spin=90 (mid-arc): shaft neutral (+Z forward-back) as elbows open out;
+        # spin=180 (pronated overhead): shaft horizontal (+-X) palms forward!
+        for side, sign, prop_name in [("L", 1.0, "Prop_Hand_L"), ("R", -1.0, "Prop_Hand_R")]:
+            h_pos = s.wp[f"Hand_{side}"]
+            f_dir = gltf_lib.v_norm(gltf_lib.v_sub(h_pos, s.wp[f"LowerArm_{side}"]), (0.0, 1.0, 0.0))
+            # Rotate shaft cleanly in the horizontal plane perpendicular to forearm
+            theta = deg(p["spin"] * sign)
+            # At spin=0: L shaft=(-cos15, 0, +sin15), R shaft=(+cos15, 0, +sin15) -> smoothly sweeps through +Z to horizontal
+            base_yaw = deg(-14.0 * sign) + theta
+            pref = (math.cos(base_yaw), 0.0, math.sin(base_yaw))
+            bx = gltf_lib.v_norm(gltf_lib.v_sub(pref, gltf_lib.v_scale(f_dir, gltf_lib.v_dot(pref, f_dir))), (1.0, 0.0, 0.0))
+            by = f_dir
+            bz = gltf_lib.v_norm(gltf_lib.v_cross(bx, by))
+            by = gltf_lib.v_norm(gltf_lib.v_cross(bz, bx))
+            palm_pos = gltf_lib.v_add(h_pos, gltf_lib.v_scale(f_dir, 0.035))
+            s.set_prop(prop_name, palm_pos, gltf_lib.q_from_basis(bx, by, bz))
+
+    phases = [
+        {"startT": 0.0, "endT": 0.12, "phaseKey": "SET", "inspectT": 0.06, "cueIndex": 0},
+        {"startT": 0.12, "endT": 0.46, "phaseKey": "PUSH", "inspectT": 0.28, "cueIndex": 1},
+        {"startT": 0.46, "endT": 0.60, "phaseKey": "LOCKOUT", "inspectT": 0.53, "cueIndex": 2},
+        {"startT": 0.60, "endT": 0.90, "phaseKey": "LOWER", "inspectT": 0.76, "cueIndex": 1},
+        {"startT": 0.90, "endT": 1.0, "phaseKey": "SET", "inspectT": 0.95, "cueIndex": 0},
+    ]
+    bake_authored_clip(
+        "arnold_press", "strength_gym", 3.2, 30, eval_fn,
+        ["Prop_Hand_R", "Prop_Hand_L"], phases,
+        teaching_frame_t=0.28, default_yaw_deg=42.0,
+        form_guide="LOCKOUT_STACK", motion_path_target="HAND",
+    )
+
+
+def author_russian_twist() -> None:
+    """
+    Athletic 3D Russian Twist:
+      45° V-sit recline, tall neutral spine, hovered bent legs with subtle counter-balance hip sway,
+      symmetrical +-52° ribcage rotation (Spine + Chest + head gaze follow), hands sweeping low outside each hip.
+    """
+    kfs = [
+        # t, twist_deg (+ left, - right), hand_pos, counter_leg_x
+        (0.00, {"tw":   0.0, "hx":  0.00, "hy": 0.54, "hz": 0.34, "lx":  0.00}),
+        (0.25, {"tw":  54.0, "hx":  0.34, "hy": 0.29, "hz": 0.16, "lx": -0.05}),
+        (0.50, {"tw":   0.0, "hx":  0.00, "hy": 0.54, "hz": 0.34, "lx":  0.00}),
+        (0.75, {"tw": -54.0, "hx": -0.34, "hy": 0.29, "hz": 0.16, "lx":  0.05}),
+        (1.00, {"tw":   0.0, "hx":  0.00, "hy": 0.54, "hz": 0.34, "lx":  0.00}),
+    ]
+
+    def eval_fn(t: float, s: RigPoseSolver) -> None:
+        p = eval_keyframes(kfs, t, ease_cos)
+        tw = p["tw"]
+        # Seated on sit-bones (y=0.13), torso reclined 38° backward (-X pitch leans back!)
+        s.set_torso(
+            hips_pos=(0.0, 0.135, -0.06),
+            hips_rot=q_euler_yxz(-tw * 0.08, -36.0, 0.0),
+            spine_rot=q_euler_yxz(tw * 0.42, -4.0, -tw * 0.06),
+            chest_rot=q_euler_yxz(tw * 0.58, 6.0, -tw * 0.08),
+        )
+        # Hovered bent legs with slight counter-balance sway
+        lx = p["lx"]
+        s.solve_leg("L", ( 0.095 + lx, 0.22, 0.64), ( 0.06 + lx, 1.0, 0.25), (0.0, 0.72, 0.69), (0.0, 0.69, -0.72))
+        s.solve_leg("R", (-0.095 + lx, 0.22, 0.64), (-0.06 + lx, 1.0, 0.25), (0.0, 0.72, 0.69), (0.0, 0.69, -0.72))
+
+        # Hands clasped together sweeping outside each hip
+        hp_c = (p["hx"], p["hy"], p["hz"])
+        s.solve_arm("L", (hp_c[0] + 0.025, hp_c[1], hp_c[2]), ( 0.55, -0.55, 0.35))
+        s.solve_arm("R", (hp_c[0] - 0.025, hp_c[1], hp_c[2]), (-0.55, -0.55, 0.35))
+        s.aim_head_at(hp_c, blend=0.55)
+
+    phases = [
+        {"startT": 0.0, "endT": 0.12, "phaseKey": "SET", "inspectT": 0.04, "cueIndex": 0},
+        {"startT": 0.12, "endT": 0.48, "phaseKey": "SQUEEZE", "inspectT": 0.25, "cueIndex": 1},
+        {"startT": 0.48, "endT": 1.0, "phaseKey": "REACH", "inspectT": 0.75, "cueIndex": 2},
+    ]
+    bake_authored_clip(
+        "russian_twist", "dynamic_core", 2.4, 30, eval_fn, [], phases,
+        teaching_frame_t=0.25, default_yaw_deg=44.0,
+        form_guide="NONE", motion_path_target="HAND",
+    )
+
+
+def author_tgu() -> None:
+    """
+    True 3D Multi-Plane Turkish Get-Up (with horizontal-grip dumbbell in R hand):
+      0.00 (SET)     : Supine start — R knee bent, L leg angled out, L arm 40° out, R arm locked vertical overhead.
+      0.12 (DRIVE_UP): Roll onto L elbow (true 3D roll/yaw!).
+      0.22 (DRIVE_UP): Tall L hand post + high hip bridge (sweeping L leg cleanly underneath).
+      0.36 (DRIVE_UP): Tall half-kneeling press stack [TEACHING_FRAME] — L knee grounded, R foot planted forward, R arm plumb vertical!
+      0.50..0.58 (LOCKOUT): Full standing overhead lockout.
+      0.68 -> 0.78 -> 0.88 -> 1.00: Exact controlled reverse back to supine.
+    """
+    kfs = [
+        # Supine start (head toward -Z, feet toward +Z; hips_pitch = -86° lies on back!)
+        (0.00, {
+            "hp": (0.00, 0.12, -0.05), "hyaw": 0.0, "hpitch": -86.0, "hroll": 0.0,
+            "sp_p": 4.0, "sp_y": 0.0, "ch_p": 4.0, "ch_y": 0.0,
+            "af_r": (-0.16, 0.08,  0.44), "kp_r": (-0.10, 1.0,  0.15), "ff_r": (0.0, 0.0, 1.0),
+            "af_l": ( 0.28, 0.08,  0.76), "kp_l": ( 0.10, 1.0,  0.10), "ff_l": (0.2, 0.6, 0.75),
+            "hl":   ( 0.48, 0.06, -0.28), "pl":   ( 0.60, -0.4, -0.20),
+            "hr_off": (0.0, 0.58, 0.02), "gaze": 0.85,
+        }),
+        # Roll onto L elbow (true 3D torso roll + pitch up!)
+        (0.13, {
+            "hp": (0.02, 0.14, -0.02), "hyaw": 14.0, "hpitch": -54.0, "hroll": -22.0,
+            "sp_p": 8.0, "sp_y": -10.0, "ch_p": 6.0, "ch_y": -12.0,
+            "af_r": (-0.17, 0.08,  0.44), "kp_r": (-0.15, 1.0,  0.20), "ff_r": (0.0, 0.0, 1.0),
+            "af_l": ( 0.28, 0.08,  0.74), "kp_l": ( 0.15, 1.0,  0.10), "ff_l": (0.2, 0.5, 0.82),
+            "hl":   ( 0.44, 0.06, -0.14), "pl":   ( 0.35, -0.95, -0.45),
+            "hr_off": (0.0, 0.58, 0.0), "gaze": 0.85,
+        }),
+        # Tall L hand post + high hip bridge (sweeping L leg back under hips)
+        (0.24, {
+            "hp": (0.02, 0.38,  0.04), "hyaw": 18.0, "hpitch": -26.0, "hroll": -18.0,
+            "sp_p": 6.0, "sp_y": -12.0, "ch_p": 4.0, "ch_y": -10.0,
+            "af_r": (-0.16, 0.08,  0.42), "kp_r": (-0.12, 0.7,  0.70), "ff_r": (0.0, 0.0, 1.0),
+            "af_l": ( 0.18, 0.08,  0.18), "kp_l": ( 0.30, 0.1,  0.90), "ff_l": (0.1, 0.0, 1.0),
+            "hl":   ( 0.38, 0.05, -0.26), "pl":   ( 0.60, 0.1, -0.60),
+            "hr_off": (0.0, 0.58, 0.0), "gaze": 0.85,
+        }),
+        # Tall half-kneeling stack [TEACHING_FRAME]: L knee grounded behind, R foot planted forward, R arm plumb vertical!
+        (0.36, {
+            "hp": (0.00, 0.54,  0.04), "hyaw": 4.0, "hpitch": 2.0, "hroll": 0.0,
+            "sp_p": 0.0, "sp_y": 0.0, "ch_p": 0.0, "ch_y": 0.0,
+            "af_r": (-0.14, 0.08,  0.42), "kp_r": (-0.08, 0.2,  1.00), "ff_r": (0.0, 0.0, 1.0),
+            "af_l": ( 0.12, 0.08, -0.44), "kp_l": ( 0.06, -0.45, 0.88), "ff_l": (0.0, -0.68, 0.73),
+            "hl":   ( 0.42, 0.84,  0.04), "pl":   ( 0.70, -0.5, -0.40),
+            "hr_off": (0.0, 0.58, 0.0), "gaze": 0.55,
+        }),
+        # Full standing overhead lockout
+        (0.50, {
+            "hp": (0.00, 0.95,  0.00), "hyaw": 0.0, "hpitch": 0.0, "hroll": 0.0,
+            "sp_p": 0.0, "sp_y": 0.0, "ch_p": 0.0, "ch_y": 0.0,
+            "af_r": (-0.13, 0.08,  0.02), "kp_r": (-0.05, 0.0,  1.00), "ff_r": (0.0, 0.0, 1.0),
+            "af_l": ( 0.13, 0.08, -0.02), "kp_l": ( 0.05, 0.0,  1.00), "ff_l": (0.0, 0.0, 1.0),
+            "hl":   ( 0.40, 1.00,  0.02), "pl":   ( 0.65, -0.5, -0.50),
+            "hr_off": (0.0, 0.58, 0.0), "gaze": 0.15,
+        }),
+        (0.58, {
+            "hp": (0.00, 0.95,  0.00), "hyaw": 0.0, "hpitch": 0.0, "hroll": 0.0,
+            "sp_p": 0.0, "sp_y": 0.0, "ch_p": 0.0, "ch_y": 0.0,
+            "af_r": (-0.13, 0.08,  0.02), "kp_r": (-0.05, 0.0,  1.00), "ff_r": (0.0, 0.0, 1.0),
+            "af_l": ( 0.13, 0.08, -0.02), "kp_l": ( 0.05, 0.0,  1.00), "ff_l": (0.0, 0.0, 1.0),
+            "hl":   ( 0.40, 1.00,  0.02), "pl":   ( 0.65, -0.5, -0.50),
+            "hr_off": (0.0, 0.58, 0.0), "gaze": 0.15,
+        }),
+        # Controlled reverse: half-kneel -> tall hand post -> elbow -> supine
+        (0.70, {
+            "hp": (0.00, 0.54,  0.04), "hyaw": 4.0, "hpitch": 2.0, "hroll": 0.0,
+            "sp_p": 0.0, "sp_y": 0.0, "ch_p": 0.0, "ch_y": 0.0,
+            "af_r": (-0.14, 0.08,  0.42), "kp_r": (-0.08, 0.2,  1.00), "ff_r": (0.0, 0.0, 1.0),
+            "af_l": ( 0.12, 0.08, -0.44), "kp_l": ( 0.06, -0.45, 0.88), "ff_l": (0.0, -0.68, 0.73),
+            "hl":   ( 0.42, 0.84,  0.04), "pl":   ( 0.70, -0.5, -0.40),
+            "hr_off": (0.0, 0.58, 0.0), "gaze": 0.55,
+        }),
+        (0.80, {
+            "hp": (0.02, 0.38,  0.04), "hyaw": 18.0, "hpitch": -26.0, "hroll": -18.0,
+            "sp_p": 6.0, "sp_y": -12.0, "ch_p": 4.0, "ch_y": -10.0,
+            "af_r": (-0.16, 0.08,  0.42), "kp_r": (-0.12, 0.7,  0.70), "ff_r": (0.0, 0.0, 1.0),
+            "af_l": ( 0.18, 0.08,  0.18), "kp_l": ( 0.30, 0.1,  0.90), "ff_l": (0.1, 0.0, 1.0),
+            "hl":   ( 0.38, 0.05, -0.26), "pl":   ( 0.60, 0.1, -0.60),
+            "hr_off": (0.0, 0.58, 0.0), "gaze": 0.85,
+        }),
+        (0.90, {
+            "hp": (0.02, 0.14, -0.02), "hyaw": 14.0, "hpitch": -54.0, "hroll": -22.0,
+            "sp_p": 8.0, "sp_y": -10.0, "ch_p": 6.0, "ch_y": -12.0,
+            "af_r": (-0.17, 0.08,  0.44), "kp_r": (-0.15, 1.0,  0.20), "ff_r": (0.0, 0.0, 1.0),
+            "af_l": ( 0.28, 0.08,  0.74), "kp_l": ( 0.15, 1.0,  0.10), "ff_l": (0.2, 0.5, 0.82),
+            "hl":   ( 0.44, 0.06, -0.14), "pl":   ( 0.35, -0.95, -0.45),
+            "hr_off": (0.0, 0.58, 0.0), "gaze": 0.85,
+        }),
+        (1.00, {
+            "hp": (0.00, 0.12, -0.05), "hyaw": 0.0, "hpitch": -86.0, "hroll": 0.0,
+            "sp_p": 4.0, "sp_y": 0.0, "ch_p": 4.0, "ch_y": 0.0,
+            "af_r": (-0.16, 0.08,  0.44), "kp_r": (-0.10, 1.0,  0.15), "ff_r": (0.0, 0.0, 1.0),
+            "af_l": ( 0.28, 0.08,  0.76), "kp_l": ( 0.10, 1.0,  0.10), "ff_l": (0.2, 0.6, 0.75),
+            "hl":   ( 0.48, 0.06, -0.28), "pl":   ( 0.60, -0.4, -0.20),
+            "hr_off": (0.0, 0.58, 0.02), "gaze": 0.85,
+        }),
+    ]
+
+    def eval_fn(t: float, s: RigPoseSolver) -> None:
+        p = eval_keyframes(kfs, t, ease_cos)
+        s.set_torso(
+            hips_pos=p["hp"],
+            hips_rot=q_euler_yxz(p["hyaw"], p["hpitch"], p["hroll"]),
+            spine_rot=q_euler_yxz(p["sp_y"], p["sp_p"], 0.0),
+            chest_rot=q_euler_yxz(p["ch_y"], p["ch_p"], 0.0),
+        )
+        s.solve_leg("R", p["af_r"], p["kp_r"], p["ff_r"])
+        s.solve_leg("L", p["af_l"], p["kp_l"], p["ff_l"])
+        s.solve_arm("L", p["hl"], p["pl"])
+
+        # Right arm ALWAYS stacked plumb vertical straight above R shoulder!
+        sh_r = s.wp["UpperArm_R"]
+        hr_target = gltf_lib.v_add(sh_r, p["hr_off"])
+        s.solve_arm("R", hr_target, (-0.5, 0.0, -0.5))
+
+        # Horizontal-grip dumbbell stacked cleanly over R hand
+        h_r = s.wp["Hand_R"]
+        f_r = gltf_lib.v_norm(gltf_lib.v_sub(h_r, s.wp["LowerArm_R"]), (0.0, 1.0, 0.0))
+        bx = gltf_lib.v_norm(gltf_lib.v_sub((1.0, 0.0, 0.0), gltf_lib.v_scale(f_r, f_r[0])), (1.0, 0.0, 0.0))
+        by = f_r
+        bz = gltf_lib.v_norm(gltf_lib.v_cross(bx, by))
+        by = gltf_lib.v_norm(gltf_lib.v_cross(bz, bx))
+        palm_r = gltf_lib.v_add(h_r, gltf_lib.v_scale(f_r, 0.035))
+        s.set_prop("Prop_Hand_R", palm_r, gltf_lib.q_from_basis(bx, by, bz))
+
+        # Keep eyes locked on the dumbbell during floor/post/kneel phases!
+        if p["gaze"] > 0.05:
+            s.aim_head_at(h_r, blend=p["gaze"])
+
+    phases = [
+        {"startT": 0.0, "endT": 0.12, "phaseKey": "SET", "inspectT": 0.04, "cueIndex": 0},
+        {"startT": 0.12, "endT": 0.44, "phaseKey": "DRIVE_UP", "inspectT": 0.36, "cueIndex": 1},
+        {"startT": 0.44, "endT": 0.60, "phaseKey": "LOCKOUT", "inspectT": 0.52, "cueIndex": 2},
+        {"startT": 0.60, "endT": 0.90, "phaseKey": "LOWER", "inspectT": 0.74, "cueIndex": 2},
+        {"startT": 0.90, "endT": 1.0, "phaseKey": "SET", "inspectT": 0.95, "cueIndex": 0},
+    ]
+    bake_authored_clip(
+        "tgu", "dynamic_core", 5.6, 30, eval_fn, ["Prop_Hand_R"], phases,
+        teaching_frame_t=0.36, default_yaw_deg=34.0,
+        form_guide="NONE", motion_path_target="HAND",
+    )
+
+
+def author_side_plank() -> None:
+    """
+    True 90° Forearm-Supported Side Plank:
+      Body aligned along Z (head toward +Z, feet toward -Z) rolled cleanly onto right side
+      so chest faces -X (directly toward Side 0° and 3/4 24° camera!).
+      Bottom R elbow directly under R shoulder (y=0.05), R forearm resting flat on floor pointing -X (forward from chest).
+      Legs stacked straight with lower foot outer edge grounded; top L arm reaching straight skyward!
+      Subtle athletic isometric hip-lift brace cycle.
+    """
+    # Build side plank orientation:
+    # Start upright (+Y head, +Z front, +X left).
+    # Rotate +90° around Y (so front faces +X? Wait: -90° around Y makes +Z face -X toward camera!).
+    # Wait: let's construct exact orthonormal basis for the torso!
+    #   torso_up (+Y_local, hips->head): diagonal along (+Z, +Y) at slope angle alpha!
+    #   torso_fwd (+Z_local, chest front): facing -X (toward camera at yaw=0..30°!)
+    #   torso_left (+X_local, right->left shoulder): perpendicular in YZ plane pointing UP-BACK!
+    # Verify right-hand rule: torso_left x torso_up = torso_fwd (-X)!
+    #   If torso_up = (0, sin(a), cos(a)) and torso_left = (0, cos(a), -sin(a)):
+    #   torso_left x torso_up = (cos^2(a) + sin^2(a), 0, 0) = (+1, 0, 0)!
+    #   Flip so torso_fwd = (-1, 0, 0): torso_up = (0, sin(a), cos(a)), torso_left = (0, -cos(a), sin(a))?
+    #   No, left shoulder MUST be on TOP (+Y)! So torso_left = (0, +cos(a), -sin(a)) => torso_fwd = (+1, 0, 0) OR
+    #   put head toward -Z and feet toward +Z, OR lie on LEFT forearm with chest facing -X!
+    #   YES! Lying on LEFT forearm (head toward +Z, feet toward -Z, R shoulder on TOP (+Y), L shoulder on BOTTOM (-Y)):
+    #   torso_up = (0, sin(a), cos(a)), torso_left = (0, -cos(a), sin(a)) -> torso_left x torso_up = (-1, 0, 0) = -X (faces camera!!)!
+    #   Let's check: R shoulder is at -X_local = (0, +cos(a), -sin(a)) -> TOP!
+    #   L shoulder is at +X_local = (0, -cos(a), +sin(a)) -> BOTTOM!
+    #   Chest front (+Z_local) = (-1, 0, 0) -> faces Side 0° and 3/4 +24° cameras directly!
+    kfs = [
+        (0.00, {"slope": 16.5, "hip_y": 0.31, "arm_top_tilt": 0.0}),
+        (0.50, {"slope": 19.5, "hip_y": 0.36, "arm_top_tilt": 3.0}),
+        (1.00, {"slope": 16.5, "hip_y": 0.31, "arm_top_tilt": 0.0}),
+    ]
+
+    def eval_fn(t: float, s: RigPoseSolver) -> None:
+        p = eval_keyframes(kfs, t, ease_cos)
+        a = deg(p["slope"])
+        ca, sa = math.cos(a), math.sin(a)
+        torso_up = (0.0, sa, ca)       # Hips -> Chest -> Head (+Z, +Y)
+        torso_left = (0.0, -ca, sa)    # Bottom side (L shoulder/hip)
+        torso_fwd = (-1.0, 0.0, 0.0)   # Chest faces -X (toward camera!)
+        q_body = gltf_lib.q_from_basis(torso_left, torso_up, torso_fwd)
+
+        # Position hips so bottom ankle (at -0.87 * torso_up + 0.105 * torso_left) rests cleanly at y = 0.06m
+        hip_z = 0.08
+        hip_y = p["hip_y"]
+        s.set_torso(
+            hips_pos=(0.0, hip_y, hip_z),
+            hips_rot=q_body,
+            spine_rot=(0.0, 0.0, 0.0, 1.0),
+            chest_rot=(0.0, 0.0, 0.0, 1.0),
+        )
+
+        # Stacked straight legs aligned with torso_up, resting outer edge of bottom L foot on floor (y ~ 0.05)
+        foot_z = hip_z - 0.85 * ca
+        foot_y_bot = max(0.055, hip_y - 0.85 * sa - 0.06)
+        s.solve_leg("L", ( 0.00, foot_y_bot,        foot_z), (-1.0, 0.0, 0.0), (-1.0, 0.0, 0.0), torso_up)
+        s.solve_leg("R", (-0.01, foot_y_bot + 0.15, foot_z), (-1.0, 0.0, 0.0), (-1.0, 0.0, 0.0), torso_up)
+
+        # Bottom supporting LEFT arm: upper arm vertical down to elbow at floor (y ~ 0.05), forearm 90° flat forward (-X)
+        sh_l = s.wp["UpperArm_L"]
+        elbow_y = max(0.045, sh_l[1] - LEN_UPPER_ARM)
+        hand_l_target = (sh_l[0] - LEN_FOREARM * 0.96, elbow_y, sh_l[2] + 0.02)
+        s.solve_arm("L", hand_l_target, (0.35, -0.94, 0.0))
+
+        # Top RIGHT arm: straight vertical lockout skyward (stacked directly over shoulder!)
+        sh_r = s.wp["UpperArm_R"]
+        hand_r_target = (sh_r[0], sh_r[1] + LEN_UPPER_ARM + LEN_FOREARM - 0.004, sh_r[2] + math.sin(deg(p["arm_top_tilt"])) * 0.05)
+        s.solve_arm("R", hand_r_target, (0.2, 0.0, -1.0))
+
+    phases = [
+        {"startT": 0.0, "endT": 0.30, "phaseKey": "SET", "inspectT": 0.14, "cueIndex": 0},
+        {"startT": 0.30, "endT": 0.72, "phaseKey": "SQUEEZE", "inspectT": 0.50, "cueIndex": 1},
+        {"startT": 0.72, "endT": 1.0, "phaseKey": "LOCKOUT", "inspectT": 0.86, "cueIndex": 2},
+    ]
+    bake_authored_clip(
+        "side_plank", "plank_iso", 3.0, 30, eval_fn, [], phases,
+        teaching_frame_t=0.50, default_yaw_deg=24.0,
+        form_guide="PLANK_ALIGNMENT", motion_path_target="HIP",
+    )
+
+
+def author_bear_crawl() -> None:
+    """
+    Crisp Athletic Tabletop Bear Crawl:
+      Flat horizontal tabletop back (y ~ 0.58), wrists under shoulders,
+      knees hovering 4-6 cm above floor (~90° hip & knee flexion) with tucked toes,
+      clear alternating contralateral stride (R hand + L foot <-> L hand + R foot).
+    """
+    # Continuous smooth sinusoidal treadmill crawl cycle (exact 0.00 mm loop closure!)
+    def eval_fn(t: float, s: RigPoseSolver) -> None:
+        phi = 2.0 * math.pi * t
+        s1 = math.sin(phi)
+        c1 = math.cos(phi)
+
+        # Subtle tabletop stabilization rhythm (no sagging or big sway)
+        hip_y = 0.56 + 0.012 * math.cos(2.0 * phi)
+        roll_deg = 2.5 * s1
+        yaw_deg = 3.5 * s1
+
+        # Torso horizontal facing +Z (+87° pitch forward from vertical)
+        s.set_torso(
+            hips_pos=(0.0, hip_y, -0.22),
+            hips_rot=q_euler_yxz(yaw_deg, 86.0, roll_deg),
+            spine_rot=q_euler_yxz(-yaw_deg * 0.4, 2.0, -roll_deg * 0.4),
+            chest_rot=q_euler_yxz(-yaw_deg * 0.4, 2.0, -roll_deg * 0.4),
+            neck_rot=q_euler_yxz(0.0, -28.0, 0.0),
+            head_rot=q_euler_yxz(0.0, -24.0, 0.0),
+        )
+
+        # Contralateral stride:
+        # Phase A (s1 > 0, peak at t=0.25): R hand & L foot swing forward; L hand & R foot plant & push back
+        # Phase B (s1 < 0, peak at t=0.75): L hand & R foot swing forward; R hand & L foot plant & push back
+        stride_h = 0.14
+        stride_f = 0.13
+
+        # Right hand: forward at t=0.25 (s1=+1), lifts slightly during forward swing (c1 > 0)
+        hr_z = 0.32 + stride_h * s1
+        hr_y = 0.040 + 0.055 * max(0.0, c1)
+        # Left hand: opposite phase (-s1, -c1)
+        hl_z = 0.32 - stride_h * s1
+        hl_y = 0.040 + 0.055 * max(0.0, -c1)
+
+        s.solve_arm("R", (-0.19, hr_y, hr_z), (-0.25, 0.20, -1.0))
+        s.solve_arm("L", ( 0.19, hl_y, hl_z), ( 0.25, 0.20, -1.0))
+
+        # Left foot pairs with Right hand (+s1 forward, lifts when c1 > 0); tucked toes on floor (y ~ 0.10 ankle -> toes y ~ 0.00!)
+        # Knee sits around z = -0.22 +- 0.08, y ~ 0.11 (hovering cleanly 4-6 cm above floor!)
+        fl_z = -0.50 + stride_f * s1
+        fl_y = 0.115 + 0.045 * max(0.0, c1)
+        fr_z = -0.50 - stride_f * s1
+        fr_y = 0.115 + 0.045 * max(0.0, -c1)
+
+        # Knee pole pointing forward-down (+Z, -Y) keeps knees hovering cleanly ~5 cm above floor!
+        s.solve_leg("L", ( 0.13, fl_y, fl_z), ( 0.05, -0.55, 0.85), (0.0, -0.78, 0.62), (0.0, 0.62, 0.78))
+        s.solve_leg("R", (-0.13, fr_y, fr_z), (-0.05, -0.55, 0.85), (0.0, -0.78, 0.62), (0.0, 0.62, 0.78))
+
+    phases = [
+        {"startT": 0.0, "endT": 0.20, "phaseKey": "SET", "inspectT": 0.06, "cueIndex": 0},
+        {"startT": 0.20, "endT": 0.56, "phaseKey": "DRIVE_UP", "inspectT": 0.25, "cueIndex": 1},
+        {"startT": 0.56, "endT": 1.0, "phaseKey": "REACH", "inspectT": 0.75, "cueIndex": 2},
+    ]
+    bake_authored_clip(
+        "bear_crawl", "locomotion", 1.8, 30, eval_fn, [], phases,
+        teaching_frame_t=0.25, default_yaw_deg=30.0,
+        form_guide="PLANK_ALIGNMENT", motion_path_target="HAND",
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--group", choices=["core", "olympic", "all"], default="core")
+    args = parser.parse_args()
+
+    if args.group in ("core", "all"):
+        author_arnold_press()
+        author_russian_twist()
+        author_tgu()
+        author_side_plank()
+        author_bear_crawl()
+
+
+if __name__ == "__main__":
+    main()
