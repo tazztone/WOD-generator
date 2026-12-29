@@ -101,10 +101,10 @@ def solve_two_bone_ik(
     l1: float,
     l2: float,
     pole_dir: Tuple[float, float, float],
-) -> Tuple[Tuple[float, float, float], Tuple[float, float, float]]:
+) -> Tuple[Tuple[float, float, float], Tuple[float, float, float], Tuple[float, float, float]]:
     """
-    Computes exact mid-joint (knee/elbow) and clamped end-joint (ankle/wrist) world positions
-    using Law of Cosines in the plane defined by `(target - root)` and `pole_dir`.
+    Computes exact mid-joint (knee/elbow), clamped end-joint (ankle/wrist), and the
+    exact orthogonalized unit bend-plane pole `pole_u` using Law of Cosines.
     """
     diff = gltf_lib.v_sub(target_pos, root_pos)
     dist = gltf_lib.v_len(diff)
@@ -114,12 +114,14 @@ def solve_two_bone_ik(
     axis = gltf_lib.v_norm(diff, (0.0, -1.0, 0.0))
     end_pos = gltf_lib.v_add(root_pos, gltf_lib.v_scale(axis, clamped_d))
 
-    # Orthogonalize pole vector against root->end axis
+    # Orthogonalize pole vector against root->end axis with dual fallback axes
     pole_ortho = gltf_lib.v_sub(pole_dir, gltf_lib.v_scale(axis, gltf_lib.v_dot(pole_dir, axis)))
     if gltf_lib.v_len(pole_ortho) < 1e-4:
-        # Fallback perpendicular
-        alt = (0.0, 0.0, 1.0) if abs(axis[2]) < 0.8 else (1.0, 0.0, 0.0)
-        pole_ortho = gltf_lib.v_sub(alt, gltf_lib.v_scale(axis, gltf_lib.v_dot(alt, axis)))
+        for alt in ((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)):
+            cand = gltf_lib.v_sub(alt, gltf_lib.v_scale(axis, gltf_lib.v_dot(alt, axis)))
+            if gltf_lib.v_len(cand) >= 1e-3:
+                pole_ortho = cand
+                break
     pole_u = gltf_lib.v_norm(pole_ortho)
 
     cos_a = (l1 * l1 + clamped_d * clamped_d - l2 * l2) / (2.0 * l1 * clamped_d)
@@ -133,7 +135,7 @@ def solve_two_bone_ik(
             gltf_lib.v_scale(pole_u, l1 * sin_a),
         ),
     )
-    return mid_pos, end_pos
+    return mid_pos, end_pos, pole_u
 
 
 def bone_world_rot_from_dir_and_up(
@@ -236,15 +238,27 @@ class RigPoseSolver:
         self._refresh_fk()
         up_b, lo_b, ft_b = f"UpperLeg_{side}", f"LowerLeg_{side}", f"Foot_{side}"
         hip_p = self.wp[up_b]
-        knee_p, ankle_p = solve_two_bone_ik(hip_p, ankle_target, LEN_THIGH, LEN_SHIN, knee_pole)
+        knee_p, ankle_p, pole_u = solve_two_bone_ik(hip_p, ankle_target, LEN_THIGH, LEN_SHIN, knee_pole)
 
         thigh_dir = gltf_lib.v_norm(gltf_lib.v_sub(knee_p, hip_p))
         shin_dir = gltf_lib.v_norm(gltf_lib.v_sub(ankle_p, knee_p))
-        # Knee pole ref = forward (+Z in leg rest pose)
-        q_up_w = bone_world_rot_from_dir_and_up(REST_DIR_LEG, (0.0, 0.0, 1.0), thigh_dir, knee_pole)
+        # Exact singularity-free patella (+Z) direction in the solved IK bend plane
+        pat_th = gltf_lib.v_norm(
+            gltf_lib.v_sub(pole_u, gltf_lib.v_scale(thigh_dir, gltf_lib.v_dot(pole_u, thigh_dir))),
+            pole_u,
+        )
+        pat_sh = gltf_lib.v_norm(
+            gltf_lib.v_sub(pole_u, gltf_lib.v_scale(shin_dir, gltf_lib.v_dot(pole_u, shin_dir))),
+            pole_u,
+        )
+        if gltf_lib.v_len(gltf_lib.v_cross(thigh_dir, shin_dir)) > 0.08:
+            tri_pat = gltf_lib.v_sub(thigh_dir, shin_dir)
+            assert gltf_lib.v_dot(tri_pat, pat_th) > 0.0, f"Knee pole convention inverted on {side}"
+
+        q_up_w = bone_world_rot_from_dir_and_up(REST_DIR_LEG, (0.0, 0.0, 1.0), thigh_dir, pat_th)
         self.local_r[up_b] = gltf_lib.q_mul(gltf_lib.q_conj(self.wr["Hips"]), q_up_w)
 
-        q_lo_w = bone_world_rot_from_dir_and_up(REST_DIR_LEG, (0.0, 0.0, 1.0), shin_dir, knee_pole)
+        q_lo_w = bone_world_rot_from_dir_and_up(REST_DIR_LEG, (0.0, 0.0, 1.0), shin_dir, pat_sh)
         self.local_r[lo_b] = gltf_lib.q_mul(gltf_lib.q_conj(q_up_w), q_lo_w)
 
         # Foot orientation: local +Z aligns with foot_world_fwd, local +Y aligns with foot_world_up
@@ -257,26 +271,73 @@ class RigPoseSolver:
         side: str,
         hand_target: Tuple[float, float, float],
         elbow_pole: Tuple[float, float, float],
-        forearm_twist_deg: float = 0.0,
+        pronation_deg: float = 0.0,
     ) -> None:
+        """
+        Solves 2-bone arm IK with singularity-free bend-plane olecranon orientation (`pole_u`)
+        and anatomical forearm pronation/supination split (`35% LowerArm / 65% Hand`):
+          - `pronation_deg =  0°`: neutral grip (palms facing inward)
+          - `pronation_deg = -90°`: supinated (palms facing athlete / up in curl)
+          - `pronation_deg = +90°`: pronated (palms facing forward / down)
+        """
         self._refresh_fk()
-        sh_b, ua_b, la_b = f"Shoulder_{side}", f"UpperArm_{side}", f"LowerArm_{side}"
+        sh_b, ua_b, la_b, ha_b = f"Shoulder_{side}", f"UpperArm_{side}", f"LowerArm_{side}", f"Hand_{side}"
         rest_d = REST_DIR_ARM_L if side == "L" else REST_DIR_ARM_R
         sh_p = self.wp[ua_b]
-        elbow_p, wrist_p = solve_two_bone_ik(sh_p, hand_target, LEN_UPPER_ARM, LEN_FOREARM, elbow_pole)
+        elbow_p, wrist_p, pole_u = solve_two_bone_ik(sh_p, hand_target, LEN_UPPER_ARM, LEN_FOREARM, elbow_pole)
 
         ua_dir = gltf_lib.v_norm(gltf_lib.v_sub(elbow_p, sh_p))
         la_dir = gltf_lib.v_norm(gltf_lib.v_sub(wrist_p, elbow_p))
 
-        q_ua_w = bone_world_rot_from_dir_and_up(rest_d, (0.0, 0.0, -1.0), ua_dir, elbow_pole)
+        # Exact singularity-free olecranon (-Z) direction in the solved IK bend plane (zero blend wobble at 0°..165°)
+        olec_ua = gltf_lib.v_norm(
+            gltf_lib.v_sub(pole_u, gltf_lib.v_scale(ua_dir, gltf_lib.v_dot(pole_u, ua_dir))),
+            pole_u,
+        )
+        olec_la = gltf_lib.v_norm(
+            gltf_lib.v_sub(pole_u, gltf_lib.v_scale(la_dir, gltf_lib.v_dot(pole_u, la_dir))),
+            pole_u,
+        )
+        if gltf_lib.v_len(gltf_lib.v_cross(ua_dir, la_dir)) > 0.08:
+            tri_olec = gltf_lib.v_sub(ua_dir, la_dir)
+            assert gltf_lib.v_dot(tri_olec, olec_ua) > 0.0, f"Elbow pole convention inverted on {side}"
+
+        q_ua_w = bone_world_rot_from_dir_and_up(rest_d, (0.0, 0.0, -1.0), ua_dir, olec_ua)
         self.local_r[ua_b] = gltf_lib.q_mul(gltf_lib.q_conj(self.wr[sh_b]), q_ua_w)
 
-        q_la_w = bone_world_rot_from_dir_and_up(rest_d, (0.0, 0.0, -1.0), la_dir, elbow_pole)
-        if abs(forearm_twist_deg) > 1e-3:
-            q_twist = gltf_lib.q_from_axis_angle(la_dir, deg(forearm_twist_deg))
-            q_la_w = gltf_lib.q_mul(q_twist, q_la_w)
-        self.local_r[la_b] = gltf_lib.q_mul(gltf_lib.q_conj(q_ua_w), q_la_w)
+        q_la_base = bone_world_rot_from_dir_and_up(rest_d, (0.0, 0.0, -1.0), la_dir, olec_la)
+        sign = 1.0 if side == "L" else -1.0
+        axial_rad = deg(pronation_deg) * sign
+        if abs(axial_rad) > 1e-4:
+            q_la_w = gltf_lib.q_mul(gltf_lib.q_from_axis_angle(la_dir, axial_rad * 0.35), q_la_base)
+            q_ha_w = gltf_lib.q_mul(gltf_lib.q_from_axis_angle(la_dir, axial_rad), q_la_base)
+            self.local_r[la_b] = gltf_lib.q_mul(gltf_lib.q_conj(q_ua_w), q_la_w)
+            self.local_r[ha_b] = gltf_lib.q_mul(gltf_lib.q_conj(q_la_w), q_ha_w)
+        else:
+            self.local_r[la_b] = gltf_lib.q_mul(gltf_lib.q_conj(q_ua_w), q_la_base)
+            self.local_r[ha_b] = (0.0, 0.0, 0.0, 1.0)
         self._refresh_fk()
+
+    def attach_hand_prop(self, side: str, prop_name: str, palm_offset: float = 0.036) -> None:
+        """
+        Locks a dumbbell/kettlebell prop cleanly to `Hand_{side}` using the hand's evaluated
+        world frame so shaft rotation matches forearm pronation/supination 1:1 with zero slip.
+        """
+        self._refresh_fk()
+        h_pos = self.wp[f"Hand_{side}"]
+        q_hand = self.wr[f"Hand_{side}"]
+        rest_d = REST_DIR_ARM_L if side == "L" else REST_DIR_ARM_R
+        # Forearm/finger axis (+Y of dumbbell), across-palm grip axis (+X of dumbbell shaft)
+        f_dir = gltf_lib.v_norm(gltf_lib.q_rot(q_hand, rest_d), (0.0, 1.0, 0.0))
+        grip_axis = gltf_lib.v_norm(gltf_lib.q_rot(q_hand, (0.0, 0.0, 1.0)), (1.0, 0.0, 0.0))
+        bx = gltf_lib.v_norm(
+            gltf_lib.v_sub(grip_axis, gltf_lib.v_scale(f_dir, gltf_lib.v_dot(grip_axis, f_dir))),
+            (1.0, 0.0, 0.0),
+        )
+        bz = gltf_lib.v_norm(gltf_lib.v_cross(bx, f_dir))
+        by = gltf_lib.v_norm(gltf_lib.v_cross(bz, bx))
+        palm_pos = gltf_lib.v_add(h_pos, gltf_lib.v_scale(f_dir, palm_offset))
+        self.set_prop(prop_name, palm_pos, gltf_lib.q_from_basis(bx, by, bz))
 
     def set_prop(self, prop_name: str, pos: Tuple[float, float, float], rot=(0.0, 0.0, 0.0, 1.0)) -> None:
         self.local_t[prop_name] = pos
@@ -381,71 +442,72 @@ def bake_authored_clip(
 
 def author_arnold_press() -> None:
     """
-    Authentic Arnold Press:
-      SET     (0.00..0.12): Supinated front rack — elbows tucked forward, palms facing athlete, DB shafts horizontal across chest.
-      PUSH    (0.12..0.46): Elbows flare laterally while dumbbells rotate smoothly 180° (supinated -> neutral -> pronated) as arms press overhead.
-      LOCKOUT (0.46..0.60): Straight-arm overhead stack, palms facing forward, DB shafts horizontal.
-      LOWER   (0.60..0.90): Controlled 180° reverse back into supinated front rack.
+    Biomechanical Arnold Press (3.4 s cycle with 1.5x eccentric lowering tempo):
+      SET     (0.00..0.12): Supinated front rack — elbows tucked forward-down in front of lower chest,
+                            palms facing athlete (`pronation=-85°`), DB shafts horizontal side-by-side.
+      PUSH    (0.12..0.44): Smooth shoulder horizontal abduction into scapular plane (~30° fwd) with
+                            elbows stacked under wrists while forearms, hands, and DBs pronate 170°
+                            synchronously into overhead drive.
+      LOCKOUT (0.44..0.56): Crisp athletic overhead stack (`~15°` soft elbow lock, 98.4% arm reach,
+                            +9° clavicle elevation), palms facing forward, DB shafts horizontal.
+      LOWER   (0.56..0.92): Controlled 1.5x slower eccentric reversal back into supinated front rack.
     """
+    # Compute exact lockout vertical offset above elevated shoulder for ~15° soft lock (never IK-clamps!)
+    arm_reach_lock = math.sqrt(LEN_UPPER_ARM**2 + LEN_FOREARM**2 + 2 * LEN_UPPER_ARM * LEN_FOREARM * math.cos(deg(15.0)))
+    assert arm_reach_lock <= (LEN_UPPER_ARM + LEN_FOREARM) * 0.992
+
     kfs = [
-        # t, hand_x, hand_y, hand_z, elbow_pole_x, elbow_pole_y, elbow_pole_z, spin_deg (0=supinated palms-in -> 90=neutral -> 180=pronated palms-fwd), spine_pitch
-        (0.00, {"hx": 0.165, "hy": 1.46, "hz": 0.25, "px": 0.10, "py": -0.60, "pz":  0.80, "spin":   0.0, "sp":  2.0}),
-        (0.12, {"hx": 0.165, "hy": 1.46, "hz": 0.25, "px": 0.10, "py": -0.60, "pz":  0.80, "spin":   0.0, "sp":  2.0}),
-        (0.28, {"hx": 0.345, "hy": 1.62, "hz": 0.11, "px": 0.92, "py": -0.35, "pz":  0.15, "spin":  92.0, "sp": -1.5}),
-        (0.46, {"hx": 0.235, "hy": 2.02, "hz": 0.02, "px": 0.70, "py": -0.15, "pz":  0.20, "spin": 180.0, "sp": -2.5}),
-        (0.60, {"hx": 0.235, "hy": 2.02, "hz": 0.02, "px": 0.70, "py": -0.15, "pz":  0.20, "spin": 180.0, "sp": -2.5}),
-        (0.76, {"hx": 0.345, "hy": 1.62, "hz": 0.11, "px": 0.92, "py": -0.35, "pz":  0.15, "spin":  92.0, "sp": -1.5}),
-        (0.90, {"hx": 0.165, "hy": 1.46, "hz": 0.25, "px": 0.10, "py": -0.60, "pz":  0.80, "spin":   0.0, "sp":  2.0}),
-        (1.00, {"hx": 0.165, "hy": 1.46, "hz": 0.25, "px": 0.10, "py": -0.60, "pz":  0.80, "spin":   0.0, "sp":  2.0}),
+        # t, hx, hy_rel_sh (relative to elevated shoulder Y), hz, px, py, pz, pron_deg, sh_elev, sp
+        # At SET: elbows tucked forward -> olecranon points +Z -> pron=-85° turns palms to face athlete (-Z), DBs horizontal!
+        (0.00, {"hx": 0.155, "hy":  0.03, "hz": 0.29, "px": 0.10, "py": -0.68, "pz":  0.72, "pron": -85.0, "sh": 0.0, "sp":  1.5}),
+        (0.12, {"hx": 0.155, "hy":  0.03, "hz": 0.29, "px": 0.10, "py": -0.68, "pz":  0.72, "pron": -85.0, "sh": 0.0, "sp":  1.5}),
+        # Mid-arc open & rotate: shoulder externally rotates + abducts into scapular plane (~90° elbow bend, wrists stacked over elbows),
+        # while forearm pronates smoothly through neutral (-85° -> -40°) so palms turn smoothly from facing-face -> neutral -> forward!
+        (0.27, {"hx": 0.375, "hy":  0.24, "hz": 0.11, "px": 0.72, "py": -0.68, "pz":  0.12, "pron": -38.0, "sh": 3.5, "sp": -1.0}),
+        # Overhead lockout: shoulder abducted with elbows under bar/DBs, pron=-18° aligns palms PURE FORWARD (+Z) & DB shafts HORIZONTAL (+-X)!
+        (0.44, {"hx": 0.220, "hy": arm_reach_lock - 0.006, "hz": 0.02, "px": 0.88, "py": -0.40, "pz": -0.22, "pron": -18.0, "sh": 9.0, "sp": -2.0}),
+        (0.56, {"hx": 0.220, "hy": arm_reach_lock - 0.006, "hz": 0.02, "px": 0.88, "py": -0.40, "pz": -0.22, "pron": -18.0, "sh": 9.0, "sp": -2.0}),
+        # Controlled 1.5x slower eccentric reversal
+        (0.75, {"hx": 0.375, "hy":  0.24, "hz": 0.11, "px": 0.72, "py": -0.68, "pz":  0.12, "pron": -38.0, "sh": 3.5, "sp": -1.0}),
+        (0.92, {"hx": 0.155, "hy":  0.03, "hz": 0.29, "px": 0.10, "py": -0.68, "pz":  0.72, "pron": -85.0, "sh": 0.0, "sp":  1.5}),
+        (1.00, {"hx": 0.155, "hy":  0.03, "hz": 0.29, "px": 0.10, "py": -0.68, "pz":  0.72, "pron": -85.0, "sh": 0.0, "sp":  1.5}),
     ]
 
     def eval_fn(t: float, s: RigPoseSolver) -> None:
         p = eval_keyframes(kfs, t, ease_cos)
+        sh_elev = p["sh"]
         s.set_torso(
             hips_pos=(0.0, 0.950, 0.0),
             hips_rot=q_euler_yxz(0.0, 0.0, 0.0),
             spine_rot=q_euler_yxz(0.0, p["sp"] * 0.5, 0.0),
             chest_rot=q_euler_yxz(0.0, p["sp"] * 0.5, 0.0),
             head_rot=q_euler_yxz(0.0, -p["sp"] * 0.8, 0.0),
+            sh_l_rot=q_euler_yxz(0.0, 0.0,  sh_elev),
+            sh_r_rot=q_euler_yxz(0.0, 0.0, -sh_elev),
         )
-        # Athletic hip-width grounded stance
         s.solve_leg("L", ( 0.135, 0.080, 0.0), ( 0.04, 0.0, 1.0))
         s.solve_leg("R", (-0.135, 0.080, 0.0), (-0.04, 0.0, 1.0))
 
-        # Bilateral Arnold press arms
-        s.solve_arm("L", ( p["hx"], p["hy"], p["hz"]), ( p["px"], p["py"], p["pz"]))
-        s.solve_arm("R", (-p["hx"], p["hy"], p["hz"]), (-p["px"], p["py"], p["pz"]))
+        sh_y = s.wp["UpperArm_L"][1]
+        hand_y = sh_y + p["hy"]
+        s.solve_arm("L", ( p["hx"], hand_y, p["hz"]), ( p["px"], p["py"], p["pz"]), pronation_deg=p["pron"])
+        s.solve_arm("R", (-p["hx"], hand_y, p["hz"]), (-p["px"], p["py"], p["pz"]), pronation_deg=p["pron"])
 
-        # Dumbbell orientations: visibly rotate 180° around vertical forearm/grip axis!
-        # spin=0 (supinated front-rack): shaft horizontal (+-X) with subtle 15° inward V;
-        # spin=90 (mid-arc): shaft neutral (+Z forward-back) as elbows open out;
-        # spin=180 (pronated overhead): shaft horizontal (+-X) palms forward!
-        for side, sign, prop_name in [("L", 1.0, "Prop_Hand_L"), ("R", -1.0, "Prop_Hand_R")]:
-            h_pos = s.wp[f"Hand_{side}"]
-            f_dir = gltf_lib.v_norm(gltf_lib.v_sub(h_pos, s.wp[f"LowerArm_{side}"]), (0.0, 1.0, 0.0))
-            # Rotate shaft cleanly in the horizontal plane perpendicular to forearm
-            theta = deg(p["spin"] * sign)
-            # At spin=0: L shaft=(-cos15, 0, +sin15), R shaft=(+cos15, 0, +sin15) -> smoothly sweeps through +Z to horizontal
-            base_yaw = deg(-14.0 * sign) + theta
-            pref = (math.cos(base_yaw), 0.0, math.sin(base_yaw))
-            bx = gltf_lib.v_norm(gltf_lib.v_sub(pref, gltf_lib.v_scale(f_dir, gltf_lib.v_dot(pref, f_dir))), (1.0, 0.0, 0.0))
-            by = f_dir
-            bz = gltf_lib.v_norm(gltf_lib.v_cross(bx, by))
-            by = gltf_lib.v_norm(gltf_lib.v_cross(bz, bx))
-            palm_pos = gltf_lib.v_add(h_pos, gltf_lib.v_scale(f_dir, 0.035))
-            s.set_prop(prop_name, palm_pos, gltf_lib.q_from_basis(bx, by, bz))
+        # Lock dumbbells directly to evaluated Hand world frame so palm + DB rotate 1:1 with zero slip!
+        s.attach_hand_prop("L", "Prop_Hand_L", palm_offset=0.036)
+        s.attach_hand_prop("R", "Prop_Hand_R", palm_offset=0.036)
 
     phases = [
         {"startT": 0.0, "endT": 0.12, "phaseKey": "SET", "inspectT": 0.06, "cueIndex": 0},
-        {"startT": 0.12, "endT": 0.46, "phaseKey": "PUSH", "inspectT": 0.28, "cueIndex": 1},
-        {"startT": 0.46, "endT": 0.60, "phaseKey": "LOCKOUT", "inspectT": 0.53, "cueIndex": 2},
-        {"startT": 0.60, "endT": 0.90, "phaseKey": "LOWER", "inspectT": 0.76, "cueIndex": 1},
-        {"startT": 0.90, "endT": 1.0, "phaseKey": "SET", "inspectT": 0.95, "cueIndex": 0},
+        {"startT": 0.12, "endT": 0.44, "phaseKey": "PUSH", "inspectT": 0.27, "cueIndex": 1},
+        {"startT": 0.44, "endT": 0.56, "phaseKey": "LOCKOUT", "inspectT": 0.50, "cueIndex": 2},
+        {"startT": 0.56, "endT": 0.92, "phaseKey": "LOWER", "inspectT": 0.75, "cueIndex": 1},
+        {"startT": 0.92, "endT": 1.0, "phaseKey": "SET", "inspectT": 0.96, "cueIndex": 0},
     ]
     bake_authored_clip(
-        "arnold_press", "strength_gym", 3.2, 30, eval_fn,
+        "arnold_press", "strength_gym", 3.4, 30, eval_fn,
         ["Prop_Hand_R", "Prop_Hand_L"], phases,
-        teaching_frame_t=0.28, default_yaw_deg=42.0,
+        teaching_frame_t=0.27, default_yaw_deg=42.0,
         form_guide="LOCKOUT_STACK", motion_path_target="HAND",
     )
 
@@ -468,9 +530,9 @@ def author_russian_twist() -> None:
     def eval_fn(t: float, s: RigPoseSolver) -> None:
         p = eval_keyframes(kfs, t, ease_cos)
         tw = p["tw"]
-        # Seated on sit-bones (y=0.13), torso reclined 38° backward (-X pitch leans back!)
+        # Seated on sit-bones (y=0.145 clears sculpted glute mesh cleanly above y=0)
         s.set_torso(
-            hips_pos=(0.0, 0.135, -0.06),
+            hips_pos=(0.0, 0.145, -0.06),
             hips_rot=q_euler_yxz(-tw * 0.08, -36.0, 0.0),
             spine_rot=q_euler_yxz(tw * 0.42, -4.0, -tw * 0.06),
             chest_rot=q_euler_yxz(tw * 0.58, 6.0, -tw * 0.08),
@@ -509,41 +571,41 @@ def author_tgu() -> None:
       0.68 -> 0.78 -> 0.88 -> 1.00: Exact controlled reverse back to supine.
     """
     kfs = [
-        # Supine start (head toward -Z, feet toward +Z; hips_pitch = -86° lies on back!)
+        # Supine start (head toward -Z, feet toward +Z; hips_pitch = -86° lies on back; cleared for back/glute mesh thickness)
         (0.00, {
-            "hp": (0.00, 0.12, -0.05), "hyaw": 0.0, "hpitch": -86.0, "hroll": 0.0,
+            "hp": (0.00, 0.165, -0.05), "hyaw": 0.0, "hpitch": -86.0, "hroll": 0.0,
             "sp_p": 4.0, "sp_y": 0.0, "ch_p": 4.0, "ch_y": 0.0,
             "af_r": (-0.16, 0.08,  0.44), "kp_r": (-0.10, 1.0,  0.15), "ff_r": (0.0, 0.0, 1.0),
-            "af_l": ( 0.28, 0.08,  0.76), "kp_l": ( 0.10, 1.0,  0.10), "ff_l": (0.2, 0.6, 0.75),
-            "hl":   ( 0.48, 0.06, -0.28), "pl":   ( 0.60, -0.4, -0.20),
-            "hr_off": (0.0, 0.58, 0.02), "gaze": 0.85,
+            "af_l": ( 0.28, 0.105,  0.76), "kp_l": ( 0.10, 1.0,  0.10), "ff_l": (0.2, 0.6, 0.75),
+            "hl":   ( 0.48, 0.085, -0.28), "pl":   ( 0.60, -0.4, -0.20),
+            "hr_off": (0.0, 0.57, 0.02), "gaze": 0.85,
         }),
         # Roll onto L elbow (true 3D torso roll + pitch up!)
         (0.13, {
-            "hp": (0.02, 0.14, -0.02), "hyaw": 14.0, "hpitch": -54.0, "hroll": -22.0,
+            "hp": (0.02, 0.185, -0.02), "hyaw": 14.0, "hpitch": -54.0, "hroll": -22.0,
             "sp_p": 8.0, "sp_y": -10.0, "ch_p": 6.0, "ch_y": -12.0,
             "af_r": (-0.17, 0.08,  0.44), "kp_r": (-0.15, 1.0,  0.20), "ff_r": (0.0, 0.0, 1.0),
-            "af_l": ( 0.28, 0.08,  0.74), "kp_l": ( 0.15, 1.0,  0.10), "ff_l": (0.2, 0.5, 0.82),
-            "hl":   ( 0.44, 0.06, -0.14), "pl":   ( 0.35, -0.95, -0.45),
-            "hr_off": (0.0, 0.58, 0.0), "gaze": 0.85,
+            "af_l": ( 0.28, 0.105,  0.74), "kp_l": ( 0.15, 1.0,  0.10), "ff_l": (0.2, 0.5, 0.82),
+            "hl":   ( 0.44, 0.095, -0.14), "pl":   ( 0.35, -0.95, -0.45),
+            "hr_off": (0.0, 0.57, 0.0), "gaze": 0.85,
         }),
         # Tall L hand post + high hip bridge (sweeping L leg back under hips)
         (0.24, {
-            "hp": (0.02, 0.38,  0.04), "hyaw": 18.0, "hpitch": -26.0, "hroll": -18.0,
+            "hp": (0.02, 0.415,  0.04), "hyaw": 18.0, "hpitch": -26.0, "hroll": -18.0,
             "sp_p": 6.0, "sp_y": -12.0, "ch_p": 4.0, "ch_y": -10.0,
             "af_r": (-0.16, 0.08,  0.42), "kp_r": (-0.12, 0.7,  0.70), "ff_r": (0.0, 0.0, 1.0),
-            "af_l": ( 0.18, 0.08,  0.18), "kp_l": ( 0.30, 0.1,  0.90), "ff_l": (0.1, 0.0, 1.0),
-            "hl":   ( 0.38, 0.05, -0.26), "pl":   ( 0.60, 0.1, -0.60),
-            "hr_off": (0.0, 0.58, 0.0), "gaze": 0.85,
+            "af_l": ( 0.18, 0.105,  0.18), "kp_l": ( 0.30, 0.1,  0.90), "ff_l": (0.1, 0.0, 1.0),
+            "hl":   ( 0.38, 0.095, -0.26), "pl":   ( 0.60, 0.1, -0.60),
+            "hr_off": (0.0, 0.57, 0.0), "gaze": 0.85,
         }),
         # Tall half-kneeling stack [TEACHING_FRAME]: L knee grounded behind, R foot planted forward, R arm plumb vertical!
         (0.36, {
-            "hp": (0.00, 0.54,  0.04), "hyaw": 4.0, "hpitch": 2.0, "hroll": 0.0,
+            "hp": (0.00, 0.585,  0.04), "hyaw": 4.0, "hpitch": 2.0, "hroll": 0.0,
             "sp_p": 0.0, "sp_y": 0.0, "ch_p": 0.0, "ch_y": 0.0,
             "af_r": (-0.14, 0.08,  0.42), "kp_r": (-0.08, 0.2,  1.00), "ff_r": (0.0, 0.0, 1.0),
-            "af_l": ( 0.12, 0.08, -0.44), "kp_l": ( 0.06, -0.45, 0.88), "ff_l": (0.0, -0.68, 0.73),
-            "hl":   ( 0.42, 0.84,  0.04), "pl":   ( 0.70, -0.5, -0.40),
-            "hr_off": (0.0, 0.58, 0.0), "gaze": 0.55,
+            "af_l": ( 0.12, 0.225, -0.44), "kp_l": ( 0.06, -0.45, 0.88), "ff_l": (0.0, -0.68, 0.73),
+            "hl":   ( 0.42, 0.88,  0.04), "pl":   ( 0.70, -0.5, -0.40),
+            "hr_off": (0.0, 0.57, 0.0), "gaze": 0.55,
         }),
         # Full standing overhead lockout
         (0.50, {
@@ -552,7 +614,7 @@ def author_tgu() -> None:
             "af_r": (-0.13, 0.08,  0.02), "kp_r": (-0.05, 0.0,  1.00), "ff_r": (0.0, 0.0, 1.0),
             "af_l": ( 0.13, 0.08, -0.02), "kp_l": ( 0.05, 0.0,  1.00), "ff_l": (0.0, 0.0, 1.0),
             "hl":   ( 0.40, 1.00,  0.02), "pl":   ( 0.65, -0.5, -0.50),
-            "hr_off": (0.0, 0.58, 0.0), "gaze": 0.15,
+            "hr_off": (0.0, 0.57, 0.0), "gaze": 0.15,
         }),
         (0.58, {
             "hp": (0.00, 0.95,  0.00), "hyaw": 0.0, "hpitch": 0.0, "hroll": 0.0,
@@ -560,40 +622,40 @@ def author_tgu() -> None:
             "af_r": (-0.13, 0.08,  0.02), "kp_r": (-0.05, 0.0,  1.00), "ff_r": (0.0, 0.0, 1.0),
             "af_l": ( 0.13, 0.08, -0.02), "kp_l": ( 0.05, 0.0,  1.00), "ff_l": (0.0, 0.0, 1.0),
             "hl":   ( 0.40, 1.00,  0.02), "pl":   ( 0.65, -0.5, -0.50),
-            "hr_off": (0.0, 0.58, 0.0), "gaze": 0.15,
+            "hr_off": (0.0, 0.57, 0.0), "gaze": 0.15,
         }),
         # Controlled reverse: half-kneel -> tall hand post -> elbow -> supine
         (0.70, {
-            "hp": (0.00, 0.54,  0.04), "hyaw": 4.0, "hpitch": 2.0, "hroll": 0.0,
+            "hp": (0.00, 0.585,  0.04), "hyaw": 4.0, "hpitch": 2.0, "hroll": 0.0,
             "sp_p": 0.0, "sp_y": 0.0, "ch_p": 0.0, "ch_y": 0.0,
             "af_r": (-0.14, 0.08,  0.42), "kp_r": (-0.08, 0.2,  1.00), "ff_r": (0.0, 0.0, 1.0),
-            "af_l": ( 0.12, 0.08, -0.44), "kp_l": ( 0.06, -0.45, 0.88), "ff_l": (0.0, -0.68, 0.73),
-            "hl":   ( 0.42, 0.84,  0.04), "pl":   ( 0.70, -0.5, -0.40),
-            "hr_off": (0.0, 0.58, 0.0), "gaze": 0.55,
+            "af_l": ( 0.12, 0.225, -0.44), "kp_l": ( 0.06, -0.45, 0.88), "ff_l": (0.0, -0.68, 0.73),
+            "hl":   ( 0.42, 0.88,  0.04), "pl":   ( 0.70, -0.5, -0.40),
+            "hr_off": (0.0, 0.57, 0.0), "gaze": 0.55,
         }),
         (0.80, {
-            "hp": (0.02, 0.38,  0.04), "hyaw": 18.0, "hpitch": -26.0, "hroll": -18.0,
+            "hp": (0.02, 0.415,  0.04), "hyaw": 18.0, "hpitch": -26.0, "hroll": -18.0,
             "sp_p": 6.0, "sp_y": -12.0, "ch_p": 4.0, "ch_y": -10.0,
             "af_r": (-0.16, 0.08,  0.42), "kp_r": (-0.12, 0.7,  0.70), "ff_r": (0.0, 0.0, 1.0),
-            "af_l": ( 0.18, 0.08,  0.18), "kp_l": ( 0.30, 0.1,  0.90), "ff_l": (0.1, 0.0, 1.0),
-            "hl":   ( 0.38, 0.05, -0.26), "pl":   ( 0.60, 0.1, -0.60),
-            "hr_off": (0.0, 0.58, 0.0), "gaze": 0.85,
+            "af_l": ( 0.18, 0.105,  0.18), "kp_l": ( 0.30, 0.1,  0.90), "ff_l": (0.1, 0.0, 1.0),
+            "hl":   ( 0.38, 0.095, -0.26), "pl":   ( 0.60, 0.1, -0.60),
+            "hr_off": (0.0, 0.57, 0.0), "gaze": 0.85,
         }),
         (0.90, {
-            "hp": (0.02, 0.14, -0.02), "hyaw": 14.0, "hpitch": -54.0, "hroll": -22.0,
+            "hp": (0.02, 0.185, -0.02), "hyaw": 14.0, "hpitch": -54.0, "hroll": -22.0,
             "sp_p": 8.0, "sp_y": -10.0, "ch_p": 6.0, "ch_y": -12.0,
             "af_r": (-0.17, 0.08,  0.44), "kp_r": (-0.15, 1.0,  0.20), "ff_r": (0.0, 0.0, 1.0),
-            "af_l": ( 0.28, 0.08,  0.74), "kp_l": ( 0.15, 1.0,  0.10), "ff_l": (0.2, 0.5, 0.82),
-            "hl":   ( 0.44, 0.06, -0.14), "pl":   ( 0.35, -0.95, -0.45),
-            "hr_off": (0.0, 0.58, 0.0), "gaze": 0.85,
+            "af_l": ( 0.28, 0.105,  0.74), "kp_l": ( 0.15, 1.0,  0.10), "ff_l": (0.2, 0.5, 0.82),
+            "hl":   ( 0.44, 0.095, -0.14), "pl":   ( 0.35, -0.95, -0.45),
+            "hr_off": (0.0, 0.57, 0.0), "gaze": 0.85,
         }),
         (1.00, {
-            "hp": (0.00, 0.12, -0.05), "hyaw": 0.0, "hpitch": -86.0, "hroll": 0.0,
+            "hp": (0.00, 0.165, -0.05), "hyaw": 0.0, "hpitch": -86.0, "hroll": 0.0,
             "sp_p": 4.0, "sp_y": 0.0, "ch_p": 4.0, "ch_y": 0.0,
             "af_r": (-0.16, 0.08,  0.44), "kp_r": (-0.10, 1.0,  0.15), "ff_r": (0.0, 0.0, 1.0),
-            "af_l": ( 0.28, 0.08,  0.76), "kp_l": ( 0.10, 1.0,  0.10), "ff_l": (0.2, 0.6, 0.75),
-            "hl":   ( 0.48, 0.06, -0.28), "pl":   ( 0.60, -0.4, -0.20),
-            "hr_off": (0.0, 0.58, 0.02), "gaze": 0.85,
+            "af_l": ( 0.28, 0.105,  0.76), "kp_l": ( 0.10, 1.0,  0.10), "ff_l": (0.2, 0.6, 0.75),
+            "hl":   ( 0.48, 0.085, -0.28), "pl":   ( 0.60, -0.4, -0.20),
+            "hr_off": (0.0, 0.57, 0.02), "gaze": 0.85,
         }),
     ]
 
@@ -670,9 +732,9 @@ def author_side_plank() -> None:
     #   L shoulder is at +X_local = (0, -cos(a), +sin(a)) -> BOTTOM!
     #   Chest front (+Z_local) = (-1, 0, 0) -> faces Side 0° and 3/4 +24° cameras directly!
     kfs = [
-        (0.00, {"slope": 16.5, "hip_y": 0.31, "arm_top_tilt": 0.0}),
-        (0.50, {"slope": 19.5, "hip_y": 0.36, "arm_top_tilt": 3.0}),
-        (1.00, {"slope": 16.5, "hip_y": 0.31, "arm_top_tilt": 0.0}),
+        (0.00, {"slope": 16.5, "hip_y": 0.365, "arm_top_tilt": 0.0}),
+        (0.50, {"slope": 19.5, "hip_y": 0.415, "arm_top_tilt": 3.0}),
+        (1.00, {"slope": 16.5, "hip_y": 0.365, "arm_top_tilt": 0.0}),
     ]
 
     def eval_fn(t: float, s: RigPoseSolver) -> None:
@@ -694,15 +756,15 @@ def author_side_plank() -> None:
             chest_rot=(0.0, 0.0, 0.0, 1.0),
         )
 
-        # Stacked straight legs aligned with torso_up, resting outer edge of bottom L foot on floor (y ~ 0.05)
+        # Stacked straight legs aligned with torso_up, resting outer edge of bottom L foot flush on floor (y >= 0.00)
         foot_z = hip_z - 0.85 * ca
-        foot_y_bot = max(0.055, hip_y - 0.85 * sa - 0.06)
+        foot_y_bot = max(0.080, hip_y - 0.85 * sa - 0.05)
         s.solve_leg("L", ( 0.00, foot_y_bot,        foot_z), (-1.0, 0.0, 0.0), (-1.0, 0.0, 0.0), torso_up)
         s.solve_leg("R", (-0.01, foot_y_bot + 0.15, foot_z), (-1.0, 0.0, 0.0), (-1.0, 0.0, 0.0), torso_up)
 
-        # Bottom supporting LEFT arm: upper arm vertical down to elbow at floor (y ~ 0.05), forearm 90° flat forward (-X)
+        # Bottom supporting LEFT arm: upper arm vertical down to elbow at floor (radius ~4.5cm -> center at y=0.055)
         sh_l = s.wp["UpperArm_L"]
-        elbow_y = max(0.045, sh_l[1] - LEN_UPPER_ARM)
+        elbow_y = max(0.060, sh_l[1] - LEN_UPPER_ARM)
         hand_l_target = (sh_l[0] - LEN_FOREARM * 0.96, elbow_y, sh_l[2] + 0.02)
         s.solve_arm("L", hand_l_target, (0.35, -0.94, 0.0))
 
@@ -736,8 +798,8 @@ def author_bear_crawl() -> None:
         s1 = math.sin(phi)
         c1 = math.cos(phi)
 
-        # Subtle tabletop stabilization rhythm (no sagging or big sway)
-        hip_y = 0.56 + 0.012 * math.cos(2.0 * phi)
+        # Subtle tabletop stabilization rhythm (no sagging or big sway; height clears mesh radius cleanly above y=0)
+        hip_y = 0.61 + 0.012 * math.cos(2.0 * phi)
         roll_deg = 2.5 * s1
         yaw_deg = 3.5 * s1
 
@@ -764,17 +826,20 @@ def author_bear_crawl() -> None:
         hl_z = 0.32 - stride_h * s1
         hl_y = 0.040 + 0.055 * max(0.0, -c1)
 
+        # Left foot pairs with Right hand (+s1 forward, lifts when c1 > 0); tucked toes flush on floor (y >= 0.00)
+        # Knee sits around z = -0.22 +- 0.08, y ~ 0.13 (hovering cleanly above floor!)
+        fl_z = -0.50 + stride_f * s1
+        fl_y = 0.225 + 0.045 * max(0.0, c1)
+        fr_z = -0.50 - stride_f * s1
+        fr_y = 0.225 + 0.045 * max(0.0, -c1)
+
+        # Right hand / left hand wrists stay cleanly above floor (palm thickness ~3.5cm)
+        hr_y = 0.105 + 0.055 * max(0.0, c1)
+        hl_y = 0.105 + 0.055 * max(0.0, -c1)
         s.solve_arm("R", (-0.19, hr_y, hr_z), (-0.25, 0.20, -1.0))
         s.solve_arm("L", ( 0.19, hl_y, hl_z), ( 0.25, 0.20, -1.0))
 
-        # Left foot pairs with Right hand (+s1 forward, lifts when c1 > 0); tucked toes on floor (y ~ 0.10 ankle -> toes y ~ 0.00!)
-        # Knee sits around z = -0.22 +- 0.08, y ~ 0.11 (hovering cleanly 4-6 cm above floor!)
-        fl_z = -0.50 + stride_f * s1
-        fl_y = 0.115 + 0.045 * max(0.0, c1)
-        fr_z = -0.50 - stride_f * s1
-        fr_y = 0.115 + 0.045 * max(0.0, -c1)
-
-        # Knee pole pointing forward-down (+Z, -Y) keeps knees hovering cleanly ~5 cm above floor!
+        # Knee pole pointing forward-down (+Z, -Y) keeps knees hovering cleanly ~6 cm above floor!
         s.solve_leg("L", ( 0.13, fl_y, fl_z), ( 0.05, -0.55, 0.85), (0.0, -0.78, 0.62), (0.0, 0.62, 0.78))
         s.solve_leg("R", (-0.13, fr_y, fr_z), (-0.05, -0.55, 0.85), (0.0, -0.78, 0.62), (0.0, 0.62, 0.78))
 
