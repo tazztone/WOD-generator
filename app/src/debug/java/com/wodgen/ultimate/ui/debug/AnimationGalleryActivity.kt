@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wodgen.ultimate.data.ExerciseRepository
 import com.wodgen.ultimate.data.TrainingMode
 import com.wodgen.ultimate.ui.animation3d.FilamentRuntime
 import com.wodgen.ultimate.ui.animation3d.GltfManifestRepository
@@ -68,6 +69,7 @@ class AnimationGalleryActivity : ComponentActivity() {
 @Composable
 private fun AnimationGalleryScreen() {
     val context = LocalContext.current
+    val exerciseMap = remember { ExerciseRepository.getExerciseMap(context) }
     val packs = remember {
         val manifest = GltfManifestRepository.getManifest(context)
         manifest?.clips?.values
@@ -150,7 +152,12 @@ private fun AnimationGalleryScreen() {
 
         if (stressMountVisible) {
             CompositionLocalProvider(LocalStageRendererMode provides StageRendererMode.FORCE_FILAMENT) {
-                ExerciseAnimationStage(clip = clip, exerciseName = clip.exerciseId, lang = "en")
+                ExerciseAnimationStage(
+                    clip = clip,
+                    exerciseName = clip.exerciseId,
+                    lang = "en",
+                    targetMuscles = exerciseMap[clip.exerciseId]?.muscles.orEmpty()
+                )
             }
         } else {
             Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {

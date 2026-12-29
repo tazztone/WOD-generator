@@ -20,6 +20,7 @@ import com.google.android.filament.Camera
 import com.google.android.filament.EntityManager
 import com.google.android.filament.IndirectLight
 import com.google.android.filament.LightManager
+import com.google.android.filament.MaterialInstance
 import com.google.android.filament.Renderer
 import com.google.android.filament.Scene
 import com.google.android.filament.Skybox
@@ -32,6 +33,7 @@ import com.wodgen.ultimate.engine.animation.MotionPathTarget
 import com.wodgen.ultimate.engine.animation.gltf.CanonicalRigNames
 import com.wodgen.ultimate.engine.animation.gltf.GltfClipEntry
 import com.wodgen.ultimate.engine.animation.gltf.ManifestPhaseWindow
+import com.wodgen.ultimate.engine.animation.gltf.MuscleHeatmapPalette
 import java.nio.ByteBuffer
 import kotlin.math.PI
 import kotlin.math.cos
@@ -71,6 +73,8 @@ internal class FilamentStageController(
     private var packAsset: FilamentAsset? = null
     private val bindLocalTransforms = HashMap<Int, FloatArray>()
     private val jointEntities = HashMap<String, Int>()
+    private val muscleMaterials = HashMap<String, MaterialInstance>()
+    private var bodyMaterial: MaterialInstance? = null
     private val propAssets = mutableListOf<FilamentAsset>()
 
     private var activeClip: GltfClipEntry? = null
@@ -79,6 +83,8 @@ internal class FilamentStageController(
     private var currentYawDeg: Float = 26f
     private var currentPitchDeg: Float = 10f
     private var accentColor: Color = Color(0xFFD2FF3A)
+    private var currentMuscles: List<String> = emptyList()
+    private var heatmapEnabled: Boolean = false
     private var continuous: Boolean = false
     private var dirty: Boolean = true
     private var callbackScheduled: Boolean = false
@@ -202,6 +208,7 @@ internal class FilamentStageController(
         resetToBindPose()
         rebuildProps(entry)
         applyAccentMaterial(accentColor)
+        applyMuscleHeatmap(currentMuscles, heatmapEnabled)
         preSampleMotionPath3D(entry)
         requestRender()
     }
@@ -211,10 +218,13 @@ internal class FilamentStageController(
         yawDeg: Float,
         pitchDeg: Float,
         accent: Color,
+        targetMuscles: List<String>,
+        showMuscleHeatmap: Boolean,
         isContinuous: Boolean
     ) {
         if (destroyed) return
         val accentChanged = accent != accentColor
+        val heatmapChanged = targetMuscles != currentMuscles || showMuscleHeatmap != heatmapEnabled
         val poseChanged = t != currentT || yawDeg != currentYawDeg || pitchDeg != currentPitchDeg
         currentT = t
         currentYawDeg = yawDeg
@@ -224,7 +234,12 @@ internal class FilamentStageController(
             accentColor = accent
             applyAccentMaterial(accent)
         }
-        if (poseChanged || accentChanged || isContinuous) {
+        if (heatmapChanged) {
+            currentMuscles = targetMuscles
+            heatmapEnabled = showMuscleHeatmap
+            applyMuscleHeatmap(targetMuscles, showMuscleHeatmap)
+        }
+        if (poseChanged || accentChanged || heatmapChanged || isContinuous) {
             requestRender()
         }
     }
@@ -388,9 +403,11 @@ internal class FilamentStageController(
         packAsset = asset
         loadedPackPath = assetPath
 
-        // Cache bind-pose local transforms & named joint entities for clean clip switching and overlays
+        // Cache bind-pose local transforms, named joint entities, and muscle MaterialInstances
         bindLocalTransforms.clear()
         jointEntities.clear()
+        muscleMaterials.clear()
+        bodyMaterial = null
         val tm = engine.transformManager
         val trackedNames = buildSet {
             addAll(CanonicalRigNames.DEFORMING_BONES)
@@ -406,6 +423,15 @@ internal class FilamentStageController(
                     tm.getTransform(inst, mat)
                     bindLocalTransforms[entity] = mat
                 }
+            }
+        }
+        for (mi in asset.instance.materialInstances) {
+            val mName = mi.name
+            if (mName == CanonicalRigNames.MAT_BODY) {
+                bodyMaterial = mi
+            } else if (mName.startsWith(CanonicalRigNames.MUSCLE_MATERIAL_PREFIX)) {
+                val muscleKey = mName.removePrefix(CanonicalRigNames.MUSCLE_MATERIAL_PREFIX)
+                muscleMaterials[muscleKey] = mi
             }
         }
     }
@@ -503,6 +529,28 @@ internal class FilamentStageController(
         propAssets.forEach { updateAssetMaterials(it) }
     }
 
+    private fun applyMuscleHeatmap(muscles: List<String>, enabled: Boolean) {
+        if (muscleMaterials.isEmpty() && bodyMaterial == null) return
+        val active = enabled && muscles.isNotEmpty()
+        val tiers = MuscleHeatmapPalette.resolveTiers(muscles)
+        val bodyBase = if (active) MuscleHeatmapPalette.INACTIVE_DIM_BASE else MuscleHeatmapPalette.NEUTRAL_BODY_BASE
+        bodyMaterial?.let { mi ->
+            runCatching {
+                mi.setParameter("baseColorFactor", bodyBase.r, bodyBase.g, bodyBase.b, 1f)
+            }
+        }
+        for ((muscleKey, mi) in muscleMaterials) {
+            val tier = tiers[muscleKey] ?: com.wodgen.ultimate.engine.animation.gltf.MuscleHeatTier.INACTIVE
+            val style = MuscleHeatmapPalette.materialColorFor(tier, active)
+            runCatching {
+                mi.setParameter("baseColorFactor", style.baseColor.r, style.baseColor.g, style.baseColor.b, 1f)
+            }
+            runCatching {
+                mi.setParameter("emissiveFactor", style.emissive.r, style.emissive.g, style.emissive.b)
+            }
+        }
+    }
+
     private fun clearProps() {
         for (prop in propAssets) {
             scene.removeEntities(prop.entities)
@@ -521,6 +569,8 @@ internal class FilamentStageController(
         loadedPackPath = null
         bindLocalTransforms.clear()
         jointEntities.clear()
+        muscleMaterials.clear()
+        bodyMaterial = null
     }
 
     fun destroy() {
@@ -562,6 +612,8 @@ internal fun FilamentStageHost(
     isOrbiting: Boolean,
     isScrubbing: Boolean,
     accentColor: Color,
+    targetMuscles: List<String>,
+    showMuscleHeatmap: Boolean,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -599,6 +651,8 @@ internal fun FilamentStageHost(
                     yawDeg = yawState.floatValue,
                     pitchDeg = pitchState.floatValue,
                     accent = accentColor,
+                    targetMuscles = targetMuscles,
+                    showMuscleHeatmap = showMuscleHeatmap,
                     isContinuous = isPlaying || isOrbiting || isScrubbing
                 )
             },

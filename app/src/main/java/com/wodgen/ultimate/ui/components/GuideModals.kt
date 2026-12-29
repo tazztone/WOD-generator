@@ -144,6 +144,7 @@ fun ExerciseDetailModal(
                 clip = animationClip,
                 exerciseName = displayName,
                 lang = lang,
+                targetMuscles = exercise.muscles,
                 seekTargetT = seekTargetT,
                 seekNonce = seekNonce,
                 onPhaseChanged = { activePhaseIndex = it }

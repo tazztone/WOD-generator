@@ -21,6 +21,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -79,6 +82,7 @@ import com.wodgen.ultimate.data.UiStrings
 import com.wodgen.ultimate.engine.animation.OrbitCameraMath
 import com.wodgen.ultimate.engine.animation.PhaseKey
 import com.wodgen.ultimate.engine.animation.gltf.GltfClipEntry
+import com.wodgen.ultimate.engine.animation.gltf.MuscleHeatmapPalette
 import com.wodgen.ultimate.ui.animation3d.FilamentRuntime
 import com.wodgen.ultimate.ui.animation3d.FilamentStageHost
 import com.wodgen.ultimate.ui.animation3d.LocalStageRendererMode
@@ -111,12 +115,14 @@ private fun isReducedMotionEnabled(context: Context): Boolean {
     }.getOrDefault(false)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExerciseAnimationStage(
     clip: GltfClipEntry,
     exerciseName: String,
     lang: String,
     modifier: Modifier = Modifier,
+    targetMuscles: List<String> = emptyList(),
     seekTargetT: Float? = null,
     seekNonce: Int = 0,
     onPhaseChanged: (Int) -> Unit = {}
@@ -160,6 +166,9 @@ fun ExerciseAnimationStage(
     }
     var activePhaseIndex by remember(clip.exerciseId, reducedMotion) {
         mutableIntStateOf(clip.resolvePhaseIndex(initialT))
+    }
+    var showMuscleHeatmap by remember(clip.exerciseId, targetMuscles) {
+        mutableStateOf(targetMuscles.isNotEmpty())
     }
 
     val activePreset by remember(clip.exerciseId) {
@@ -344,6 +353,8 @@ fun ExerciseAnimationStage(
                         isOrbiting = isOrbiting,
                         isScrubbing = isScrubbing,
                         accentColor = accent.primary,
+                        targetMuscles = targetMuscles,
+                        showMuscleHeatmap = showMuscleHeatmap,
                         modifier = Modifier
                             .fillMaxSize()
                             .semantics {
@@ -525,6 +536,56 @@ fun ExerciseAnimationStage(
                         }
                     }
 
+                    if (targetMuscles.isNotEmpty()) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(10.dp))
+                                .semantics {
+                                    role = Role.Switch
+                                    selected = showMuscleHeatmap
+                                    contentDescription = ui.animMuscleHeatmap
+                                }
+                                .clickable { showMuscleHeatmap = !showMuscleHeatmap }
+                                .testTag("anim_heatmap_toggle")
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (showMuscleHeatmap) Color(0x2EFF3B30) else WodColors.Panel.copy(alpha = 0.85f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (showMuscleHeatmap) Color(0x99FF3B30) else WodColors.LineStrong
+                                )
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (showMuscleHeatmap) Color(MuscleHeatmapPalette.PRIMARY_SWATCH_ARGB)
+                                                else WodColors.InkDim
+                                            )
+                                    )
+                                    Text(
+                                        text = ui.animMuscleHeatmap,
+                                        fontFamily = MonoFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp,
+                                        color = if (showMuscleHeatmap) WodColors.Ink else WodColors.InkMuted,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
@@ -678,6 +739,102 @@ fun ExerciseAnimationStage(
                 tag = "anim_angle_orbit",
                 modifier = Modifier.weight(0.85f)
             )
+        }
+
+        if (targetMuscles.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            MuscleHeatmapLegend(
+                targetMuscles = targetMuscles,
+                heatmapEnabled = showMuscleHeatmap,
+                ui = ui,
+                onSelectMuscle = { muscleKey ->
+                    showMuscleHeatmap = true
+                    isAutoRotating = false
+                    animateCameraTo(
+                        MuscleHeatmapPalette.bestCameraYawDeg(muscleKey),
+                        OrbitCameraMath.DEFAULT_PITCH_DEG
+                    )
+                }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MuscleHeatmapLegend(
+    targetMuscles: List<String>,
+    heatmapEnabled: Boolean,
+    ui: UiStrings,
+    onSelectMuscle: (String) -> Unit
+) {
+    val normalized = remember(targetMuscles) {
+        targetMuscles.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct()
+    }
+    if (normalized.isEmpty()) return
+
+    val primaryColor = Color(MuscleHeatmapPalette.PRIMARY_SWATCH_ARGB)
+    val secondaryColor = Color(MuscleHeatmapPalette.SECONDARY_SWATCH_ARGB)
+
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("anim_muscle_legend")
+    ) {
+        normalized.forEachIndexed { idx, muscleKey ->
+            val isPrimary = idx == 0
+            val swatch = if (isPrimary) primaryColor else secondaryColor
+            val tierLabel = if (isPrimary) ui.animMusclePrimary else ui.animMuscleSecondary
+            val muscleName = ui.muscleNames[muscleKey]
+                ?: muscleKey.replace('_', ' ').replaceFirstChar { it.uppercase() }
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = if (heatmapEnabled) swatch.copy(alpha = if (isPrimary) 0.16f else 0.11f) else WodColors.Canvas,
+                border = BorderStroke(
+                    1.dp,
+                    if (heatmapEnabled) swatch.copy(alpha = if (isPrimary) 0.55f else 0.38f) else WodColors.Line
+                ),
+                onClick = { onSelectMuscle(muscleKey) },
+                modifier = Modifier
+                    .semantics {
+                        role = Role.Button
+                        contentDescription = "$tierLabel: $muscleName"
+                    }
+                    .testTag("anim_muscle_chip_$muscleKey")
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(if (heatmapEnabled) swatch else WodColors.InkDim)
+                    )
+                    Text(
+                        text = muscleName,
+                        fontFamily = MonoFont,
+                        fontWeight = if (isPrimary) FontWeight.Bold else FontWeight.Medium,
+                        fontSize = 10.sp,
+                        color = if (heatmapEnabled) WodColors.Ink else WodColors.InkMuted,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = tierLabel,
+                        fontFamily = MonoFont,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 9.sp,
+                        color = if (heatmapEnabled) swatch.copy(alpha = 0.9f) else WodColors.InkDim,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
         }
     }
 }
