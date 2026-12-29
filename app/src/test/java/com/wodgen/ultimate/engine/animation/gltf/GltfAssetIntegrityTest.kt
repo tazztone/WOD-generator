@@ -31,6 +31,7 @@ class GltfAssetIntegrityTest {
         private const val FK_PARITY_TOL_METERS = 0.005f // 5 mm net of legacy 2.5D bone stretch
         private const val FK_ANGLE_TOL_DEG = 1.0f // 1.0 deg directional parity on every rigid bone
         private const val LOOP_CLOSURE_TOL_METERS = 0.005f // 5 mm
+        private const val MAX_TOTAL_RUNTIME_ASSET_BYTES = 8L * 1024L * 1024L // 8 MB hard budget
     }
 
     private fun repoRoot(): File {
@@ -99,6 +100,79 @@ class GltfAssetIntegrityTest {
         } finally {
             if (!exportFlag) targetRoot.deleteRecursively()
         }
+    }
+
+    @Test
+    fun all150PacksPassSchemaLoopClosureAndSizeBudget() {
+        val root = repoRoot()
+        val exportAll = System.getProperty("gltf.export.all", "false").toBoolean()
+        if (exportAll) {
+            BootstrapGltfExporter.exportAll150PacksToDisk(root)
+        }
+
+        val assetsRoot = File(root, "app/src/main/assets/animations")
+        val manifestFile = File(assetsRoot, "manifest.json")
+        assertTrue("Missing manifest.json at ${manifestFile.absolutePath}", manifestFile.exists())
+        val manifest = Json.decodeFromString(AnimationManifest.serializer(), manifestFile.readText())
+
+        // If only pilot clips are committed (pre-Phase 3), skip full 150-clip gate unless exporting
+        if (manifest.clips.size < 150 && !exportAll) return
+
+        val allExpectedIds = ExerciseAnimationCatalog.allSpecs().map { it.exerciseId }.toSet()
+        assertEquals("Manifest must cover all 150 exercises", allExpectedIds, manifest.clips.keys)
+
+        // Check total runtime asset size budget
+        val totalBytes = assetsRoot.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+        println("GLTF Runtime Assets Total Size: ${"%.2f".format(totalBytes / (1024.0 * 1024.0))} MB (${manifest.clips.size} clips)")
+        assertTrue(
+            "Runtime glTF assets exceed 8 MB budget: ${totalBytes / (1024.0 * 1024.0)} MB",
+            totalBytes <= MAX_TOTAL_RUNTIME_ASSET_BYTES
+        )
+
+        // Verify all 15 pack .glb files
+        val parsedPacks = HashMap<String, ParsedGlb>()
+        var worstNetErr = 0f
+        var worstNetId = ""
+        var worstAngleErr = 0f
+        var worstAngleId = ""
+        val loopFailures = mutableListOf<String>()
+        val fkOutliers = mutableListOf<String>()
+
+        for (pack in ExerciseAnimationCatalog.packs) {
+            val packFile = File(assetsRoot, "packs/${pack.key}.glb")
+            assertTrue("Missing pack ${packFile.name}", packFile.exists())
+            val parsed = ParsedGlb.parse(packFile.readBytes())
+            verifyCanonicalStructure(parsed, expectedClipNames = pack.specs.map { it.exerciseId })
+            parsedPacks[pack.key] = parsed
+
+            for (spec in pack.specs) {
+                val fk = verifyFkParity(parsed, spec.exerciseId, spec, sampleCount = 30)
+                if (fk.maxNetErrorMeters > worstNetErr) {
+                    worstNetErr = fk.maxNetErrorMeters
+                    worstNetId = spec.exerciseId
+                }
+                if (fk.maxAngleErrorDeg > worstAngleErr) {
+                    worstAngleErr = fk.maxAngleErrorDeg
+                    worstAngleId = spec.exerciseId
+                }
+                if (fk.loopGapMeters > LOOP_CLOSURE_TOL_METERS) {
+                    loopFailures += "${spec.exerciseId}: loopGap=${"%.2f".format(fk.loopGapMeters * 1000f)}mm"
+                }
+                if (fk.maxNetErrorMeters > FK_PARITY_TOL_METERS) {
+                    fkOutliers += "${spec.exerciseId}: net=${"%.2f".format(fk.maxNetErrorMeters * 1000f)}mm " +
+                        "(raw=${"%.2f".format(fk.maxRawErrorMeters * 1000f)}mm, ang=${"%.2f".format(fk.maxAngleErrorDeg)}deg on ${fk.worstAngleSegment})"
+                }
+            }
+        }
+
+        println(
+            "GLTF 150-Clip Summary: worstNet=${"%.2f".format(worstNetErr * 1000f)}mm ($worstNetId), " +
+                "worstAngle=${"%.2f".format(worstAngleErr)}deg ($worstAngleId), outliers=${fkOutliers.size}"
+        )
+        if (fkOutliers.isNotEmpty()) {
+            println("GLTF FK Outliers (>5mm, Blender polish queue):\n" + fkOutliers.joinToString("\n"))
+        }
+        assertTrue("Loop closure failures:\n${loopFailures.joinToString("\n")}", loopFailures.isEmpty())
     }
 
     @Test

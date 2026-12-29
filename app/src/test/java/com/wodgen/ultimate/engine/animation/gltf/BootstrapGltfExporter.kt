@@ -496,6 +496,12 @@ internal object BootstrapGltfExporter {
                         add(ManifestPropBinding("animations/props/dumbbell.glb", attachNode = CanonicalRigNames.PROP_HAND_L))
                     }
                 }
+                is EquipmentProp.MedBall ->
+                    add(ManifestPropBinding("animations/props/med_ball.glb", attachNode = CanonicalRigNames.PROP_FREE))
+                is EquipmentProp.Rings -> {
+                    add(ManifestPropBinding("animations/props/ring.glb", attachNode = CanonicalRigNames.PROP_RING_R))
+                    add(ManifestPropBinding("animations/props/ring.glb", attachNode = CanonicalRigNames.PROP_RING_L))
+                }
                 else -> Unit
             }
         }
@@ -559,6 +565,8 @@ internal object BootstrapGltfExporter {
         File(propsDir, "kettlebell.glb").writeBytes(GltfBinaryWriter.writeKettlebellGlb())
         File(propsDir, "barbell.glb").writeBytes(GltfBinaryWriter.writeBarbellGlb())
         File(propsDir, "dumbbell.glb").writeBytes(GltfBinaryWriter.writeDumbbellGlb())
+        File(propsDir, "med_ball.glb").writeBytes(GltfBinaryWriter.writeMedBallGlb())
+        File(propsDir, "ring.glb").writeBytes(GltfBinaryWriter.writeRingGlb())
 
         val packAssetPath = "animations/packs/$packName.glb"
         val results = mutableListOf<ExportedClipResult>()
@@ -598,6 +606,31 @@ internal object BootstrapGltfExporter {
         )
         manifestFile.writeText(prettyJson.encodeToString(AnimationManifest.serializer(), updatedManifest) + "\n")
         return results
+    }
+
+    /**
+     * Exports all 150 exercises across all 15 family packs into deduplicated runtime packs
+     * (`app/src/main/assets/animations/packs/<pack>.glb`), standalone Blender-editable `.glb`s
+     * (`art/animations/<pack>/<id>.glb`), shared props, and unified `manifest.json`.
+     * Removes temporary `pilot.glb` once replaced by full family packs.
+     */
+    fun exportAll150PacksToDisk(
+        repoRoot: File,
+        forceOverwriteAuthored: Boolean = false
+    ): List<ExportedClipResult> {
+        val allResults = mutableListOf<ExportedClipResult>()
+        val pilotFile = File(repoRoot, "app/src/main/assets/animations/packs/pilot.glb")
+        if (pilotFile.exists()) pilotFile.delete()
+        for (pack in ExerciseAnimationCatalog.packs) {
+            val ids = pack.specs.map { it.exerciseId }
+            allResults += exportSpecsToDisk(
+                repoRoot = repoRoot,
+                exerciseIds = ids,
+                packName = pack.key,
+                forceOverwriteAuthored = forceOverwriteAuthored
+            )
+        }
+        return allResults
     }
 
     private fun decimateTranslationTrack(

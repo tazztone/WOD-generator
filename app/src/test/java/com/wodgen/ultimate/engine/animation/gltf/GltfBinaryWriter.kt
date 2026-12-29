@@ -743,6 +743,49 @@ internal object GltfBinaryWriter {
             )
         )
     }
+
+    /** Builds a medicine ball `.glb` centered on origin (radius 0.145m). */
+    fun writeMedBallGlb(): ByteArray {
+        val shell = SkinnedMeshAccumulator(0)
+        val band = SkinnedMeshAccumulator(1)
+        shell.addSphere(Vec3f(0f, 0f, 0f), 0.145f, 0, rings = 8, sectors = 14)
+        band.addTaperedSegment(Vec3f(0f, -0.015f, 0f), Vec3f(0f, 0.015f, 0f), 0.148f, 0.148f, 0, 14)
+        return writeStaticPropGlb(
+            name = "MedBall",
+            primitives = listOf(
+                shell.build().copy(joints = null, weights = null),
+                band.build().copy(joints = null, weights = null)
+            ),
+            materials = listOf(
+                PbrMaterialSpec("Mat_MedBall", floatArrayOf(0.07f, 0.09f, 0.13f, 1f), 0f, 0.68f),
+                PbrMaterialSpec(CanonicalRigNames.MAT_ACCENT, floatArrayOf(1f, 1f, 1f, 1f), 0f, 0.45f)
+            )
+        )
+    }
+
+    /** Builds a gymnastic ring `.glb` centered on ring origin (radius 0.095m). */
+    fun writeRingGlb(): ByteArray {
+        val ring = SkinnedMeshAccumulator(0)
+        val segs = 14
+        val r = 0.095f
+        val step = (2.0 * PI / segs).toFloat()
+        for (i in 0 until segs) {
+            val a0 = i * step
+            val a1 = ((i + 1) % segs) * step
+            ring.addTaperedSegment(
+                Vec3f(0f, cos(a0) * r, sin(a0) * r),
+                Vec3f(0f, cos(a1) * r, sin(a1) * r),
+                0.015f, 0.015f, 0, 6
+            )
+        }
+        return writeStaticPropGlb(
+            name = "GymRing",
+            primitives = listOf(ring.build().copy(joints = null, weights = null)),
+            materials = listOf(
+                PbrMaterialSpec(CanonicalRigNames.MAT_ACCENT, floatArrayOf(1f, 1f, 1f, 1f), 0f, 0.48f)
+            )
+        )
+    }
 }
 
 /**
