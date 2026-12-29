@@ -15,7 +15,7 @@ android {
         val buildNumber = System.getenv("BUILD_NUMBER")?.toIntOrNull() ?: 0
         val versionCodeBase = 7000 // Monotonic upgrade floor: strictly > 7043
         versionCode = versionCodeBase + buildNumber
-        versionName = "8.1.12"
+        versionName = "8.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
