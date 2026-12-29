@@ -66,7 +66,7 @@ android {
         unitTests.all {
             it.systemProperty("java.awt.headless", "true")
             System.getProperties().stringPropertyNames()
-                .filter { name -> name.startsWith("anim.inspect.") }
+                .filter { name -> name.startsWith("anim.inspect.") || name.startsWith("gltf.export.") }
                 .forEach { name -> it.systemProperty(name, System.getProperty(name)) }
         }
     }

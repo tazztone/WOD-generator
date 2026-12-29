@@ -1,0 +1,209 @@
+{
+    "version": 1,
+    "rigVersion": 1,
+    "clips": {
+        "air_squat": {
+            "exerciseId": "air_squat",
+            "provenance": "BOOTSTRAP",
+            "packAssetPath": "animations/packs/pilot.glb",
+            "clipName": "air_squat",
+            "durationSec": 3.0,
+            "teachingFrameT": 0.48,
+            "defaultYawDeg": 28.0,
+            "target": {
+                "x": -0.0,
+                "y": 0.884735,
+                "z": 0.16004425
+            },
+            "cameraDist": 4.8691487,
+            "formGuide": "SQUAT_DEPTH_LINE",
+            "motionPathTarget": "HIP",
+            "phases": [
+                {
+                    "startT": 0.0,
+                    "endT": 0.14,
+                    "phaseKey": "SET",
+                    "inspectT": 0.05,
+                    "cueIndex": 0
+                },
+                {
+                    "startT": 0.14,
+                    "endT": 0.42,
+                    "phaseKey": "DESCEND",
+                    "inspectT": 0.28,
+                    "cueIndex": 1
+                },
+                {
+                    "startT": 0.42,
+                    "endT": 0.56,
+                    "phaseKey": "BOTTOM",
+                    "inspectT": 0.48,
+                    "cueIndex": 1
+                },
+                {
+                    "startT": 0.56,
+                    "endT": 0.88,
+                    "phaseKey": "DRIVE_UP",
+                    "inspectT": 0.72,
+                    "cueIndex": 2
+                },
+                {
+                    "startT": 0.88,
+                    "endT": 1.0,
+                    "phaseKey": "LOCKOUT",
+                    "inspectT": 0.94,
+                    "cueIndex": 2
+                }
+            ],
+            "props": [
+                {
+                    "assetPath": "animations/props/studio_floor.glb",
+                    "attachNode": null,
+                    "staticPosition": null,
+                    "staticRotationDeg": null,
+                    "staticScale": null
+                }
+            ]
+        },
+        "kb_swing": {
+            "exerciseId": "kb_swing",
+            "provenance": "BOOTSTRAP",
+            "packAssetPath": "animations/packs/pilot.glb",
+            "clipName": "kb_swing",
+            "durationSec": 2.3,
+            "teachingFrameT": 0.5,
+            "defaultYawDeg": 28.0,
+            "target": {
+                "x": -0.0,
+                "y": 0.8848858,
+                "z": 0.24324693
+            },
+            "cameraDist": 4.869918,
+            "formGuide": "NEUTRAL_SPINE",
+            "motionPathTarget": "HAND",
+            "phases": [
+                {
+                    "startT": 0.0,
+                    "endT": 0.14,
+                    "phaseKey": "BOTTOM",
+                    "inspectT": 0.06,
+                    "cueIndex": 0
+                },
+                {
+                    "startT": 0.14,
+                    "endT": 0.44,
+                    "phaseKey": "DRIVE_UP",
+                    "inspectT": 0.28,
+                    "cueIndex": 1
+                },
+                {
+                    "startT": 0.44,
+                    "endT": 0.58,
+                    "phaseKey": "LOCKOUT",
+                    "inspectT": 0.5,
+                    "cueIndex": 1
+                },
+                {
+                    "startT": 0.58,
+                    "endT": 0.9,
+                    "phaseKey": "LOWER",
+                    "inspectT": 0.74,
+                    "cueIndex": 2
+                },
+                {
+                    "startT": 0.9,
+                    "endT": 1.0,
+                    "phaseKey": "BOTTOM",
+                    "inspectT": 0.95,
+                    "cueIndex": 0
+                }
+            ],
+            "props": [
+                {
+                    "assetPath": "animations/props/studio_floor.glb",
+                    "attachNode": null,
+                    "staticPosition": null,
+                    "staticRotationDeg": null,
+                    "staticScale": null
+                },
+                {
+                    "assetPath": "animations/props/kettlebell.glb",
+                    "attachNode": "Prop_Free",
+                    "staticPosition": null,
+                    "staticRotationDeg": null,
+                    "staticScale": null
+                }
+            ]
+        },
+        "tgu": {
+            "exerciseId": "tgu",
+            "provenance": "BOOTSTRAP",
+            "packAssetPath": "animations/packs/pilot.glb",
+            "clipName": "tgu",
+            "durationSec": 5.2,
+            "teachingFrameT": 0.36,
+            "defaultYawDeg": 30.0,
+            "target": {
+                "x": -0.0,
+                "y": 1.0499139,
+                "z": 0.17792967
+            },
+            "cameraDist": 5.762164,
+            "formGuide": "NONE",
+            "motionPathTarget": "HAND",
+            "phases": [
+                {
+                    "startT": 0.0,
+                    "endT": 0.12,
+                    "phaseKey": "SET",
+                    "inspectT": 0.04,
+                    "cueIndex": 0
+                },
+                {
+                    "startT": 0.12,
+                    "endT": 0.42,
+                    "phaseKey": "DRIVE_UP",
+                    "inspectT": 0.18,
+                    "cueIndex": 1
+                },
+                {
+                    "startT": 0.42,
+                    "endT": 0.58,
+                    "phaseKey": "LOCKOUT",
+                    "inspectT": 0.5,
+                    "cueIndex": 2
+                },
+                {
+                    "startT": 0.58,
+                    "endT": 0.9,
+                    "phaseKey": "LOWER",
+                    "inspectT": 0.66,
+                    "cueIndex": 1
+                },
+                {
+                    "startT": 0.9,
+                    "endT": 1.0,
+                    "phaseKey": "SET",
+                    "inspectT": 0.96,
+                    "cueIndex": 0
+                }
+            ],
+            "props": [
+                {
+                    "assetPath": "animations/props/studio_floor.glb",
+                    "attachNode": null,
+                    "staticPosition": null,
+                    "staticRotationDeg": null,
+                    "staticScale": null
+                },
+                {
+                    "assetPath": "animations/props/dumbbell.glb",
+                    "attachNode": "Prop_Hand_R",
+                    "staticPosition": null,
+                    "staticRotationDeg": null,
+                    "staticScale": null
+                }
+            ]
+        }
+    }
+}
