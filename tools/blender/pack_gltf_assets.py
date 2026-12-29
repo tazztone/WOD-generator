@@ -1,12 +1,16 @@
 """
-Headless Blender packer for WOD Gen glTF 2.0 animations.
-Merges edited `.blend`/`.glb` clips in `art/animations/<pack>/` onto the canonical
-`art/rig/mannequin.glb` armature, parses `PHASE:` / `TEACHING_FRAME` timeline markers,
-marks edited clips `provenance = "AUTHORED"` in `manifest.json`, and writes the
-deduplicated runtime pack `app/src/main/assets/animations/packs/<pack>.glb`.
+Headless glTF 2.0 animation packer for WOD Gen.
+Merges `.glb` and `.blend` clips in `art/animations/<pack>/` onto the canonical
+`art/rig/mannequin.glb` rig & mesh, canonicalizes node/skin/channel layout to match
+`docs/ANIMATION_RIG_CONTRACT.md` & `GltfAssetIntegrityTest`, preserves all `Prop_*`
+animation channels, parses `PHASE:` / `TEACHING_FRAME` markers (or glTF `extras`),
+updates `manifest.json` (`provenance = "AUTHORED"`), and writes deduplicated runtime
+packs into `app/src/main/assets/animations/packs/<pack>.glb`.
 
 Usage:
-  blender -b --python tools/blender/pack_gltf_assets.py -- --pack squat --mark-authored air_squat
+  blender -b --python tools/blender/pack_gltf_assets.py -- --pack dynamic_core --mark-authored russian_twist tgu
+  blender -b --python tools/blender/pack_gltf_assets.py -- --pack all
+  python3 tools/blender/pack_gltf_assets.py --pack all   # pure-Python fast path when all clips are .glb
 """
 
 import argparse
@@ -14,16 +18,25 @@ import json
 import os
 import re
 import sys
+import tempfile
 
-import bpy  # type: ignore
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+import gltf_lib  # noqa: E402
 
 MARKER_PHASE_RE = re.compile(r"^PHASE:([A-Z0-9_]+)(?::cue=(\d+|none))?$")
 
 
 def parse_args() -> argparse.Namespace:
-    argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
-    parser = argparse.ArgumentParser(description="Pack Blender-authored glTF animations for WOD Gen.")
-    parser.add_argument("--pack", required=True, help="Family pack key (e.g. squat, dynamic_core)")
+    argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
+    parser = argparse.ArgumentParser(description="Pack glTF animations for WOD Gen.")
+    parser.add_argument(
+        "--pack",
+        required=True,
+        help="Family pack key (e.g. squat, dynamic_core) or 'all' to repack all 15 packs",
+    )
     parser.add_argument(
         "--mark-authored",
         nargs="*",
@@ -32,14 +45,14 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--repo-root",
-        default=os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")),
+        default=os.path.abspath(os.path.join(SCRIPT_DIR, "..", "..")),
         help="Repository root directory",
     )
     return parser.parse_args(argv)
 
 
 def extract_timeline_markers(scene, start_frame: int, end_frame: int):
-    """Extracts PHASE:<Key>:cue=<idx> and TEACHING_FRAME markers from Blender timeline."""
+    """Extracts PHASE:<Key>:cue=<idx> and TEACHING_FRAME markers from a Blender scene."""
     span = max(1, end_frame - start_frame)
     raw_phases = []
     teaching_t = None
@@ -63,119 +76,175 @@ def extract_timeline_markers(scene, start_frame: int, end_frame: int):
     for i, (start_t, phase_key, cue_idx) in enumerate(raw_phases):
         end_t = raw_phases[i + 1][0] if i + 1 < len(raw_phases) else 1.0
         inspect_t = round((start_t + end_t) * 0.5, 4)
-        windows.append(
-            {
-                "startT": round(start_t, 4),
-                "endT": round(end_t, 4),
-                "phaseKey": phase_key,
-                "inspectT": inspect_t,
-                "cueIndex": cue_idx,
-            }
-        )
+        windows.append({
+            "startT": round(start_t, 4),
+            "endT": round(end_t, 4),
+            "phaseKey": phase_key,
+            "inspectT": inspect_t,
+            "cueIndex": cue_idx,
+        })
     return windows, teaching_t
 
 
-def main() -> None:
-    args = parse_args()
-    repo_root = os.path.abspath(args.repo_root)
-    mannequin_path = os.path.join(repo_root, "art", "rig", "mannequin.glb")
-    pack_art_dir = os.path.join(repo_root, "art", "animations", args.pack)
-    pack_out_path = os.path.join(
-        repo_root, "app", "src", "main", "assets", "animations", "packs", f"{args.pack}.glb"
+def export_blend_clip(blend_path: str, ex_id: str, tmp_dir: str):
+    """Opens a `.blend` clip in Blender, extracts markers, and exports a temporary `.glb`."""
+    try:
+        import bpy  # type: ignore
+    except ImportError as exc:
+        raise SystemExit(f"Cannot pack .blend clip '{blend_path}' outside Blender: {exc}")
+
+    bpy.ops.wm.open_mainfile(filepath=blend_path)
+    scene = bpy.context.scene
+    fr_start = int(scene.frame_start)
+    fr_end = int(scene.frame_end)
+    fps = float(scene.render.fps or 30)
+    windows, teaching_t = extract_timeline_markers(scene, fr_start, fr_end)
+
+    tmp_glb = os.path.join(tmp_dir, f"{ex_id}.glb")
+    bpy.ops.export_scene.gltf(
+        filepath=tmp_glb,
+        export_format="GLB",
+        export_animations=True,
+        export_animation_mode="SCENE",
+        export_def_bones=True,
+        export_rest_position_armature=True,
+        export_bake_animation=True,
+        export_optimize_animation_size=True,
     )
-    manifest_path = os.path.join(repo_root, "app", "src", "main", "assets", "animations", "manifest.json")
+    clips = gltf_lib.extract_canonical_clips_from_glb(tmp_glb)
+    if not clips:
+        return None, None
+    clip = clips[0]
+    clip["name"] = ex_id
+    meta = {
+        "durationSec": round(max(0.5, (fr_end - fr_start) / fps), 4),
+        "phases": windows,
+        "teachingFrameT": round(teaching_t, 4) if teaching_t is not None else None,
+    }
+    return clip, meta
+
+
+def load_clip_from_file(full_path: str, ex_id: str, tmp_dir: str):
+    if full_path.endswith(".blend"):
+        return export_blend_clip(full_path, ex_id, tmp_dir)
+
+    clips = gltf_lib.extract_canonical_clips_from_glb(full_path)
+    if not clips:
+        return None, None
+    # Prefer clip matching ex_id, else first animation
+    clip = next((c for c in clips if c["name"] == ex_id), clips[0])
+    clip["name"] = ex_id
+
+    # Compute duration from channel timestamps
+    max_t = 0.0
+    for ch in clip["channels"]:
+        if ch["times"]:
+            max_t = max(max_t, ch["times"][-1])
+
+    extras = clip.get("extras") or {}
+    meta = {
+        "durationSec": round(max(0.5, float(extras.get("durationSec", max_t))), 4) if max_t > 0 else None,
+        "phases": extras.get("phases"),
+        "teachingFrameT": extras.get("teachingFrameT"),
+        "defaultYawDeg": extras.get("defaultYawDeg"),
+        "formGuide": extras.get("formGuide"),
+        "motionPathTarget": extras.get("motionPathTarget"),
+    }
+    # Keep runtime GLB clean without authoring-only extras
+    clip["extras"] = {}
+    return clip, meta
+
+
+def pack_single(repo_root: str, pack_key: str, manifest: dict, authored_set: set) -> None:
+    mannequin_path = os.path.join(repo_root, "art", "rig", "mannequin.glb")
+    pack_art_dir = os.path.join(repo_root, "art", "animations", pack_key)
+    pack_out_path = os.path.join(
+        repo_root, "app", "src", "main", "assets", "animations", "packs", f"{pack_key}.glb"
+    )
 
     if not os.path.exists(mannequin_path):
         raise SystemExit(f"Missing canonical mannequin: {mannequin_path}")
     if not os.path.isdir(pack_art_dir):
         raise SystemExit(f"Missing art pack directory: {pack_art_dir}")
 
+    # Prefer `.blend` over `.glb` only if both exist for an exercise marked authored; otherwise `.glb`
+    by_id = {}
+    for fn in sorted(os.listdir(pack_art_dir)):
+        if not (fn.endswith(".glb") or fn.endswith(".blend")):
+            continue
+        ex_id = os.path.splitext(fn)[0]
+        full = os.path.join(pack_art_dir, fn)
+        if ex_id not in by_id or (fn.endswith(".blend") and ex_id in authored_set):
+            by_id[ex_id] = full
+
+    collected_clips = []
+    updated_authored = []
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        for ex_id in sorted(by_id.keys()):
+            clip, meta = load_clip_from_file(by_id[ex_id], ex_id, tmp_dir)
+            if clip is None:
+                print(f"[pack_gltf_assets] WARN: No animation found in {by_id[ex_id]}")
+                continue
+            collected_clips.append(clip)
+
+            if ex_id in manifest.get("clips", {}):
+                entry = manifest["clips"][ex_id]
+                entry["packAssetPath"] = f"animations/packs/{pack_key}.glb"
+                entry["clipName"] = ex_id
+                if ex_id in authored_set:
+                    entry["provenance"] = "AUTHORED"
+                    updated_authored.append(ex_id)
+                    if meta:
+                        if meta.get("durationSec"):
+                            entry["durationSec"] = round(float(meta["durationSec"]), 4)
+                        if meta.get("phases"):
+                            entry["phases"] = meta["phases"]
+                        if meta.get("teachingFrameT") is not None:
+                            entry["teachingFrameT"] = round(float(meta["teachingFrameT"]), 4)
+                        if meta.get("defaultYawDeg") is not None:
+                            entry["defaultYawDeg"] = round(float(meta["defaultYawDeg"]), 2)
+                        if meta.get("formGuide"):
+                            entry["formGuide"] = meta["formGuide"]
+                        if meta.get("motionPathTarget"):
+                            entry["motionPathTarget"] = meta["motionPathTarget"]
+
+    os.makedirs(os.path.dirname(pack_out_path), exist_ok=True)
+    stats = gltf_lib.build_canonical_pack_glb(
+        mannequin_glb_path=mannequin_path,
+        clips=collected_clips,
+        out_glb_path=pack_out_path,
+        verify_loop_tol=0.005,
+    )
+    size_kb = os.path.getsize(pack_out_path) / 1024.0
+    print(
+        f"[pack_gltf_assets] {pack_key:18s}: {stats['clips']:2d} clips, {size_kb:6.1f} KB, "
+        f"maxLoopGap={stats['max_loop_gap_mm']:.2f}mm, ibmDiff={stats['max_ibm_diff']:.6f}"
+        + (f", authored={updated_authored}" if updated_authored else "")
+    )
+
+
+def main() -> None:
+    args = parse_args()
+    repo_root = os.path.abspath(args.repo_root)
+    manifest_path = os.path.join(repo_root, "app", "src", "main", "assets", "animations", "manifest.json")
+    art_root = os.path.join(repo_root, "art", "animations")
+
     with open(manifest_path, "r", encoding="utf-8") as f:
         manifest = json.load(f)
 
-    # Start from the immutable canonical mannequin armature + mesh
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=mannequin_path)
-    base_armature = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
-    if base_armature is None:
-        raise SystemExit("Canonical mannequin.glb has no ARMATURE object")
+    if args.pack == "all":
+        pack_keys = sorted(d for d in os.listdir(art_root) if os.path.isdir(os.path.join(art_root, d)))
+    else:
+        pack_keys = [p.strip() for p in args.pack.split(",") if p.strip()]
 
-    clip_files = sorted(
-        fn for fn in os.listdir(pack_art_dir) if fn.endswith(".glb") or fn.endswith(".blend")
-    )
     authored_set = set(args.mark_authored)
-    collected_actions = []
-
-    for fn in clip_files:
-        ex_id = os.path.splitext(fn)[0]
-        full_path = os.path.join(pack_art_dir, fn)
-        before_actions = set(bpy.data.actions)
-
-        if fn.endswith(".glb"):
-            bpy.ops.import_scene.gltf(filepath=full_path)
-        else:
-            with bpy.data.libraries.load(full_path, link=False) as (data_from, data_to):
-                data_to.actions = [a for a in data_from.actions if a == ex_id] or list(data_from.actions[:1])
-
-        new_actions = [a for a in bpy.data.actions if a not in before_actions]
-        if not new_actions:
-            print(f"[pack_gltf_assets] WARN: No action found in {fn}")
-            continue
-
-        action = new_actions[0]
-        action.name = ex_id
-        action.use_fake_user = True
-        collected_actions.append(action)
-
-        # Clean up temporary imported duplicate meshes/armatures from .glb clips
-        for obj in list(bpy.data.objects):
-            if obj != base_armature and obj.parent != base_armature and obj.name not in ("RigRoot", "MannequinMesh"):
-                bpy.data.objects.remove(obj, do_unlink=True)
-
-        # Update manifest provenance & timeline markers if marked authored
-        if ex_id in manifest.get("clips", {}):
-            entry = manifest["clips"][ex_id]
-            entry["packAssetPath"] = f"animations/packs/{args.pack}.glb"
-            entry["clipName"] = ex_id
-            if ex_id in authored_set:
-                entry["provenance"] = "AUTHORED"
-                fr_start = int(action.frame_range[0])
-                fr_end = int(action.frame_range[1])
-                fps = bpy.context.scene.render.fps or 30
-                entry["durationSec"] = round(max(0.5, (fr_end - fr_start) / float(fps)), 4)
-                windows, teaching_t = extract_timeline_markers(bpy.context.scene, fr_start, fr_end)
-                if windows:
-                    entry["phases"] = windows
-                if teaching_t is not None:
-                    entry["teachingFrameT"] = round(teaching_t, 4)
-
-    # Push every action to an NLA track on the canonical armature so glTF exporter packs all clips cleanly
-    base_armature.animation_data_create()
-    for action in collected_actions:
-        track = base_armature.animation_data.nla_tracks.new()
-        track.name = action.name
-        track.strips.new(action.name, int(action.frame_range[0]), action)
-
-    os.makedirs(os.path.dirname(pack_out_path), exist_ok=True)
-    bpy.ops.export_scene.gltf(
-        filepath=pack_out_path,
-        export_format="GLB",
-        export_animations=True,
-        export_animation_mode="NLA_TRACKS",
-        export_def_bones=True,
-        export_rest_position_armature=True,
-        export_bake_animation=True,
-        export_optimize_animation_size=True,
-    )
+    for pk in pack_keys:
+        pack_single(repo_root, pk, manifest, authored_set)
 
     with open(manifest_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=4, sort_keys=False)
         f.write("\n")
-
-    print(
-        f"[pack_gltf_assets] Packed {len(collected_actions)} clips into {pack_out_path} "
-        f"(authored updated: {sorted(authored_set)})"
-    )
 
 
 if __name__ == "__main__":
