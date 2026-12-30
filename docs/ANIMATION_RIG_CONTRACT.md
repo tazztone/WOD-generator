@@ -122,12 +122,13 @@ The mannequin mesh uses **17 named PBR materials** (3 base materials + 14 anatom
 | --- | --- | --- | --- | --- |
 | `Mat_Body` | Non-muscle neutral body shell (head, neck, hands, feet, front shins) | `0.0` | `0.62` | Neutral studio slate `[0.62, 0.67, 0.75]` |
 | `Mat_Joint` | Articulated joint accents (knees, elbows, ankles, wrists, shoulders, brow visor) | `0.0` | `0.52` | Darker contrast tone `[0.12, 0.16, 0.22]` |
-| `Mat_Accent` | Mode-reactive trim (belt/collar/cuffs) | `0.0` | `0.44` | Authored white `[1, 1, 1, 1]`; tinted at runtime |
+| `Mat_Accent` | Legacy trim slot (belt/collar/cuffs on mannequin; collars/hubs on equipment props) | `0.0` | `0.62` (mannequin) / `0.44` (props) | Neutral body-matched slate `[0.62, 0.67, 0.75]` on mannequin (dimmed `[0.38, 0.42, 0.50]` when heatmap ON); neutral satin gunmetal `[0.32, 0.37, 0.45]` on props |
 | `Mat_Muscle_<key>` (×14) | Sculpted muscle-zone primitives (`chest`, `shoulders`, `rear_delts`, `traps`, `upper_back`, `lats`, `biceps`, `triceps`, `forearms`, `core`, `glutes`, `quads`, `hamstrings`, `calves`) | `0.0` | `0.62` | Default `[0.62, 0.67, 0.75]`, `emissiveFactor = [0, 0, 0]`; tinted at runtime for muscle heatmap |
 
-- **`metallicFactor = 0.0` invariant:** Runtime lighting uses spherical-harmonics-only `IndirectLight` (no reflection cubemap) plus key/rim directional lights. Metallic materials render black without a reflection map and are forbidden on the mannequin.
-- **Seamless boundary vertices:** Smooth normals and skin weights are computed across the unified mannequin mesh *before* partitioning into the 17 primitives, ensuring untargeted zones shade seamlessly into `Mat_Body` with zero visible facet seams. Every pack must preserve all 17 distinct material indices across its mesh primitives (never deduplicate by material factors).
-- **Runtime `Mat_Accent` sRGB → linear conversion:** Convert Compose `LocalModeAccent.current.primary` per channel `c ∈ [0, 1]` before calling `materialInstance.setParameter("baseColorFactor", rLin, gLin, bLin, 1f)`:
+- **`metallicFactor = 0.0` invariant:** Keep all mannequin and prop PBR materials non-metallic so diffuse/roughness shading stays consistent across studio IBL and directional key/fill/rim lights.
+- **Seamless boundary vertices:** Smooth normals and skin weights are computed across the unified mannequin mesh *before* partitioning into the 17 primitives, ensuring untargeted zones and `Mat_Accent` shade seamlessly into `Mat_Body` with zero visible facet seams. Every pack must preserve all 17 distinct material indices across its mesh primitives (never deduplicate by material factors).
+- **Zero competing neon accents on the 3D subject:** Runtime does **not** tint `Mat_Accent` with mode accent colors (Volt/Strength). Mannequin `Mat_Accent` tracks `Mat_Body` albedo and `roughnessFactor = 0.62` (zero emissive) so collar, belt, and wrist-cuff bands disappear seamlessly, while equipment prop `Mat_Accent` is locked to neutral satin gunmetal (`[0.32, 0.37, 0.45]`, roughness `0.44`). Active primary (crimson) and secondary (gold) muscle heatmaps are the sole vivid chromatic signals on the 3D athlete.
+- **sRGB → linear conversion (`MuscleHeatmapPalette.srgbToLinear`):** Convert sRGB swatch channels `c ∈ [0, 1]` before passing linear RGB factors to Filament PBR uniforms:
 
 ```text
 linear(c) = c / 12.92                        if c <= 0.04045

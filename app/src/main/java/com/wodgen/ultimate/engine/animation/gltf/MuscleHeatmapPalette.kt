@@ -33,10 +33,15 @@ object MuscleHeatmapPalette {
 
     /** Canonical neutral `Mat_Body` albedo authored in `mannequin.glb` (already in linear RGB). */
     val NEUTRAL_BODY_BASE = LinearRgb(0.62f, 0.67f, 0.75f)
+    const val BODY_ROUGHNESS: Float = 0.62f
     val ZERO_EMISSIVE = LinearRgb(0f, 0f, 0f)
 
     /** Subtly dimmed slate for untargeted zones when heatmap is ON so active muscles pop cleanly. */
     val INACTIVE_DIM_BASE = LinearRgb(0.38f, 0.42f, 0.50f)
+
+    /** Neutral satin gunmetal-steel for equipment prop trim (e.g. dumbbell collars, machine hubs). */
+    val NEUTRAL_PROP_TRIM_BASE = LinearRgb(0.32f, 0.37f, 0.45f)
+    const val NEUTRAL_PROP_TRIM_ROUGHNESS: Float = 0.44f
 
     // Color-blindness-aware palette:
     //   PRIMARY   (#FF3B30 vivid crimson-coral, lower luminance, stronger glow)

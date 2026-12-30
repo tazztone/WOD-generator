@@ -4,7 +4,7 @@ Builds 5 stylized studio-grade 3D machine prop `.glb` files for WOD Gen's 6 mach
 `app/src/main/assets/animations/manifest.json`.
 
 All props follow the Filament shading contract (`metallicFactor = 0.0`, satin gunmetal frame,
-matte charcoal pads, `Mat_Accent` mode-reactive highlights, 100% outward-oriented normals).
+matte charcoal pads, neutral satin gunmetal-steel `Mat_Accent` hardware, 100% outward-oriented normals).
 
 Usage:
   python3 tools/blender/build_machine_props.py
@@ -31,7 +31,7 @@ MANIFEST_PATH = os.path.join(REPO_ROOT, "app", "src", "main", "assets", "animati
 
 MAT_FRAME = 0   # Satin studio gunmetal
 MAT_PAD = 1     # Matte dark charcoal cushions/grips/tires
-MAT_ACCENT = 2  # Mode-reactive Mat_Accent trim
+MAT_ACCENT = 2  # Neutral satin gunmetal-steel hardware accents
 
 
 class PropMeshBuilder:
@@ -188,9 +188,9 @@ class PropMeshBuilder:
             {
                 "name": "Mat_Accent",
                 "pbrMetallicRoughness": {
-                    "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+                    "baseColorFactor": [0.32, 0.37, 0.45, 1.0],
                     "metallicFactor": 0.0,
-                    "roughnessFactor": 0.42,
+                    "roughnessFactor": 0.44,
                 },
             },
         ]

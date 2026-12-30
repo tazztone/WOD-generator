@@ -3,9 +3,10 @@ Batch-render studio-lit 224x224 px static WebP thumbnails for WOD Gen scrolling 
 
 Renders every exercise in `manifest.json` at its `teachingFrameT` and `defaultYawDeg`
 with ALL clip props attached (animated `Prop_*` bindings + static bench/box/wall/rigs),
-a subtle dark matte studio shadow-receiving ground disc matching `#090B0E`, Volt
-`Mat_Accent` tinting, and tight teaching-frame bounding-box auto-framing (honoring
-active-region crop/zoom for standing upper/lower-body isolations).
+a subtle dark matte studio shadow-receiving ground disc matching `#090B0E`, neutral
+body-matched slate on mannequin `Mat_Accent` and satin gunmetal on prop `Mat_Accent`,
+and tight teaching-frame bounding-box auto-framing (honoring active-region crop/zoom
+for standing upper/lower-body isolations).
 
 Usage:
   blender -b --python-exit-code 1 --python tools/blender/render_thumbnails.py -- [--ids arnold_press tgu snatch_bb]
@@ -106,13 +107,28 @@ def add_matte_shadow_disc() -> None:
     bpy.context.collection.objects.link(obj)
 
 
-def tint_accent_materials() -> None:
-    """Tints every Mat_Accent material (mannequin + props) to WOD Gen Volt (#D2FF3A linear)."""
-    for mat in bpy.data.materials:
-        if (mat.name == "Mat_Accent" or mat.name.startswith("Mat_Accent.")) and mat.use_nodes:
-            bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
-            if bsdf:
-                bsdf.inputs["Base Color"].default_value = (0.644, 1.0, 0.042, 1.0)
+def apply_neutral_accent_materials(objs, is_prop: bool) -> None:
+    """
+    Replaces `Mat_Accent` with neutral studio finishes matching runtime Filament shading:
+    - Mannequin: identical neutral slate & roughness (0.62) as `Mat_Body` so former trim disappears.
+    - Props: neutral satin gunmetal-steel (roughness 0.44) with zero neon tinting.
+    """
+    rgba = (0.32, 0.37, 0.45, 1.0) if is_prop else (0.62, 0.67, 0.75, 1.0)
+    roughness = 0.44 if is_prop else 0.62
+    seen = set()
+    for obj in objs:
+        if obj.type != "MESH" or not getattr(obj, "data", None):
+            continue
+        for mat in obj.data.materials:
+            if mat is None or mat in seen or not mat.use_nodes:
+                continue
+            if mat.name == "Mat_Accent" or mat.name.startswith("Mat_Accent."):
+                seen.add(mat)
+                bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                if bsdf:
+                    bsdf.inputs["Base Color"].default_value = rgba
+                    bsdf.inputs["Metallic"].default_value = 0.0
+                    bsdf.inputs["Roughness"].default_value = roughness
 
 
 def compute_teaching_pose_bounds(ex_id: str, subject_objs):
@@ -237,7 +253,7 @@ def main() -> None:
         configure_render(args.size, args.samples)
         add_matte_shadow_disc()
         bpy.ops.import_scene.gltf(filepath=pack_path)
-        tint_accent_materials()
+        apply_neutral_accent_materials(bpy.data.objects, is_prop=False)
 
         # Soft 3-point studio box lighting (wide sun angles eliminate hard shadow-terminator speckles)
         for lname, energy, rot_deg, color, angle_deg in [
@@ -334,7 +350,7 @@ def main() -> None:
                                     float(rot["x"]), float(rot["y"]), float(rot["z"])
                                 )
                             )
-            tint_accent_materials()
+            apply_neutral_accent_materials(temp_prop_objs, is_prop=True)
 
             if arm_action:
                 f0, f1 = arm_action.frame_range

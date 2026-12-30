@@ -74,4 +74,18 @@ class MuscleHeatmapPaletteTest {
         assertTrue(MuscleHeatmapPalette.bestCameraYawDeg("chest") > 0f)
         assertTrue(MuscleHeatmapPalette.bestCameraYawDeg("quads") > 0f)
     }
+
+    @Test
+    fun neutralBodyAndPropTrimConstantsStayLowChromaAndValid() {
+        assertEquals(0.62f, MuscleHeatmapPalette.BODY_ROUGHNESS, 1e-4f)
+        assertEquals(0.44f, MuscleHeatmapPalette.NEUTRAL_PROP_TRIM_ROUGHNESS, 1e-4f)
+        val trim = MuscleHeatmapPalette.NEUTRAL_PROP_TRIM_BASE
+        assertTrue(trim.r in 0.20f..0.50f && trim.g in 0.20f..0.50f && trim.b in 0.20f..0.55f)
+        val maxChannel = maxOf(trim.r, trim.g, trim.b)
+        val minChannel = minOf(trim.r, trim.g, trim.b)
+        assertTrue(
+            "Prop trim must stay neutral/low-chroma so it never competes with active muscles",
+            (maxChannel - minChannel) < 0.20f
+        )
+    }
 }

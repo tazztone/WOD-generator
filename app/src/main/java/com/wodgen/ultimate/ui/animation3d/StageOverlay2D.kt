@@ -20,6 +20,7 @@ import com.wodgen.ultimate.engine.animation.gltf.CanonicalRigNames
 import com.wodgen.ultimate.engine.animation.gltf.GltfClipEntry
 import com.wodgen.ultimate.engine.animation.gltf.ManifestPhaseWindow
 import com.wodgen.ultimate.ui.components.drawScrubTrack
+import com.wodgen.ultimate.ui.theme.WodColors
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -209,6 +210,8 @@ internal fun StageOverlay2D(
         val t = progressState.floatValue
 
         val phaseKey = phases.getOrNull(activePhaseIndex)?.phaseKey ?: PhaseKey.SET
+        // Neutral cool white-slate keeps 2D trails and guides legible without clashing with active muscle heatmaps
+        val overlayInk = WodColors.Ink
 
         // 1. Motion path arc(s) + sleek non-occluding live driver ring
         val n = projectedSkeleton.motionCount
@@ -222,9 +225,9 @@ internal fun StageOverlay2D(
                     var behind = (t - sampleT) % 1f
                     if (behind < 0f) behind += 1f
                     val wake = if (behind <= 0.24f) 1f - (behind / 0.24f) else 0f
-                    val alpha = (0.12f + 0.48f * wake * wake) * alphaScale
+                    val alpha = (0.08f + 0.34f * wake * wake) * alphaScale
                     drawCircle(
-                        color = accentColor.copy(alpha = alpha),
+                        color = overlayInk.copy(alpha = alpha),
                         radius = (1.15f + 0.70f * wake).dp.toPx(),
                         center = Offset(x, y)
                     )
@@ -259,13 +262,13 @@ internal fun StageOverlay2D(
                 val drv = projectedSkeleton.getScreen(name) ?: return
                 if (!drv[0].isFinite() || !drv[1].isFinite()) return
                 drawCircle(
-                    color = accentColor.copy(alpha = if (isPeak) 0.72f else 0.50f),
+                    color = overlayInk.copy(alpha = if (isPeak) 0.56f else 0.40f),
                     radius = (if (isPeak) 4.8f else 3.9f).dp.toPx(),
                     center = Offset(drv[0], drv[1]),
                     style = ringStroke
                 )
                 drawCircle(
-                    color = accentColor.copy(alpha = 0.85f),
+                    color = overlayInk.copy(alpha = 0.68f),
                     radius = 1.4.dp.toPx(),
                     center = Offset(drv[0], drv[1])
                 )
@@ -280,7 +283,7 @@ internal fun StageOverlay2D(
 
         // 2. Phase-triggered FormGuide anchored strictly to live Filament joint positions
         val guideStroke = 1.5.dp.toPx()
-        val guideColor = accentColor.copy(alpha = 0.72f)
+        val guideColor = overlayInk.copy(alpha = 0.50f)
         val yawRad = projectedSkeleton.yawDeg * (PI / 180.0).toFloat()
         val frontFade = 1f - ((abs(sin(yawRad)) - 0.72f) / 0.24f).coerceIn(0f, 1f)
 
@@ -316,7 +319,7 @@ internal fun StageOverlay2D(
                     val okB = projectedSkeleton.projectWorld(0f, topY, refZ, pB)
                     if (okA && okB) {
                         drawLine(
-                            accentColor.copy(alpha = 0.52f * (0.4f + 0.6f * frontFade)),
+                            overlayInk.copy(alpha = 0.38f * (0.4f + 0.6f * frontFade)),
                             Offset(pA[0], pA[1]), Offset(pB[0], pB[1]),
                             guideStroke, pathEffect = OVERLAY_DASH
                         )
@@ -335,7 +338,7 @@ internal fun StageOverlay2D(
                     var nx = (-dy / len) * lift; var ny = (dx / len) * lift
                     if (ny > 0f) { nx = -nx; ny = -ny }
                     drawLine(
-                        accentColor.copy(alpha = 0.68f * frontFade),
+                        overlayInk.copy(alpha = 0.48f * frontFade),
                         Offset(ankle[0] + nx, ankle[1] + ny),
                         Offset(chest[0] + nx, chest[1] + ny),
                         guideStroke, StrokeCap.Round, pathEffect = OVERLAY_DASH
@@ -353,7 +356,7 @@ internal fun StageOverlay2D(
                     var nx = (-dy / len) * lift; var ny = (dx / len) * lift
                     if (ny > 0f) { nx = -nx; ny = -ny }
                     drawLine(
-                        accentColor.copy(alpha = 0.62f * frontFade),
+                        overlayInk.copy(alpha = 0.46f * frontFade),
                         Offset(hip[0] + nx, hip[1] + ny),
                         Offset(chest[0] + nx, chest[1] + ny),
                         guideStroke, StrokeCap.Round, pathEffect = OVERLAY_DASH
@@ -385,7 +388,7 @@ internal fun StageOverlay2D(
                     val okB = projectedSkeleton.projectWorld(0f, topY, chest[2], pB)
                     if (okA && okB) {
                         drawLine(
-                            accentColor.copy(alpha = 0.54f * (0.45f + 0.55f * frontFade)),
+                            overlayInk.copy(alpha = 0.40f * (0.45f + 0.55f * frontFade)),
                             Offset(pA[0], pA[1]), Offset(pB[0], pB[1]),
                             guideStroke, pathEffect = OVERLAY_DASH
                         )

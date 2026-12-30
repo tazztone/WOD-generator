@@ -719,9 +719,9 @@ def build_mannequin_glb(out_path: str) -> None:
         {
             "name": "Mat_Accent",
             "pbrMetallicRoughness": {
-                "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+                "baseColorFactor": [0.62, 0.67, 0.75, 1.0],
                 "metallicFactor": 0.0,
-                "roughnessFactor": 0.44,
+                "roughnessFactor": 0.62,
             },
         },
     ]

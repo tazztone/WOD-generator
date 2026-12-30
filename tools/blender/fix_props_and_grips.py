@@ -3,7 +3,7 @@ Phase 1 studio prop & systemic grip-orientation fixer for WOD Gen.
 
 1. Repairs flipped triangle normals on `kettlebell.glb` and `med_ball.glb`.
 2. Upgrades `dumbbell.glb` with chamfered hex heads, brushed steel handle, and
-   mode-reactive `Mat_Accent` collar rings (all metallicFactor = 0.0).
+   neutral satin gunmetal `Mat_Accent` collar rings (all metallicFactor = 0.0).
 3. Lifts dark prop albedos (`barbell`, `dumbbell`, `kettlebell`, `med_ball`, `bench`,
    `plyo_box`, `wall`, `pullup_bar`, `dip_bars`) to readable satin gunmetal/slate so
    they separate cleanly from `#090B0E`.
@@ -45,7 +45,7 @@ PROP_MATERIAL_OVERRIDES = {
     "Mat_BarShaft": ([0.58, 0.65, 0.74, 1.0], 0.36),
     "Mat_Bar": ([0.58, 0.65, 0.74, 1.0], 0.36),
     "Mat_RigFrame": ([0.24, 0.30, 0.38, 1.0], 0.54),
-    "Mat_Accent": ([1.0, 1.0, 1.0, 1.0], 0.44),
+    "Mat_Accent": ([0.32, 0.37, 0.45, 1.0], 0.44),
     "Mat_Floor": ([0.005, 0.006, 0.009, 1.0], 0.94),
 }
 
@@ -86,7 +86,7 @@ def rebuild_dumbbell_glb() -> None:
 
     # 0: Mat_Handle (knurled bar along X [-0.062, +0.062])
     add_x_cyl(-0.062, 0.062, 0.017, 0.017, 12, 0)
-    # 2: Mat_Accent (thin mode-reactive collar rings at +-0.062..0.071)
+    # 2: Mat_Accent (neutral satin gunmetal collar rings at +-0.062..0.071)
     add_x_cyl(-0.071, -0.062, 0.025, 0.025, 12, 2)
     add_x_cyl(0.062, 0.071, 0.025, 0.025, 12, 2)
     # 1: Mat_Rubber (chamfered hex heads on each side)

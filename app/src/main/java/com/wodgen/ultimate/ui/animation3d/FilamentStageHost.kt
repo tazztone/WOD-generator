@@ -89,12 +89,12 @@ internal class FilamentStageController(
     private val jointEntities = HashMap<String, Int>()
     private val muscleMaterials = HashMap<String, MaterialInstance>()
     private var bodyMaterial: MaterialInstance? = null
+    private var mannequinAccentMaterial: MaterialInstance? = null
     private val mountedProps = LinkedHashMap<ManifestPropBinding, FilamentAsset>()
 
     private var activeClip: GltfClipEntry? = null
     private var activeClipIndex: Int = -1
     private var activeClipRequestId: Int = 0
-    private var accentColor: Color = Color(0xFFD2FF3A)
     private var currentMuscles: List<String> = emptyList()
     private var heatmapEnabled: Boolean = false
     private var peakMusclePulse: Boolean = false
@@ -108,7 +108,6 @@ internal class FilamentStageController(
     private val scratchMat16 = FloatArray(16)
     private val scratchViewMat = DoubleArray(16)
     private val scratchProjMat = DoubleArray(16)
-    private val scratchLinearRgba = FloatArray(4)
 
     init {
         view.scene = scene
@@ -211,7 +210,6 @@ internal class FilamentStageController(
             // Reset all node local transforms to bind pose so un-keyed channels never leak across clips
             resetToBindPose()
             reconcileProps(entry, neededPropBuffers)
-            applyAccentMaterial(accentColor)
             applyMuscleHeatmap(currentMuscles, heatmapEnabled, peakMusclePulse)
             preSampleMotionPath3D(entry)
             requestRender()
@@ -223,7 +221,6 @@ internal class FilamentStageController(
     }
 
     fun updateControlState(
-        accent: Color,
         targetMuscles: List<String>,
         showMuscleHeatmap: Boolean,
         isPeakPhase: Boolean,
@@ -232,7 +229,6 @@ internal class FilamentStageController(
         renderNonce: Int
     ) {
         if (destroyed) return
-        val accentChanged = accent != accentColor
         val heatmapChanged = targetMuscles != currentMuscles ||
             showMuscleHeatmap != heatmapEnabled ||
             isPeakPhase != peakMusclePulse
@@ -250,17 +246,13 @@ internal class FilamentStageController(
             return
         }
 
-        if (accentChanged) {
-            accentColor = accent
-            applyAccentMaterial(accent)
-        }
         if (heatmapChanged) {
             currentMuscles = targetMuscles
             heatmapEnabled = showMuscleHeatmap
             peakMusclePulse = isPeakPhase
             applyMuscleHeatmap(targetMuscles, showMuscleHeatmap, isPeakPhase)
         }
-        if (accentChanged || heatmapChanged || isContinuous || !wasLifecycleActive || !wasContinuous || renderNonce != lastRenderNonce) {
+        if (heatmapChanged || isContinuous || !wasLifecycleActive || !wasContinuous || renderNonce != lastRenderNonce) {
             lastRenderNonce = renderNonce
             requestRender()
         }
@@ -481,6 +473,7 @@ internal class FilamentStageController(
         jointEntities.clear()
         muscleMaterials.clear()
         bodyMaterial = null
+        mannequinAccentMaterial = null
         val tm = engine.transformManager
         val trackedNames = buildSet {
             addAll(CanonicalRigNames.DEFORMING_BONES)
@@ -502,6 +495,8 @@ internal class FilamentStageController(
             val mName = mi.name
             if (mName == CanonicalRigNames.MAT_BODY) {
                 bodyMaterial = mi
+            } else if (mName == CanonicalRigNames.MAT_ACCENT) {
+                mannequinAccentMaterial = mi
             } else if (mName.startsWith(CanonicalRigNames.MUSCLE_MATERIAL_PREFIX)) {
                 val muscleKey = mName.removePrefix(CanonicalRigNames.MUSCLE_MATERIAL_PREFIX)
                 muscleMaterials[muscleKey] = mi
@@ -546,6 +541,7 @@ internal class FilamentStageController(
                 val created = shared.assetLoader.createAsset(buf) ?: continue
                 shared.resourceLoader.loadResources(created)
                 created.releaseSourceData()
+                applyNeutralPropMaterials(created)
                 scene.addEntities(created.entities)
                 mountedProps[binding] = created
                 created
@@ -600,32 +596,27 @@ internal class FilamentStageController(
         )
     }
 
-    private fun applyAccentMaterial(color: Color) {
-        FilamentRuntime.colorToLinearRgba(color, scratchLinearRgba)
-        fun updateAssetMaterials(asset: FilamentAsset?) {
-            val instances = asset?.instance?.materialInstances ?: return
-            for (mi in instances) {
-                if (mi.name == CanonicalRigNames.MAT_ACCENT) {
-                    runCatching {
-                        mi.setParameter(
-                            "baseColorFactor",
-                            scratchLinearRgba[0],
-                            scratchLinearRgba[1],
-                            scratchLinearRgba[2],
-                            scratchLinearRgba[3]
-                        )
-                    }.onFailure {
-                        Log.w(TAG, "Failed to tint Mat_Accent: ${it.message}")
-                    }
+    private fun applyNeutralPropMaterials(propAsset: FilamentAsset) {
+        val trimBase = MuscleHeatmapPalette.NEUTRAL_PROP_TRIM_BASE
+        for (mi in propAsset.instance.materialInstances) {
+            if (mi.name == CanonicalRigNames.MAT_ACCENT) {
+                runCatching {
+                    mi.setParameter("baseColorFactor", trimBase.r, trimBase.g, trimBase.b, 1f)
+                }.onFailure {
+                    Log.w(TAG, "Failed to neutralize prop Mat_Accent baseColorFactor: ${it.message}")
+                }
+                runCatching {
+                    mi.setParameter("roughnessFactor", MuscleHeatmapPalette.NEUTRAL_PROP_TRIM_ROUGHNESS)
+                }
+                runCatching {
+                    mi.setParameter("emissiveFactor", 0f, 0f, 0f)
                 }
             }
         }
-        updateAssetMaterials(packAsset)
-        mountedProps.values.forEach { updateAssetMaterials(it) }
     }
 
     private fun applyMuscleHeatmap(muscles: List<String>, enabled: Boolean, isPeakPhase: Boolean) {
-        if (muscleMaterials.isEmpty() && bodyMaterial == null) return
+        if (muscleMaterials.isEmpty() && bodyMaterial == null && mannequinAccentMaterial == null) return
         val active = enabled && muscles.isNotEmpty()
         val tiers = MuscleHeatmapPalette.resolveTiers(muscles)
         val bodyBase = if (active) MuscleHeatmapPalette.INACTIVE_DIM_BASE else MuscleHeatmapPalette.NEUTRAL_BODY_BASE
@@ -634,6 +625,20 @@ internal class FilamentStageController(
                 mi.setParameter("baseColorFactor", bodyBase.r, bodyBase.g, bodyBase.b, 1f)
             }.onFailure {
                 Log.w(TAG, "Failed to update Mat_Body baseColorFactor: ${it.message}")
+            }
+        }
+        // Absorb former mannequin trim (collar, belt, wrist cuffs) seamlessly into the neutral body shell
+        mannequinAccentMaterial?.let { mi ->
+            runCatching {
+                mi.setParameter("baseColorFactor", bodyBase.r, bodyBase.g, bodyBase.b, 1f)
+            }.onFailure {
+                Log.w(TAG, "Failed to align mannequin Mat_Accent baseColorFactor: ${it.message}")
+            }
+            runCatching {
+                mi.setParameter("roughnessFactor", MuscleHeatmapPalette.BODY_ROUGHNESS)
+            }
+            runCatching {
+                mi.setParameter("emissiveFactor", 0f, 0f, 0f)
             }
         }
         val peakBoost = if (active && isPeakPhase) 1.32f else 1.0f
@@ -679,6 +684,7 @@ internal class FilamentStageController(
         jointEntities.clear()
         muscleMaterials.clear()
         bodyMaterial = null
+        mannequinAccentMaterial = null
     }
 
     fun destroy() {
@@ -773,7 +779,6 @@ internal fun FilamentStageHost(
                 // Only control-level flags & state refs are passed here — NEVER read .floatValue!
                 controller.bindPoseStates(progressState, yawState, pitchState)
                 controller.updateControlState(
-                    accent = accentColor,
                     targetMuscles = targetMuscles,
                     showMuscleHeatmap = showMuscleHeatmap,
                     isPeakPhase = isPeakPhase,
