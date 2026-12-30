@@ -140,7 +140,7 @@
             "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/strength_gym.glb",
             "clipName": "arnold_press",
-            "durationSec": 3.2,
+            "durationSec": 3.4,
             "teachingFrameT": 0.28,
             "defaultYawDeg": 42.0,
             "target": {

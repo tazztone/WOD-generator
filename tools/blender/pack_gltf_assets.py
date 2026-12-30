@@ -143,7 +143,7 @@ def load_clip_from_file(full_path: str, ex_id: str, tmp_dir: str):
 
     extras = clip.get("extras") or {}
     meta = {
-        "durationSec": round(max(0.5, float(extras.get("durationSec", max_t))), 4) if max_t > 0 else None,
+        "durationSec": round(max(0.5, max_t), 4) if max_t > 0 else None,
         "phases": extras.get("phases"),
         "teachingFrameT": extras.get("teachingFrameT"),
         "defaultYawDeg": extras.get("defaultYawDeg"),

@@ -19,33 +19,16 @@ import sys
 
 import bpy  # type: ignore
 import bmesh  # type: ignore
-from mathutils import Euler, Vector  # type: ignore
+from mathutils import Quaternion, Vector  # type: ignore
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
-# Active-region crop/zoom rules matching tools/blender/reframe_cameras.py
-UPPER_BODY_CROP_IDS = {
-    "arnold_press": 0.78,
-    "strict_press_bb": 0.78,
-    "kb_press": 0.78,
-    "push_press_bb": 0.68,
-    "push_press_db": 0.68,
-    "bb_bicep_curl": 0.76,
-    "db_bicep_curl": 0.76,
-    "db_hammer_curl": 0.76,
-    "db_lateral_raise": 0.78,
-    "db_tricep_ext": 0.78,
-    "db_rear_delt_fly": 0.64,
-    "bb_shrug": 0.76,
-    "upright_row": 0.74,
-    "side_bend_db": 0.68,
-}
+import gltf_lib  # noqa: E402
 
-LOWER_BODY_CROP_MAX_Y = {
-    "standing_calf_raise": 1.08,
-}
+UPPER_BODY_CROP_IDS = gltf_lib.UPPER_BODY_CROP_IDS
+LOWER_BODY_CROP_MAX_Y = gltf_lib.LOWER_BODY_CROP_MAX_Y
 
 CAM_FOV_DEG = 34.0
 TAN_HALF_FOV = math.tan(math.radians(CAM_FOV_DEG * 0.5))
@@ -345,10 +328,11 @@ def main() -> None:
                         r.location = (float(pos["x"]), -float(pos["z"]), float(pos["y"]))
                         r.scale = (float(scl["x"]), float(scl["z"]), float(scl["y"]))
                         if any(abs(float(rot[k])) > 1e-4 for k in ("x", "y", "z")):
-                            r.rotation_mode = "XYZ"
-                            r.rotation_euler = Euler(
-                                (math.radians(float(rot["x"])), math.radians(-float(rot["z"])), math.radians(float(rot["y"]))),
-                                "XYZ",
+                            r.rotation_mode = "QUATERNION"
+                            r.rotation_quaternion = Quaternion(
+                                gltf_lib.gltf_euler_deg_to_blender_wxyz(
+                                    float(rot["x"]), float(rot["y"]), float(rot["z"])
+                                )
                             )
             tint_accent_materials()
 

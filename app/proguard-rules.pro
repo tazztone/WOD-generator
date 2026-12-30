@@ -11,9 +11,10 @@
     <fields>;
     static ** Companion;
 }
--keep,includedescriptorclasses class com.wodgen.ultimate.engine.animation.gltf.**$$serializer { *; }
--keepclassmembers @kotlinx.serialization.Serializable class com.wodgen.ultimate.engine.animation.gltf.** {
+-keep,includedescriptorclasses class com.wodgen.ultimate.engine.animation.**$$serializer { *; }
+-keepclassmembers @kotlinx.serialization.Serializable class com.wodgen.ultimate.engine.animation.** {
     <fields>;
     static ** Companion;
 }
+-keep enum com.wodgen.ultimate.engine.animation.** { *; }
 -keep class com.wodgen.ultimate.data.RepValueSerializer { *; }

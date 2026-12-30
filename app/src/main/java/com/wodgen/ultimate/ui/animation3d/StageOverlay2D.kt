@@ -2,12 +2,16 @@ package com.wodgen.ultimate.ui.animation3d
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.FloatState
+import androidx.compose.runtime.IntState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.wodgen.ultimate.engine.animation.FormGuide
 import com.wodgen.ultimate.engine.animation.MotionPathTarget
@@ -18,15 +22,18 @@ import com.wodgen.ultimate.engine.animation.gltf.ManifestPhaseWindow
 import com.wodgen.ultimate.ui.components.drawScrubTrack
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.sin
 
 /**
  * Zero-allocation projection buffer holding world & screen coordinates of live Filament skeleton joints
- * + pre-sampled glTF motion path points. Completely independent of legacy `KinematicsEvaluator`.
+ * + pre-sampled glTF motion path points and fixed bar-path reference anchor.
  */
 internal class ProjectedSkeleton2D {
     private val vp = DoubleArray(16)
+    private val scratchProj = FloatArray(2)
     var viewportW: Float = 1f
         private set
     var viewportH: Float = 1f
@@ -51,6 +58,13 @@ internal class ProjectedSkeleton2D {
     var secondaryMotionCount: Int = 0
         private set
 
+    var hasBarPathAnchor: Boolean = false
+        private set
+    var barPathAnchorX: Float = 0f
+        private set
+    var barPathAnchorZ: Float = 0f
+        private set
+
     fun beginFrame(
         viewMat: DoubleArray,
         projMat: DoubleArray,
@@ -71,6 +85,12 @@ internal class ProjectedSkeleton2D {
                 vp[col * 4 + row] = sum
             }
         }
+    }
+
+    fun setBarPathAnchor(wx: Float, wz: Float) {
+        barPathAnchorX = wx
+        barPathAnchorZ = wz
+        hasBarPathAnchor = true
     }
 
     fun recordJointWorld(name: String, wx: Float, wy: Float, wz: Float) {
@@ -103,6 +123,7 @@ internal class ProjectedSkeleton2D {
         motionCount = 0
         motionPeakIdx = -1
         secondaryMotionCount = 0
+        hasBarPathAnchor = false
     }
 
     fun setMotionPathPoint3D(index: Int, x: Float, y: Float, z: Float) {
@@ -143,16 +164,15 @@ internal class ProjectedSkeleton2D {
     }
 
     fun projectMotionPath() {
-        val tmp = FloatArray(2)
         for (i in 0 until motionCount) {
-            projectWorld(motion3D[i * 3], motion3D[i * 3 + 1], motion3D[i * 3 + 2], tmp)
-            motionScreenX[i] = tmp[0]
-            motionScreenY[i] = tmp[1]
+            projectWorld(motion3D[i * 3], motion3D[i * 3 + 1], motion3D[i * 3 + 2], scratchProj)
+            motionScreenX[i] = scratchProj[0]
+            motionScreenY[i] = scratchProj[1]
         }
         for (i in 0 until secondaryMotionCount) {
-            projectWorld(secondaryMotion3D[i * 3], secondaryMotion3D[i * 3 + 1], secondaryMotion3D[i * 3 + 2], tmp)
-            secondaryMotionScreenX[i] = tmp[0]
-            secondaryMotionScreenY[i] = tmp[1]
+            projectWorld(secondaryMotion3D[i * 3], secondaryMotion3D[i * 3 + 1], secondaryMotion3D[i * 3 + 2], scratchProj)
+            secondaryMotionScreenX[i] = scratchProj[0]
+            secondaryMotionScreenY[i] = scratchProj[1]
         }
     }
 }
@@ -161,14 +181,15 @@ private val OVERLAY_DASH = PathEffect.dashPathEffect(floatArrayOf(12f, 9f), 0f)
 
 /**
  * Transparent Compose Canvas synced with Filament's exact camera ViewProjection matrix.
- * Renders FormGuide, MotionPath, and scrub track strictly from live Filament joint transforms.
+ * Reads [overlayVersionState] and [progressState] strictly inside DrawScope so 60–120 Hz playback
+ * triggers draw-phase invalidation only (zero Compose recompositions, zero per-frame allocations).
  */
 @Composable
 internal fun StageOverlay2D(
     projectedSkeleton: ProjectedSkeleton2D,
-    overlayVersion: Int,
+    overlayVersionState: IntState,
+    progressState: FloatState,
     clipEntry: GltfClipEntry,
-    t: Float,
     phases: List<ManifestPhaseWindow>,
     activePhaseIndex: Int,
     isScrubbing: Boolean,
@@ -176,14 +197,18 @@ internal fun StageOverlay2D(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val density = LocalDensity.current
+    val pA = remember { FloatArray(2) }
+    val pB = remember { FloatArray(2) }
+    val ringStroke = remember(density) { Stroke(width = with(density) { 1.4.dp.toPx() }) }
+
     Canvas(modifier = modifier) {
-        // Read overlayVersion so Compose invalidates draw scope whenever Filament updates joints
+        // Read animated states strictly inside DrawScope for zero-recomposition frame updates
         @Suppress("UNUSED_VARIABLE")
-        val rev = overlayVersion
+        val rev = overlayVersionState.intValue
+        val t = progressState.floatValue
 
         val phaseKey = phases.getOrNull(activePhaseIndex)?.phaseKey ?: PhaseKey.SET
-        val pA = FloatArray(2)
-        val pB = FloatArray(2)
 
         // 1. Motion path arc(s) + sleek non-occluding live driver ring
         val n = projectedSkeleton.motionCount
@@ -230,7 +255,6 @@ internal fun StageOverlay2D(
                 MotionPathTarget.NONE -> null
             }
             val isPeak = phaseKey == PhaseKey.BOTTOM || phaseKey == PhaseKey.SQUEEZE || phaseKey == PhaseKey.LOCKOUT
-            val ringStroke = Stroke(width = 1.4.dp.toPx())
             fun drawDriverRing(name: String) {
                 val drv = projectedSkeleton.getScreen(name) ?: return
                 if (!drv[0].isFinite() || !drv[1].isFinite()) return
@@ -264,11 +288,13 @@ internal fun StageOverlay2D(
             FormGuide.NONE -> Unit
 
             FormGuide.SQUAT_DEPTH_LINE -> if (phaseKey == PhaseKey.BOTTOM) {
-                val kneeR = projectedSkeleton.getWorld(CanonicalRigNames.LOWER_LEG_R)
+                // Choose camera-facing knee based on orbit yaw (cos >= 0 -> right side, cos < 0 -> left side)
+                val kneeName = if (cos(yawRad) >= 0f) CanonicalRigNames.LOWER_LEG_R else CanonicalRigNames.LOWER_LEG_L
+                val knee = projectedSkeleton.getWorld(kneeName)
                 val hip = projectedSkeleton.getWorld(CanonicalRigNames.HIPS)
-                if (kneeR != null && hip != null) {
-                    val okA = projectedSkeleton.projectWorld(kneeR[0], kneeR[1], hip[2] - 0.20f, pA)
-                    val okB = projectedSkeleton.projectWorld(kneeR[0], kneeR[1], kneeR[2] + 0.16f, pB)
+                if (knee != null && hip != null) {
+                    val okA = projectedSkeleton.projectWorld(knee[0], knee[1], hip[2] - 0.20f, pA)
+                    val okB = projectedSkeleton.projectWorld(knee[0], knee[1], knee[2] + 0.16f, pB)
                     if (okA && okB) {
                         drawLine(guideColor, Offset(pA[0], pA[1]), Offset(pB[0], pB[1]), guideStroke, pathEffect = OVERLAY_DASH)
                     }
@@ -276,11 +302,18 @@ internal fun StageOverlay2D(
             }
 
             FormGuide.BAR_PATH_LINE -> {
-                val bar = projectedSkeleton.getWorld(CanonicalRigNames.PROP_BARBELL)
-                    ?: projectedSkeleton.getWorld(CanonicalRigNames.FOOT_R)
-                if (bar != null) {
-                    val okA = projectedSkeleton.projectWorld(0f, 0.02f, bar[2], pA)
-                    val okB = projectedSkeleton.projectWorld(0f, 1.85f, bar[2], pB)
+                // Anchor to fixed midfoot / starting bar reference so users can see true vertical bar-path discipline
+                val refZ = if (projectedSkeleton.hasBarPathAnchor) {
+                    projectedSkeleton.barPathAnchorZ
+                } else {
+                    projectedSkeleton.getWorld(CanonicalRigNames.FOOT_R)?.get(2)
+                        ?: projectedSkeleton.getWorld(CanonicalRigNames.PROP_BARBELL)?.get(2)
+                }
+                if (refZ != null) {
+                    val barY = projectedSkeleton.getWorld(CanonicalRigNames.PROP_BARBELL)?.get(1) ?: 1.85f
+                    val topY = max(1.90f, barY + 0.15f)
+                    val okA = projectedSkeleton.projectWorld(0f, 0.02f, refZ, pA)
+                    val okB = projectedSkeleton.projectWorld(0f, topY, refZ, pB)
                     if (okA && okB) {
                         drawLine(
                             accentColor.copy(alpha = 0.52f * (0.4f + 0.6f * frontFade)),
@@ -292,7 +325,8 @@ internal fun StageOverlay2D(
             }
 
             FormGuide.PLANK_ALIGNMENT -> if (frontFade > 0.02f) {
-                val ankle = projectedSkeleton.getScreen(CanonicalRigNames.FOOT_R)
+                val footName = if (cos(yawRad) >= 0f) CanonicalRigNames.FOOT_R else CanonicalRigNames.FOOT_L
+                val ankle = projectedSkeleton.getScreen(footName)
                 val chest = projectedSkeleton.getScreen(CanonicalRigNames.CHEST)
                 if (ankle != null && chest != null && ankle[0].isFinite() && chest[0].isFinite()) {
                     val dx = chest[0] - ankle[0]; val dy = chest[1] - ankle[1]
@@ -328,10 +362,14 @@ internal fun StageOverlay2D(
             }
 
             FormGuide.CHIN_OVER_BAR -> if (phaseKey == PhaseKey.SQUEEZE) {
-                val hand = projectedSkeleton.getWorld(CanonicalRigNames.HAND_R)
-                if (hand != null) {
-                    val okA = projectedSkeleton.projectWorld(-0.42f, hand[1], hand[2], pA)
-                    val okB = projectedSkeleton.projectWorld(0.42f, hand[1], hand[2], pB)
+                val handR = projectedSkeleton.getWorld(CanonicalRigNames.HAND_R)
+                val handL = projectedSkeleton.getWorld(CanonicalRigNames.HAND_L)
+                if (handR != null) {
+                    val spanX = if (handL != null) max(0.36f, abs(handL[0] - handR[0]) * 0.6f) else 0.42f
+                    val barY = if (handL != null) (handR[1] + handL[1]) * 0.5f else handR[1]
+                    val barZ = if (handL != null) (handR[2] + handL[2]) * 0.5f else handR[2]
+                    val okA = projectedSkeleton.projectWorld(-spanX, barY, barZ, pA)
+                    val okB = projectedSkeleton.projectWorld(spanX, barY, barZ, pB)
                     if (okA && okB) {
                         drawLine(guideColor, Offset(pA[0], pA[1]), Offset(pB[0], pB[1]), guideStroke, pathEffect = OVERLAY_DASH)
                     }
@@ -341,8 +379,10 @@ internal fun StageOverlay2D(
             FormGuide.LOCKOUT_STACK -> if (phaseKey == PhaseKey.LOCKOUT) {
                 val chest = projectedSkeleton.getWorld(CanonicalRigNames.CHEST)
                 if (chest != null) {
+                    val handY = projectedSkeleton.getWorld(CanonicalRigNames.HAND_R)?.get(1) ?: 2.0f
+                    val topY = max(2.15f, handY + 0.14f)
                     val okA = projectedSkeleton.projectWorld(0f, 0.04f, chest[2], pA)
-                    val okB = projectedSkeleton.projectWorld(0f, 2.05f, chest[2], pB)
+                    val okB = projectedSkeleton.projectWorld(0f, topY, chest[2], pB)
                     if (okA && okB) {
                         drawLine(
                             accentColor.copy(alpha = 0.54f * (0.45f + 0.55f * frontFade)),

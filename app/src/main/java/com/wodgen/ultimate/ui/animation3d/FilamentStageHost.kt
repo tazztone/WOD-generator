@@ -1,6 +1,7 @@
 package com.wodgen.ultimate.ui.animation3d
 
 import android.content.Context
+import android.util.Log
 import android.view.Choreographer
 import android.view.Surface
 import android.view.TextureView
@@ -18,22 +19,24 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.filament.Camera
 import com.google.android.filament.EntityManager
-import com.google.android.filament.IndirectLight
-import com.google.android.filament.LightManager
 import com.google.android.filament.MaterialInstance
 import com.google.android.filament.Renderer
 import com.google.android.filament.Scene
-import com.google.android.filament.Skybox
 import com.google.android.filament.SwapChain
 import com.google.android.filament.View
 import com.google.android.filament.Viewport
 import com.google.android.filament.android.UiHelper
 import com.google.android.filament.gltfio.FilamentAsset
+import com.wodgen.ultimate.engine.animation.FormGuide
 import com.wodgen.ultimate.engine.animation.MotionPathTarget
+import com.wodgen.ultimate.engine.animation.PhaseKey
 import com.wodgen.ultimate.engine.animation.gltf.CanonicalRigNames
 import com.wodgen.ultimate.engine.animation.gltf.GltfClipEntry
 import com.wodgen.ultimate.engine.animation.gltf.ManifestPhaseWindow
+import com.wodgen.ultimate.engine.animation.gltf.ManifestPropBinding
+import com.wodgen.ultimate.engine.animation.gltf.MuscleHeatTier
 import com.wodgen.ultimate.engine.animation.gltf.MuscleHeatmapPalette
+import kotlinx.coroutines.CancellationException
 import java.nio.ByteBuffer
 import kotlin.math.PI
 import kotlin.math.cos
@@ -41,15 +44,30 @@ import kotlin.math.sin
 
 /**
  * Per-host lightweight Filament controller bound to one [TextureView].
- * Borrows the process-scoped [FilamentRuntime.SharedResources] and destroys ONLY per-host
- * objects (SwapChain, Renderer, Scene, View, Camera, lights, loaded assets) on teardown.
+ *
+ * Architectural guarantees:
+ * - Reads live `progressState`, `yawState`, and `pitchState` directly during VSync rendering so
+ *   60–120 Hz playback/orbit produces **zero Compose recompositions**.
+ * - Loads pack and prop `.glb` bytes off-thread on `Dispatchers.IO`, reusing unchanged static props
+ *   (e.g. `studio_floor.glb`) across clip switches.
+ * - Immediately suspends its `Choreographer` loop when the lifecycle stops.
+ * - Destroys only per-host Filament objects with a single guarded `flushAndWait()`.
  */
 internal class FilamentStageController(
     private val context: Context,
     private val shared: FilamentRuntime.SharedResources,
+    private var progressState: FloatState,
+    private var yawState: FloatState,
+    private var pitchState: FloatState,
     val projectedSkeleton: ProjectedSkeleton2D,
-    private val onOverlayUpdated: () -> Unit
+    private val onOverlayUpdated: () -> Unit,
+    private val onFirstFrameReady: () -> Unit
 ) {
+    fun bindPoseStates(progress: FloatState, yaw: FloatState, pitch: FloatState) {
+        progressState = progress
+        yawState = yaw
+        pitchState = pitch
+    }
     private val engine = shared.engine
     private val renderer: Renderer = engine.createRenderer()
     private val scene: Scene = engine.createScene()
@@ -57,11 +75,7 @@ internal class FilamentStageController(
     private val cameraEntity: Int = EntityManager.get().create()
     private val camera: Camera = engine.createCamera(cameraEntity)
     private val choreographer: Choreographer = Choreographer.getInstance()
-
-    private val keyLightEntity: Int = EntityManager.get().create()
-    private val rimLightEntity: Int = EntityManager.get().create()
-    private val indirectLight: IndirectLight
-    private val skybox: Skybox
+    private val lighting: FilamentStudioLighting
 
     private var uiHelper: UiHelper? = null
     private var textureView: TextureView? = null
@@ -75,16 +89,16 @@ internal class FilamentStageController(
     private val jointEntities = HashMap<String, Int>()
     private val muscleMaterials = HashMap<String, MaterialInstance>()
     private var bodyMaterial: MaterialInstance? = null
-    private val propAssets = mutableListOf<FilamentAsset>()
+    private val mountedProps = LinkedHashMap<ManifestPropBinding, FilamentAsset>()
 
     private var activeClip: GltfClipEntry? = null
     private var activeClipIndex: Int = -1
-    private var currentT: Float = 0f
-    private var currentYawDeg: Float = 26f
-    private var currentPitchDeg: Float = 10f
+    private var activeClipRequestId: Int = 0
     private var accentColor: Color = Color(0xFFD2FF3A)
     private var currentMuscles: List<String> = emptyList()
     private var heatmapEnabled: Boolean = false
+    private var peakMusclePulse: Boolean = false
+    private var lifecycleActive: Boolean = true
     private var continuous: Boolean = false
     private var dirty: Boolean = true
     private var callbackScheduled: Boolean = false
@@ -99,70 +113,32 @@ internal class FilamentStageController(
     init {
         view.scene = scene
         view.camera = camera
-        view.antiAliasing = View.AntiAliasing.FXAA
-        view.isPostProcessingEnabled = true
-
-        // Match WodColors.Canvas (#090B0E) in linear RGB
-        val bgR = FilamentRuntime.srgbToLinear(0x09 / 255f)
-        val bgG = FilamentRuntime.srgbToLinear(0x0B / 255f)
-        val bgB = FilamentRuntime.srgbToLinear(0x0E / 255f)
-        skybox = Skybox.Builder().color(bgR, bgG, bgB, 1f).build(engine)
-        scene.skybox = skybox
-
-        // 3-band spherical harmonics IBL (balanced ambient so sculpted forms show clear light-to-shadow depth)
-        val shBands = floatArrayOf(
-            0.46f, 0.50f, 0.58f,
-            0.00f, 0.14f, 0.18f,
-            0.02f, 0.02f, 0.04f,
-            0.08f, 0.09f, 0.11f,
-            0.00f, 0.00f, 0.00f,
-            0.00f, 0.00f, 0.00f,
-            -0.02f, -0.02f, -0.02f,
-            0.00f, 0.00f, 0.00f,
-            0.03f, 0.03f, 0.04f
-        )
-        indirectLight = IndirectLight.Builder()
-            .irradiance(3, shBands)
-            .intensity(15_000f)
-            .build(engine)
-        scene.indirectLight = indirectLight
-
-        // Sculpted 3/4 overhead studio key light (prevents flat chalk-white blowout while casting crisp shadows)
-        LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(1.0f, 0.99f, 0.97f)
-            .intensity(68_000f)
-            .direction(-0.42f, -0.78f, -0.46f)
-            .castShadows(true)
-            .build(engine, keyLightEntity)
-        scene.addEntity(keyLightEntity)
-
-        // Crisp cool edge/rim fill separating gunmetal props and silhouette from #090B0E backdrop
-        LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(0.76f, 0.86f, 1.0f)
-            .intensity(36_000f)
-            .direction(0.58f, -0.28f, 0.76f)
-            .castShadows(false)
-            .build(engine, rimLightEntity)
-        scene.addEntity(rimLightEntity)
+        lighting = FilamentStudioLighting(engine, scene, view)
     }
 
     fun attachTo(viewTarget: TextureView) {
         if (destroyed) return
         textureView = viewTarget
-        viewTarget.alpha = 0f // Mask first-frame ubershader compile hitch
+        viewTarget.alpha = 0f // Revealed only after the first loaded-mannequin frame is submitted
         val helper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK).apply {
             renderCallback = object : UiHelper.RendererCallback {
                 override fun onNativeWindowChanged(surface: Surface) {
                     if (destroyed) return
-                    swapChain?.let { engine.destroySwapChain(it) }
-                    swapChain = engine.createSwapChain(surface)
+                    swapChain?.let { old -> runCatching { engine.destroySwapChain(old) } }
+                    swapChain = runCatching { engine.createSwapChain(surface) }
+                        .onFailure { Log.e(TAG, "createSwapChain failed: ${it.message}") }
+                        .getOrNull()
                     requestRender()
                 }
 
                 override fun onDetachedFromSurface() {
-                    swapChain?.let {
-                        engine.destroySwapChain(it)
-                        engine.flushAndWait()
+                    swapChain?.let { sc ->
+                        runCatching {
+                            engine.destroySwapChain(sc)
+                            if (!destroyed) {
+                                engine.flushAndWait()
+                            }
+                        }
                         swapChain = null
                     }
                 }
@@ -173,7 +149,7 @@ internal class FilamentStageController(
                     viewportHeight = height
                     view.viewport = Viewport(0, 0, width, height)
                     val aspect = width.toDouble() / height.toDouble()
-                    camera.setProjection(36.0, aspect, 0.1, 40.0, Camera.Fov.VERTICAL)
+                    camera.setProjection(VERTICAL_FOV_DEG, aspect, 0.1, 40.0, Camera.Fov.VERTICAL)
                     requestRender()
                 }
             }
@@ -182,54 +158,98 @@ internal class FilamentStageController(
         uiHelper = helper
     }
 
-    fun setClip(entry: GltfClipEntry) {
+    /**
+     * Loads any needed `.glb` pack and prop buffers off-thread on `Dispatchers.IO`,
+     * then binds them onto Filament on the main thread. Stale requests are cleanly discarded.
+     */
+    suspend fun loadClipAsync(entry: GltfClipEntry) {
         if (destroyed) return
         if (activeClip?.exerciseId == entry.exerciseId && packAsset != null) return
-        activeClip = entry
+        val requestId = ++activeClipRequestId
+        val needNewPack = (loadedPackPath != entry.packAssetPath || packAsset == null)
 
-        if (loadedPackPath != entry.packAssetPath || packAsset == null) {
-            unloadPackAsset()
-            loadPackAsset(entry.packAssetPath)
+        val packBuffer: ByteBuffer? = if (needNewPack) {
+            FilamentRuntime.loadGlbBufferAsync(context, entry.packAssetPath, cacheBytes = false)
+        } else {
+            null
         }
 
-        // Resolve clip strictly by action name (never integer index)
-        activeClipIndex = -1
-        val animator = packAsset?.instance?.animator
-        if (animator != null) {
-            for (i in 0 until animator.animationCount) {
-                if (animator.getAnimationName(i) == entry.clipName) {
-                    activeClipIndex = i
-                    break
+        // Only load buffers for props not already mounted with an identical binding
+        val neededPropBuffers = HashMap<ManifestPropBinding, ByteBuffer>()
+        for (binding in entry.props) {
+            if (!mountedProps.containsKey(binding)) {
+                val buf = FilamentRuntime.loadGlbBufferAsync(context, binding.assetPath, cacheBytes = true)
+                if (buf != null) {
+                    neededPropBuffers[binding] = buf
                 }
             }
         }
 
-        // Reset all node local transforms to bind pose so un-keyed channels never leak across clips
-        resetToBindPose()
-        rebuildProps(entry)
-        applyAccentMaterial(accentColor)
-        applyMuscleHeatmap(currentMuscles, heatmapEnabled)
-        preSampleMotionPath3D(entry)
-        requestRender()
+        if (destroyed || requestId != activeClipRequestId) return
+
+        try {
+            activeClip = entry
+            if (needNewPack) {
+                unloadPackAsset()
+                if (packBuffer != null) {
+                    mountPackAsset(entry.packAssetPath, packBuffer)
+                }
+            }
+
+            // Resolve clip strictly by action name (never integer index)
+            activeClipIndex = -1
+            val animator = packAsset?.instance?.animator
+            if (animator != null) {
+                for (i in 0 until animator.animationCount) {
+                    if (animator.getAnimationName(i) == entry.clipName) {
+                        activeClipIndex = i
+                        break
+                    }
+                }
+            }
+
+            // Reset all node local transforms to bind pose so un-keyed channels never leak across clips
+            resetToBindPose()
+            reconcileProps(entry, neededPropBuffers)
+            applyAccentMaterial(accentColor)
+            applyMuscleHeatmap(currentMuscles, heatmapEnabled, peakMusclePulse)
+            preSampleMotionPath3D(entry)
+            requestRender()
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            Log.e(TAG, "Failed to mount clip '${entry.exerciseId}': ${t.message}", t)
+        }
     }
 
-    fun updateState(
-        t: Float,
-        yawDeg: Float,
-        pitchDeg: Float,
+    fun updateControlState(
         accent: Color,
         targetMuscles: List<String>,
         showMuscleHeatmap: Boolean,
-        isContinuous: Boolean
+        isPeakPhase: Boolean,
+        isContinuous: Boolean,
+        isLifecycleActive: Boolean,
+        renderNonce: Int
     ) {
         if (destroyed) return
         val accentChanged = accent != accentColor
-        val heatmapChanged = targetMuscles != currentMuscles || showMuscleHeatmap != heatmapEnabled
-        val poseChanged = t != currentT || yawDeg != currentYawDeg || pitchDeg != currentPitchDeg
-        currentT = t
-        currentYawDeg = yawDeg
-        currentPitchDeg = pitchDeg
+        val heatmapChanged = targetMuscles != currentMuscles ||
+            showMuscleHeatmap != heatmapEnabled ||
+            isPeakPhase != peakMusclePulse
+        val wasLifecycleActive = lifecycleActive
+        val wasContinuous = continuous
+
+        lifecycleActive = isLifecycleActive
         continuous = isContinuous
+
+        if (!isLifecycleActive) {
+            if (callbackScheduled) {
+                choreographer.removeFrameCallback(frameCallback)
+                callbackScheduled = false
+            }
+            return
+        }
+
         if (accentChanged) {
             accentColor = accent
             applyAccentMaterial(accent)
@@ -237,16 +257,20 @@ internal class FilamentStageController(
         if (heatmapChanged) {
             currentMuscles = targetMuscles
             heatmapEnabled = showMuscleHeatmap
-            applyMuscleHeatmap(targetMuscles, showMuscleHeatmap)
+            peakMusclePulse = isPeakPhase
+            applyMuscleHeatmap(targetMuscles, showMuscleHeatmap, isPeakPhase)
         }
-        if (poseChanged || accentChanged || heatmapChanged || isContinuous) {
+        if (accentChanged || heatmapChanged || isContinuous || !wasLifecycleActive || !wasContinuous || renderNonce != lastRenderNonce) {
+            lastRenderNonce = renderNonce
             requestRender()
         }
     }
 
-    private fun requestRender() {
+    private var lastRenderNonce: Int = -1
+
+    fun requestRender() {
         dirty = true
-        if (!callbackScheduled && !destroyed) {
+        if (!callbackScheduled && !destroyed && lifecycleActive) {
             callbackScheduled = true
             choreographer.postFrameCallback(frameCallback)
         }
@@ -255,9 +279,9 @@ internal class FilamentStageController(
     private val frameCallback = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
             callbackScheduled = false
-            if (destroyed) return
+            if (destroyed || !lifecycleActive) return
             renderOnce(frameTimeNanos)
-            if (continuous || dirty) {
+            if (lifecycleActive && (continuous || dirty)) {
                 callbackScheduled = true
                 choreographer.postFrameCallback(this)
             }
@@ -272,23 +296,41 @@ internal class FilamentStageController(
 
         val clip = activeClip
         val asset = packAsset
+        val currentT = progressState.floatValue
+        val currentYaw = yawState.floatValue
+        val currentPitch = pitchState.floatValue
+
         if (clip != null && asset != null) {
             val animator = asset.instance.animator
             if (activeClipIndex >= 0) {
-                val timeSec = (currentT.coerceIn(0f, 1f)) * clip.durationSec
+                val timeSec = currentT.coerceIn(0f, 1f) * clip.durationSec
                 animator.applyAnimation(activeClipIndex, timeSec)
                 animator.updateBoneMatrices()
             }
-            updateOrbitCamera(clip, currentYawDeg, currentPitchDeg)
-            updateProjectedSkeleton(clip)
+            updateOrbitCamera(clip, currentYaw, currentPitch)
+            updateProjectedSkeleton(clip, currentYaw)
         }
 
-        if (renderer.beginFrame(sc, frameTimeNanos)) {
-            renderer.render(view)
-            renderer.endFrame()
-            if (!firstFrameRendered) {
-                firstFrameRendered = true
-                textureView?.post { textureView?.alpha = 1f }
+        val rendered = runCatching {
+            if (renderer.beginFrame(sc, frameTimeNanos)) {
+                renderer.render(view)
+                renderer.endFrame()
+                true
+            } else {
+                false
+            }
+        }.onFailure {
+            Log.e(TAG, "Filament render frame error: ${it.message}")
+        }.getOrDefault(false)
+
+        // Reveal TextureView only once a real mannequin pack has rendered at least one frame
+        if (rendered && asset != null && !firstFrameRendered) {
+            firstFrameRendered = true
+            textureView?.post {
+                if (!destroyed) {
+                    textureView?.alpha = 1f
+                    onFirstFrameReady()
+                }
             }
         }
     }
@@ -303,7 +345,14 @@ internal class FilamentStageController(
         val dirY = sinPitch
         val dirZ = sin(yawRad) * cosPitch
 
-        val dist = clip.cameraDist.toDouble()
+        // Compensate horizontal framing on narrow portrait viewports (< 1.40 reference aspect)
+        val aspect = viewportWidth.toDouble() / viewportHeight.coerceAtLeast(1).toDouble()
+        val aspectCompensation = if (aspect < REFERENCE_STAGE_ASPECT) {
+            (REFERENCE_STAGE_ASPECT / aspect).coerceIn(1.0, 1.45)
+        } else {
+            1.0
+        }
+        val dist = clip.cameraDist.toDouble() * aspectCompensation
         val tx = clip.target.x.toDouble()
         val ty = clip.target.y.toDouble()
         val tz = clip.target.z.toDouble()
@@ -315,32 +364,57 @@ internal class FilamentStageController(
         )
     }
 
-    private fun updateProjectedSkeleton(clip: GltfClipEntry) {
-        camera.getViewMatrix(scratchViewMat)
-        camera.getProjectionMatrix(scratchProjMat)
-        projectedSkeleton.beginFrame(
-            viewMat = scratchViewMat,
-            projMat = scratchProjMat,
-            viewportW = viewportWidth.toFloat(),
-            viewportH = viewportHeight.toFloat(),
-            yawDeg = currentYawDeg
-        )
-        val tm = engine.transformManager
-        for ((name, entity) in jointEntities) {
-            val inst = tm.getInstance(entity)
-            if (inst != 0) {
-                tm.getWorldTransform(inst, scratchMat16)
-                projectedSkeleton.recordJointWorld(name, scratchMat16[12], scratchMat16[13], scratchMat16[14])
+    private fun updateProjectedSkeleton(clip: GltfClipEntry, currentYawDeg: Float) {
+        val needsJointProjection = clip.formGuide != FormGuide.NONE || clip.motionPathTarget != MotionPathTarget.NONE
+        if (needsJointProjection) {
+            camera.getViewMatrix(scratchViewMat)
+            camera.getProjectionMatrix(scratchProjMat)
+            projectedSkeleton.beginFrame(
+                viewMat = scratchViewMat,
+                projMat = scratchProjMat,
+                viewportW = viewportWidth.toFloat(),
+                viewportH = viewportHeight.toFloat(),
+                yawDeg = currentYawDeg
+            )
+            val tm = engine.transformManager
+            for ((name, entity) in jointEntities) {
+                val inst = tm.getInstance(entity)
+                if (inst != 0) {
+                    tm.getWorldTransform(inst, scratchMat16)
+                    projectedSkeleton.recordJointWorld(name, scratchMat16[12], scratchMat16[13], scratchMat16[14])
+                }
+            }
+            if (clip.motionPathTarget != MotionPathTarget.NONE) {
+                projectedSkeleton.projectMotionPath()
             }
         }
-        projectedSkeleton.projectMotionPath()
         onOverlayUpdated()
     }
 
     private fun preSampleMotionPath3D(clip: GltfClipEntry) {
         projectedSkeleton.clearMotionPath()
+        val animator = packAsset?.instance?.animator ?: return
+        if (activeClipIndex < 0) return
+        val tm = engine.transformManager
+
+        // Capture a fixed midfoot/starting-bar Z anchor for vertical BAR_PATH_LINE reference
+        val barEntity = jointEntities[CanonicalRigNames.PROP_BARBELL]
+        val footEntity = jointEntities[CanonicalRigNames.FOOT_R]
+        val refEntity = barEntity ?: footEntity
+        if (refEntity != null) {
+            animator.applyAnimation(activeClipIndex, 0f)
+            val refInst = tm.getInstance(refEntity)
+            if (refInst != 0) {
+                tm.getWorldTransform(refInst, scratchMat16)
+                projectedSkeleton.setBarPathAnchor(scratchMat16[12], scratchMat16[14])
+            }
+        }
+
         val targetNodeName = when (clip.motionPathTarget) {
-            MotionPathTarget.NONE -> return
+            MotionPathTarget.NONE -> {
+                restoreCurrentPose(clip, animator)
+                return
+            }
             MotionPathTarget.HIP -> CanonicalRigNames.HIPS
             MotionPathTarget.CHEST -> CanonicalRigNames.CHEST
             MotionPathTarget.HAND -> {
@@ -361,21 +435,23 @@ internal class FilamentStageController(
         } else {
             null
         }
-        val entity = jointEntities[targetNodeName] ?: return
+        val entity = jointEntities[targetNodeName] ?: run {
+            restoreCurrentPose(clip, animator)
+            return
+        }
         val secondaryEntity = secondaryNodeName?.let { jointEntities[it] }
-        val animator = packAsset?.instance?.animator ?: return
-        if (activeClipIndex < 0) return
-
-        val tm = engine.transformManager
         val inst = tm.getInstance(entity)
-        if (inst == 0) return
+        if (inst == 0) {
+            restoreCurrentPose(clip, animator)
+            return
+        }
         val secInst = secondaryEntity?.let { tm.getInstance(it) } ?: 0
 
         val sampleCount = 28
         for (i in 0 until sampleCount) {
             val sampleT = i.toFloat() / sampleCount
+            // Node transforms update directly via applyAnimation; skip expensive GPU updateBoneMatrices here
             animator.applyAnimation(activeClipIndex, sampleT * clip.durationSec)
-            animator.updateBoneMatrices()
             tm.getWorldTransform(inst, scratchMat16)
             projectedSkeleton.setMotionPathPoint3D(i, scratchMat16[12], scratchMat16[13], scratchMat16[14])
             if (secInst != 0) {
@@ -384,17 +460,15 @@ internal class FilamentStageController(
             }
         }
         projectedSkeleton.finalizeMotionPath3D(sampleCount, hasSecondary = secInst != 0)
-        // Restore currentT pose immediately
-        animator.applyAnimation(activeClipIndex, currentT * clip.durationSec)
+        restoreCurrentPose(clip, animator)
+    }
+
+    private fun restoreCurrentPose(clip: GltfClipEntry, animator: com.google.android.filament.gltfio.Animator) {
+        animator.applyAnimation(activeClipIndex, progressState.floatValue.coerceIn(0f, 1f) * clip.durationSec)
         animator.updateBoneMatrices()
     }
 
-    private fun loadPackAsset(assetPath: String) {
-        val bytes = runCatching { context.assets.open(assetPath).use { it.readBytes() } }.getOrNull() ?: return
-        val buffer = ByteBuffer.allocateDirect(bytes.size).apply {
-            put(bytes)
-            rewind()
-        }
+    private fun mountPackAsset(assetPath: String, buffer: ByteBuffer) {
         val asset = shared.assetLoader.createAsset(buffer) ?: return
         shared.resourceLoader.loadResources(asset)
         asset.releaseSourceData()
@@ -403,7 +477,6 @@ internal class FilamentStageController(
         packAsset = asset
         loadedPackPath = assetPath
 
-        // Cache bind-pose local transforms, named joint entities, and muscle MaterialInstances
         bindLocalTransforms.clear()
         jointEntities.clear()
         muscleMaterials.clear()
@@ -447,21 +520,36 @@ internal class FilamentStageController(
         packAsset?.instance?.animator?.updateBoneMatrices()
     }
 
-    private fun rebuildProps(entry: GltfClipEntry) {
-        clearProps()
+    /**
+     * Reuses unchanged props (such as `studio_floor.glb`) across clip switches and only
+     * destroys/creates props whose bindings actually changed.
+     */
+    private fun reconcileProps(entry: GltfClipEntry, buffers: Map<ManifestPropBinding, ByteBuffer>) {
+        val desiredSet = entry.props.toSet()
+        val iterator = mountedProps.entries.iterator()
+        while (iterator.hasNext()) {
+            val (binding, propAsset) = iterator.next()
+            if (binding !in desiredSet) {
+                scene.removeEntities(propAsset.entities)
+                shared.assetLoader.destroyAsset(propAsset)
+                iterator.remove()
+            }
+        }
+
         val tm = engine.transformManager
         for (binding in entry.props) {
-            val bytes = runCatching { context.assets.open(binding.assetPath).use { it.readBytes() } }.getOrNull()
-                ?: continue
-            val buf = ByteBuffer.allocateDirect(bytes.size).apply {
-                put(bytes)
-                rewind()
+            val existing = mountedProps[binding]
+            val propAsset = if (existing != null) {
+                existing
+            } else {
+                val buf = buffers[binding] ?: continue
+                val created = shared.assetLoader.createAsset(buf) ?: continue
+                shared.resourceLoader.loadResources(created)
+                created.releaseSourceData()
+                scene.addEntities(created.entities)
+                mountedProps[binding] = created
+                created
             }
-            val propAsset = shared.assetLoader.createAsset(buf) ?: continue
-            shared.resourceLoader.loadResources(propAsset)
-            propAsset.releaseSourceData()
-            scene.addEntities(propAsset.entities)
-            propAssets += propAsset
 
             val attachName = binding.attachNode
             if (attachName != null) {
@@ -476,35 +564,40 @@ internal class FilamentStageController(
             } else if (binding.staticPosition != null || binding.staticScale != null || binding.staticRotationDeg != null) {
                 val rootInst = tm.getInstance(propAsset.root)
                 if (rootInst != 0) {
-                    val p = binding.staticPosition
-                    val s = binding.staticScale
-                    val r = binding.staticRotationDeg
-                    val sx = s?.x ?: 1f; val sy = s?.y ?: 1f; val sz = s?.z ?: 1f
-                    val tx = p?.x ?: 0f; val ty = p?.y ?: 0f; val tz = p?.z ?: 0f
-                    val rx = (r?.x ?: 0f) * (PI / 180.0); val ry = (r?.y ?: 0f) * (PI / 180.0); val rz = (r?.z ?: 0f) * (PI / 180.0)
-                    val cx = cos(rx).toFloat(); val sxr = sin(rx).toFloat()
-                    val cy = cos(ry).toFloat(); val syr = sin(ry).toFloat()
-                    val cz = cos(rz).toFloat(); val szr = sin(rz).toFloat()
-                    // Column-major T * Rz * Ry * Rx * S
-                    val m00 = (cy * cz) * sx
-                    val m10 = (cy * szr) * sx
-                    val m20 = (-syr) * sx
-                    val m01 = (sxr * syr * cz - cx * szr) * sy
-                    val m11 = (sxr * syr * szr + cx * cz) * sy
-                    val m21 = (sxr * cy) * sy
-                    val m02 = (cx * syr * cz + sxr * szr) * sz
-                    val m12 = (cx * syr * szr - sxr * cz) * sz
-                    val m22 = (cx * cy) * sz
-                    val mat = floatArrayOf(
-                        m00, m10, m20, 0f,
-                        m01, m11, m21, 0f,
-                        m02, m12, m22, 0f,
-                        tx, ty, tz, 1f
-                    )
-                    tm.setTransform(rootInst, mat)
+                    tm.setTransform(rootInst, buildStaticPropMatrix(binding))
                 }
             }
         }
+    }
+
+    private fun buildStaticPropMatrix(binding: ManifestPropBinding): FloatArray {
+        val p = binding.staticPosition
+        val s = binding.staticScale
+        val r = binding.staticRotationDeg
+        val sx = s?.x ?: 1f; val sy = s?.y ?: 1f; val sz = s?.z ?: 1f
+        val tx = p?.x ?: 0f; val ty = p?.y ?: 0f; val tz = p?.z ?: 0f
+        val rx = (r?.x ?: 0f) * (PI / 180.0)
+        val ry = (r?.y ?: 0f) * (PI / 180.0)
+        val rz = (r?.z ?: 0f) * (PI / 180.0)
+        val cx = cos(rx).toFloat(); val sxr = sin(rx).toFloat()
+        val cy = cos(ry).toFloat(); val syr = sin(ry).toFloat()
+        val cz = cos(rz).toFloat(); val szr = sin(rz).toFloat()
+        // Column-major T * Rz * Ry * Rx * S
+        val m00 = (cy * cz) * sx
+        val m10 = (cy * szr) * sx
+        val m20 = (-syr) * sx
+        val m01 = (sxr * syr * cz - cx * szr) * sy
+        val m11 = (sxr * syr * szr + cx * cz) * sy
+        val m21 = (sxr * cy) * sy
+        val m02 = (cx * syr * cz + sxr * szr) * sz
+        val m12 = (cx * syr * szr - sxr * cz) * sz
+        val m22 = (cx * cy) * sz
+        return floatArrayOf(
+            m00, m10, m20, 0f,
+            m01, m11, m21, 0f,
+            m02, m12, m22, 0f,
+            tx, ty, tz, 1f
+        )
     }
 
     private fun applyAccentMaterial(color: Color) {
@@ -521,15 +614,17 @@ internal class FilamentStageController(
                             scratchLinearRgba[2],
                             scratchLinearRgba[3]
                         )
+                    }.onFailure {
+                        Log.w(TAG, "Failed to tint Mat_Accent: ${it.message}")
                     }
                 }
             }
         }
         updateAssetMaterials(packAsset)
-        propAssets.forEach { updateAssetMaterials(it) }
+        mountedProps.values.forEach { updateAssetMaterials(it) }
     }
 
-    private fun applyMuscleHeatmap(muscles: List<String>, enabled: Boolean) {
+    private fun applyMuscleHeatmap(muscles: List<String>, enabled: Boolean, isPeakPhase: Boolean) {
         if (muscleMaterials.isEmpty() && bodyMaterial == null) return
         val active = enabled && muscles.isNotEmpty()
         val tiers = MuscleHeatmapPalette.resolveTiers(muscles)
@@ -537,26 +632,39 @@ internal class FilamentStageController(
         bodyMaterial?.let { mi ->
             runCatching {
                 mi.setParameter("baseColorFactor", bodyBase.r, bodyBase.g, bodyBase.b, 1f)
+            }.onFailure {
+                Log.w(TAG, "Failed to update Mat_Body baseColorFactor: ${it.message}")
             }
         }
+        val peakBoost = if (active && isPeakPhase) 1.32f else 1.0f
         for ((muscleKey, mi) in muscleMaterials) {
-            val tier = tiers[muscleKey] ?: com.wodgen.ultimate.engine.animation.gltf.MuscleHeatTier.INACTIVE
+            val tier = tiers[muscleKey] ?: MuscleHeatTier.INACTIVE
             val style = MuscleHeatmapPalette.materialColorFor(tier, active)
+            val emissiveScale = if (tier == MuscleHeatTier.PRIMARY) peakBoost else 1.0f
             runCatching {
                 mi.setParameter("baseColorFactor", style.baseColor.r, style.baseColor.g, style.baseColor.b, 1f)
+            }.onFailure {
+                Log.w(TAG, "Failed to set baseColorFactor on $muscleKey: ${it.message}")
             }
             runCatching {
-                mi.setParameter("emissiveFactor", style.emissive.r, style.emissive.g, style.emissive.b)
+                mi.setParameter(
+                    "emissiveFactor",
+                    style.emissive.r * emissiveScale,
+                    style.emissive.g * emissiveScale,
+                    style.emissive.b * emissiveScale
+                )
+            }.onFailure {
+                Log.w(TAG, "Failed to set emissiveFactor on $muscleKey: ${it.message}")
             }
         }
     }
 
     private fun clearProps() {
-        for (prop in propAssets) {
+        for (prop in mountedProps.values) {
             scene.removeEntities(prop.entities)
             shared.assetLoader.destroyAsset(prop)
         }
-        propAssets.clear()
+        mountedProps.clear()
     }
 
     private fun unloadPackAsset() {
@@ -576,27 +684,30 @@ internal class FilamentStageController(
     fun destroy() {
         if (destroyed) return
         destroyed = true
+        activeClipRequestId++
         choreographer.removeFrameCallback(frameCallback)
-        uiHelper?.detach()
+        callbackScheduled = false
+        runCatching { uiHelper?.detach() }
         uiHelper = null
         textureView = null
         unloadPackAsset()
-        scene.removeEntity(keyLightEntity)
-        scene.removeEntity(rimLightEntity)
-        engine.destroyEntity(keyLightEntity)
-        engine.destroyEntity(rimLightEntity)
-        EntityManager.get().destroy(keyLightEntity)
-        EntityManager.get().destroy(rimLightEntity)
-        engine.destroyIndirectLight(indirectLight)
-        engine.destroySkybox(skybox)
-        swapChain?.let { engine.destroySwapChain(it) }
+        lighting.destroy()
+        swapChain?.let { sc -> runCatching { engine.destroySwapChain(sc) } }
         swapChain = null
-        engine.destroyCameraComponent(cameraEntity)
-        EntityManager.get().destroy(cameraEntity)
-        engine.destroyView(view)
-        engine.destroyScene(scene)
-        engine.destroyRenderer(renderer)
-        engine.flushAndWait()
+        runCatching {
+            engine.destroyCameraComponent(cameraEntity)
+            EntityManager.get().destroy(cameraEntity)
+            engine.destroyView(view)
+            engine.destroyScene(scene)
+            engine.destroyRenderer(renderer)
+            engine.flushAndWait()
+        }
+    }
+
+    companion object {
+        private const val TAG = "FilamentStageController"
+        private const val VERTICAL_FOV_DEG = 36.0
+        private const val REFERENCE_STAGE_ASPECT = 1.40
     }
 }
 
@@ -609,34 +720,47 @@ internal fun FilamentStageHost(
     phases: List<ManifestPhaseWindow>,
     activePhaseIndex: Int,
     isPlaying: Boolean,
+    isAutoRotating: Boolean,
     isOrbiting: Boolean,
     isScrubbing: Boolean,
+    isCameraAnimating: Boolean,
+    isLifecycleStarted: Boolean,
+    discreteRenderNonce: Int,
     accentColor: Color,
     targetMuscles: List<String>,
     showMuscleHeatmap: Boolean,
+    onFirstFrameReady: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val shared = remember { FilamentRuntime.acquire() } ?: return
     val projectedSkeleton = remember { ProjectedSkeleton2D() }
-    val overlayVersion = remember { mutableIntStateOf(0) }
+    val overlayVersionState = remember { mutableIntStateOf(0) }
 
     val controller = remember(shared) {
         FilamentStageController(
             context = context.applicationContext,
             shared = shared,
+            progressState = progressState,
+            yawState = yawState,
+            pitchState = pitchState,
             projectedSkeleton = projectedSkeleton,
-            onOverlayUpdated = { overlayVersion.intValue = overlayVersion.intValue + 1 }
+            onOverlayUpdated = { overlayVersionState.intValue = overlayVersionState.intValue + 1 },
+            onFirstFrameReady = onFirstFrameReady
         )
     }
 
-    LaunchedEffect(clipEntry.exerciseId) {
-        controller.setClip(clipEntry)
+    LaunchedEffect(controller, clipEntry.exerciseId) {
+        controller.loadClipAsync(clipEntry)
     }
 
     DisposableEffect(controller) {
         onDispose { controller.destroy() }
     }
+
+    val phaseKey = phases.getOrNull(activePhaseIndex)?.phaseKey ?: PhaseKey.SET
+    val isPeakPhase = phaseKey == PhaseKey.BOTTOM || phaseKey == PhaseKey.SQUEEZE || phaseKey == PhaseKey.LOCKOUT
+    val isContinuous = isPlaying || isAutoRotating || isOrbiting || isScrubbing || isCameraAnimating
 
     Box(modifier = modifier.fillMaxSize()) {
         AndroidView(
@@ -646,25 +770,27 @@ internal fun FilamentStageHost(
                 }
             },
             update = {
-                controller.updateState(
-                    t = progressState.floatValue,
-                    yawDeg = yawState.floatValue,
-                    pitchDeg = pitchState.floatValue,
+                // Only control-level flags & state refs are passed here — NEVER read .floatValue!
+                controller.bindPoseStates(progressState, yawState, pitchState)
+                controller.updateControlState(
                     accent = accentColor,
                     targetMuscles = targetMuscles,
                     showMuscleHeatmap = showMuscleHeatmap,
-                    isContinuous = isPlaying || isOrbiting || isScrubbing
+                    isPeakPhase = isPeakPhase,
+                    isContinuous = isContinuous,
+                    isLifecycleActive = isLifecycleStarted,
+                    renderNonce = discreteRenderNonce
                 )
             },
             modifier = Modifier.fillMaxSize()
         )
 
-        // Synchronized skeleton-driven 2D overlay (FormGuide + MotionPath + ScrubBar)
+        // Draw-phase-only 2D overlay: reads overlayVersionState & progressState strictly inside Canvas DrawScope
         StageOverlay2D(
             projectedSkeleton = projectedSkeleton,
-            overlayVersion = overlayVersion.intValue,
+            overlayVersionState = overlayVersionState,
+            progressState = progressState,
             clipEntry = clipEntry,
-            t = progressState.floatValue,
             phases = phases,
             activePhaseIndex = activePhaseIndex,
             isScrubbing = isScrubbing,

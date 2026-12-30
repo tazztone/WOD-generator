@@ -1,11 +1,13 @@
 package com.wodgen.ultimate.engine.animation
 
+import kotlinx.serialization.Serializable
 import kotlin.math.abs
 
 /**
  * Pure-Kotlin movement phase keys shared between `manifest.json`, Blender `PHASE:` markers,
  * and Compose UI cue synchronization.
  */
+@Serializable
 enum class PhaseKey {
     SET,
     DESCEND,
@@ -27,6 +29,7 @@ enum class PhaseKey {
 /**
  * Phase-triggered 2D overlay guides projected from live Filament skeleton joint transforms.
  */
+@Serializable
 enum class FormGuide {
     NONE,
     SQUAT_DEPTH_LINE,
@@ -40,6 +43,7 @@ enum class FormGuide {
 /**
  * Driver joint sampled from the loaded glTF clip into a 3D-projected motion-path arc.
  */
+@Serializable
 enum class MotionPathTarget {
     NONE,
     HIP,

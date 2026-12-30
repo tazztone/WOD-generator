@@ -27,28 +27,8 @@ REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 ASSETS_DIR = os.path.join(REPO_ROOT, "app", "src", "main", "assets")
 MANIFEST_PATH = os.path.join(ASSETS_DIR, "animations", "manifest.json")
 
-# Standing upper-body isolations where legs are stationary anchors -> crop from mid-thigh/hips up!
-UPPER_BODY_CROP_IDS = {
-    "arnold_press": 0.78,
-    "strict_press_bb": 0.78,
-    "kb_press": 0.78,
-    "push_press_bb": 0.68,
-    "push_press_db": 0.68,
-    "bb_bicep_curl": 0.76,
-    "db_bicep_curl": 0.76,
-    "db_hammer_curl": 0.76,
-    "db_lateral_raise": 0.78,
-    "db_tricep_ext": 0.78,
-    "db_rear_delt_fly": 0.64,
-    "bb_shrug": 0.76,
-    "upright_row": 0.74,
-    "side_bend_db": 0.68,
-}
-
-# Lower-body isolation -> focus tightly on legs/ankles!
-LOWER_BODY_CROP_MAX_Y = {
-    "standing_calf_raise": 1.08,
-}
+UPPER_BODY_CROP_IDS = gltf_lib.UPPER_BODY_CROP_IDS
+LOWER_BODY_CROP_MAX_Y = gltf_lib.LOWER_BODY_CROP_MAX_Y
 
 # Prop bounding radii (meters) added around attached Prop_* nodes when computing framing bbox
 PROP_RADIUS = {
@@ -59,16 +39,49 @@ PROP_RADIUS = {
     "ring.glb": (0.12, 0.12, 0.12),
 }
 
+# Environment props excluded from tight framing bounds (floor disc / large studio wall)
+EXCLUDED_STATIC_PROPS = {"studio_floor.glb", "wall.glb"}
+
 VFOV_RAD = math.radians(36.0)
 TAN_HALF_VFOV = math.tan(VFOV_RAD * 0.5)
-STAGE_ASPECT = 1.40  # Conservative mobile modal stage aspect (width / height at 252.dp)
+STAGE_ASPECT = gltf_lib.REFERENCE_STAGE_ASPECT
 TAN_HALF_HFOV = TAN_HALF_VFOV * STAGE_ASPECT
+
+
+def load_static_prop_bounds(assets_dir: str) -> dict:
+    """Reads local mesh POSITION AABB (min3, max3) from each static prop GLB."""
+    bounds = {}
+    props_dir = os.path.join(assets_dir, "animations", "props")
+    if not os.path.isdir(props_dir):
+        return bounds
+    for fn in os.listdir(props_dir):
+        if not fn.endswith(".glb") or fn in EXCLUDED_STATIC_PROPS:
+            continue
+        root, _ = gltf_lib.load_glb(os.path.join(props_dir, fn))
+        lo = [1e9, 1e9, 1e9]
+        hi = [-1e9, -1e9, -1e9]
+        found = False
+        for mesh in root.get("meshes", []):
+            for prim in mesh.get("primitives", []):
+                pos_idx = prim.get("attributes", {}).get("POSITION")
+                if pos_idx is None:
+                    continue
+                acc = root["accessors"][pos_idx]
+                if "min" in acc and "max" in acc:
+                    for a in range(3):
+                        lo[a] = min(lo[a], float(acc["min"][a]))
+                        hi[a] = max(hi[a], float(acc["max"][a]))
+                    found = True
+        if found:
+            bounds[fn] = (tuple(lo), tuple(hi))
+    return bounds
 
 
 def main() -> None:
     with open(MANIFEST_PATH, "r", encoding="utf-8") as f:
         manifest = json.load(f)
 
+    static_prop_bounds = load_static_prop_bounds(ASSETS_DIR)
     clips_map = manifest["clips"]
     by_pack = {}
     for cid, entry in clips_map.items():
@@ -146,6 +159,31 @@ def main() -> None:
                         max_y = max(max_y, py + ry)
                         min_z = min(min_z, pz - rz)
                         max_z = max(max_z, pz + rz)
+
+            # Include non-floor/non-wall static machine/bench/box prop bounds (unless actively cropped)
+            if crop_min_y is None and crop_max_y is None:
+                for p in entry.get("props", []):
+                    if p.get("attachNode"):
+                        continue
+                    fn = os.path.basename(p["assetPath"])
+                    if fn not in static_prop_bounds:
+                        continue
+                    lo, hi = static_prop_bounds[fn]
+                    pos = p.get("staticPosition") or {}
+                    scl = p.get("staticScale") or {}
+                    rot = p.get("staticRotationDeg") or {}
+                    tx = float(pos.get("x", 0.0)); ty = float(pos.get("y", 0.0)); tz = float(pos.get("z", 0.0))
+                    sx = float(scl.get("x", 1.0)); sy = float(scl.get("y", 1.0)); sz = float(scl.get("z", 1.0))
+                    q = gltf_lib.gltf_euler_deg_to_quat(
+                        float(rot.get("x", 0.0)), float(rot.get("y", 0.0)), float(rot.get("z", 0.0))
+                    )
+                    for cx_i in (lo[0], hi[0]):
+                        for cy_i in (lo[1], hi[1]):
+                            for cz_i in (lo[2], hi[2]):
+                                rx_p, ry_p, rz_p = gltf_lib.q_rot(q, (cx_i * sx, cy_i * sy, cz_i * sz))
+                                min_x = min(min_x, rx_p + tx); max_x = max(max_x, rx_p + tx)
+                                min_y = min(min_y, ry_p + ty); max_y = max(max_y, ry_p + ty)
+                                min_z = min(min_z, rz_p + tz); max_z = max(max_z, rz_p + tz)
 
             # Enforce active-region vertical crop bounds cleanly
             if crop_min_y is not None:

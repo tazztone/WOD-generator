@@ -15,17 +15,17 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.charset.StandardCharsets
-import kotlin.math.acos
-import kotlin.math.cos
-import kotlin.math.sin
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
  * Pure-JVM verification suite for the glTF 2.0 + Filament animation pipeline:
  * 1. Pure-Kotlin engine invariant (zero Android/Compose/Filament imports in `engine/`).
- * 2. 100% coverage of all 150 `exercises.json` entries in `manifest.json`, `.glb` packs, and `.webp` thumbnails.
- * 3. Canonical 21-bone + 6-prop-node contract, `metallicFactor == 0.0`, translation restriction,
- *    loop closure (`<= 5 mm`), and runtime asset size budget (`<= 8 MB`).
+ * 2. 100% coverage of all 150 `exercises.json` entries in `manifest.json`, `.glb` packs, `.glb` props, and `.webp` thumbnails.
+ * 3. Canonical 21-bone + 6-prop-node contract, `metallicFactor == 0.0` across packs AND props,
+ *    translation & scale restrictions, unit hemisphere-continuous quaternions, monotonic timestamps,
+ *    loop closure (`<= 5 mm`) on bones AND animated prop nodes, manifest phase/duration parity,
+ *    and runtime asset size budget (`<= 8 MB`).
  */
 class GltfAssetIntegrityTest {
 
@@ -36,6 +36,7 @@ class GltfAssetIntegrityTest {
         private const val CHUNK_BIN = 0x004E4942
         private const val LOOP_CLOSURE_TOL_METERS = 0.005f
         private const val MAX_TOTAL_RUNTIME_ASSET_BYTES = 8L * 1024L * 1024L
+        private const val DURATION_PARITY_TOL_SEC = 0.08f
     }
 
     private fun repoRoot(): File {
@@ -61,6 +62,24 @@ class GltfAssetIntegrityTest {
             }
         }
         assertTrue("Forbidden Android/Filament imports in engine/animation/:\n${violations.joinToString("\n")}", violations.isEmpty())
+    }
+
+    @Test
+    fun allSharedPropGlbsHaveValidHeadersAndZeroMetallicFactor() {
+        val propsDir = File(repoRoot(), "app/src/main/assets/animations/props")
+        assertTrue("Missing animations/props directory", propsDir.isDirectory)
+        val propFiles = propsDir.listFiles { f -> f.isFile && f.extension == "glb" }?.sortedBy { it.name }.orEmpty()
+        assertTrue("Expected shared prop .glb assets", propFiles.isNotEmpty())
+
+        for (propFile in propFiles) {
+            val parsed = parseGlb(propFile.readBytes())
+            assertTrue("Prop ${propFile.name} has no meshes", parsed.root["meshes"]?.jsonArray?.isNotEmpty() == true)
+            for (matEl in parsed.materials) {
+                val pbr = matEl.jsonObject["pbrMetallicRoughness"]?.jsonObject ?: continue
+                val metallic = pbr["metallicFactor"]?.jsonPrimitive?.float ?: 0f
+                assertEquals("metallicFactor must be 0.0 in prop ${propFile.name}", 0f, metallic, 1e-5f)
+            }
+        }
     }
 
     @Test
@@ -90,12 +109,24 @@ class GltfAssetIntegrityTest {
             totalBytes <= MAX_TOTAL_RUNTIME_ASSET_BYTES
         )
 
-        // 4. Verify all 150 WebP thumbnails & referenced prop .glb files exist
+        // 4. Verify all 150 WebP thumbnails, phase windows, framing bounds, & referenced prop .glb files
         for (entry in manifest.clips.values) {
             val thumb = File(animAssetsDir, "thumbs/${entry.exerciseId}.webp")
             assertTrue("Missing WebP thumbnail: ${thumb.name}", thumb.exists() && thumb.length() > 100L)
             assertTrue("Clip ${entry.exerciseId} must have >= 1 phase", entry.phases.isNotEmpty())
             assertTrue("Clip ${entry.exerciseId} durationSec must be > 0", entry.durationSec > 0f)
+            assertTrue("Clip ${entry.exerciseId} teachingFrameT must be in [0,1]", entry.teachingFrameT in 0f..1f)
+            assertTrue("Clip ${entry.exerciseId} cameraDist must be > 0", entry.cameraDist > 0f)
+            for (phase in entry.phases) {
+                assertTrue(
+                    "Invalid phase bounds [${phase.startT}, ${phase.endT}] for ${entry.exerciseId}",
+                    phase.startT >= 0f && phase.endT <= 1.0001f && phase.startT < phase.endT
+                )
+                assertTrue(
+                    "Invalid phase inspectT ${phase.inspectT} for ${entry.exerciseId}",
+                    phase.inspectT in 0f..1f
+                )
+            }
             for (prop in entry.props) {
                 val propFile = File(assetsDir, prop.assetPath)
                 assertTrue("Missing prop asset ${prop.assetPath} for ${entry.exerciseId}", propFile.exists())
@@ -108,9 +139,11 @@ class GltfAssetIntegrityTest {
             }
         }
 
-        // 5. Parse every pack .glb and verify canonical 21-bone rig, materials, channels, and loop closure
+        // 5. Parse every pack .glb and verify canonical 21-bone rig, materials, channels, quaternions, & loop closure
         val clipsByPack = manifest.clips.values.groupBy { it.packAssetPath }
         val loopFailures = mutableListOf<String>()
+        val durationFailures = mutableListOf<String>()
+        val quatFailures = mutableListOf<String>()
 
         for ((packRelPath, entries) in clipsByPack) {
             val packFile = File(assetsDir, packRelPath)
@@ -156,16 +189,62 @@ class GltfAssetIntegrityTest {
                 val animObj = animByName[entry.clipName]?.jsonObject
                     ?: throw AssertionError("Clip '${entry.clipName}' missing from $packRelPath")
 
+                val samplers = animObj["samplers"]!!.jsonArray
+                var clipMaxTime = 0f
+
                 for (chEl in animObj["channels"]!!.jsonArray) {
-                    val target = chEl.jsonObject["target"]!!.jsonObject
+                    val ch = chEl.jsonObject
+                    val target = ch["target"]!!.jsonObject
                     val nodeName = nodeNames[target["node"]!!.jsonPrimitive.int]
                     val path = target["path"]!!.jsonPrimitive.content
+                    assertTrue(
+                        "Forbidden channel path '$path' on '$nodeName' in ${entry.clipName}",
+                        path == "translation" || path == "rotation"
+                    )
                     if (path == "translation") {
                         assertTrue(
                             "Forbidden translation track on '$nodeName' in ${entry.clipName}",
                             nodeName in CanonicalRigNames.TRANSLATION_ALLOWED_NODES
                         )
                     }
+
+                    val sampler = samplers[ch["sampler"]!!.jsonPrimitive.int].jsonObject
+                    val times = parsed.readFloats(sampler["input"]!!.jsonPrimitive.int)
+                    assertTrue("Empty keyframe timeline on $nodeName/$path in ${entry.clipName}", times.isNotEmpty())
+                    assertTrue("Negative timestamp in ${entry.clipName}", times[0] >= -1e-5f)
+                    for (k in 1 until times.size) {
+                        assertTrue("Non-monotonic timestamps in ${entry.clipName} ($nodeName/$path)", times[k] >= times[k - 1] - 1e-6f)
+                    }
+                    if (times.last() > clipMaxTime) clipMaxTime = times.last()
+
+                    if (path == "rotation") {
+                        val vals = parsed.readFloats(sampler["output"]!!.jsonPrimitive.int)
+                        var prevX = 0f; var prevY = 0f; var prevZ = 0f; var prevW = 1f
+                        var hasPrev = false
+                        var i = 0
+                        while (i + 3 < vals.size) {
+                            val qx = vals[i]; val qy = vals[i + 1]; val qz = vals[i + 2]; val qw = vals[i + 3]
+                            val norm = sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
+                            if (abs(norm - 1f) > 1e-2f) {
+                                quatFailures += "${entry.exerciseId}/$nodeName: non-unit quat norm=$norm"
+                                break
+                            }
+                            if (hasPrev) {
+                                val dot = prevX * qx + prevY * qy + prevZ * qz + prevW * qw
+                                if (dot < -1e-3f) {
+                                    quatFailures += "${entry.exerciseId}/$nodeName: hemisphere flip dot=$dot at key ${i / 4}"
+                                    break
+                                }
+                            }
+                            prevX = qx; prevY = qy; prevZ = qz; prevW = qw
+                            hasPrev = true
+                            i += 4
+                        }
+                    }
+                }
+
+                if (abs(clipMaxTime - entry.durationSec) > DURATION_PARITY_TOL_SEC) {
+                    durationFailures += "${entry.exerciseId}: manifest=${entry.durationSec}s vs glb=${"%.3f".format(clipMaxTime)}s"
                 }
 
                 val loopGap = measureLoopGapMeters(parsed, animObj, nodeNames)
@@ -174,6 +253,8 @@ class GltfAssetIntegrityTest {
                 }
             }
         }
+        assertTrue("Quaternion contract failures:\n${quatFailures.joinToString("\n")}", quatFailures.isEmpty())
+        assertTrue("Duration parity failures:\n${durationFailures.joinToString("\n")}", durationFailures.isEmpty())
         assertTrue("Loop closure failures:\n${loopFailures.joinToString("\n")}", loopFailures.isEmpty())
     }
 
@@ -228,6 +309,7 @@ class GltfAssetIntegrityTest {
         }
         val samplers = animObj["samplers"]!!.jsonArray
         val channels = animObj["channels"]!!.jsonArray
+        val animatedPropNames = mutableSetOf<String>()
 
         fun evalEndpoint(useEnd: Boolean): Array<FloatArray> {
             val localT = restT.map { it.copyOf() }.toTypedArray()
@@ -236,6 +318,10 @@ class GltfAssetIntegrityTest {
                 val ch = chEl.jsonObject
                 val target = ch["target"]!!.jsonObject
                 val nodeIdx = target["node"]!!.jsonPrimitive.int
+                val nodeName = nodeNames[nodeIdx]
+                if (nodeName in CanonicalRigNames.PROP_NODES) {
+                    animatedPropNames += nodeName
+                }
                 val path = target["path"]!!.jsonPrimitive.content
                 val sampler = samplers[ch["sampler"]!!.jsonPrimitive.int].jsonObject
                 val vals = doc.readFloats(sampler["output"]!!.jsonPrimitive.int)
@@ -266,9 +352,10 @@ class GltfAssetIntegrityTest {
         val startP = evalEndpoint(useEnd = false)
         val endP = evalEndpoint(useEnd = true)
         val idxByName = nodeNames.withIndex().associate { it.value to it.index }
+        val checkedNodes = CanonicalRigNames.DEFORMING_BONES + animatedPropNames
         var maxGap = 0f
-        for (bone in CanonicalRigNames.DEFORMING_BONES) {
-            val idx = idxByName[bone]!!
+        for (node in checkedNodes) {
+            val idx = idxByName[node] ?: continue
             val dx = startP[idx][0] - endP[idx][0]
             val dy = startP[idx][1] - endP[idx][1]
             val dz = startP[idx][2] - endP[idx][2]

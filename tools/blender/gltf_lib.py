@@ -87,6 +87,28 @@ TRANSLATION_ALLOWED_NODES = {"Hips"} | set(PROP_NODES)
 CANONICAL_NODE_ORDER: List[str] = [RIG_ROOT] + DEFORMING_BONES + PROP_NODES + [MANNEQUIN_MESH]
 CANONICAL_INDEX: Dict[str, int] = {name: i for i, name in enumerate(CANONICAL_NODE_ORDER)}
 
+# Shared active-region camera framing constants (single source of truth for reframe_cameras.py & render_thumbnails.py)
+REFERENCE_STAGE_ASPECT: float = 1.40
+UPPER_BODY_CROP_IDS: Dict[str, float] = {
+    "arnold_press": 0.78,
+    "strict_press_bb": 0.78,
+    "kb_press": 0.78,
+    "push_press_bb": 0.68,
+    "push_press_db": 0.68,
+    "bb_bicep_curl": 0.76,
+    "db_bicep_curl": 0.76,
+    "db_hammer_curl": 0.76,
+    "db_lateral_raise": 0.78,
+    "db_tricep_ext": 0.78,
+    "db_rear_delt_fly": 0.64,
+    "bb_shrug": 0.76,
+    "upright_row": 0.74,
+    "side_bend_db": 0.68,
+}
+LOWER_BODY_CROP_MAX_Y: Dict[str, float] = {
+    "standing_calf_raise": 1.08,
+}
+
 # Compute canonical world rest positions & frozen Inverse Bind Matrices (column-major 4x4)
 def compute_canonical_rest_world() -> Dict[str, Tuple[float, float, float]]:
     world: Dict[str, Tuple[float, float, float]] = {RIG_ROOT: (0.0, 0.0, 0.0)}
@@ -238,6 +260,24 @@ def ensure_hemisphere(quats: List[Tuple[float, float, float, float]]) -> List[Tu
                 qn = (-qn[0], -qn[1], -qn[2], -qn[3])
         out.append(qn)
     return out
+
+
+def gltf_euler_deg_to_quat(rx_deg: float, ry_deg: float, rz_deg: float) -> Tuple[float, float, float, float]:
+    """Converts staticRotationDeg matching Filament's exact Rz * Ry * Rx order into glTF [x, y, z, w]."""
+    qx = q_from_axis_angle((1.0, 0.0, 0.0), math.radians(rx_deg))
+    qy = q_from_axis_angle((0.0, 1.0, 0.0), math.radians(ry_deg))
+    qz = q_from_axis_angle((0.0, 0.0, 1.0), math.radians(rz_deg))
+    return q_mul(q_mul(qz, qy), qx)
+
+
+def gltf_euler_deg_to_blender_wxyz(rx_deg: float, ry_deg: float, rz_deg: float) -> Tuple[float, float, float, float]:
+    """
+    Converts a glTF Y-up Rz*Ry*Rx rotation directly into a Blender Z-up quaternion (w, x, y, z),
+    avoiding multi-axis Euler permutation drift between Filament runtime and Cycles thumbnails.
+    """
+    qx, qy, qz, qw = gltf_euler_deg_to_quat(rx_deg, ry_deg, rz_deg)
+    # Basis change (gx, gy, gz) -> (gx, -gz, gy) maps rotation axis identically
+    return (qw, qx, -qz, qy)
 
 
 # ---------------- GLB Binary Read / Write ----------------
@@ -454,7 +494,9 @@ def measure_clip_loop_gap(channels_data: List[Dict[str, Any]]) -> float:
 
     p0 = eval_end(False)
     p1 = eval_end(True)
-    return max(v_len(v_sub(p0[b], p1[b])) for b in DEFORMING_BONES)
+    animated_props = {ch["node_name"] for ch in channels_data if ch["node_name"] in PROP_NODES}
+    checked_nodes = list(DEFORMING_BONES) + sorted(animated_props)
+    return max(v_len(v_sub(p0[b], p1[b])) for b in checked_nodes)
 
 
 def extract_canonical_clips_from_glb(glb_path: str) -> List[Dict[str, Any]]:

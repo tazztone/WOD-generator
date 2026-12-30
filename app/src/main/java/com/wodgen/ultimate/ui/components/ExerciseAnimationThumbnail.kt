@@ -16,9 +16,11 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -31,24 +33,45 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wodgen.ultimate.ui.theme.LocalModeAccent
 import com.wodgen.ultimate.ui.theme.WodColors
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
-private object WebpThumbnailCache {
+internal object WebpThumbnailCache {
     private val cache = LruCache<String, ImageBitmap>(64)
+    private val inFlight = ConcurrentHashMap<String, CompletableDeferred<ImageBitmap?>>()
 
     fun get(exerciseId: String): ImageBitmap? = cache.get(exerciseId)
 
     suspend fun load(context: Context, exerciseId: String): ImageBitmap? {
         cache.get(exerciseId)?.let { return it }
-        return withContext(Dispatchers.IO) {
-            runCatching {
-                context.applicationContext.assets.open("animations/thumbs/$exerciseId.webp").use { stream ->
-                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                }
-            }.getOrNull()?.also { bmp ->
-                cache.put(exerciseId, bmp)
+
+        val freshDeferred = CompletableDeferred<ImageBitmap?>()
+        val existing = inFlight.putIfAbsent(exerciseId, freshDeferred)
+        if (existing != null) {
+            return existing.await()
+        }
+
+        val appCtx = context.applicationContext
+        return try {
+            val decoded = withContext(Dispatchers.IO) {
+                runCatching {
+                    appCtx.assets.open("animations/thumbs/$exerciseId.webp").use { stream ->
+                        BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                    }
+                }.getOrNull()
             }
+            if (decoded != null) {
+                cache.put(exerciseId, decoded)
+            }
+            freshDeferred.complete(decoded)
+            decoded
+        } catch (t: Throwable) {
+            freshDeferred.complete(null)
+            throw t
+        } finally {
+            inFlight.remove(exerciseId, freshDeferred)
         }
     }
 }
@@ -66,7 +89,8 @@ fun ThumbnailAnimationScope(
 }
 
 /**
- * Compact 3D movement preview tile backed by pre-rendered 224x224 WebP thumbnails decoded off-thread.
+ * Compact 3D movement preview tile backed by pre-rendered 224x224 WebP thumbnails decoded off-thread
+ * with in-flight deduplication and compliant 48dp minimum touch targets when interactive.
  */
 @Composable
 fun ExerciseAnimationThumbnail(
@@ -89,29 +113,53 @@ fun ExerciseAnimationThumbnail(
     }
 
     val shape = RoundedCornerShape(cornerRadius)
-    val interactiveModifier = if (onClick != null) {
-        Modifier
-            .minimumInteractiveComponentSize()
-            .size(size)
-            .clip(shape)
-            .semantics {
-                role = Role.Button
-                if (contentDescription != null) {
-                    this.contentDescription = contentDescription
+    if (onClick != null) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = modifier
+                .minimumInteractiveComponentSize()
+                .clip(shape)
+                .semantics {
+                    role = Role.Button
+                    if (contentDescription != null) {
+                        this.contentDescription = contentDescription
+                    }
                 }
-            }
-            .clickable(onClick = onClick)
+                .clickable(onClick = onClick)
+        ) {
+            ThumbnailTileVisual(
+                bitmap = webpThumb,
+                size = size,
+                shape = shape,
+                borderColor = accent.border.copy(alpha = 0.55f)
+            )
+        }
     } else {
-        Modifier
-            .size(size)
-            .clip(shape)
+        ThumbnailTileVisual(
+            bitmap = webpThumb,
+            size = size,
+            shape = shape,
+            borderColor = WodColors.Line,
+            modifier = modifier
+        )
     }
+}
 
+@Composable
+private fun ThumbnailTileVisual(
+    bitmap: ImageBitmap?,
+    size: Dp,
+    shape: RoundedCornerShape,
+    borderColor: Color,
+    modifier: Modifier = Modifier
+) {
     Surface(
         shape = shape,
         color = WodColors.Canvas,
-        border = BorderStroke(1.dp, if (onClick != null) accent.border.copy(alpha = 0.55f) else WodColors.Line),
-        modifier = modifier.then(interactiveModifier)
+        border = BorderStroke(1.dp, borderColor),
+        modifier = modifier
+            .size(size)
+            .clip(shape)
     ) {
         Box(
             modifier = Modifier
@@ -122,7 +170,6 @@ fun ExerciseAnimationThumbnail(
                     )
                 )
         ) {
-            val bitmap = webpThumb
             if (bitmap != null) {
                 Image(
                     bitmap = bitmap,

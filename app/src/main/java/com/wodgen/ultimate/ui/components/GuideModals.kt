@@ -133,15 +133,23 @@ fun ExerciseDetailModal(
         }
 
         val context = androidx.compose.ui.platform.LocalContext.current
-        val animationClip = remember(exercise.id) { GltfManifestRepository.getClip(context, exercise.id) }
+        val animationClip by androidx.compose.runtime.produceState(
+            initialValue = GltfManifestRepository.getClipIfCached(exercise.id),
+            key1 = exercise.id
+        ) {
+            if (value == null) {
+                value = GltfManifestRepository.getClipAsync(context, exercise.id)
+            }
+        }
         var activePhaseIndex by remember(exercise.id) { mutableIntStateOf(0) }
         var seekTargetT by remember(exercise.id) { mutableStateOf<Float?>(null) }
         var seekNonce by remember(exercise.id) { mutableIntStateOf(0) }
 
-        if (animationClip != null) {
+        val clip = animationClip
+        if (clip != null) {
             Spacer(Modifier.height(14.dp))
             ExerciseAnimationStage(
-                clip = animationClip,
+                clip = clip,
                 exerciseName = displayName,
                 lang = lang,
                 targetMuscles = exercise.muscles,
