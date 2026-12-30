@@ -1,16 +1,26 @@
 """
-Reproducible sculpted athletic humanoid mannequin builder for WOD Gen.
+Reproducible sculpted athletic human mannequin builder for WOD Gen.
 
-Generates a smooth-skinned, 100% manifold, outward-normal athletic mannequin
+Generates a high-fidelity, smooth-skinned, 100% manifold, outward-normal athletic human figure
 bound to the exact frozen 21-bone A-pose skeleton and 6 `Prop_*` attachment nodes
 defined in `docs/ANIMATION_RIG_CONTRACT.md` (`CanonicalRigNames`).
 
+Features:
+- Organic human head (cranium, occipital curve, brow ridge, nose bridge, jaw/chin, subtle ears)
+- Anatomical S-curve torso (sternum cleft, pectoral shelves, lat V-taper, obliques, spinal furrow,
+  clavicle ridge, trapezius slope, iliac crest, sculpted bilobed glutes)
+- Athletic limbs (deltoid caps, biceps/triceps sweep, brachioradialis taper, ergonomic grip-ready
+  hands with thumb contour, quadriceps/VMO sweep, hamstring curve, patella relief, gastrocnemius +
+  Achilles taper, sleek athletic trainers)
+- Refined tone-on-tone `Mat_Joint` so the figure reads as a cohesive athletic sculpture rather than
+  a segmented robot dummy, while preserving all 17 canonical PBR materials (3 base + 14 muscle zones)
+  and `metallicFactor = 0.0`.
+
 Output:
-  art/rig/mannequin.glb  (~3,000 tris, 0 degenerate faces, 0 opposing normals)
+  art/rig/mannequin.glb  (~6,200 tris, 0 degenerate faces, 0 opposing normals)
 
 Usage:
   python3 tools/blender/build_mannequin.py
-  blender -b --python tools/blender/build_mannequin.py
 """
 
 import math
@@ -80,11 +90,15 @@ def smoothstep(edge0: float, edge1: float, x: float) -> float:
     return t * t * (3.0 - 2.0 * t)
 
 
+def gauss(x: float, mu: float, sigma: float) -> float:
+    d = (x - mu) / max(1e-6, sigma)
+    return math.exp(-0.5 * d * d)
+
+
 class MeshAccumulator:
     """Builds closed, outward-oriented triangle meshes partitioned by material index."""
 
     def __init__(self) -> None:
-        # Per-material vertex buffers for clean glTF primitives (no cross-material seams)
         self.verts: List[Tuple[float, float, float]] = []
         self.joints: List[Tuple[int, int, int, int]] = []
         self.weights: List[Tuple[float, float, float, float]] = []
@@ -120,9 +134,7 @@ class MeshAccumulator:
     ) -> None:
         """
         Adds a watertight lofted tube across `rings`.
-        If `quad_mat_fn(r, k, centroid)` is provided, classifies each quad face cleanly
-        by `(ring_idx, seg_idx, face_centroid)` so anatomical muscle zones follow exact edge loops.
-        Ensures outward winding automatically using signed component volume.
+        Ensures outward winding automatically via signed component volume.
         """
         n_rings = len(rings)
         n_seg = len(rings[0][0])
@@ -152,12 +164,11 @@ class MeshAccumulator:
         if cap_start:
             pts0, w0 = rings[0]
             c0 = tuple(sum(p[a] for p in pts0) / n_seg for a in range(3))
-            # Slightly domed cap center to avoid flat coplanar normal artifacts
             pts1 = rings[1][0]
             c1 = tuple(sum(p[a] for p in pts1) / n_seg for a in range(3))
             axis = gltf_lib.v_norm(gltf_lib.v_sub(c0, c1))
             avg_r = sum(gltf_lib.v_len(gltf_lib.v_sub(p, c0)) for p in pts0) / n_seg
-            c0_domed = gltf_lib.v_add(c0, gltf_lib.v_scale(axis, min(0.012, avg_r * 0.22)))
+            c0_domed = gltf_lib.v_add(c0, gltf_lib.v_scale(axis, min(0.010, avg_r * 0.20)))
             ci = self.add_vert(c0_domed, w0[0])
             r0 = ring_indices[0]
             for k in range(n_seg):
@@ -171,7 +182,7 @@ class MeshAccumulator:
             cp = tuple(sum(p[a] for p in pts_p) / n_seg for a in range(3))
             axis = gltf_lib.v_norm(gltf_lib.v_sub(ce, cp))
             avg_r = sum(gltf_lib.v_len(gltf_lib.v_sub(p, ce)) for p in pts_e) / n_seg
-            ce_domed = gltf_lib.v_add(ce, gltf_lib.v_scale(axis, min(0.012, avg_r * 0.22)))
+            ce_domed = gltf_lib.v_add(ce, gltf_lib.v_scale(axis, min(0.010, avg_r * 0.20)))
             ci = self.add_vert(ce_domed, we[0])
             re = ring_indices[-1]
             for k in range(n_seg):
@@ -197,30 +208,30 @@ class MeshAccumulator:
 
 def torso_weights(x: float, y: float) -> List[Tuple[str, float]]:
     """
-    Smooth continuous skin weights across Hips -> Spine -> Chest -> Neck, with anatomical
-    trapezius/clavicle elevation coupling (`Shoulder_L/R`) across the upper shoulder yoke
-    so barbell shrugs visibly elevate the trapezius ridge toward the ears while keeping
-    the neck midline stationary.
+    Smooth continuous skin weights across Hips -> Spine -> Chest -> Neck, with controlled
+    trapezius/clavicle elevation coupling (`Shoulder_L/R`) across the lateral shoulder yoke
+    so shrugs and overhead scapular elevation deform smoothly without pinching the neck or chest.
     """
-    if y <= 0.98:
+    if y <= 0.99:
         w_hips, w_spine, w_chest, w_neck = 1.0, 0.0, 0.0, 0.0
-    elif y <= 1.20:
-        t = smoothstep(0.98, 1.20, y)
+    elif y <= 1.21:
+        t = smoothstep(0.99, 1.21, y)
         w_hips, w_spine, w_chest, w_neck = 1.0 - t, t, 0.0, 0.0
     elif y <= 1.46:
-        t = smoothstep(1.20, 1.44, y)
+        t = smoothstep(1.21, 1.45, y)
         w_hips, w_spine, w_chest, w_neck = 0.0, 1.0 - t, t, 0.0
-    elif y <= 1.56:
-        t = smoothstep(1.48, 1.56, y)
+    elif y <= 1.565:
+        t = smoothstep(1.485, 1.565, y)
         w_hips, w_spine, w_chest, w_neck = 0.0, 0.0, 1.0 - t, t
     else:
         w_hips, w_spine, w_chest, w_neck = 0.0, 0.0, 0.0, 1.0
 
+    # Gentle lateral clavicle/trap coupling (capped at 0.65 so overhead elevations stay natural & crease-free)
     sh_w = 0.0
-    if 1.40 <= y <= 1.55 and abs(x) > 0.045:
-        vert_trap = smoothstep(1.40, 1.465, y) * (1.0 - 0.65 * smoothstep(1.515, 1.55, y))
-        lat_trap = smoothstep(0.045, 0.155, abs(x))
-        sh_w = 0.85 * vert_trap * lat_trap
+    if 1.41 <= y <= 1.545 and abs(x) > 0.055:
+        vert_trap = smoothstep(1.41, 1.47, y) * (1.0 - 0.72 * smoothstep(1.51, 1.545, y))
+        lat_trap = smoothstep(0.055, 0.165, abs(x))
+        sh_w = 0.65 * vert_trap * lat_trap
 
     base_scale = 1.0 - sh_w
     pairs = [
@@ -237,90 +248,115 @@ def torso_weights(x: float, y: float) -> List[Tuple[str, float]]:
 
 def build_sculpted_torso(acc: MeshAccumulator) -> None:
     """
-    Builds continuous athletic pelvis -> waist -> ribcage -> pectorals/lats -> traps -> neck,
-    partitioned on clean edge loops into glutes, core (incl. lumbar), chest, lats, upper_back, traps.
+    Builds realistic athletic human pelvis -> waist -> ribcage -> pectorals/lats -> clavicles ->
+    trapezius -> anatomical neck, with natural sagittal S-curve and anatomical surface relief.
     """
+    # (y, rx, rzf, rzb, zc, pec_s, lat_s, glute_s, abs_s)
     slices = [
-        (0.848, 0.118, 0.088, 0.098, -0.004, 0.0, MAT_BODY),   # 0: Pelvic base
-        (0.898, 0.154, 0.106, 0.124, -0.006, 0.0, MAT_BODY),   # 1: Glute fullness
-        (0.955, 0.162, 0.108, 0.120, -0.004, 0.0, MAT_BODY),   # 2: Hips crest
-        (0.995, 0.148, 0.102, 0.106, -0.002, 0.0, MAT_ACCENT), # 3: Waistband bottom (Accent belt)
-        (1.045, 0.138, 0.098, 0.098,  0.000, 0.0, MAT_BODY),   # 4: Waistband top
-        (1.120, 0.129, 0.096, 0.096,  0.002, 0.0, MAT_BODY),   # 5: Athletic tapered waist / lumbar
-        (1.185, 0.136, 0.102, 0.102,  0.003, 0.15, MAT_BODY),  # 6: Lower obliques / lower lats
-        (1.255, 0.149, 0.110, 0.108,  0.005, 0.4, MAT_BODY),   # 7: Lower ribcage / lower pecs
-        (1.320, 0.166, 0.120, 0.114,  0.006, 0.75, MAT_BODY),  # 8: Mid lats / pecs / rhomboids
-        (1.388, 0.184, 0.128, 0.118,  0.006, 1.0, MAT_BODY),   # 9: Upper pecs / upper back / upper lats
-        (1.455, 0.194, 0.118, 0.112,  0.002, 0.7, MAT_BODY),   # 10: Clavicle / shoulder shelf
-        (1.505, 0.148, 0.092, 0.094, -0.002, 0.2, MAT_BODY),   # 11: Trapezius ridge
-        (1.535, 0.072, 0.068, 0.070, -0.003, 0.0, MAT_ACCENT), # 12: Collar accent bottom
-        (1.562, 0.062, 0.062, 0.064, -0.002, 0.0, MAT_BODY),   # 13: Collar accent top / neck base
-        (1.625, 0.056, 0.058, 0.058,  0.000, 0.0, MAT_BODY),   # 14: Upper neck into head
+        (0.842, 0.108, 0.080, 0.092, -0.004, 0.00, 0.00, 0.45, 0.00),  # 0: Pelvic base / perineum taper
+        (0.885, 0.146, 0.096, 0.122, -0.006, 0.00, 0.00, 1.00, 0.00),  # 1: Lower glute fullness
+        (0.935, 0.158, 0.102, 0.128, -0.005, 0.00, 0.00, 0.95, 0.00),  # 2: Peak glutes / greater trochanter
+        (0.985, 0.152, 0.100, 0.114, -0.002, 0.00, 0.00, 0.45, 0.10),  # 3: Iliac crest / hip line
+        (1.032, 0.141, 0.097, 0.100,  0.002, 0.00, 0.00, 0.05, 0.45),  # 4: Lower obliques / lower abs
+        (1.088, 0.132, 0.096, 0.094,  0.006, 0.00, 0.00, 0.00, 0.85),  # 5: Athletic tapered waist / lumbar lordosis
+        (1.148, 0.134, 0.099, 0.096,  0.007, 0.00, 0.15, 0.00, 1.00),  # 6: Mid abs / obliques
+        (1.205, 0.142, 0.105, 0.101,  0.006, 0.10, 0.45, 0.00, 0.80),  # 7: Upper abs / serratus / lower lats
+        (1.262, 0.156, 0.114, 0.108,  0.004, 0.45, 0.78, 0.00, 0.35),  # 8: Lower pectoral crease / mid lats
+        (1.318, 0.172, 0.124, 0.115,  0.002, 0.92, 1.00, 0.00, 0.00),  # 9: Peak pectorals / wide lat flare
+        (1.375, 0.186, 0.128, 0.118,  0.000, 1.00, 0.90, 0.00, 0.00),  # 10: Upper pecs / scapular breadth
+        (1.428, 0.194, 0.118, 0.113, -0.002, 0.65, 0.55, 0.00, 0.00),  # 11: Clavicle shelf / acromial root
+        (1.472, 0.176, 0.102, 0.104, -0.004, 0.20, 0.15, 0.00, 0.00),  # 12: Upper clavicle / lateral trap
+        (1.510, 0.126, 0.082, 0.088, -0.005, 0.00, 0.00, 0.00, 0.00),  # 13: Sloping trapezius ridge
+        (1.542, 0.072, 0.066, 0.070, -0.004, 0.00, 0.00, 0.00, 0.00),  # 14: Neck base / suprasternal notch
+        (1.578, 0.058, 0.060, 0.062, -0.001, 0.00, 0.00, 0.00, 0.00),  # 15: Mid neck (SCM taper)
+        (1.628, 0.054, 0.057, 0.058,  0.002, 0.00, 0.00, 0.00, 0.00),  # 16: Upper neck entering skull base
     ]
-    n_seg = 24
+    n_seg = 28
     rings = []
     band_mats = []
-    for i, (y, rx, rzf, rzb, zc, psculpt, mat_above) in enumerate(slices):
+    for i, (y, rx, rzf, rzb, zc, pec_s, lat_s, glute_s, abs_s) in enumerate(slices):
         pts = []
         ws = []
         for k in range(n_seg):
             ang = 2.0 * math.pi * k / n_seg
             ca = math.cos(ang)  # +1 left, -1 right
             sa = math.sin(ang)  # +1 front (+Z), -1 back (-Z)
-            sq = 0.06 * psculpt * math.cos(4.0 * ang)
-            rx_eff = rx * (1.0 - sq)
+
+            # Subtle athletic squared ribcage / shoulder breadth without boxiness
+            sq = 0.045 * max(pec_s, lat_s) * math.cos(4.0 * ang)
+            # Lat V-flare on posterolateral flanks
+            lat_flare = 0.010 * lat_s * (abs(ca) ** 1.5) * max(0.0, -sa * 0.65 + 0.35)
+            rx_eff = rx * (1.0 - sq) + lat_flare
+
             rz_base = rzf if sa >= 0.0 else rzb
-            pec = 0.012 * psculpt * max(0.0, sa) * (0.4 + 0.6 * math.sin(min(math.pi, abs(ca) * math.pi)))
-            furrow = -0.009 * psculpt * (max(0.0, -sa) ** 3) * (1.0 - abs(ca))
+
+            # Bilateral pectoral swell + natural sternal cleft at front midline
+            pec_lobe = 0.014 * pec_s * max(0.0, sa) * gauss(abs(ca), 0.48, 0.28)
+            sternum_cleft = -0.007 * pec_s * (max(0.0, sa) ** 3) * gauss(ca, 0.0, 0.16)
+
+            # Subtle abdominal contour + linea alba indent
+            abs_swell = 0.006 * abs_s * max(0.0, sa) * gauss(abs(ca), 0.26, 0.22)
+            abs_line = -0.003 * abs_s * (max(0.0, sa) ** 3) * gauss(ca, 0.0, 0.12)
+
+            # Posterior spinal erector furrow + bilateral scapular/erector fullness
+            spine_furrow = -0.009 * max(pec_s, abs_s * 0.7, lat_s) * (max(0.0, -sa) ** 3) * gauss(ca, 0.0, 0.17)
+            erector_swell = 0.005 * max(lat_s, abs_s * 0.6) * max(0.0, -sa) * gauss(abs(ca), 0.35, 0.22)
+
+            # Bilateral gluteal fullness + natural intergluteal cleft
+            glute_lobe = 0.012 * glute_s * max(0.0, -sa) * gauss(abs(ca), 0.42, 0.26)
+            glute_cleft = -0.011 * glute_s * (max(0.0, -sa) ** 3) * gauss(ca, 0.0, 0.14)
+
+            # Slight clavicle prominence at slices 11-12
+            clav = 0.005 * gauss(y, 1.445, 0.024) * max(0.0, sa) * gauss(abs(ca), 0.45, 0.25)
+
             x = rx_eff * ca
-            z = zc + (rz_base + pec + furrow) * sa
+            z = zc + (rz_base + pec_lobe + sternum_cleft + abs_swell + abs_line + spine_furrow + erector_swell + glute_lobe + glute_cleft + clav) * sa
             pts.append((x, y, z))
             ws.append(torso_weights(x, y))
         rings.append((pts, ws))
         if i < len(slices) - 1:
-            band_mats.append(mat_above)
+            band_mats.append(MAT_BODY)
 
     def torso_quad_mat(r: int, k: int, _cen) -> int:
-        # Priority-ordered anatomical zone classification with zero torso gaps or ambiguous overlaps
         ang = 2.0 * math.pi * (k + 0.5) / n_seg
         ca = math.cos(ang)
         sa = math.sin(ang)
-        if r == 3 or r == 12:
+        # Keep MAT_ACCENT on clean seam strip at waist/collar (invisible since Filament aligns it to Mat_Body)
+        if r == 3 and sa >= -0.15:
             return MAT_ACCENT
-        if r == 13:
+        if r == 14:
+            return MAT_ACCENT
+        if r >= 15:
             return MAT_BODY
-        if r in (10, 11):
+        if r in (12, 13):
             return MAT_MUSCLE["traps"]
-        if r in (0, 1, 2):
+        if r in (0, 1, 2, 3):
             return MAT_MUSCLE["glutes"] if sa < -0.15 else MAT_BODY
-        if r in (4, 5):
-            # Full abdominal + oblique + posterior lumbar core wrap
+        if r in (4, 5, 6):
             return MAT_MUSCLE["core"]
-        if r == 6:
-            return MAT_MUSCLE["lats"] if sa < -0.25 else MAT_MUSCLE["core"]
         if r == 7:
-            if sa > 0.30:
+            return MAT_MUSCLE["lats"] if sa < -0.22 else MAT_MUSCLE["core"]
+        if r == 8:
+            if sa > 0.28:
                 return MAT_MUSCLE["chest"]
-            if sa < -0.20 and abs(ca) < 0.55:
+            if sa < -0.22 and abs(ca) < 0.55:
                 return MAT_MUSCLE["upper_back"]
-            if sa < -0.15:
+            if sa < -0.12:
                 return MAT_MUSCLE["lats"]
             return MAT_MUSCLE["core"]
-        if r == 8:
-            if sa > 0.25:
+        if r in (9, 10):
+            if sa > 0.22:
                 return MAT_MUSCLE["chest"]
-            if sa < -0.25 and abs(ca) < 0.62:
+            if sa < -0.22 and abs(ca) < 0.62:
                 return MAT_MUSCLE["upper_back"]
             if sa < -0.10:
                 return MAT_MUSCLE["lats"]
             return MAT_MUSCLE["chest"] if sa >= 0.0 else MAT_MUSCLE["lats"]
-        if r == 9:
-            if sa > 0.20:
+        if r == 11:
+            if sa > 0.22:
                 return MAT_MUSCLE["chest"]
             if sa < -0.20 and abs(ca) < 0.65:
                 return MAT_MUSCLE["upper_back"]
-            if sa < -0.10:
-                return MAT_MUSCLE["lats"]
             return MAT_MUSCLE["traps"]
         return MAT_BODY
 
@@ -328,35 +364,47 @@ def build_sculpted_torso(acc: MeshAccumulator) -> None:
 
 
 def build_sculpted_head(acc: MeshAccumulator) -> None:
-    """Builds sculpted anatomical ovoid head with integrated flush dark brow/visor contour."""
-    # Head joint is at (0, 1.68, 0); crown ~1.805, chin ~1.585
-    # Sculpted slices from chin to crown
+    """
+    Builds an organic athletic human head with cranial vault, occipital curve,
+    subtle brow ridge, nose-bridge plane, tapered jawline/chin, and subtle ear planes.
+    No blocky dark robot visor band — uses subtle tone-on-tone contour on the brow plane.
+    """
+    # Head joint at (0, 1.68, 0); chin ~1.585, crown ~1.812
+    # (y, rx, rzf, rzb, zc, jaw_pinch, nose_ridge, brow_ridge, ear_bulge)
     slices = [
-        (1.592, 0.044, 0.056, 0.042,  0.018),  # Chin
-        (1.622, 0.066, 0.078, 0.064,  0.014),  # Jawline
-        (1.662, 0.078, 0.088, 0.082,  0.008),  # Lower cheek / nose bridge base
-        (1.686, 0.082, 0.092, 0.088,  0.004),  # Visor lower edge
-        (1.716, 0.084, 0.094, 0.092,  0.002),  # Visor upper edge / brow
-        (1.752, 0.080, 0.088, 0.090, -0.002),  # Upper cranium
-        (1.784, 0.062, 0.068, 0.070, -0.004),  # Crown shoulder
-        (1.804, 0.030, 0.034, 0.034, -0.004),  # Crown top
+        (1.588, 0.036, 0.056, 0.036,  0.022, 0.28, 0.000, 0.000, 0.000),  # 0: Chin tip
+        (1.612, 0.058, 0.072, 0.052,  0.017, 0.20, 0.000, 0.000, 0.000),  # 1: Jawline / mandible angle
+        (1.640, 0.070, 0.082, 0.070,  0.011, 0.10, 0.004, 0.000, 0.000),  # 2: Lower cheek / mouth plane
+        (1.668, 0.076, 0.086, 0.082,  0.006, 0.02, 0.012, 0.000, 0.004),  # 3: Nose tip / mid-cheek / lower ear
+        (1.692, 0.079, 0.084, 0.090,  0.002, 0.00, 0.008, 0.002, 0.006),  # 4: Eye-socket plane / mid ear / occiput
+        (1.716, 0.081, 0.090, 0.095,  0.000, 0.00, 0.003, 0.007, 0.003),  # 5: Brow ridge / temporal plane
+        (1.744, 0.080, 0.088, 0.094, -0.003, 0.00, 0.000, 0.002, 0.000),  # 6: Forehead / parietal swell
+        (1.774, 0.070, 0.076, 0.082, -0.005, 0.00, 0.000, 0.000, 0.000),  # 7: Upper cranium
+        (1.798, 0.048, 0.052, 0.056, -0.005, 0.00, 0.000, 0.000, 0.000),  # 8: Crown taper
+        (1.812, 0.022, 0.024, 0.026, -0.005, 0.00, 0.000, 0.000, 0.000),  # 9: Crown apex
     ]
-    n_seg = 18
-    rings = []
-    # Build face-by-face so the front-facing brow visor arc (slices 3->4, front angles) gets MAT_JOINT!
+    n_seg = 24
     ring_idx_list: List[List[int]] = []
-    for y, rx, rzf, rzb, zc in slices:
+    for y, rx, rzf, rzb, zc, jaw_p, nose_r, brow_r, ear_b in slices:
         idxs = []
-        w_head = smoothstep(1.59, 1.65, y)
+        w_head = smoothstep(1.588, 1.648, y)
         wp = [("Head", w_head), ("Neck", 1.0 - w_head)]
         for k in range(n_seg):
             ang = 2.0 * math.pi * k / n_seg
             ca = math.cos(ang)
             sa = math.sin(ang)
             rz = rzf if sa >= 0.0 else rzb
-            # Slight visor flush contour on front brow
-            x = rx * ca
-            z = zc + rz * sa
+            # Narrow anterior chin/jaw into realistic facial oval
+            x_scale = 1.0 - jaw_p * max(0.0, sa) * (1.0 - abs(ca) * 0.35)
+            # Subtle ear relief on lateral sides slightly posterior to midline
+            ear = ear_b * gauss(abs(ca), 0.96, 0.14) * gauss(sa, -0.15, 0.25)
+            # Subtle nose bridge & brow ridge on front (+Z)
+            nose = nose_r * (max(0.0, sa) ** 4) * gauss(ca, 0.0, 0.14)
+            brow = brow_r * (max(0.0, sa) ** 2) * gauss(abs(ca), 0.22, 0.32)
+            # Slight orbital recess just below brow at slice 4
+            eye_recess = -0.004 * gauss(y, 1.692, 0.012) * max(0.0, sa) * gauss(abs(ca), 0.30, 0.16)
+            x = (rx * x_scale + ear) * ca
+            z = zc + (rz + nose + brow + eye_recess) * sa
             idxs.append(acc.add_vert((x, y, z), wp))
         ring_idx_list.append(idxs)
 
@@ -367,23 +415,21 @@ def build_sculpted_head(acc: MeshAccumulator) -> None:
         for k in range(n_seg):
             kn = (k + 1) % n_seg
             mid_ang = 2.0 * math.pi * (k + 0.5) / n_seg
-            # Front brow visor band on slice 3->4 where sin(ang) > 0.45 (+Z face)
-            is_visor = (r == 3) and (math.sin(mid_ang) > 0.45)
-            mat = MAT_JOINT if is_visor else MAT_BODY
+            # Subtle tone-on-tone athletic brow shadow strip (keeps facing direction legible from all angles)
+            is_brow_plane = (r == 4) and (math.sin(mid_ang) > 0.52)
+            mat = MAT_JOINT if is_brow_plane else MAT_BODY
             local_tris.append((r0[k], r0[kn], r1[kn], mat))
             local_tris.append((r0[k], r1[kn], r1[k], mat))
 
-    # Caps (chin & crown)
-    ci_bot = acc.add_vert((0.0, 1.584, 0.016), [("Head", 0.5), ("Neck", 0.5)])
+    ci_bot = acc.add_vert((0.0, 1.582, 0.020), [("Head", 0.55), ("Neck", 0.45)])
     for k in range(n_seg):
         kn = (k + 1) % n_seg
         local_tris.append((ci_bot, ring_idx_list[0][kn], ring_idx_list[0][k], MAT_BODY))
-    ci_top = acc.add_vert((0.0, 1.812, -0.004), [("Head", 1.0)])
+    ci_top = acc.add_vert((0.0, 1.817, -0.005), [("Head", 1.0)])
     for k in range(n_seg):
         kn = (k + 1) % n_seg
         local_tris.append((ci_top, ring_idx_list[-1][k], ring_idx_list[-1][kn], MAT_BODY))
 
-    # Outward volume check
     cen = (0.0, 1.70, 0.0)
     vol = 0.0
     for i0, i1, i2, _ in local_tris:
@@ -399,7 +445,10 @@ def build_sculpted_head(acc: MeshAccumulator) -> None:
 
 
 def build_sculpted_leg(acc: MeshAccumulator, side: str) -> None:
-    """Builds continuous athletic leg (hip -> quad -> knee -> calf -> ankle) + sculpted sneaker foot."""
+    """
+    Builds realistic athletic leg (hip socket -> sculpted quad/hamstring -> patella knee ->
+    gastrocnemius calf -> Achilles taper -> ankle) + sleek low-profile athletic trainer.
+    """
     sign = 1.0 if side == "L" else -1.0
     bx = 0.105 * sign
     up = f"UpperLeg_{side}"
@@ -407,39 +456,40 @@ def build_sculpted_leg(acc: MeshAccumulator, side: str) -> None:
     ft = f"Foot_{side}"
     to = f"Toes_{side}"
 
-    # Leg loft from tucked hip socket (y=0.960) down to ankle collar (y=0.078)
-    # (y, rx, rzf, rzb, dx_offset, dz_offset, mat_below)
+    # (y, rx, rzf, rzb, dx_offset, dz_offset, quad_s, calf_s)
     slices = [
-        (0.960, 0.064, 0.074, 0.082, -0.018 * sign, -0.006, MAT_BODY),   # Tucked inside pelvis (seamless!)
-        (0.905, 0.080, 0.086, 0.094, -0.004 * sign, -0.005, MAT_BODY),   # Upper thigh / hip transition
-        (0.815, 0.082, 0.090, 0.088,  0.000,         0.003, MAT_BODY),   # Upper quad/hamstring fullness
-        (0.715, 0.078, 0.086, 0.082,  0.001 * sign,  0.004, MAT_BODY),   # Mid quad
-        (0.615, 0.069, 0.074, 0.070,  0.000,         0.004, MAT_BODY),   # Lower quad taper
-        (0.545, 0.059, 0.063, 0.057,  0.000,         0.004, MAT_JOINT),  # Knee band top
-        (0.510, 0.056, 0.061, 0.054,  0.000,         0.004, MAT_JOINT),  # Knee center
-        (0.475, 0.054, 0.055, 0.054,  0.000,        -0.002, MAT_BODY),   # Knee band bottom
-        (0.365, 0.057, 0.054, 0.068,  0.000,        -0.008, MAT_BODY),   # Gastrocnemius calf swell
-        (0.240, 0.047, 0.046, 0.052,  0.000,        -0.004, MAT_BODY),   # Lower shin taper
-        (0.125, 0.040, 0.042, 0.042,  0.000,         0.000, MAT_JOINT),  # Ankle collar top
-        (0.078, 0.041, 0.044, 0.044,  0.000,         0.000, MAT_JOINT),  # Ankle center
+        (0.958, 0.062, 0.072, 0.080, -0.018 * sign, -0.005, 0.00, 0.00),  # 0: Tucked seamlessly inside pelvis
+        (0.900, 0.081, 0.084, 0.095, -0.004 * sign, -0.005, 0.45, 0.00),  # 1: Upper thigh / glute fold
+        (0.820, 0.084, 0.091, 0.089,  0.002 * sign,  0.002, 0.90, 0.00),  # 2: Upper quad / hamstring belly
+        (0.735, 0.080, 0.089, 0.083,  0.003 * sign,  0.005, 1.00, 0.00),  # 3: Peak vastus lateralis & rectus femoris
+        (0.648, 0.072, 0.078, 0.072,  0.002 * sign,  0.006, 0.85, 0.00),  # 4: Lower quad / VMO teardrop
+        (0.578, 0.062, 0.066, 0.060,  0.000,         0.006, 0.40, 0.00),  # 5: Suprapatellar taper
+        (0.535, 0.056, 0.061, 0.054,  0.000,         0.006, 0.00, 0.00),  # 6: Patella top
+        (0.506, 0.054, 0.060, 0.051,  0.000,         0.005, 0.00, 0.00),  # 7: Knee joint center / patella
+        (0.472, 0.052, 0.054, 0.053,  0.000,        -0.002, 0.00, 0.15),  # 8: Tibial tuberosity / below knee
+        (0.410, 0.056, 0.053, 0.066,  0.001 * sign, -0.007, 0.00, 0.80),  # 9: Upper gastrocnemius
+        (0.352, 0.058, 0.052, 0.070,  0.001 * sign, -0.010, 0.00, 1.00),  # 10: Peak calf belly
+        (0.275, 0.048, 0.046, 0.056,  0.000,        -0.006, 0.00, 0.55),  # 11: Soleus / lower calf taper
+        (0.185, 0.040, 0.042, 0.043,  0.000,        -0.002, 0.00, 0.10),  # 12: Achilles tendon / narrow shin
+        (0.118, 0.038, 0.041, 0.041,  0.000,         0.000, 0.00, 0.00),  # 13: Above malleolus
+        (0.078, 0.040, 0.043, 0.043,  0.000,         0.000, 0.00, 0.00),  # 14: Ankle joint into shoe collar
     ]
-    n_seg = 16
+    n_seg = 20
     rings = []
     band_mats = []
-    for i, (y, rx, rzf, rzb, dx, dz, mat_below) in enumerate(slices):
-        # Smooth joint skinning weights
-        if y >= 0.87:
-            t = smoothstep(0.87, 0.96, y)
-            w = [("Hips", 0.55 * t), (up, 1.0 - 0.55 * t)]
-        elif y >= 0.57:
+    for i, (y, rx, rzf, rzb, dx, dz, quad_s, calf_s) in enumerate(slices):
+        if y >= 0.865:
+            t = smoothstep(0.865, 0.958, y)
+            w = [("Hips", 0.52 * t), (up, 1.0 - 0.52 * t)]
+        elif y >= 0.575:
             w = [(up, 1.0)]
-        elif y >= 0.45:
-            t = smoothstep(0.45, 0.57, y)
+        elif y >= 0.450:
+            t = smoothstep(0.450, 0.575, y)
             w = [(up, t), (lo, 1.0 - t)]
-        elif y >= 0.14:
+        elif y >= 0.135:
             w = [(lo, 1.0)]
         else:
-            t = smoothstep(0.075, 0.14, y)
+            t = smoothstep(0.075, 0.135, y)
             w = [(lo, t), (ft, 1.0 - t)]
 
         pts = []
@@ -447,46 +497,59 @@ def build_sculpted_leg(acc: MeshAccumulator, side: str) -> None:
         for k in range(n_seg):
             ang = 2.0 * math.pi * k / n_seg
             ca, sa = math.cos(ang), math.sin(ang)
+            # Lateral side of leg is ca * sign > 0
+            lat_c = ca * sign
             rz = rzf if sa >= 0.0 else rzb
-            pts.append((bx + dx + rx * ca, y, dz + rz * sa))
+            # Vastus lateralis sweep on outer thigh + anterior rectus femoris fullness
+            vl = 0.006 * quad_s * max(0.0, lat_c) * (0.4 + 0.6 * max(0.0, sa))
+            rf = 0.006 * quad_s * (max(0.0, sa) ** 2)
+            # Patella subtle anterior bump + popliteal slight hollow behind knee
+            pat = 0.005 * gauss(y, 0.515, 0.022) * (max(0.0, sa) ** 3)
+            pop = -0.004 * gauss(y, 0.506, 0.024) * (max(0.0, -sa) ** 3)
+            # Gastrocnemius bilobed calf + crisp anterior tibial crest
+            gastro = 0.006 * calf_s * max(0.0, -sa) * (0.65 + 0.35 * abs(ca))
+            shin_crest = 0.003 * gauss(y, 0.30, 0.10) * (max(0.0, sa) ** 4)
+            x = bx + dx + (rx + vl) * ca
+            z = dz + (rz + rf + pat + pop + gastro + shin_crest) * sa
+            pts.append((x, y, z))
             ws.append(w)
         rings.append((pts, ws))
         if i < len(slices) - 1:
-            band_mats.append(mat_below)
+            band_mats.append(MAT_BODY)
 
     def leg_quad_mat(r: int, k: int, _cen) -> int:
         ang = 2.0 * math.pi * (k + 0.5) / n_seg
-        sa = math.sin(ang)  # +1 front (+Z), -1 back (-Z)
+        sa = math.sin(ang)
         if r == 0:
             return MAT_BODY
-        if r in (1, 2, 3, 4):
-            return MAT_MUSCLE["quads"] if sa >= 0.0 else MAT_MUSCLE["hamstrings"]
-        if r in (5, 6):
-            return MAT_JOINT
-        if r in (7, 8):
+        if r in (1, 2, 3, 4, 5):
+            return MAT_MUSCLE["quads"] if sa >= -0.05 else MAT_MUSCLE["hamstrings"]
+        if r in (6, 7):
+            return MAT_JOINT if sa > 0.35 else MAT_BODY
+        if r in (8, 9, 10, 11):
             return MAT_MUSCLE["calves"] if sa < -0.10 else MAT_BODY
-        if r == 9:
-            return MAT_BODY
-        return MAT_JOINT
+        if r == 13:
+            return MAT_JOINT
+        return MAT_BODY
 
-    acc.add_loft(rings, band_mats, cap_start_mat=MAT_BODY, cap_end_mat=MAT_JOINT, quad_mat_fn=leg_quad_mat)
+    acc.add_loft(rings, band_mats, cap_start_mat=MAT_BODY, cap_end_mat=MAT_BODY, quad_mat_fn=leg_quad_mat)
 
-    # Sculpted athletic sneaker / foot lofted along Z from heel (-0.056) to toe tip (+0.205), flat sole at y=0.000
-    # (z, half_w, y_bot, y_top, mat_fwd)
+    # Sleek low-profile athletic training shoe (flat sole at y=0.000, natural arch & toe taper)
+    # (z, half_w, y_bot, y_top, dx_foot)
     foot_slices = [
-        (-0.054, 0.036, 0.004, 0.068, MAT_BODY),  # Heel back
-        (-0.025, 0.044, 0.000, 0.086, MAT_BODY),  # Heel / ankle cup
-        ( 0.030, 0.046, 0.000, 0.080, MAT_BODY),  # Midfoot / instep
-        ( 0.105, 0.049, 0.000, 0.056, MAT_BODY),  # Ball of foot
-        ( 0.165, 0.046, 0.000, 0.044, MAT_BODY),  # Toe box
-        ( 0.202, 0.032, 0.003, 0.028, MAT_BODY),  # Toe tip
+        (-0.054, 0.032, 0.005, 0.064,  0.000),          # 0: Heel counter back
+        (-0.026, 0.041, 0.000, 0.084,  0.000),          # 1: Heel cup / ankle collar
+        ( 0.022, 0.039, 0.002, 0.076,  0.002 * sign),   # 2: Midfoot arch (slight waist)
+        ( 0.082, 0.045, 0.000, 0.058,  0.003 * sign),   # 3: Instep / forefoot flare
+        ( 0.135, 0.046, 0.000, 0.045,  0.002 * sign),   # 4: Ball of foot / metatarsal
+        ( 0.176, 0.040, 0.001, 0.034, -0.002 * sign),   # 5: Toe box (angled slightly medially for big toe)
+        ( 0.204, 0.024, 0.005, 0.022, -0.005 * sign),   # 6: Rounded athletic toe tip
     ]
-    fn_seg = 12
+    fn_seg = 16
     f_rings = []
     f_mats = []
-    for i, (z, hw, yb, yt, mf) in enumerate(foot_slices):
-        # Smooth foot -> toes blend around ball of foot (z=0.10..0.16)
-        t_toe = smoothstep(0.10, 0.165, z)
+    for i, (z, hw, yb, yt, dxf) in enumerate(foot_slices):
+        t_toe = smoothstep(0.105, 0.168, z)
         w = [(ft, 1.0 - t_toe), (to, t_toe)]
         pts = []
         ws = []
@@ -495,25 +558,25 @@ def build_sculpted_leg(acc: MeshAccumulator, side: str) -> None:
         for k in range(fn_seg):
             ang = 2.0 * math.pi * k / fn_seg
             ca, sa = math.cos(ang), math.sin(ang)
-            # Flatten bottom sole cleanly at y_bot
-            if sa < -0.35:
+            if sa < -0.32:
                 y = yb
-                x = bx + hw * ca * 0.92
+                x = bx + dxf + hw * ca * 0.90
             else:
                 y = cy + ry * sa
-                x = bx + hw * ca
+                x = bx + dxf + hw * ca
             pts.append((x, y, z))
             ws.append(w)
         f_rings.append((pts, ws))
         if i < len(foot_slices) - 1:
-            f_mats.append(mf)
+            f_mats.append(MAT_BODY)
     acc.add_loft(f_rings, f_mats, cap_start_mat=MAT_BODY, cap_end_mat=MAT_BODY)
 
 
 def build_sculpted_arm(acc: MeshAccumulator, side: str) -> None:
     """
-    Builds continuous athletic arm along exact canonical -35° A-pose arm axis:
-    Shoulder -> UpperArm (deltoid + bicep/tricep) -> LowerArm (elbow + forearm) -> wrist cuff -> sculpted hand.
+    Builds continuous athletic human arm along canonical -35° A-pose arm axis:
+    Shoulder deltoid cap -> biceps/triceps -> anatomical elbow -> brachioradialis forearm ->
+    oval wrist -> sculpted ergonomic grip-ready hand with distinct thumb & curved fingers.
     """
     sign = 1.0 if side == "L" else -1.0
     sh = f"Shoulder_{side}"
@@ -521,55 +584,55 @@ def build_sculpted_arm(acc: MeshAccumulator, side: str) -> None:
     la = f"LowerArm_{side}"
     ha = f"Hand_{side}"
 
-    p_ua = gltf_lib.CANONICAL_REST_WORLD[ua]  # (+-0.185, 1.470, 0)
-    p_la = gltf_lib.CANONICAL_REST_WORLD[la]  # (+-0.430746, 1.297927, 0)
-    p_ha = gltf_lib.CANONICAL_REST_WORLD[ha]  # (+-0.660108, 1.137326, 0)
+    p_ua = gltf_lib.CANONICAL_REST_WORLD[ua]
+    p_la = gltf_lib.CANONICAL_REST_WORLD[la]
 
-    # Arm unit axis pointing distally along A-pose arm
     arm_dir = gltf_lib.v_norm(gltf_lib.v_sub(p_la, p_ua))  # (+-0.819152, -0.573576, 0)
-    # Orthonormal cross-section basis around arm_dir
     fwd = (0.0, 0.0, 1.0)
+    # up_perp points perpendicular to arm_dir in XY plane (dorsal/superior side of arm in A-pose)
     up_perp = gltf_lib.v_norm(gltf_lib.v_cross(fwd, arm_dir))
     if up_perp[1] < 0:
         up_perp = gltf_lib.v_scale(up_perp, -1.0)
 
-    # Distance s along arm starting from UpperArm joint (s=0.0 -> elbow s=0.30 -> wrist s=0.58 -> fingertip s=0.68)
-    # Proximal deltoid cap starts smoothly at s=-0.020 tucked inside the torso shoulder shelf so arms rotating
-    # forward (front rack) or downward (shrugs) never stretch a pointy horn above the shoulder.
-    # (s, r_up, r_fwd, mat_distal)
+    # (s, r_up, r_fwd, up_shift, fwd_shift, delt_s, bi_s, fore_s, thumb_s)
+    # Palm faces inward (toward -up_perp in A-pose): curling fingers slightly toward -up_perp creates natural grip!
     slices = [
-        (-0.020, 0.044, 0.044, MAT_JOINT),   # 0: Rounded deltoid root tucked smoothly into shoulder socket
-        ( 0.008, 0.062, 0.060, MAT_BODY),    # 1: Deltoid cap peak
-        ( 0.068, 0.059, 0.056, MAT_BODY),    # 2: Lower deltoid taper (deltoid / bicep-tricep boundary)
-        ( 0.150, 0.054, 0.052, MAT_BODY),    # 3: Mid bicep/tricep
-        ( 0.245, 0.046, 0.045, MAT_JOINT),   # 4: Distal upper arm -> elbow collar
-        ( 0.300, 0.043, 0.042, MAT_JOINT),   # 5: Elbow center
-        ( 0.340, 0.045, 0.044, MAT_BODY),    # 6: Proximal forearm (brachioradialis)
-        ( 0.430, 0.046, 0.043, MAT_BODY),    # 7: Mid forearm swell
-        ( 0.520, 0.036, 0.034, MAT_ACCENT),  # 8: Wrist accent cuff start
-        ( 0.556, 0.035, 0.033, MAT_JOINT),   # 9: Wrist accent cuff end -> wrist joint
-        ( 0.585, 0.034, 0.038, MAT_BODY),    # 10: Hand base / palm heel
-        ( 0.630, 0.026, 0.044, MAT_BODY),    # 11: Sculpted mitted palm
-        ( 0.672, 0.018, 0.034, MAT_BODY),    # 12: Knuckle / fingertip curve
+        (-0.022, 0.044, 0.044,  0.000,  0.000, 0.30, 0.00, 0.00, 0.00),  # 0: Tucked deltoid root inside shoulder
+        ( 0.008, 0.063, 0.060,  0.004,  0.000, 1.00, 0.00, 0.00, 0.00),  # 1: Deltoid cap peak
+        ( 0.056, 0.060, 0.057,  0.003,  0.000, 0.78, 0.25, 0.00, 0.00),  # 2: Lower deltoid V-insertion
+        ( 0.118, 0.054, 0.052,  0.000,  0.002, 0.15, 0.90, 0.00, 0.00),  # 3: Upper-mid biceps/triceps
+        ( 0.180, 0.053, 0.051, -0.001,  0.002, 0.00, 1.00, 0.00, 0.00),  # 4: Peak biceps/triceps
+        ( 0.248, 0.045, 0.044,  0.000,  0.000, 0.00, 0.30, 0.00, 0.00),  # 5: Distal humerus above elbow
+        ( 0.298, 0.042, 0.042,  0.000, -0.003, 0.00, 0.00, 0.10, 0.00),  # 6: Elbow joint / olecranon
+        ( 0.348, 0.046, 0.045,  0.002,  0.003, 0.00, 0.00, 0.95, 0.00),  # 7: Proximal forearm / brachioradialis
+        ( 0.415, 0.045, 0.042,  0.001,  0.002, 0.00, 0.00, 1.00, 0.00),  # 8: Mid forearm swell
+        ( 0.495, 0.035, 0.034,  0.000,  0.000, 0.00, 0.00, 0.35, 0.00),  # 9: Distal forearm taper
+        ( 0.558, 0.028, 0.033,  0.000,  0.000, 0.00, 0.00, 0.00, 0.00),  # 10: Oval anatomical wrist
+        ( 0.588, 0.026, 0.039,  0.000,  0.003, 0.00, 0.00, 0.00, 0.45),  # 11: Heel of palm + thenar base
+        ( 0.624, 0.022, 0.044, -0.002,  0.006, 0.00, 0.00, 0.00, 1.00),  # 12: Mid palm + sculpted thumb lobe (+Z)
+        ( 0.656, 0.018, 0.040, -0.007,  0.002, 0.00, 0.00, 0.00, 0.20),  # 13: MCP knuckles (curling inward)
+        ( 0.684, 0.014, 0.033, -0.016,  0.000, 0.00, 0.00, 0.00, 0.00),  # 14: Ergonomic curled fingertips
     ]
-    n_seg = 16
+    n_seg = 18
     rings = []
     band_mats = []
-    for i, (s, ru, rf, mat_d) in enumerate(slices):
-        c = gltf_lib.v_add(p_ua, gltf_lib.v_scale(arm_dir, s))
-        # Smooth joint weights along arm length (broad distal forearm -> hand blend prevents wrist candy-wrapper)
-        if s <= 0.02:
-            t = smoothstep(-0.025, 0.025, s)
-            w = [(sh, 0.45 * (1.0 - t)), (ua, 0.55 + 0.45 * t)]
-        elif s <= 0.25:
+    for i, (s, ru, rf, u_sh, f_sh, delt_s, bi_s, fore_s, thumb_s) in enumerate(slices):
+        c = gltf_lib.v_add(
+            gltf_lib.v_add(p_ua, gltf_lib.v_scale(arm_dir, s)),
+            gltf_lib.v_add(gltf_lib.v_scale(up_perp, u_sh), gltf_lib.v_scale(fwd, f_sh)),
+        )
+        if s <= 0.028:
+            t = smoothstep(-0.022, 0.028, s)
+            w = [(sh, 0.42 * (1.0 - t)), (ua, 0.58 + 0.42 * t)]
+        elif s <= 0.252:
             w = [(ua, 1.0)]
-        elif s <= 0.35:
-            t = smoothstep(0.25, 0.35, s)
+        elif s <= 0.348:
+            t = smoothstep(0.252, 0.348, s)
             w = [(ua, 1.0 - t), (la, t)]
-        elif s <= 0.44:
+        elif s <= 0.460:
             w = [(la, 1.0)]
-        elif s <= 0.59:
-            t = smoothstep(0.44, 0.59, s)
+        elif s <= 0.588:
+            t = smoothstep(0.460, 0.588, s)
             w = [(la, 1.0 - t), (ha, t)]
         else:
             w = [(ha, 1.0)]
@@ -578,37 +641,47 @@ def build_sculpted_arm(acc: MeshAccumulator, side: str) -> None:
         ws = []
         for k in range(n_seg):
             ang = 2.0 * math.pi * k / n_seg
-            ca, sa = math.cos(ang), math.sin(ang)
+            ca, sa = math.cos(ang), math.sin(ang)  # ca: +1 dorsal/superior, sa: +1 anterior (+Z)
+            # Deltoid rounded outer cap
+            d_bulge = 0.006 * delt_s * max(0.0, ca)
+            # Biceps anterior peak + triceps posterior sweep
+            bi_bulge = 0.006 * bi_s * (max(0.0, sa) ** 2)
+            tri_bulge = 0.006 * bi_s * (max(0.0, -sa) ** 2)
+            # Forearm brachioradialis fullness anteriorly-superiorly
+            brach = 0.004 * fore_s * max(0.0, sa) * max(0.0, ca * 0.5 + 0.5)
+            # Subtle thumb lobe protruding on radial (+Z) side of palm
+            th_ext = 0.015 * thumb_s * (max(0.0, sa) ** 4) * gauss(ca, -0.15, 0.38)
             pt = gltf_lib.v_add(
                 c,
-                gltf_lib.v_add(gltf_lib.v_scale(up_perp, ru * ca), gltf_lib.v_scale(fwd, rf * sa)),
+                gltf_lib.v_add(
+                    gltf_lib.v_scale(up_perp, (ru + d_bulge) * ca),
+                    gltf_lib.v_scale(fwd, (rf + bi_bulge + tri_bulge + brach + th_ext) * sa),
+                ),
             )
             pts.append(pt)
             ws.append(w)
         rings.append((pts, ws))
         if i < len(slices) - 1:
-            band_mats.append(mat_d)
+            band_mats.append(MAT_BODY)
 
     def arm_quad_mat(r: int, k: int, _cen) -> int:
         ang = 2.0 * math.pi * (k + 0.5) / n_seg
         sa = math.sin(ang)  # +1 anterior (+Z), -1 posterior (-Z)
         if r == 0:
-            return MAT_JOINT
-        if r == 1:
+            return MAT_BODY
+        if r in (1, 2):
             return MAT_MUSCLE["rear_delts"] if sa < -0.25 else MAT_MUSCLE["shoulders"]
-        if r in (2, 3):
+        if r in (3, 4):
             return MAT_MUSCLE["biceps"] if sa >= 0.0 else MAT_MUSCLE["triceps"]
-        if r in (4, 5):
-            return MAT_JOINT
-        if r in (6, 7):
+        if r == 5:
+            return MAT_JOINT if sa < -0.35 else MAT_BODY
+        if r in (6, 7, 8):
             return MAT_MUSCLE["forearms"]
-        if r == 8:
-            return MAT_ACCENT
         if r == 9:
-            return MAT_JOINT
+            return MAT_ACCENT
         return MAT_BODY
 
-    acc.add_loft(rings, band_mats, cap_start_mat=MAT_JOINT, cap_end_mat=MAT_BODY, quad_mat_fn=arm_quad_mat)
+    acc.add_loft(rings, band_mats, cap_start_mat=MAT_BODY, cap_end_mat=MAT_BODY, quad_mat_fn=arm_quad_mat)
 
 
 def build_mannequin_glb(out_path: str) -> None:
@@ -641,19 +714,15 @@ def build_mannequin_glb(out_path: str) -> None:
             bad_faces += 1
     assert bad_faces == 0, f"Found {bad_faces} inverted faces!"
 
-    # Partition into 17 material primitives (3 base + 14 anatomical muscle zones),
-    # copying exact unified positions, smooth normals, joints, and skin weights across seams.
     bb = gltf_lib.BinBuilder()
     primitives = []
     total_v = 0
     total_t = 0
     smooth_v = 0
-    mat_tri_counts: Dict[int, int] = {}
 
     for mat_idx in ALL_MAT_INDICES:
         mat_tris = [(i0, i1, i2) for i0, i1, i2, m in acc.tris if m == mat_idx]
         assert mat_tris, f"Material index {mat_idx} has zero triangles!"
-        mat_tri_counts[mat_idx] = len(mat_tris)
         remap: Dict[int, int] = {}
         local_pos: List[float] = []
         local_nrm: List[float] = []
@@ -699,21 +768,22 @@ def build_mannequin_glb(out_path: str) -> None:
     assert len(primitives) == len(ALL_MAT_INDICES), "Missing material primitive!"
     ibm_acc = bb.add_floats(gltf_lib.canonical_ibms_flat(), "MAT4")
 
+    # Refined studio-sculpture materials: cohesive tone-on-tone Mat_Joint (no robot-doll black rings)
     materials = [
         {
             "name": "Mat_Body",
             "pbrMetallicRoughness": {
                 "baseColorFactor": [0.62, 0.67, 0.75, 1.0],
                 "metallicFactor": 0.0,
-                "roughnessFactor": 0.62,
+                "roughnessFactor": 0.58,
             },
         },
         {
             "name": "Mat_Joint",
             "pbrMetallicRoughness": {
-                "baseColorFactor": [0.12, 0.16, 0.22, 1.0],
+                "baseColorFactor": [0.48, 0.53, 0.62, 1.0],
                 "metallicFactor": 0.0,
-                "roughnessFactor": 0.52,
+                "roughnessFactor": 0.56,
             },
         },
         {
@@ -721,7 +791,7 @@ def build_mannequin_glb(out_path: str) -> None:
             "pbrMetallicRoughness": {
                 "baseColorFactor": [0.62, 0.67, 0.75, 1.0],
                 "metallicFactor": 0.0,
-                "roughnessFactor": 0.62,
+                "roughnessFactor": 0.58,
             },
         },
     ]
@@ -731,13 +801,13 @@ def build_mannequin_glb(out_path: str) -> None:
             "pbrMetallicRoughness": {
                 "baseColorFactor": [0.62, 0.67, 0.75, 1.0],
                 "metallicFactor": 0.0,
-                "roughnessFactor": 0.62,
+                "roughnessFactor": 0.58,
             },
             "emissiveFactor": [0.0, 0.0, 0.0],
         })
 
     root = {
-        "asset": {"version": "2.0", "generator": "WODGen Sculpted Mannequin Builder"},
+        "asset": {"version": "2.0", "generator": "WODGen Athletic Human Mannequin Builder"},
         "scene": 0,
         "scenes": [{"name": "Scene", "nodes": [0]}],
         "nodes": gltf_lib.build_canonical_nodes(mesh_idx=0, skin_idx=0),

@@ -334,6 +334,53 @@ def build_ghd() -> None:
     b.export("GhdMachine", "ghd.glb")
 
 
+def build_incline_bench() -> None:
+    """
+    Studio-grade adjustable 52° commercial incline bench (`incline_bench.glb`) aligned to
+    `incline_db_press`:
+      - Grounded front/rear T-bar stabilizer feet with matte rubber caps (`y = 0.000`)
+      - Heavy central spine frame + upright hinge post + notched incline ladder rack
+      - Angled telescoping backrest support strut + satin `Mat_Accent` adjustment pins
+      - Angled seat pan (`-12°` thigh support) + 52° padded backrest supporting pelvis through head
+    """
+    b = PropMeshBuilder()
+
+    # Grounded rubber-capped T-bar stabilizer feet (sole cleanly at y=0.000)
+    b.add_box((0.0, 0.024,  0.42), (0.48, 0.048, 0.056), MAT_FRAME)
+    b.add_box((0.0, 0.024, -0.44), (0.54, 0.048, 0.056), MAT_FRAME)
+    for sx in (-0.255, 0.255):
+        b.add_box((sx, 0.022,  0.42), (0.040, 0.044, 0.062), MAT_PAD)
+    for sx in (-0.285, 0.285):
+        b.add_box((sx, 0.022, -0.44), (0.040, 0.044, 0.062), MAT_PAD)
+
+    # Central heavy steel spine connecting front & rear stabilizers
+    b.add_box((0.0, 0.085, -0.01), (0.072, 0.072, 0.88), MAT_FRAME)
+
+    # Front angled upright supporting seat pan + hinge gusset
+    b.add_tube((0.0, 0.085, 0.36), (0.0, 0.385, 0.28), 0.032, 0.030, segs=12, mat=MAT_FRAME)
+    b.add_tube((0.0, 0.085, 0.09), (0.0, 0.365, 0.09), 0.034, 0.032, segs=12, mat=MAT_FRAME)
+    b.add_box((0.0, 0.355, 0.09), (0.14, 0.065, 0.080), MAT_ACCENT)  # Pivot hinge housing
+
+    # Seat under-frame & contoured matte seat cushion (tilted -12° so front lifts gently under thighs)
+    b.add_box((0.0, 0.372, 0.265), (0.18, 0.036, 0.31), MAT_FRAME, rot_x_deg=-12.0)
+    b.add_box((0.0, 0.410, 0.270), (0.31, 0.066, 0.34), MAT_PAD, rot_x_deg=-12.0)
+
+    # Backrest under-rail & 52° padded backrest cushion (top face flush behind spine/chest/head)
+    # Center (0, 0.740, -0.181) with rot_x=+52° -> rises +Y as it extends -Z
+    b.add_box((0.0, 0.710, -0.218), (0.16, 0.038, 0.78), MAT_FRAME, rot_x_deg=52.0)
+    b.add_box((0.0, 0.740, -0.181), (0.30, 0.066, 0.86), MAT_PAD, rot_x_deg=52.0)
+
+    # Rear notched adjustment ladder rack + angled telescoping support strut + accent pop-pin
+    b.add_box((0.0, 0.132, -0.20), (0.095, 0.034, 0.46), MAT_ACCENT)
+    b.add_tube((0.0, 0.135, -0.34), (0.0, 0.765, -0.265), 0.024, 0.022, segs=12, mat=MAT_FRAME)
+    # Subtle rear transport wheels on rear foot
+    for sx in (-0.21, 0.21):
+        b.add_wheel_x((sx, 0.044, -0.495), radius=0.044, width=0.024, segs=16, mat=MAT_PAD)
+        b.add_wheel_x((sx, 0.044, -0.495), radius=0.018, width=0.028, segs=12, mat=MAT_ACCENT)
+
+    b.export("InclineBench", "incline_bench.glb")
+
+
 def patch_manifest() -> None:
     with open(MANIFEST_PATH, "r", encoding="utf-8") as f:
         manifest = json.load(f)
@@ -349,7 +396,7 @@ def patch_manifest() -> None:
             clips[cid]["formGuide"] = "NONE"
             cleared.append(cid)
 
-    # 2. Bind the 5 stylized machine props to all 6 machine exercises
+    # 2. Bind the 5 stylized machine props to all 6 machine exercises + dedicated incline_bench.glb
     machine_bindings = {
         "bike": {
             "assetPath": "animations/props/assault_bike.glb",
@@ -393,18 +440,29 @@ def patch_manifest() -> None:
             "staticRotationDeg": None,
             "staticScale": None,
         },
+        "incline_db_press": {
+            "assetPath": "animations/props/incline_bench.glb",
+            "attachNode": None,
+            "staticPosition": {"x": 0.0, "y": 0.0, "z": 0.0},
+            "staticRotationDeg": None,
+            "staticScale": None,
+        },
     }
     for cid, binding in machine_bindings.items():
         if cid not in clips:
             continue
-        props = [p for p in clips[cid].get("props", []) if p["assetPath"] != binding["assetPath"]]
+        props = [
+            p for p in clips[cid].get("props", [])
+            if p["assetPath"] != binding["assetPath"]
+            and not (cid == "incline_db_press" and p["assetPath"] == "animations/props/bench.glb")
+        ]
         props.append(binding)
         clips[cid]["props"] = props
 
     with open(MANIFEST_PATH, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=4, sort_keys=False)
         f.write("\n")
-    print(f"[machine_props] Cleared PLANK_ALIGNMENT on {sorted(cleared)}; bound 6 machine props in manifest.json")
+    print(f"[machine_props] Cleared PLANK_ALIGNMENT on {sorted(cleared)}; bound machine + incline_bench props in manifest.json")
 
 
 def main() -> None:
@@ -413,6 +471,7 @@ def main() -> None:
     build_skierg()
     build_sled()
     build_ghd()
+    build_incline_bench()
     patch_manifest()
 
 

@@ -17,7 +17,7 @@
             },
             "cameraDist": 2.494,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -86,8 +86,8 @@
                 "z": 0.1545
             },
             "cameraDist": 3.867,
-            "formGuide": "SQUAT_DEPTH_LINE",
-            "motionPathTarget": "HIP",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -149,8 +149,8 @@
                 "z": 0.1499
             },
             "cameraDist": 2.741,
-            "formGuide": "LOCKOUT_STACK",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -226,8 +226,8 @@
                 "z": 0.1806
             },
             "cameraDist": 3.917,
-            "formGuide": "NEUTRAL_SPINE",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -299,12 +299,12 @@
             "defaultYawDeg": 28.0,
             "target": {
                 "x": 0.0,
-                "y": 0.3372,
-                "z": -0.1693
+                "y": 0.3386,
+                "z": -0.1679
             },
-            "cameraDist": 3.306,
+            "cameraDist": 3.302,
             "formGuide": "NONE",
-            "motionPathTarget": "CHEST",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -367,7 +367,7 @@
             },
             "cameraDist": 2.277,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -433,11 +433,11 @@
             "target": {
                 "x": 0.0,
                 "y": 0.435,
-                "z": 0.0351
+                "z": -0.0612
             },
-            "cameraDist": 3.202,
-            "formGuide": "NEUTRAL_SPINE",
-            "motionPathTarget": "HIP",
+            "cameraDist": 3.104,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -521,8 +521,8 @@
                 "z": 0.1184
             },
             "cameraDist": 2.276,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -587,12 +587,12 @@
             "defaultYawDeg": 26.0,
             "target": {
                 "x": 0.0,
-                "y": 1.1464,
-                "z": 0.0714
+                "y": 1.1775,
+                "z": -0.2019
             },
-            "cameraDist": 5.105,
+            "cameraDist": 5.275,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -670,7 +670,7 @@
             },
             "cameraDist": 2.268,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -714,12 +714,12 @@
             "defaultYawDeg": 32.0,
             "target": {
                 "x": 0.0,
-                "y": 0.6674,
+                "y": 0.66,
                 "z": 0.0164
             },
-            "cameraDist": 3.049,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "cameraDist": 3.052,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -803,8 +803,8 @@
                 "z": -0.0278
             },
             "cameraDist": 2.923,
-            "formGuide": "NEUTRAL_SPINE",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -874,7 +874,7 @@
             },
             "cameraDist": 2.878,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -918,12 +918,12 @@
             "defaultYawDeg": 30.0,
             "target": {
                 "x": -0.0007,
-                "y": 0.9643,
-                "z": 0.0361
+                "y": 0.8792,
+                "z": 0.06
             },
-            "cameraDist": 3.379,
+            "cameraDist": 3.757,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -983,7 +983,7 @@
             },
             "cameraDist": 2.546,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -1041,12 +1041,12 @@
             "defaultYawDeg": 28.0,
             "target": {
                 "x": 0.0,
-                "y": 1.477,
+                "y": 1.451,
                 "z": -0.1011
             },
             "cameraDist": 5.4,
-            "formGuide": "CHIN_OVER_BAR",
-            "motionPathTarget": "CHEST",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -1124,7 +1124,7 @@
             },
             "cameraDist": 4.62,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -1202,7 +1202,7 @@
             },
             "cameraDist": 4.78,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -1280,7 +1280,7 @@
             },
             "cameraDist": 4.755,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -1358,7 +1358,7 @@
             },
             "cameraDist": 4.987,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -1431,12 +1431,12 @@
             "defaultYawDeg": 26.0,
             "target": {
                 "x": 0.0,
-                "y": 0.9995,
-                "z": 0.2324
+                "y": 1.0174,
+                "z": 0.3448
             },
-            "cameraDist": 4.471,
+            "cameraDist": 4.503,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -1491,8 +1491,8 @@
                 "z": -0.0074
             },
             "cameraDist": 3.931,
-            "formGuide": "SQUAT_DEPTH_LINE",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -1558,11 +1558,11 @@
             "target": {
                 "x": 0.0,
                 "y": 0.9078,
-                "z": -0.0589
+                "z": -0.0991
             },
-            "cameraDist": 3.943,
+            "cameraDist": 3.96,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -1635,12 +1635,12 @@
             "defaultYawDeg": 26.0,
             "target": {
                 "x": 0.0,
-                "y": 1.0983,
-                "z": -0.1509
+                "y": 1.1119,
+                "z": -0.3845
             },
-            "cameraDist": 4.877,
+            "cameraDist": 4.894,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -1698,12 +1698,12 @@
             "defaultYawDeg": 26.0,
             "target": {
                 "x": 0.0,
-                "y": 0.9991,
-                "z": -0.0096
+                "y": 1.0124,
+                "z": -0.2208
             },
-            "cameraDist": 4.659,
+            "cameraDist": 4.954,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -1759,7 +1759,7 @@
             },
             "cameraDist": 3.932,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -1803,12 +1803,12 @@
             "defaultYawDeg": 26.0,
             "target": {
                 "x": 0.0,
-                "y": 1.5231,
+                "y": 1.3882,
                 "z": 0.0717
             },
-            "cameraDist": 5.207,
-            "formGuide": "CHIN_OVER_BAR",
-            "motionPathTarget": "CHEST",
+            "cameraDist": 5.4,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -1881,12 +1881,12 @@
             "defaultYawDeg": 32.0,
             "target": {
                 "x": 0.0,
-                "y": 1.3852,
+                "y": 1.2555,
                 "z": 0.1274
             },
-            "cameraDist": 4.629,
-            "formGuide": "CHIN_OVER_BAR",
-            "motionPathTarget": "CHEST",
+            "cameraDist": 5.252,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -1954,51 +1954,51 @@
             "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/olympic.glb",
             "clipName": "clean_bb",
-            "durationSec": 3.4,
-            "teachingFrameT": 0.46,
+            "durationSec": 3.6,
+            "teachingFrameT": 0.48,
             "defaultYawDeg": 30.0,
             "target": {
                 "x": 0.0,
-                "y": 0.9103,
-                "z": 0.0822
+                "y": 0.91,
+                "z": 0.0238
             },
-            "cameraDist": 3.9,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "cameraDist": 3.921,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
-                    "endT": 0.12,
+                    "endT": 0.11,
                     "phaseKey": "SET",
                     "inspectT": 0.05,
                     "cueIndex": 0
                 },
                 {
-                    "startT": 0.12,
-                    "endT": 0.36,
+                    "startT": 0.11,
+                    "endT": 0.39,
                     "phaseKey": "PULL",
-                    "inspectT": 0.32,
+                    "inspectT": 0.31,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.36,
+                    "startT": 0.39,
                     "endT": 0.58,
                     "phaseKey": "BOTTOM",
-                    "inspectT": 0.46,
+                    "inspectT": 0.48,
                     "cueIndex": 2
                 },
                 {
                     "startT": 0.58,
-                    "endT": 0.8,
+                    "endT": 0.76,
                     "phaseKey": "LOCKOUT",
-                    "inspectT": 0.72,
+                    "inspectT": 0.71,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.8,
+                    "startT": 0.76,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.9,
+                    "inspectT": 0.88,
                     "cueIndex": 0
                 }
             ],
@@ -2030,11 +2030,11 @@
             "target": {
                 "x": 0.0,
                 "y": 1.125,
-                "z": -0.0726
+                "z": -0.0128
             },
-            "cameraDist": 4.898,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "cameraDist": 4.768,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -2100,11 +2100,11 @@
             "target": {
                 "x": -0.1704,
                 "y": 0.3609,
-                "z": -0.06
+                "z": -0.08
             },
-            "cameraDist": 3.161,
-            "formGuide": "PLANK_ALIGNMENT",
-            "motionPathTarget": "HIP",
+            "cameraDist": 3.218,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -2162,13 +2162,13 @@
             "teachingFrameT": 0.48,
             "defaultYawDeg": 56.0,
             "target": {
-                "x": 0.0,
+                "x": -0.0249,
                 "y": 0.9099,
-                "z": 0.1234
+                "z": -0.0667
             },
-            "cameraDist": 3.832,
+            "cameraDist": 3.865,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -2226,12 +2226,12 @@
             "defaultYawDeg": 32.0,
             "target": {
                 "x": 0.0,
-                "y": 0.5949,
+                "y": 0.5875,
                 "z": 0.0164
             },
             "cameraDist": 2.775,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -2323,7 +2323,7 @@
             },
             "cameraDist": 2.06,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -2395,12 +2395,12 @@
             "defaultYawDeg": 28.0,
             "target": {
                 "x": 0.0,
-                "y": 0.9075,
-                "z": -0.1008
+                "y": 0.91,
+                "z": 0.0052
             },
-            "cameraDist": 4.005,
+            "cameraDist": 3.852,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -2476,8 +2476,8 @@
                 "z": -0.1318
             },
             "cameraDist": 3.982,
-            "formGuide": "NEUTRAL_SPINE",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -2554,7 +2554,7 @@
             },
             "cameraDist": 3.003,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -2631,7 +2631,7 @@
             },
             "cameraDist": 2.058,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -2704,11 +2704,11 @@
             "target": {
                 "x": 0.0,
                 "y": 0.3986,
-                "z": 0.0351
+                "z": 0.0064
             },
-            "cameraDist": 2.788,
-            "formGuide": "NEUTRAL_SPINE",
-            "motionPathTarget": "HIP",
+            "cameraDist": 2.871,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -2793,7 +2793,7 @@
             },
             "cameraDist": 2.077,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -2869,8 +2869,8 @@
                 "z": 0.1825
             },
             "cameraDist": 3.958,
-            "formGuide": "NEUTRAL_SPINE",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -2947,7 +2947,7 @@
             },
             "cameraDist": 1.86,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -3023,8 +3023,8 @@
                 "z": -0.0278
             },
             "cameraDist": 2.85,
-            "formGuide": "NEUTRAL_SPINE",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -3100,8 +3100,8 @@
                 "z": -0.0655
             },
             "cameraDist": 4.637,
-            "formGuide": "LOCKOUT_STACK",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -3170,8 +3170,8 @@
                 "z": -0.0448
             },
             "cameraDist": 3.869,
-            "formGuide": "SQUAT_DEPTH_LINE",
-            "motionPathTarget": "HIP",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -3236,12 +3236,12 @@
             "defaultYawDeg": 30.0,
             "target": {
                 "x": 0.0,
-                "y": 0.9099,
-                "z": 0.0267
+                "y": 1.0624,
+                "z": 0.0098
             },
-            "cameraDist": 3.842,
-            "formGuide": "SQUAT_DEPTH_LINE",
-            "motionPathTarget": "HAND",
+            "cameraDist": 4.423,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -3325,7 +3325,7 @@
             },
             "cameraDist": 2.507,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -3395,7 +3395,7 @@
             },
             "cameraDist": 2.434,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -3458,7 +3458,7 @@
             },
             "cameraDist": 4.707,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -3524,11 +3524,11 @@
             "target": {
                 "x": 0.0,
                 "y": 1.0749,
-                "z": -0.1605
+                "z": -0.1193
             },
-            "cameraDist": 4.495,
+            "cameraDist": 4.51,
             "formGuide": "NONE",
-            "motionPathTarget": "CHEST",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -3601,12 +3601,12 @@
             "defaultYawDeg": 20.0,
             "target": {
                 "x": 0.0,
-                "y": 0.9096,
-                "z": 0.0025
+                "y": 0.91,
+                "z": -0.0352
             },
-            "cameraDist": 3.957,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "cameraDist": 3.92,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -3671,12 +3671,12 @@
             "defaultYawDeg": 26.0,
             "target": {
                 "x": 0.0,
-                "y": 1.1967,
-                "z": 0.1757
+                "y": 1.0673,
+                "z": 0.1933
             },
-            "cameraDist": 4.165,
-            "formGuide": "PLANK_ALIGNMENT",
-            "motionPathTarget": "FOOT",
+            "cameraDist": 4.673,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -3754,7 +3754,7 @@
             },
             "cameraDist": 4.064,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -3803,7 +3803,7 @@
             },
             "cameraDist": 3.818,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -3866,7 +3866,7 @@
             },
             "cameraDist": 3.062,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -3915,7 +3915,7 @@
             },
             "cameraDist": 2.951,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -3974,11 +3974,11 @@
             "target": {
                 "x": 0.0,
                 "y": 0.9097,
-                "z": -0.0007
+                "z": 0.015
             },
-            "cameraDist": 3.906,
-            "formGuide": "SQUAT_DEPTH_LINE",
-            "motionPathTarget": "HAND",
+            "cameraDist": 3.904,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -4044,11 +4044,11 @@
             "target": {
                 "x": 0.0,
                 "y": 0.9097,
-                "z": 0.0059
+                "z": -0.0244
             },
-            "cameraDist": 3.819,
-            "formGuide": "SQUAT_DEPTH_LINE",
-            "motionPathTarget": "HIP",
+            "cameraDist": 3.812,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -4120,12 +4120,12 @@
             "defaultYawDeg": 28.0,
             "target": {
                 "x": 0.0,
-                "y": 1.1268,
+                "y": 1.0338,
                 "z": -0.2313
             },
-            "cameraDist": 4.229,
+            "cameraDist": 4.596,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -4199,7 +4199,7 @@
             },
             "cameraDist": 2.93,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -4262,7 +4262,7 @@
             },
             "cameraDist": 2.546,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -4324,8 +4324,8 @@
                 "z": 0.0017
             },
             "cameraDist": 3.8,
-            "formGuide": "SQUAT_DEPTH_LINE",
-            "motionPathTarget": "HIP",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -4394,8 +4394,8 @@
                 "z": 0.105
             },
             "cameraDist": 3.958,
-            "formGuide": "NEUTRAL_SPINE",
-            "motionPathTarget": "HIP",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -4461,11 +4461,11 @@
             "target": {
                 "x": 0.0,
                 "y": 0.9093,
-                "z": 0.1869
+                "z": 0.0144
             },
-            "cameraDist": 3.949,
-            "formGuide": "NEUTRAL_SPINE",
-            "motionPathTarget": "HIP",
+            "cameraDist": 3.866,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -4518,51 +4518,51 @@
             "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/olympic.glb",
             "clipName": "hang_pwr_clean",
-            "durationSec": 2.7,
-            "teachingFrameT": 0.49,
+            "durationSec": 3.0,
+            "teachingFrameT": 0.5,
             "defaultYawDeg": 30.0,
             "target": {
                 "x": 0.0,
-                "y": 0.9233,
-                "z": 0.0725
+                "y": 0.9212,
+                "z": 0.0815
             },
-            "cameraDist": 3.944,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "cameraDist": 3.947,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
-                    "endT": 0.24,
+                    "endT": 0.22,
                     "phaseKey": "SET",
                     "inspectT": 0.18,
                     "cueIndex": 0
                 },
                 {
-                    "startT": 0.24,
-                    "endT": 0.42,
+                    "startT": 0.22,
+                    "endT": 0.43,
                     "phaseKey": "PULL",
-                    "inspectT": 0.34,
+                    "inspectT": 0.32,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.42,
-                    "endT": 0.62,
+                    "startT": 0.43,
+                    "endT": 0.6,
                     "phaseKey": "BOTTOM",
-                    "inspectT": 0.49,
+                    "inspectT": 0.5,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.62,
-                    "endT": 0.84,
+                    "startT": 0.6,
+                    "endT": 0.78,
                     "phaseKey": "LOCKOUT",
-                    "inspectT": 0.74,
+                    "inspectT": 0.72,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.84,
+                    "startT": 0.78,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.92,
+                    "inspectT": 0.89,
                     "cueIndex": 0
                 }
             ],
@@ -4588,17 +4588,17 @@
             "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/olympic.glb",
             "clipName": "hang_pwr_snatch",
-            "durationSec": 2.8,
-            "teachingFrameT": 0.49,
+            "durationSec": 3.0,
+            "teachingFrameT": 0.5,
             "defaultYawDeg": 32.0,
             "target": {
                 "x": 0.0,
-                "y": 1.1181,
-                "z": 0.0327
+                "y": 1.1154,
+                "z": 0.0764
             },
-            "cameraDist": 4.72,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "cameraDist": 4.71,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -4609,30 +4609,30 @@
                 },
                 {
                     "startT": 0.24,
-                    "endT": 0.42,
+                    "endT": 0.44,
                     "phaseKey": "PULL",
                     "inspectT": 0.34,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.42,
+                    "startT": 0.44,
                     "endT": 0.62,
                     "phaseKey": "BOTTOM",
-                    "inspectT": 0.49,
+                    "inspectT": 0.5,
                     "cueIndex": 2
                 },
                 {
                     "startT": 0.62,
-                    "endT": 0.84,
+                    "endT": 0.8,
                     "phaseKey": "LOCKOUT",
                     "inspectT": 0.74,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.84,
+                    "startT": 0.8,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.92,
+                    "inspectT": 0.9,
                     "cueIndex": 0
                 }
             ],
@@ -4668,7 +4668,7 @@
             },
             "cameraDist": 3.892,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -4716,8 +4716,8 @@
                 "z": 0.04
             },
             "cameraDist": 2.827,
-            "formGuide": "NEUTRAL_SPINE",
-            "motionPathTarget": "HIP",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -4795,7 +4795,7 @@
             },
             "cameraDist": 3.56,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -4831,20 +4831,20 @@
         },
         "hspu": {
             "exerciseId": "hspu",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/push_inverted.glb",
             "clipName": "hspu",
             "durationSec": 3.0,
-            "teachingFrameT": 0.49,
-            "defaultYawDeg": 30.0,
+            "teachingFrameT": 0.5,
+            "defaultYawDeg": 32.0,
             "target": {
                 "x": 0.0,
-                "y": 1.0624,
-                "z": 0.0357
+                "y": 1.0562,
+                "z": -0.1033
             },
-            "cameraDist": 4.373,
+            "cameraDist": 4.436,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -4855,23 +4855,23 @@
                 },
                 {
                     "startT": 0.14,
-                    "endT": 0.42,
+                    "endT": 0.44,
                     "phaseKey": "DESCEND",
                     "inspectT": 0.28,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.42,
-                    "endT": 0.56,
+                    "startT": 0.44,
+                    "endT": 0.57,
                     "phaseKey": "BOTTOM",
-                    "inspectT": 0.49,
+                    "inspectT": 0.5,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.56,
+                    "startT": 0.57,
                     "endT": 0.86,
                     "phaseKey": "PUSH",
-                    "inspectT": 0.7,
+                    "inspectT": 0.72,
                     "cueIndex": 2
                 },
                 {
@@ -4909,20 +4909,20 @@
         },
         "hswalk": {
             "exerciseId": "hswalk",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/push_inverted.glb",
             "clipName": "hswalk",
-            "durationSec": 1.9,
+            "durationSec": 2.0,
             "teachingFrameT": 0.25,
-            "defaultYawDeg": 30.0,
+            "defaultYawDeg": 32.0,
             "target": {
-                "x": -0.0005,
-                "y": 1.0701,
-                "z": 0.097
+                "x": 0.0,
+                "y": 1.0462,
+                "z": -0.0568
             },
-            "cameraDist": 4.414,
+            "cameraDist": 4.377,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -4967,11 +4967,11 @@
             "target": {
                 "x": 0.0,
                 "y": 0.91,
-                "z": -0.2985
+                "z": -0.0238
             },
-            "cameraDist": 4.108,
+            "cameraDist": 4.014,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -5014,20 +5014,20 @@
         },
         "incline_db_press": {
             "exerciseId": "incline_db_press",
-            "provenance": "BOOTSTRAP",
+            "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/strength_gym.glb",
             "clipName": "incline_db_press",
             "durationSec": 3.0,
             "teachingFrameT": 0.49,
-            "defaultYawDeg": 32.0,
+            "defaultYawDeg": 34.0,
             "target": {
                 "x": 0.0,
-                "y": 0.7949,
-                "z": 0.2289
+                "y": 0.7919,
+                "z": 0.168
             },
-            "cameraDist": 3.421,
+            "cameraDist": 3.518,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -5088,19 +5088,15 @@
                     "staticScale": null
                 },
                 {
-                    "assetPath": "animations/props/bench.glb",
+                    "assetPath": "animations/props/incline_bench.glb",
                     "attachNode": null,
                     "staticPosition": {
                         "x": 0.0,
                         "y": 0.0,
-                        "z": 0.11
+                        "z": 0.0
                     },
                     "staticRotationDeg": null,
-                    "staticScale": {
-                        "x": 0.32,
-                        "y": 0.44,
-                        "z": 0.96
-                    }
+                    "staticScale": null
                 }
             ]
         },
@@ -5119,7 +5115,7 @@
             },
             "cameraDist": 3.74,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -5163,12 +5159,12 @@
             "defaultYawDeg": 28.0,
             "target": {
                 "x": 0.0,
-                "y": 1.0346,
+                "y": 1.0348,
                 "z": 0.0339
             },
-            "cameraDist": 4.401,
+            "cameraDist": 4.402,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -5231,7 +5227,7 @@
             },
             "cameraDist": 4.081,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -5274,13 +5270,13 @@
             "teachingFrameT": 0.44,
             "defaultYawDeg": 30.0,
             "target": {
-                "x": -0.0001,
-                "y": 0.9096,
-                "z": -0.1474
+                "x": -0.015,
+                "y": 0.91,
+                "z": -0.0109
             },
-            "cameraDist": 3.956,
+            "cameraDist": 3.803,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -5349,8 +5345,8 @@
                 "z": 0.0017
             },
             "cameraDist": 3.8,
-            "formGuide": "SQUAT_DEPTH_LINE",
-            "motionPathTarget": "HIP",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -5414,13 +5410,13 @@
             "teachingFrameT": 0.5,
             "defaultYawDeg": 30.0,
             "target": {
-                "x": -0.0072,
-                "y": 1.4818,
-                "z": 0.095
+                "x": -0.0108,
+                "y": 1.5438,
+                "z": 0.0896
             },
-            "cameraDist": 2.718,
-            "formGuide": "LOCKOUT_STACK",
-            "motionPathTarget": "HAND",
+            "cameraDist": 2.951,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -5489,8 +5485,8 @@
                 "z": -0.0278
             },
             "cameraDist": 2.833,
-            "formGuide": "NEUTRAL_SPINE",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -5559,8 +5555,8 @@
                 "z": -0.2105
             },
             "cameraDist": 4.043,
-            "formGuide": "NEUTRAL_SPINE",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -5629,8 +5625,8 @@
                 "z": -0.0966
             },
             "cameraDist": 3.98,
-            "formGuide": "NEUTRAL_SPINE",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -5695,12 +5691,12 @@
             "defaultYawDeg": 26.0,
             "target": {
                 "x": 0.0,
-                "y": 1.3814,
+                "y": 1.2406,
                 "z": 0.2316
             },
-            "cameraDist": 4.616,
+            "cameraDist": 5.234,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -5773,12 +5769,12 @@
             "defaultYawDeg": 28.0,
             "target": {
                 "x": 0.0,
-                "y": 0.9031,
-                "z": 0.447
+                "y": 0.6956,
+                "z": 0.3568
             },
-            "cameraDist": 2.25,
+            "cameraDist": 3.104,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -5842,7 +5838,7 @@
             },
             "cameraDist": 4.317,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -5898,7 +5894,7 @@
             },
             "cameraDist": 3.14,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -5957,11 +5953,11 @@
             "target": {
                 "x": 0.0,
                 "y": 0.9099,
-                "z": 0.1353
+                "z": 0.0611
             },
-            "cameraDist": 3.851,
+            "cameraDist": 3.874,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -6038,7 +6034,7 @@
             },
             "cameraDist": 4.645,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -6101,7 +6097,7 @@
             },
             "cameraDist": 3.098,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -6146,11 +6142,11 @@
             "target": {
                 "x": 0.0,
                 "y": 1.0666,
-                "z": 0.084
+                "z": 0.0608
             },
-            "cameraDist": 4.392,
+            "cameraDist": 4.481,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -6226,8 +6222,8 @@
                 "z": -0.0673
             },
             "cameraDist": 4.808,
-            "formGuide": "SQUAT_DEPTH_LINE",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -6296,8 +6292,8 @@
                 "z": 0.0157
             },
             "cameraDist": 2.318,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -6367,7 +6363,7 @@
             },
             "cameraDist": 2.399,
             "formGuide": "NONE",
-            "motionPathTarget": "CHEST",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -6429,8 +6425,8 @@
                 "z": 0.2851
             },
             "cameraDist": 3.91,
-            "formGuide": "SQUAT_DEPTH_LINE",
-            "motionPathTarget": "HIP",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -6488,12 +6484,12 @@
             "defaultYawDeg": 28.0,
             "target": {
                 "x": 0.0,
-                "y": 0.279,
-                "z": 0.0367
+                "y": 0.2708,
+                "z": 0.011
             },
-            "cameraDist": 3.043,
-            "formGuide": "PLANK_ALIGNMENT",
-            "motionPathTarget": "HIP",
+            "cameraDist": 3.119,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -6537,12 +6533,12 @@
             "defaultYawDeg": 30.0,
             "target": {
                 "x": 0.0,
-                "y": 0.3834,
-                "z": 0.0099
+                "y": 0.4075,
+                "z": 0.1301
             },
-            "cameraDist": 3.021,
-            "formGuide": "PLANK_ALIGNMENT",
-            "motionPathTarget": "HAND",
+            "cameraDist": 3.471,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -6600,12 +6596,12 @@
             "defaultYawDeg": 34.0,
             "target": {
                 "x": 0.0,
-                "y": 0.3834,
-                "z": 0.0103
+                "y": 0.4062,
+                "z": -0.0057
             },
-            "cameraDist": 3.031,
-            "formGuide": "PLANK_ALIGNMENT",
-            "motionPathTarget": "HAND",
+            "cameraDist": 3.085,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -6668,7 +6664,7 @@
             },
             "cameraDist": 3.76,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -6712,12 +6708,12 @@
             "defaultYawDeg": 26.0,
             "target": {
                 "x": 0.0,
-                "y": 1.4678,
+                "y": 1.3311,
                 "z": 0.0805
             },
-            "cameraDist": 4.951,
-            "formGuide": "CHIN_OVER_BAR",
-            "motionPathTarget": "CHEST",
+            "cameraDist": 5.4,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -6785,17 +6781,17 @@
             "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/push_inverted.glb",
             "clipName": "push_jerk_bb",
-            "durationSec": 3.0,
-            "teachingFrameT": 0.47,
+            "durationSec": 3.3,
+            "teachingFrameT": 0.49,
             "defaultYawDeg": 28.0,
             "target": {
                 "x": 0.0,
-                "y": 1.1516,
-                "z": 0.0613
+                "y": 1.1509,
+                "z": 0.0772
             },
             "cameraDist": 4.842,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -6808,25 +6804,25 @@
                     "startT": 0.12,
                     "endT": 0.36,
                     "phaseKey": "LOAD",
-                    "inspectT": 0.24,
+                    "inspectT": 0.23,
                     "cueIndex": 0
                 },
                 {
                     "startT": 0.36,
-                    "endT": 0.6,
+                    "endT": 0.61,
                     "phaseKey": "PUSH",
-                    "inspectT": 0.48,
+                    "inspectT": 0.5,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.6,
-                    "endT": 0.82,
+                    "startT": 0.61,
+                    "endT": 0.8,
                     "phaseKey": "LOCKOUT",
                     "inspectT": 0.74,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.82,
+                    "startT": 0.8,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
                     "inspectT": 0.92,
@@ -6860,12 +6856,12 @@
             "defaultYawDeg": 26.0,
             "target": {
                 "x": 0.0,
-                "y": 1.477,
-                "z": 0.1002
+                "y": 1.5534,
+                "z": 0.0967
             },
-            "cameraDist": 2.704,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "cameraDist": 2.987,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -6937,12 +6933,12 @@
             "defaultYawDeg": 30.0,
             "target": {
                 "x": 0.0,
-                "y": 1.402,
-                "z": 0.0986
+                "y": 1.481,
+                "z": 0.0872
             },
-            "cameraDist": 2.329,
-            "formGuide": "LOCKOUT_STACK",
-            "motionPathTarget": "HAND",
+            "cameraDist": 2.624,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -7022,11 +7018,11 @@
             "target": {
                 "x": 0.0,
                 "y": 0.3894,
-                "z": 0.1325
+                "z": 0.1049
             },
-            "cameraDist": 3.192,
-            "formGuide": "PLANK_ALIGNMENT",
-            "motionPathTarget": "CHEST",
+            "cameraDist": 3.271,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -7079,51 +7075,51 @@
             "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/olympic.glb",
             "clipName": "pwr_clean",
-            "durationSec": 3.0,
-            "teachingFrameT": 0.46,
+            "durationSec": 3.3,
+            "teachingFrameT": 0.48,
             "defaultYawDeg": 30.0,
             "target": {
                 "x": 0.0,
-                "y": 0.9293,
-                "z": 0.058
+                "y": 0.9239,
+                "z": 0.0195
             },
-            "cameraDist": 3.969,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "cameraDist": 3.975,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
-                    "endT": 0.12,
+                    "endT": 0.11,
                     "phaseKey": "SET",
                     "inspectT": 0.05,
                     "cueIndex": 0
                 },
                 {
-                    "startT": 0.12,
-                    "endT": 0.36,
+                    "startT": 0.11,
+                    "endT": 0.39,
                     "phaseKey": "PULL",
-                    "inspectT": 0.32,
+                    "inspectT": 0.31,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.36,
+                    "startT": 0.39,
                     "endT": 0.58,
                     "phaseKey": "BOTTOM",
-                    "inspectT": 0.46,
+                    "inspectT": 0.48,
                     "cueIndex": 2
                 },
                 {
                     "startT": 0.58,
-                    "endT": 0.8,
+                    "endT": 0.76,
                     "phaseKey": "LOCKOUT",
-                    "inspectT": 0.72,
+                    "inspectT": 0.71,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.8,
+                    "startT": 0.76,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.9,
+                    "inspectT": 0.88,
                     "cueIndex": 0
                 }
             ],
@@ -7149,17 +7145,17 @@
             "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/olympic.glb",
             "clipName": "pwr_snatch",
-            "durationSec": 3.1,
-            "teachingFrameT": 0.46,
+            "durationSec": 3.3,
+            "teachingFrameT": 0.49,
             "defaultYawDeg": 32.0,
             "target": {
                 "x": 0.0,
-                "y": 1.1181,
-                "z": 0.0645
+                "y": 1.1154,
+                "z": 0.0232
             },
-            "cameraDist": 4.718,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "cameraDist": 4.731,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -7170,30 +7166,30 @@
                 },
                 {
                     "startT": 0.12,
-                    "endT": 0.36,
+                    "endT": 0.39,
                     "phaseKey": "PULL",
                     "inspectT": 0.3,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.36,
-                    "endT": 0.56,
+                    "startT": 0.39,
+                    "endT": 0.59,
                     "phaseKey": "BOTTOM",
-                    "inspectT": 0.46,
+                    "inspectT": 0.49,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.56,
-                    "endT": 0.78,
+                    "startT": 0.59,
+                    "endT": 0.77,
                     "phaseKey": "LOCKOUT",
-                    "inspectT": 0.7,
+                    "inspectT": 0.72,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.78,
+                    "startT": 0.77,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.88,
+                    "inspectT": 0.89,
                     "cueIndex": 0
                 }
             ],
@@ -7228,8 +7224,8 @@
                 "z": 0.1825
             },
             "cameraDist": 4.013,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -7295,11 +7291,11 @@
             "target": {
                 "x": 0.0,
                 "y": 0.3965,
-                "z": 0.0054
+                "z": -0.0106
             },
-            "cameraDist": 3.043,
-            "formGuide": "PLANK_ALIGNMENT",
-            "motionPathTarget": "HAND",
+            "cameraDist": 3.173,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -7376,7 +7372,7 @@
             },
             "cameraDist": 2.727,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -7435,11 +7431,11 @@
             "target": {
                 "x": 0.0,
                 "y": 0.9099,
-                "z": 0.1301
+                "z": -0.067
             },
-            "cameraDist": 3.829,
+            "cameraDist": 3.86,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -7502,7 +7498,7 @@
             },
             "cameraDist": 4.469,
             "formGuide": "NONE",
-            "motionPathTarget": "CHEST",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -7575,11 +7571,11 @@
             "target": {
                 "x": 0.0,
                 "y": 0.4855,
-                "z": 0.1225
+                "z": 0.0966
             },
-            "cameraDist": 3.135,
-            "formGuide": "PLANK_ALIGNMENT",
-            "motionPathTarget": "CHEST",
+            "cameraDist": 3.212,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -7651,12 +7647,12 @@
             "defaultYawDeg": 24.0,
             "target": {
                 "x": 0.0,
-                "y": 0.6676,
-                "z": 0.0155
+                "y": 0.6914,
+                "z": -0.0557
             },
-            "cameraDist": 3.344,
-            "formGuide": "PLANK_ALIGNMENT",
-            "motionPathTarget": "CHEST",
+            "cameraDist": 3.137,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -7728,12 +7724,12 @@
             "defaultYawDeg": 28.0,
             "target": {
                 "x": 0.0,
-                "y": 1.3514,
-                "z": -0.0555
+                "y": 1.477,
+                "z": -0.0906
             },
             "cameraDist": 5.4,
             "formGuide": "NONE",
-            "motionPathTarget": "CHEST",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -7810,7 +7806,7 @@
             },
             "cameraDist": 5.14,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -7862,11 +7858,11 @@
             "target": {
                 "x": 0.0,
                 "y": 0.6144,
-                "z": 0.0354
+                "z": 0.1124
             },
-            "cameraDist": 2.821,
+            "cameraDist": 2.922,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -7933,7 +7929,7 @@
             },
             "cameraDist": 3.467,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -7980,9 +7976,9 @@
                 "y": 0.4689,
                 "z": 0.1381
             },
-            "cameraDist": 2.649,
+            "cameraDist": 2.651,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -8031,7 +8027,7 @@
             },
             "cameraDist": 3.996,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -8095,13 +8091,13 @@
             "teachingFrameT": 0.48,
             "defaultYawDeg": 26.0,
             "target": {
-                "x": -0.0146,
-                "y": 0.9064,
-                "z": 0.0658
+                "x": 0.0,
+                "y": 0.9253,
+                "z": 0.0293
             },
-            "cameraDist": 4.147,
+            "cameraDist": 4.203,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -8150,7 +8146,7 @@
             },
             "cameraDist": 2.315,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -8212,8 +8208,8 @@
                 "z": 0.0066
             },
             "cameraDist": 3.23,
-            "formGuide": "PLANK_ALIGNMENT",
-            "motionPathTarget": "HIP",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -8262,7 +8258,7 @@
             },
             "cameraDist": 3.17,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -8325,7 +8321,7 @@
             },
             "cameraDist": 3.417,
             "formGuide": "NONE",
-            "motionPathTarget": "CHEST",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -8398,12 +8394,12 @@
             "defaultYawDeg": 28.0,
             "target": {
                 "x": 0.0,
-                "y": 0.9975,
+                "y": 1.0508,
                 "z": 0.1916
             },
-            "cameraDist": 4.271,
+            "cameraDist": 4.481,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -8465,12 +8461,12 @@
             "defaultYawDeg": 30.0,
             "target": {
                 "x": 0.0,
-                "y": 0.6802,
+                "y": 0.6728,
                 "z": 0.0164
             },
-            "cameraDist": 3.073,
+            "cameraDist": 3.102,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -8555,7 +8551,7 @@
             },
             "cameraDist": 4.046,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -8628,11 +8624,11 @@
             "target": {
                 "x": 0.0,
                 "y": 0.8689,
-                "z": 0.4106
+                "z": -0.0436
             },
-            "cameraDist": 3.694,
+            "cameraDist": 3.881,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -8691,12 +8687,12 @@
             "defaultYawDeg": 28.0,
             "target": {
                 "x": 0.0,
-                "y": 0.768,
-                "z": -0.4728
+                "y": 0.7579,
+                "z": -0.1056
             },
-            "cameraDist": 3.302,
+            "cameraDist": 3.498,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -8746,17 +8742,17 @@
             "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/olympic.glb",
             "clipName": "snatch_bb",
-            "durationSec": 3.5,
-            "teachingFrameT": 0.46,
+            "durationSec": 3.6,
+            "teachingFrameT": 0.49,
             "defaultYawDeg": 32.0,
             "target": {
                 "x": 0.0,
-                "y": 1.1181,
-                "z": 0.0795
+                "y": 1.1154,
+                "z": 0.0171
             },
-            "cameraDist": 4.722,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "cameraDist": 4.729,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -8767,30 +8763,30 @@
                 },
                 {
                     "startT": 0.12,
-                    "endT": 0.36,
+                    "endT": 0.39,
                     "phaseKey": "PULL",
                     "inspectT": 0.3,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.36,
-                    "endT": 0.56,
+                    "startT": 0.39,
+                    "endT": 0.59,
                     "phaseKey": "BOTTOM",
-                    "inspectT": 0.46,
+                    "inspectT": 0.49,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.56,
-                    "endT": 0.78,
+                    "startT": 0.59,
+                    "endT": 0.77,
                     "phaseKey": "LOCKOUT",
-                    "inspectT": 0.7,
+                    "inspectT": 0.72,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.78,
+                    "startT": 0.77,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
-                    "inspectT": 0.88,
+                    "inspectT": 0.89,
                     "cueIndex": 0
                 }
             ],
@@ -8825,8 +8821,8 @@
                 "z": 0.0485
             },
             "cameraDist": 4.66,
-            "formGuide": "LOCKOUT_STACK",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -8886,17 +8882,17 @@
             "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/push_inverted.glb",
             "clipName": "split_jerk_bb",
-            "durationSec": 3.4,
-            "teachingFrameT": 0.48,
+            "durationSec": 3.6,
+            "teachingFrameT": 0.5,
             "defaultYawDeg": 28.0,
             "target": {
                 "x": 0.0,
-                "y": 1.1516,
+                "y": 1.1509,
                 "z": 0.065
             },
-            "cameraDist": 4.928,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "cameraDist": 4.918,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -8909,25 +8905,25 @@
                     "startT": 0.12,
                     "endT": 0.36,
                     "phaseKey": "LOAD",
-                    "inspectT": 0.24,
+                    "inspectT": 0.23,
                     "cueIndex": 0
                 },
                 {
                     "startT": 0.36,
-                    "endT": 0.6,
+                    "endT": 0.61,
                     "phaseKey": "PUSH",
-                    "inspectT": 0.48,
+                    "inspectT": 0.5,
                     "cueIndex": 1
                 },
                 {
-                    "startT": 0.6,
-                    "endT": 0.82,
+                    "startT": 0.61,
+                    "endT": 0.8,
                     "phaseKey": "LOCKOUT",
                     "inspectT": 0.74,
                     "cueIndex": 2
                 },
                 {
-                    "startT": 0.82,
+                    "startT": 0.8,
                     "endT": 1.0,
                     "phaseKey": "LOWER",
                     "inspectT": 0.92,
@@ -8966,7 +8962,7 @@
             },
             "cameraDist": 3.934,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -9015,7 +9011,7 @@
             },
             "cameraDist": 2.095,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -9073,12 +9069,12 @@
             "defaultYawDeg": 26.0,
             "target": {
                 "x": 0.0,
-                "y": 1.5029,
-                "z": 0.0976
+                "y": 1.5674,
+                "z": 0.0905
             },
-            "cameraDist": 2.691,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "cameraDist": 2.935,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -9143,12 +9139,12 @@
             "defaultYawDeg": 26.0,
             "target": {
                 "x": 0.0,
-                "y": 1.4668,
+                "y": 1.3291,
                 "z": 0.1146
             },
-            "cameraDist": 4.945,
-            "formGuide": "CHIN_OVER_BAR",
-            "motionPathTarget": "CHEST",
+            "cameraDist": 5.4,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -9226,7 +9222,7 @@
             },
             "cameraDist": 4.043,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -9274,8 +9270,8 @@
                 "z": 0.1361
             },
             "cameraDist": 3.904,
-            "formGuide": "SQUAT_DEPTH_LINE",
-            "motionPathTarget": "HIP",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -9338,7 +9334,7 @@
             },
             "cameraDist": 3.64,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -9401,7 +9397,7 @@
             },
             "cameraDist": 4.725,
             "formGuide": "NONE",
-            "motionPathTarget": "HAND",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -9461,17 +9457,17 @@
             "provenance": "AUTHORED",
             "packAssetPath": "animations/packs/press_push.glb",
             "clipName": "thruster_bb",
-            "durationSec": 3.4,
-            "teachingFrameT": 0.37,
+            "durationSec": 3.6,
+            "teachingFrameT": 0.36,
             "defaultYawDeg": 30.0,
             "target": {
                 "x": 0.0,
-                "y": 1.1516,
-                "z": 0.0959
+                "y": 1.1509,
+                "z": 0.0903
             },
-            "cameraDist": 4.849,
-            "formGuide": "SQUAT_DEPTH_LINE",
-            "motionPathTarget": "HAND",
+            "cameraDist": 4.845,
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -9491,14 +9487,14 @@
                     "startT": 0.32,
                     "endT": 0.44,
                     "phaseKey": "BOTTOM",
-                    "inspectT": 0.37,
+                    "inspectT": 0.36,
                     "cueIndex": 0
                 },
                 {
                     "startT": 0.44,
                     "endT": 0.68,
                     "phaseKey": "DRIVE_UP",
-                    "inspectT": 0.58,
+                    "inspectT": 0.56,
                     "cueIndex": 1
                 },
                 {
@@ -9543,12 +9539,12 @@
             "defaultYawDeg": 24.0,
             "target": {
                 "x": 0.0,
-                "y": 1.4146,
+                "y": 1.2561,
                 "z": 0.325
             },
-            "cameraDist": 4.751,
+            "cameraDist": 5.4,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -9626,7 +9622,7 @@
             },
             "cameraDist": 3.461,
             "formGuide": "NONE",
-            "motionPathTarget": "CHEST",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -9689,7 +9685,7 @@
             },
             "cameraDist": 4.293,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -9744,8 +9740,8 @@
                 "z": 0.1124
             },
             "cameraDist": 2.316,
-            "formGuide": "BAR_PATH_LINE",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -9815,7 +9811,7 @@
             },
             "cameraDist": 3.594,
             "formGuide": "NONE",
-            "motionPathTarget": "CHEST",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -9877,8 +9873,8 @@
                 "z": 0.0644
             },
             "cameraDist": 5.192,
-            "formGuide": "SQUAT_DEPTH_LINE",
-            "motionPathTarget": "HAND",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -9962,8 +9958,8 @@
                 "z": -0.138
             },
             "cameraDist": 2.954,
-            "formGuide": "SQUAT_DEPTH_LINE",
-            "motionPathTarget": "HIP",
+            "formGuide": "NONE",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -10027,7 +10023,7 @@
             },
             "cameraDist": 4.663,
             "formGuide": "NONE",
-            "motionPathTarget": "HIP",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -10105,7 +10101,7 @@
             },
             "cameraDist": 2.932,
             "formGuide": "NONE",
-            "motionPathTarget": "CHEST",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,
@@ -10175,7 +10171,7 @@
             },
             "cameraDist": 3.082,
             "formGuide": "NONE",
-            "motionPathTarget": "FOOT",
+            "motionPathTarget": "NONE",
             "phases": [
                 {
                     "startT": 0.0,

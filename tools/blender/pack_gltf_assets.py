@@ -167,6 +167,14 @@ def pack_single(repo_root: str, pack_key: str, manifest: dict, authored_set: set
     if not os.path.isdir(pack_art_dir):
         raise SystemExit(f"Missing art pack directory: {pack_art_dir}")
 
+    # Preload existing pack clips as fallback when art/animations/<pack>/*.glb is a Git LFS pointer
+    existing_pack_clips = {}
+    if os.path.exists(pack_out_path):
+        with open(pack_out_path, "rb") as f:
+            if f.read(4) == b"glTF":
+                for c in gltf_lib.extract_canonical_clips_from_glb(pack_out_path):
+                    existing_pack_clips[c["name"]] = c
+
     # Prefer `.blend` over `.glb` only if both exist for an exercise marked authored; otherwise `.glb`
     by_id = {}
     for fn in sorted(os.listdir(pack_art_dir)):
@@ -176,15 +184,28 @@ def pack_single(repo_root: str, pack_key: str, manifest: dict, authored_set: set
         full = os.path.join(pack_art_dir, fn)
         if ex_id not in by_id or (fn.endswith(".blend") and ex_id in authored_set):
             by_id[ex_id] = full
+    for ex_id in existing_pack_clips:
+        if ex_id not in by_id:
+            by_id[ex_id] = None
 
     collected_clips = []
     updated_authored = []
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         for ex_id in sorted(by_id.keys()):
-            clip, meta = load_clip_from_file(by_id[ex_id], ex_id, tmp_dir)
+            src_path = by_id[ex_id]
+            use_fallback = src_path is None
+            if src_path and src_path.endswith(".glb"):
+                with open(src_path, "rb") as f:
+                    if f.read(4) != b"glTF":
+                        use_fallback = True
+            if use_fallback:
+                clip = existing_pack_clips.get(ex_id)
+                meta = None
+            else:
+                clip, meta = load_clip_from_file(src_path, ex_id, tmp_dir)
             if clip is None:
-                print(f"[pack_gltf_assets] WARN: No animation found in {by_id[ex_id]}")
+                print(f"[pack_gltf_assets] WARN: No animation found in {src_path}")
                 continue
             collected_clips.append(clip)
 

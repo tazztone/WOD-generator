@@ -89,19 +89,19 @@ internal class FilamentStudioLighting(
             stable = true
         }
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(1.0f, 0.99f, 0.97f)
-            .intensity(68_000f)
-            .direction(-0.42f, -0.78f, -0.46f)
+            .color(1.0f, 0.985f, 0.96f)
+            .intensity(72_000f)
+            .direction(-0.44f, -0.74f, -0.50f)
             .castShadows(true)
             .shadowOptions(shadowOptions)
             .build(engine, keyLightEntity)
         scene.addEntity(keyLightEntity)
 
-        // Crisp cool edge/rim fill separating gunmetal props & silhouette from #090B0E backdrop
+        // Crisp cool edge/rim fill separating sculpted anatomy & gunmetal props from #090B0E backdrop
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(0.76f, 0.86f, 1.0f)
-            .intensity(36_000f)
-            .direction(0.58f, -0.28f, 0.76f)
+            .color(0.78f, 0.88f, 1.0f)
+            .intensity(40_000f)
+            .direction(0.56f, -0.24f, 0.79f)
             .castShadows(false)
             .build(engine, rimLightEntity)
         scene.addEntity(rimLightEntity)
