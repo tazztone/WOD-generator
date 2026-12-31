@@ -4,6 +4,17 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val robolectricSdk by configurations.creating {
+    isTransitive = false
+}
+
+val robolectricDepsDir = layout.buildDirectory.dir("robolectric-deps")
+
+val syncRobolectricSdk by tasks.registering(Sync::class) {
+    from(robolectricSdk)
+    into(robolectricDepsDir)
+}
+
 android {
     namespace = "com.wodgen.ultimate"
     compileSdk = 36
@@ -64,7 +75,10 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            it.dependsOn(syncRobolectricSdk)
             it.systemProperty("java.awt.headless", "true")
+            it.systemProperty("robolectric.offline", "true")
+            it.systemProperty("robolectric.dependency.dir", robolectricDepsDir.get().asFile.absolutePath)
             System.getProperties().stringPropertyNames()
                 .filter { name -> name.startsWith("anim.inspect.") || name.startsWith("gltf.export.") }
                 .forEach { name -> it.systemProperty(name, System.getProperty(name)) }
@@ -102,6 +116,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    robolectricSdk(libs.robolectric.android.all.api36)
     testImplementation(libs.androidx.test.core.ktx)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)

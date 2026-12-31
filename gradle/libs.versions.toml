@@ -9,6 +9,7 @@ serializationJson = "1.8.1"
 filament = "1.75.1" # >=1.76.0 requires compileSdk 37 (google/filament#10929)
 junit = "4.13.2"
 robolectric = "4.16.1"
+robolectricAndroidAll16 = "16-robolectric-13921718-i7"
 androidxTestCore = "1.6.1"
 
 [libraries]
@@ -31,6 +32,7 @@ filament-android = { group = "com.google.android.filament", name = "filament-and
 filament-gltfio = { group = "com.google.android.filament", name = "gltfio-android", version.ref = "filament" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+robolectric-android-all-api36 = { group = "org.robolectric", name = "android-all-instrumented", version.ref = "robolectricAndroidAll16" }
 androidx-test-core-ktx = { group = "androidx.test", name = "core-ktx", version.ref = "androidxTestCore" }
 
 [plugins]
