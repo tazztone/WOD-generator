@@ -331,7 +331,7 @@ fun ExerciseAnimationStage(
             border = BorderStroke(1.dp, if (isOrbiting) accent.border else WodColors.Line),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(252.dp)
+                .height(240.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .testTag("exercise_animation_stage_${clip.exerciseId}")
         ) {
@@ -492,8 +492,6 @@ fun ExerciseAnimationStage(
 
                 StageTopControlsRow(
                     isCameraModified = isCameraModified,
-                    hasMuscles = targetMuscles.isNotEmpty(),
-                    showMuscleHeatmap = showMuscleHeatmap,
                     speedLabel = speedLabel,
                     isSlowTempo = isSlowTempo,
                     isPlaying = isPlaying,
@@ -502,7 +500,6 @@ fun ExerciseAnimationStage(
                         isAutoRotating = !reducedMotion
                         animateCameraTo(clip.defaultYawDeg, OrbitCameraMath.DEFAULT_PITCH_DEG)
                     },
-                    onToggleHeatmap = { showMuscleHeatmap = !showMuscleHeatmap },
                     onCycleSpeed = { speedStepIndex = (speedStepIndex + 1) % SPEED_STEPS.size },
                     onTogglePlayback = togglePlayback,
                     modifier = Modifier.align(Alignment.TopEnd)
@@ -629,11 +626,12 @@ fun ExerciseAnimationStage(
         }
 
         if (targetMuscles.isNotEmpty()) {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(2.dp))
             MuscleHeatmapLegend(
                 targetMuscles = targetMuscles,
                 heatmapEnabled = showMuscleHeatmap,
                 ui = ui,
+                onToggleHeatmap = { showMuscleHeatmap = !showMuscleHeatmap },
                 onSelectMuscle = { muscleKey ->
                     showMuscleHeatmap = true
                     isAutoRotating = false

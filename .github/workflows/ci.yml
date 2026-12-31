@@ -6,13 +6,16 @@ on:
       - main
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   unit-tests:
-    name: Unit Tests
+    name: Unit Tests & Debug Build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -24,3 +27,5 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Run Unit Tests
         run: ./gradlew testDebugUnitTest
+      - name: Verify Debug APK Build
+        run: ./gradlew assembleDebug

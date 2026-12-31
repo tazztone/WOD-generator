@@ -228,8 +228,15 @@ private fun WodGenAppContent(
                             TrainingMode.fromId(state.critiqueTarget?.mode ?: state.config.mode)
                         else -> TrainingMode.fromId(state.config.mode)
                     }
+                    val showModeBadge = state.screen != Screen.Config &&
+                        state.screen != Screen.Guide &&
+                        state.screen != Screen.Calculator
                     WodTopBar(
-                        modeLabel = if (activeMode == TrainingMode.STRENGTH) ui.modeStrength.uppercase() else ui.modeWod,
+                        modeLabel = if (showModeBadge) {
+                            if (activeMode == TrainingMode.STRENGTH) ui.modeStrength.uppercase() else ui.modeWod
+                        } else {
+                            null
+                        },
                         preferencesLabel = ui.preferences,
                         onBrandClick = viewModel::clearWorkoutToConfig,
                         onOpenPreferences = { viewModel.setPrefsOpen(true) }
@@ -476,6 +483,7 @@ private fun WodGenAppContent(
                             history = state.history,
                             savedWorkouts = state.savedWorkouts,
                             weeklyLoadSummary = state.weeklyLoadSummary,
+                            activeMode = TrainingMode.fromId(state.config.mode),
                             lang = state.lang,
                             exportJson = viewModel::exportBackupJson,
                             exportCsv = viewModel::exportHistoryCsv,
@@ -558,7 +566,7 @@ private fun WodGenAppContent(
 
 @Composable
 private fun WodTopBar(
-    modeLabel: String,
+    modeLabel: String?,
     preferencesLabel: String,
     onBrandClick: () -> Unit,
     onOpenPreferences: () -> Unit
@@ -594,19 +602,21 @@ private fun WodTopBar(
                         fontSize = 24.sp,
                         color = WodColors.Ink
                     )
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = accent.soft,
-                        border = BorderStroke(1.dp, accent.border)
-                    ) {
-                        Text(
-                            text = modeLabel,
-                            fontFamily = MonoFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            color = accent.primary,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
+                    if (!modeLabel.isNullOrBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = accent.soft,
+                            border = BorderStroke(1.dp, accent.border)
+                        ) {
+                            Text(
+                                text = modeLabel,
+                                fontFamily = MonoFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp,
+                                color = accent.primary,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                 }
 

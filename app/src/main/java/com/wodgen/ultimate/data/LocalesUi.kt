@@ -108,6 +108,10 @@ data class UiStrings(
     val kgLabel: String,
     val lbsLabel: String,
     val localDataNote: String,
+    val aboutAndLicense: String,
+    val openSourceNotices: String,
+    val openSourceNoticesSub: String,
+    val licenseSummary: String,
     val completedDefault: String,
     val storageWarning: String,
     val sharePartA: String,
@@ -204,7 +208,13 @@ data class UiStrings(
     val goalSubtitles: Map<String, String>,
     val gymAndSafetyLabel: String,
     val noJointFiltersLabel: String,
-    val guideStrengthQuickTitle: String
+    val guideStrengthQuickTitle: String,
+    val generateFirstStrength: String,
+    val emptyLogbookWeeklyHint: String,
+    val emptyLogbookStreaksHint: String,
+    val emptyLogbookPrsHint: String,
+    val emptyOneRmHint: String,
+    val cueTapToJumpHint: String
 )
 
 object LocalesUi {
@@ -262,7 +272,7 @@ object LocalesUi {
         logbookSub = "Track results, manage saved blueprints, and back up local data.",
         sessions = "Sessions",
         minutes = "Minutes",
-        personalRecords = "Personal Records",
+        personalRecords = "PRs",
         dayStreak = "Day Streak",
         backupTab = "Backup",
         searchHint = "Search movement, score, or notes...",
@@ -316,6 +326,10 @@ object LocalesUi {
         kgLabel = "Kilograms (kg)",
         lbsLabel = "Pounds (lbs)",
         localDataNote = "All settings, workout logs, saved templates, and lift PRs stay strictly on this device.",
+        aboutAndLicense = "About & License",
+        openSourceNotices = "Open-Source Notices",
+        openSourceNoticesSub = "Apache License 2.0 & third-party credits",
+        licenseSummary = "Licensed under the Apache License, Version 2.0.",
         completedDefault = "Completed",
         storageWarning = "Some stored data could not be read and was safely reset.",
         sharePartA = "PART A: STRENGTH",
@@ -483,7 +497,13 @@ object LocalesUi {
         ),
         gymAndSafetyLabel = "Gym & Safety",
         noJointFiltersLabel = "No injury filters",
-        guideStrengthQuickTitle = "Strength Goals & Splits"
+        guideStrengthQuickTitle = "Strength Goals & Splits",
+        generateFirstStrength = "Build your first Strength session",
+        emptyLogbookWeeklyHint = "Weekly load",
+        emptyLogbookStreaksHint = "Streaks & mins",
+        emptyLogbookPrsHint = "Scores & PRs",
+        emptyOneRmHint = "Enter weight and reps to estimate 1RM & training percentages",
+        cueTapToJumpHint = "Tap cue to jump"
     )
 
     private val de = en.copy(
@@ -591,6 +611,10 @@ object LocalesUi {
         kgLabel = "Kilogramm (kg)",
         lbsLabel = "Pfund (lbs)",
         localDataNote = "Alle Einstellungen, Protokolle, Vorlagen und PRs bleiben lokal auf diesem Gerät.",
+        aboutAndLicense = "Über & Lizenz",
+        openSourceNotices = "Open-Source-Hinweise",
+        openSourceNoticesSub = "Apache-Lizenz 2.0 & Drittanbieter-Lizenzen",
+        licenseSummary = "Lizenziert unter der Apache-Lizenz, Version 2.0.",
         completedDefault = "Abgeschlossen",
         storageWarning = "Einige gespeicherte Daten konnten nicht gelesen werden und wurden zurückgesetzt.",
         sharePartA = "TEIL A: KRAFT",
@@ -758,7 +782,13 @@ object LocalesUi {
         ),
         gymAndSafetyLabel = "Geräte & Schutz",
         noJointFiltersLabel = "Keine Verletzungsfilter",
-        guideStrengthQuickTitle = "Kraft-Ziele & Splits"
+        guideStrengthQuickTitle = "Kraft-Ziele & Splits",
+        generateFirstStrength = "Erste Kraft-Session erstellen",
+        emptyLogbookWeeklyHint = "Wochenlast",
+        emptyLogbookStreaksHint = "Serien & Min",
+        emptyLogbookPrsHint = "Scores & PRs",
+        emptyOneRmHint = "Gewicht und Wdh. eingeben für 1RM & Trainingsprozente",
+        cueTapToJumpHint = "Tippen zum Springen"
     )
 
     private val es = en.copy(
@@ -865,6 +895,10 @@ object LocalesUi {
         kgLabel = "Kilogramos (kg)",
         lbsLabel = "Libras (lbs)",
         localDataNote = "Todos tus datos permanecen estrictamente en este dispositivo.",
+        aboutAndLicense = "Acerca de y licencia",
+        openSourceNotices = "Avisos de código abierto",
+        openSourceNoticesSub = "Licencia Apache 2.0 y créditos de terceros",
+        licenseSummary = "Con licencia Apache License, Versión 2.0.",
         completedDefault = "Completado",
         storageWarning = "Algunos datos guardados no pudieron leerse y se restablecieron.",
         sharePartA = "PARTE A: FUERZA",
@@ -1032,7 +1066,13 @@ object LocalesUi {
         ),
         gymAndSafetyLabel = "Equipo y Lesiones",
         noJointFiltersLabel = "Sin filtros de lesión",
-        guideStrengthQuickTitle = "Objetivos y Divisiones"
+        guideStrengthQuickTitle = "Objetivos y Divisiones",
+        generateFirstStrength = "Crea tu primera sesión de fuerza",
+        emptyLogbookWeeklyHint = "Carga semanal",
+        emptyLogbookStreaksHint = "Rachas y min",
+        emptyLogbookPrsHint = "Marcas y PRs",
+        emptyOneRmHint = "Ingresa peso y reps para estimar tu 1RM y porcentajes",
+        cueTapToJumpHint = "Toca para saltar"
     )
 
     private val fr = en.copy(
@@ -1139,6 +1179,10 @@ object LocalesUi {
         kgLabel = "Kilogrammes (kg)",
         lbsLabel = "Livres (lbs)",
         localDataNote = "Toutes vos données restent strictement sur cet appareil.",
+        aboutAndLicense = "À propos et licence",
+        openSourceNotices = "Mentions open source",
+        openSourceNoticesSub = "Licence Apache 2.0 et crédits tiers",
+        licenseSummary = "Sous licence Apache, version 2.0.",
         completedDefault = "Terminé",
         storageWarning = "Certaines données n'ont pas pu être lues et ont été réinitialisées.",
         sharePartA = "PARTIE A : FORCE",
@@ -1306,7 +1350,13 @@ object LocalesUi {
         ),
         gymAndSafetyLabel = "Matériel & Sécurité",
         noJointFiltersLabel = "Aucun filtre blessure",
-        guideStrengthQuickTitle = "Objectifs & Splits Force"
+        guideStrengthQuickTitle = "Objectifs & Splits Force",
+        generateFirstStrength = "Créer votre première séance force",
+        emptyLogbookWeeklyHint = "Charge hebdo",
+        emptyLogbookStreaksHint = "Séries & min",
+        emptyLogbookPrsHint = "Scores & PRs",
+        emptyOneRmHint = "Saisissez poids et reps pour estimer votre 1RM",
+        cueTapToJumpHint = "Toucher pour voir"
     )
 
     private val pt = en.copy(
@@ -1413,6 +1463,10 @@ object LocalesUi {
         kgLabel = "Quilogramas (kg)",
         lbsLabel = "Libras (lbs)",
         localDataNote = "Todos os dados permanecem estritamente neste dispositivo.",
+        aboutAndLicense = "Sobre e licença",
+        openSourceNotices = "Avisos de código aberto",
+        openSourceNoticesSub = "Licença Apache 2.0 e créditos de terceiros",
+        licenseSummary = "Licenciado sob a Licença Apache, Versão 2.0.",
         completedDefault = "Concluído",
         storageWarning = "Alguns dados salvos não puderam ser lidos e foram redefinidos.",
         sharePartA = "PARTE A: FORÇA",
@@ -1580,7 +1634,13 @@ object LocalesUi {
         ),
         gymAndSafetyLabel = "Equipamento e Lesões",
         noJointFiltersLabel = "Sem filtros de lesão",
-        guideStrengthQuickTitle = "Objetivos e Divisões"
+        guideStrengthQuickTitle = "Objetivos e Divisões",
+        generateFirstStrength = "Criar sua primeira sessão de força",
+        emptyLogbookWeeklyHint = "Carga semanal",
+        emptyLogbookStreaksHint = "Séries e min",
+        emptyLogbookPrsHint = "Marcas e PRs",
+        emptyOneRmHint = "Digite peso e reps para estimar 1RM e percentuais",
+        cueTapToJumpHint = "Toque para pular"
     )
 
     fun get(lang: String): UiStrings = when (lang) {

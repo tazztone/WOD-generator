@@ -32,8 +32,6 @@ import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +60,9 @@ import com.wodgen.ultimate.data.WorkoutConfig
 import com.wodgen.ultimate.engine.SplitProgram
 import com.wodgen.ultimate.engine.StrengthGenerator
 import com.wodgen.ultimate.ui.components.InfoTipButton
+import com.wodgen.ultimate.ui.components.ProportionalSliderTicks
 import com.wodgen.ultimate.ui.components.WodCard
+import com.wodgen.ultimate.ui.components.WodSlider
 import com.wodgen.ultimate.ui.components.WodSwitch
 import com.wodgen.ultimate.ui.theme.LocalModeAccent
 import com.wodgen.ultimate.ui.theme.MonoFont
@@ -136,14 +136,14 @@ private fun ModePill(
             .testTag(testTag)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(28.dp)
+                    .size(26.dp)
                     .clip(RoundedCornerShape(7.dp))
                     .background(if (active) pillAccent.primary else WodColors.PanelHover)
             ) {
@@ -151,7 +151,7 @@ private fun ModePill(
                     imageVector = icon,
                     contentDescription = null,
                     tint = if (active) WodColors.Canvas else WodColors.InkMuted,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(15.dp)
                 )
             }
             Column(
@@ -160,7 +160,7 @@ private fun ModePill(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = if (active) pillAccent.primary else WodColors.Ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -556,30 +556,21 @@ internal fun StrengthConfigSection(
                 )
             }
         }
-        Slider(
+        WodSlider(
             value = sc.duration.toFloat(),
             onValueChange = { v ->
                 val snapped = ((v / 5f).roundToInt() * 5).coerceIn(20, 90)
                 onUpdateStrengthConfig { it.copy(duration = snapped) }
             },
             valueRange = 20f..90f,
-            colors = SliderDefaults.colors(
-                thumbColor = accent.primary,
-                activeTrackColor = accent.primary,
-                inactiveTrackColor = WodColors.PanelHover
-            ),
             modifier = Modifier
                 .testTag("strength_duration_slider")
                 .semantics { contentDescription = "${t.duration}: ${sc.duration} ${ui.minShort}" }
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            listOf("20m", "45m", "60m", "90m").forEach {
-                Text(it, fontFamily = MonoFont, fontSize = 10.sp, color = WodColors.InkDim)
-            }
-        }
+        ProportionalSliderTicks(
+            valueRange = 20f..90f,
+            ticks = listOf(20f to "20m", 45f to "45m", 60f to "60m", 90f to "90m")
+        )
 
         Spacer(Modifier.height(12.dp))
         HorizontalDivider(color = WodColors.Line)
@@ -677,18 +668,13 @@ internal fun StrengthConfigSection(
                 )
             }
             if (!sc.autoExerciseCount) {
-                Slider(
+                WodSlider(
                     value = sc.numExercises.toFloat(),
                     onValueChange = { v ->
                         onUpdateStrengthConfig { it.copy(numExercises = v.roundToInt().coerceIn(3, 8)) }
                     },
                     valueRange = 3f..8f,
                     steps = 4,
-                    colors = SliderDefaults.colors(
-                        thumbColor = accent.primary,
-                        activeTrackColor = accent.primary,
-                        inactiveTrackColor = WodColors.PanelHover
-                    ),
                     modifier = Modifier
                         .testTag("strength_count_slider")
                         .semantics { contentDescription = "${t.movements}: ${sc.numExercises}" }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -123,12 +124,7 @@ fun ExerciseDetailModal(
                 )
             }
             jointLoadLabels.forEach { joint ->
-                GuideBadge(
-                    text = joint,
-                    textColor = WodColors.InkMuted,
-                    bgColor = WodColors.Canvas,
-                    borderColor = WodColors.Line
-                )
+                JointLoadBadge(text = joint)
             }
         }
 
@@ -147,7 +143,7 @@ fun ExerciseDetailModal(
 
         val clip = animationClip
         if (clip != null) {
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
             ExerciseAnimationStage(
                 clip = clip,
                 exerciseName = displayName,
@@ -160,7 +156,7 @@ fun ExerciseDetailModal(
         }
 
         if (guideEntry != null) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
             Text(
                 text = guideEntry.summary,
                 style = MaterialTheme.typography.bodyMedium,
@@ -169,15 +165,41 @@ fun ExerciseDetailModal(
 
             if (guideEntry.cues.isNotEmpty()) {
                 val activeCueIndex = animationClip?.phases?.getOrNull(activePhaseIndex)?.cueIndex
-                Spacer(Modifier.height(16.dp))
+                val hasSeekableCues = animationClip != null && guideEntry.cues.indices.any { animationClip?.inspectTForCue(it) != null }
+                Spacer(Modifier.height(12.dp))
                 HorizontalDivider(color = WodColors.Line)
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    text = ui.guideFormCues,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = accent.primary
-                )
                 Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = ui.guideFormCues,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = accent.primary
+                    )
+                    if (hasSeekableCues) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MyLocation,
+                                contentDescription = null,
+                                tint = WodColors.InkDim,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Text(
+                                text = ui.cueTapToJumpHint,
+                                fontFamily = MonoFont,
+                                fontSize = 10.sp,
+                                color = WodColors.InkDim
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     guideEntry.cues.forEachIndexed { idx, cue ->
                         val inspectT = animationClip?.inspectTForCue(idx)
@@ -405,5 +427,34 @@ internal fun GuideBadge(
             color = textColor,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
+    }
+}
+
+@Composable
+private fun JointLoadBadge(text: String) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = WodColors.CoralSoft.copy(alpha = 0.45f),
+        border = BorderStroke(1.dp, WodColors.CoralBorder.copy(alpha = 0.55f))
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Shield,
+                contentDescription = null,
+                tint = WodColors.Coral.copy(alpha = 0.85f),
+                modifier = Modifier.size(11.dp)
+            )
+            Text(
+                text = text,
+                fontFamily = MonoFont,
+                fontWeight = FontWeight.Medium,
+                fontSize = 11.sp,
+                color = WodColors.Coral.copy(alpha = 0.9f)
+            )
+        }
     }
 }

@@ -12,8 +12,8 @@ android {
         applicationId = "com.wodgen.ultimate"
         minSdk = 24
         targetSdk = 36
-        val buildNumber = System.getenv("BUILD_NUMBER")?.toIntOrNull() ?: 0
-        val versionCodeBase = 7000 // Monotonic upgrade floor: strictly > 7043
+        val buildNumber = System.getenv("BUILD_NUMBER")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val versionCodeBase = 7044 // Monotonic upgrade floor: strictly > 7043
         versionCode = versionCodeBase + buildNumber
         versionName = "8.2.2"
 

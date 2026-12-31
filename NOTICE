@@ -1,0 +1,39 @@
+WOD Gen
+Copyright 2026 tazztone
+
+This product is licensed under the Apache License, Version 2.0.
+See the LICENSE file in the root of this repository for full license terms.
+
+------------------------------------------------------------------------
+Third-Party Components and Bundled Assets
+------------------------------------------------------------------------
+
+1. Google Filament & gltfio (com.google.android.filament)
+   Copyright Google LLC
+   License: Apache License, Version 2.0
+   https://github.com/google/filament
+
+2. AndroidX & Jetpack Compose Libraries (androidx.*)
+   Copyright The Android Open Source Project
+   License: Apache License, Version 2.0
+   https://source.android.com/
+
+3. Kotlin Standard Library & kotlinx.serialization
+   Copyright JetBrains s.r.o. and Kotlin Programming Language contributors
+   License: Apache License, Version 2.0
+   https://github.com/Kotlin/kotlinx.serialization
+
+4. Barlow Condensed (app/src/main/res/font/barlow_condensed.ttf)
+   Copyright The Barlow Project Authors
+   License: SIL Open Font License 1.1 (OFL-1.1)
+   https://github.com/jpt/barlow
+
+5. Plus Jakarta Sans (app/src/main/res/font/plus_jakarta_sans.ttf)
+   Copyright The Plus Jakarta Sans Project Authors
+   License: SIL Open Font License 1.1 (OFL-1.1)
+   https://github.com/tokotype/PlusJakartaSans
+
+6. JetBrains Mono (app/src/main/res/font/jetbrains_mono.ttf)
+   Copyright JetBrains s.r.o.
+   License: SIL Open Font License 1.1 (OFL-1.1)
+   https://github.com/JetBrains/JetBrainsMono

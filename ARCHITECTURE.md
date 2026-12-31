@@ -6,7 +6,7 @@ Technical reference for **WOD Gen** (native Android Kotlin + Jetpack Compose, pa
 
 ```mermaid
 flowchart LR
-    UI["MainActivity + Compose UI"] --> VM["WodViewModel (WodUiState)"]
+    UI["MainActivity + Compose UI"] --> VM["WodViewModel + Coordinators (WodUiState)"]
     VM --> Engine["engine/ (pure Kotlin)"]
     VM --> Storage["storage/WodStorage (SharedPreferences + SAF)"]
     VM --> Audio["audio/AudioCoach (AudioTrack, TTS, Vibrator)"]
@@ -18,21 +18,21 @@ flowchart LR
 
 | Path | Responsibility |
 |---|---|
-| `app/src/main/java/com/wodgen/ultimate/MainActivity.kt` | Edge-to-edge host, top/bottom nav shell, screen dispatch, `onStop()` timer checkpoint flush |
-| `ui/WodViewModel.kt` | Single UI state holder (`WodUiState`), 100 ms timer loop, event dispatch to `AudioCoach`, storage coordination |
-| `ui/screens/` | `ConfigScreen`, `PreviewScreen`, `ActiveTimerScreen`, `HistoryScreen`, `OneRepMaxScreen` |
-| `ui/components/` | `WodComponents`, `PreferencesSheet`, `ExerciseAnimationStage`, `ExerciseAnimationThumbnail` |
+| `app/src/main/java/com/wodgen/ultimate/MainActivity.kt` | Edge-to-edge host, top/bottom nav shell, screen dispatch, `onStop()` timer/strength checkpoint flush |
+| `ui/WodViewModel.kt` | Public state holder (`WodUiState`) delegating to cohesive coordinators: `ActiveSessionCoordinator` (100 ms WOD/Strength loops, `TimerService`, `AudioCoach`), `CustomBuilderCoordinator` (drafts, paste import, gym profiles, custom exercises), `CritiqueCoordinator` (analysis, auto-fix & undo stack), `WodUiModels`, and `WorkoutShareFormatter` |
+| `ui/screens/` | Modular Compose screens: `ConfigScreen` (+ `WodAutoConfigSection`, `StrengthConfigSection`, `GymAndSafetySection`, `CustomBuilderSection`, `CustomBuilderParams`, `CustomMovementEditors`), `PreviewScreen`, `ActiveTimerScreen`, `ActiveStrengthScreen`, `CritiqueScreen` (+ `CritiqueScreenSections`), `GuideScreen` (+ `GuideScreenComponents`), `HistoryScreen` (+ `HistoryScreenComponents`, `HistoryModals`), `OneRepMaxScreen` |
+| `ui/components/` | `WodComponents`, `PreferencesSheet` (including in-app Open-Source Notices), `ExercisePickerModal`, `PasteWorkoutModal`, `CustomExerciseModal`, `ExerciseAnimationStage`, `ExerciseAnimationThumbnail` |
 | `ui/animation3d/` | App-scoped Google Filament (`1.75.1`) + `gltfio` runtime (`FilamentRuntime`, `FilamentStageHost`, `StageOverlay2D`, `GltfManifestRepository`) |
-| `ui/theme/Theme.kt` | `WodColors` (`#090B0E` canvas, `#D2FF3A` volt, `#38BDF8` rest, `#FBBF24` amber, `#FF5B5B` coral) + typography |
-| `engine/` | Pure Kotlin logic: `WorkoutGenerator`, `Pipeline`, `ScalingEngine`, `Strategies`, `FlowRules`, `EngineUtils`, `TimerEngine`, `Calculator`, `animation/` (`AnimationEnums`, `gltf/GltfAnimationManifest`) |
-| `data/` | Serializable models (`Models.kt`), constants/substitutions (`WorkoutConfigConstants.kt`), `ExerciseRepository`, `Locales`, `LocalesExtras` |
-| `storage/WodStorage.kt` | `SharedPreferences` persistence, SAF JSON backup export/import, CSV export |
+| `ui/theme/Theme.kt` | `WodColors` (`#090B0E` canvas, `#D2FF3A` volt, `#FF8A3D` strength amber, `#38BDF8` rest, `#FBBF24` amber, `#FF5B5B` coral) + `LocalModeAccent` + typography |
+| `engine/` | Pure Kotlin logic (zero `android.*`/`androidx.*` imports): `WorkoutGenerator`, `StrengthGenerator`, `Pipeline`, `ScalingEngine`, `Strategies`, `FlowRules`, `EngineUtils`, `TimerEngine`, `StrengthSessionEngine`, `WorkoutTextParser`, `WeeklyLoadAnalyzer`, `WorkoutAnalyzer` (+ `WodWorkoutAnalyzer`, `StrengthWorkoutAnalyzer`, `WorkoutAnalyzerSupport`), `Calculator`, `animation/` (`AnimationEnums`, `gltf/GltfAnimationManifest`) |
+| `data/` | Serializable models (`Models.kt`, `StrengthModels.kt`), constants/substitutions (`WorkoutConfigConstants.kt`), `ExerciseRepository`, `Locales`, `LocalesUi`, `LocalesCritique`, `LocalesExtras`, `ExerciseGuideData`, `WorkoutGuideData` |
+| `storage/WodStorage.kt` | `SharedPreferences` persistence, SAF JSON backup export/import (`version = 3`), formula-safe CSV export |
 | `timer/` | `TimerBus` (in-process `StateFlow`/`SharedFlow`) + `TimerService` (foreground `health` service, wake lock, notification) |
 | `audio/AudioCoach.kt` | Synthesized PCM tones (`AudioTrack`), `TextToSpeech`, haptics (`Vibrator`/`VibratorManager`) |
 | `app/src/main/assets/` | `exercises.json` (150 exercises), `injuries.json`, `animations/` (15 deduplicated glTF 2.0 `.glb` packs, shared props, `manifest.json`, 150 `224×224` WebP thumbnails) |
 | `tools/blender/` | Headless Blender 4.x authoring, packing (`pack_gltf_assets.py`), Cycles CPU thumbnail baking (`render_thumbnails.py`), and round-trip validation (`validate_roundtrip.sh`) |
 | `app/src/main/res/font/` | Bundled `barlow_condensed.ttf`, `plus_jakarta_sans.ttf`, `jetbrains_mono.ttf` |
-| `app/src/test/java/com/wodgen/ultimate/engine/` | JUnit 4 tests: `EngineCoreTest`, `WorkoutGeneratorTest`, `TimerEngineTest`, `animation/gltf/GltfAssetIntegrityTest` |
+| `app/src/test/java/com/wodgen/ultimate/` | Pure-Kotlin JUnit 4 engine tests (`engine/`) and Robolectric UI/flow tests (`ui/CustomCritiqueFlowRobolectricTest`) |
 
 ## Workout Generation Pipeline
 
@@ -70,6 +70,14 @@ flowchart TD
 - **Warmup & Strength (`FlowRules`)**: warmup emits `cardioEasy` (3 min Easy) or `dynamicCardio|<duration>|<intensity>`, plus pattern cues (`airSquats`, `hingeWarmup`, `pushWarmup`, `pullWarmup`) and `calfRaises` for `run|jump|^du$`. Part A strength picks from pattern-matched `STRENGTH_CANDIDATES`, falling back through `SAFE_FALLBACK_ORDER` then `deadBugHold`, filtering on equipment and `forbiddenTags` (excluding `overheadSquat`/`powerClean` for `Beginner` and `overheadSquat` for `Scaled`).
 - **Swap (`WorkoutGenerator.swapExercise`)**: returns immutable `Workout` copy with config-aware substitution, scaled reps (Ladder reapplies `ladderScheme` or caps fixed moves for the round count; Death By rejects fixed-prescription moves), and recomputed warmup/strength. In `PreviewScreen`, candidates match `ex.pattern == current.pattern`, `focusRelevanceFilter`, format exclusions (`Tabata`/`Death By`), and `isExerciseValid`.
 
+## Strength Mode, Custom Builder & Workout Critique
+
+- **Strength Generator ([StrengthGenerator.kt](app/src/main/java/com/wodgen/ultimate/engine/StrengthGenerator.kt))**: Generates structured strength sessions across split programs (`Full Body`, `Upper/Lower`, `Push/Pull/Legs`, `Bro Split`), training goals (`Hypertrophy`, `Strength`, `Endurance`), optional muscle emphasis, and optional accessory superset pairing (`A1`/`A2`, `B1`/`B2`), while suggesting the next split day from recent history.
+- **Strength Session Engine ([StrengthSessionEngine.kt](app/src/main/java/com/wodgen/ultimate/engine/StrengthSessionEngine.kt))**: Pure-Kotlin state machine tracking per-exercise sets, logged weight/reps/RPE, live Epley 1RM PR detection against `LiftPR` history, epoch-diff rest countdowns, and `StrengthSessionCheckpoint` persistence (`wod_strength_session_v1`).
+- **Custom Builder & Text Parser ([WorkoutTextParser.kt](app/src/main/java/com/wodgen/ultimate/engine/WorkoutTextParser.kt))**: Parses pasted freeform workout text into structured WOD or Strength drafts (detecting formats, time caps, rounds, ladder schemes, sets × reps, and fuzzy-matched exercises across built-in and custom exercise pools). `CustomBuilderCoordinator` persists independent WOD/Strength drafts and supports in-place blueprint editing.
+- **Offline Workout Critique & Auto-Fixer ([WorkoutAnalyzer.kt](app/src/main/java/com/wodgen/ultimate/engine/WorkoutAnalyzer.kt), [WodWorkoutAnalyzer.kt](app/src/main/java/com/wodgen/ultimate/engine/WodWorkoutAnalyzer.kt), [StrengthWorkoutAnalyzer.kt](app/src/main/java/com/wodgen/ultimate/engine/StrengthWorkoutAnalyzer.kt), [WorkoutAnalyzerSupport.kt](app/src/main/java/com/wodgen/ultimate/engine/WorkoutAnalyzerSupport.kt))**: Evaluates WOD and Strength workouts on a 0–100 score across format pacing/time-cap utilization, movement pattern & push/pull balance, adjacent fatigue clashes, equipment/injury compatibility, and 7-day weekly recovery (`WeeklyLoadAnalyzer`), emitting structured `CritiqueFinding`s and deterministic `CritiqueFix` actions with an undo stack in `CritiqueCoordinator`.
+- **Weekly Load Analyzer ([WeeklyLoadAnalyzer.kt](app/src/main/java/com/wodgen/ultimate/engine/WeeklyLoadAnalyzer.kt))**: Aggregates the last 7 days of logged sessions to compute sessions/days trained, push/pull ratio, per-pattern volume, and consecutive-day fatigue hotspots surfaced in both Critique and Logbook screens.
+
 ## Strategies & Scaling
 
 Implemented in [Strategies.kt](app/src/main/java/com/wodgen/ultimate/engine/Strategies.kt), [ScalingEngine.kt](app/src/main/java/com/wodgen/ultimate/engine/ScalingEngine.kt), and [WorkoutConfigConstants.kt](app/src/main/java/com/wodgen/ultimate/data/WorkoutConfigConstants.kt).
@@ -102,11 +110,11 @@ Implemented in [Strategies.kt](app/src/main/java/com/wodgen/ultimate/engine/Stra
 
 ## Timer Engine, Audio & Lifecycle
 
-- **State machine ([TimerEngine.kt](app/src/main/java/com/wodgen/ultimate/engine/TimerEngine.kt))**: `pre` (10 s) → `work` (and `rest` for Tabata) → `finished`. `WodViewModel` drives ticks every `100 ms`.
+- **State machine ([TimerEngine.kt](app/src/main/java/com/wodgen/ultimate/engine/TimerEngine.kt))**: `pre` (10 s) → `work` (and `rest` for Tabata) → `finished`. `ActiveSessionCoordinator` drives ticks every `100 ms`.
 - **Interval cueing**: `TimerEngine.currentExerciseIndex()` maps `EMOM`/`Tabata` `currentRound` to `(currentRound - 1) % exercises.size` and emits `SPEAK_CURRENT_MOVEMENT` on work rollover (suppressed during catch-up or when announcements are off). `Death By` keeps all movements per minute and displays `"<round> reps"`.
 - **Catch-up**: `tick(now)` consumes `now - lastTickTime` in 1-second steps, capped at `(timeCap > 0 ? timeCap * 60 : 3600) + 15` s. `isCatchup = passed > 1` suppresses backlog audio/haptics while fast-forwarding.
-- **Checkpoints**: `TimerCheckpoint` embeds the active `workout` and persists to `wod_timer_v1` on status/round/pause change, every `5 s` while running, and on `MainActivity.onStop()`.
-- **Wake lock & foreground service**: `ActiveTimerScreen` sets `WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON` for screen lifetime. While running, `TimerService` (`foregroundServiceType="health"`, `HIGH_SAMPLING_RATE_SENSORS`, 4 h `PARTIAL_WAKE_LOCK`) keeps the process/CPU alive and mirrors `TimerBus.notice` into a silent ongoing notification with a Pause/Resume action; `POST_NOTIFICATIONS` is requested once on first Start (API 33+, tracked via `wod_notif_asked`).
+- **Checkpoints**: `TimerCheckpoint` embeds the active `workout` and persists to `wod_timer_v1` on status/round/pause change, every `5 s` while running, and on `MainActivity.onStop()`. Active Strength sessions similarly checkpoint to `wod_strength_session_v1`.
+- **Wake lock & foreground service**: `ActiveTimerScreen` and `ActiveStrengthScreen` set `WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON` for screen lifetime. While running, `TimerService` (`foregroundServiceType="health"`, `HIGH_SAMPLING_RATE_SENSORS`, 4 h `PARTIAL_WAKE_LOCK`) keeps the process/CPU alive and mirrors `TimerBus.notice` into a silent ongoing notification with a Pause/Resume action; `POST_NOTIFICATIONS` is requested once on first Start (API 33+, tracked via `wod_notif_asked`).
 - **Audio & haptics ([AudioCoach.kt](app/src/main/java/com/wodgen/ultimate/audio/AudioCoach.kt))**: single-thread executor synthesizes 22.05 kHz 16-bit mono PCM sine/square tones via `AudioTrack`; `TextToSpeech` requires `<action android:name="android.intent.action.TTS_SERVICE" />` inside `<queries>` in [AndroidManifest.xml](app/src/main/AndroidManifest.xml); `Vibrator`/`VibratorManager` handles haptics; `release()` runs in `WodViewModel.onCleared()`.
 
 ## Storage, Backup & Export
@@ -120,21 +128,26 @@ Implemented in [Strategies.kt](app/src/main/java/com/wodgen/ultimate/engine/Stra
 | `wod_saved_v1` | `List<Workout>` | `MAX_SAVED_WORKOUTS = 50` |
 | `wod_lift_prs_v1` | `List<LiftPR>` | `MAX_PRS = 200` |
 | `wod_timer_v1` | `TimerCheckpoint` | 1 |
+| `wod_strength_session_v1` | `StrengthSessionCheckpoint` | 1 |
+| `wod_custom_wod_draft_v1` | `Workout` | 1 |
+| `wod_custom_strength_draft_v1` | `Workout` | 1 |
+| `wod_gym_profiles_v1` | `List<EquipmentProfile>` | `MAX_GYM_PROFILES = 20` (plus built-in presets) |
+| `wod_custom_exercises_v1` | `List<Exercise>` | `MAX_CUSTOM_EXERCISES = 100` |
 | `wod_lang` / `wod_unit` | `String` | `"en"` / `"kg"` defaults |
 
 - **`RepValueSerializer`** ([Models.kt](app/src/main/java/com/wodgen/ultimate/data/Models.kt)): serializes `Count` as JSON number and `Label` as JSON string for parity with legacy web backups.
-- **SAF JSON backup**: `BackupPayload` (`version = 2`), `20 MB` import cap. Empty arrays in an imported backup do not overwrite existing local lists; non-empty sections replace their key after filtering invalid IDs.
+- **SAF JSON backup**: `BackupPayload` (`version = 3`, backwards-compatible with `v1` and `v2`), `20 MB` import cap (`MAX_BACKUP_BYTES`), includes history, saved blueprints, lift PRs, config, custom gym profiles, and custom exercises. Empty arrays in an imported backup do not overwrite existing local lists; non-empty sections replace their key after sanitization and ID validation.
 - **CSV export**: escapes quotes/commas/newlines and prefixes cells starting with `=`, `+`, `-`, `@`, `\t`, or `\r` with `'` to prevent spreadsheet formula injection.
 
 ## Common Extension Recipes
 
 - **Add an exercise**: append to `app/src/main/assets/exercises.json` with accurate `pattern`, `equipment`, `intensity`, `tags` (critical for injury filtering), and optional `name_de`.
-- **Add an injury filter**: add tag mapping in `app/src/main/assets/injuries.json`, add toggle label to `ConfigScreen.kt` (around the `Shoulders`/`Knees`/`Back` list), and add keys to `parts` in all 5 locales in `Locales.kt`.
+- **Add an injury filter**: add tag mapping in `app/src/main/assets/injuries.json`, add toggle label to `GymAndSafetySection.kt` (around the `Shoulders`/`Knees`/`Back` list), and add keys to `parts` in all 5 locales in `Locales.kt`.
 - **Adjust scaling or formats**: edit `WorkoutConfigConstants.kt`, `ScalingEngine.kt`, or `Strategies.kt`, then run `./gradlew testDebugUnitTest`.
 - **Sanity eval**: [WorkoutSanityEvalTest.kt](app/src/test/java/com/wodgen/ultimate/engine/WorkoutSanityEvalTest.kt) runs 10k seeded random configs (template, difficulty, focus, 5–120 min, equipment profile, injuries, partner) through `generateWorkout` and asserts hard invariants (R1–R8, R10–R17: count, equipment, injury tags, Beginner/Scaled safety, unique IDs, Gymnastics implements, fixed-prescription unit fit + EMOM HS walk cap, rep bounds, buy-in sanity, template params, no adjacent pattern in unconstrained pools, interval coverage, distance labels, Chipper duration volume, strength block validity, warmup safety), plus R9 (machine calories never decrease with duration) and a 500-workout `swapExercise` + `TimerEngine.currentExerciseIndex` fuzz check. Statistical rates (focus share, adjacency, buy-in mix) and 40 sample workouts go to `app/build/reports/wod-eval/report.txt`; they are not asserted because the engine uses unseeded `SecureRandom`. Add a rule to `rules` when fixing a generation bug.
 - **Release checklist**: ensure new `@Serializable` models keep fields under [app/proguard-rules.pro](app/proguard-rules.pro) (`isMinifyEnabled = true`, `isShrinkResources = true`); `mapping-<tag>.txt` is attached to each GitHub Release for crash deobfuscation; never commit `*.keystore` or `keystore-base64.txt` (gitignored).
 
 ## Known Gaps
 
-- **Partial localization**: `Locales.kt` and `LocalesExtras.kt` cover `en`, `de`, `es`, `fr`, `pt`, while `app/src/main/res/values/strings.xml` and some UI screen literals remain English-only, and `EngineUtils.getExerciseName()` localizes exercise names only for `de` (`name_de`).
+- **Partial localization**: `Locales.kt`, `LocalesUi.kt`, `LocalesCritique.kt`, and `LocalesExtras.kt` cover `en`, `de`, `es`, `fr`, `pt`, while `app/src/main/res/values/strings.xml` remains English-only, and `EngineUtils.getExerciseName()` localizes exercise names only for `de` (`name_de`).
 - **Focus share capped by overlap filter**: banning back-to-back patterns limits single-pattern focus (`Cardio`, `Core`) to roughly 26–36% of picks; see sanity eval report.

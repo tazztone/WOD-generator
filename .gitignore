@@ -18,3 +18,5 @@ android/
 
 __pycache__/
 *.pyc
+public/assets/aistudio/
+

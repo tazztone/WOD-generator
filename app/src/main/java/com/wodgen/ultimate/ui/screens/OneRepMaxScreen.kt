@@ -247,7 +247,14 @@ fun OneRepMaxScreen(
                         OutlinedTextField(
                             value = weightText,
                             onValueChange = { weightText = it },
-                            placeholder = { Text("0", fontFamily = MonoFont, fontSize = 24.sp, color = WodColors.InkDim) },
+                            placeholder = {
+                                Text(
+                                    text = "--",
+                                    fontFamily = MonoFont,
+                                    fontSize = 24.sp,
+                                    color = WodColors.InkDim.copy(alpha = 0.45f)
+                                )
+                            },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             textStyle = MaterialTheme.typography.headlineMedium.copy(
@@ -274,7 +281,14 @@ fun OneRepMaxScreen(
                         OutlinedTextField(
                             value = repsText,
                             onValueChange = { repsText = it },
-                            placeholder = { Text("0", fontFamily = MonoFont, fontSize = 24.sp, color = WodColors.InkDim) },
+                            placeholder = {
+                                Text(
+                                    text = "--",
+                                    fontFamily = MonoFont,
+                                    fontSize = 24.sp,
+                                    color = WodColors.InkDim.copy(alpha = 0.45f)
+                                )
+                            },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             textStyle = MaterialTheme.typography.headlineMedium.copy(
@@ -295,6 +309,38 @@ fun OneRepMaxScreen(
                                 .fillMaxWidth()
                                 .testTag("reps_input")
                         )
+                    }
+                }
+                if (oneRepMax <= 0) {
+                    Spacer(Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = WodColors.Canvas,
+                        border = BorderStroke(1.dp, WodColors.Line),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = ui.emptyOneRmHint,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = WodColors.InkDim,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = "-- $unit",
+                                fontFamily = MonoFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                color = WodColors.InkDim
+                            )
+                        }
                     }
                 }
             }
@@ -379,26 +425,59 @@ fun OneRepMaxScreen(
 
             // Olympic Barbell Plate Loader with Visual Sleeve Diagram
             WodCard {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = ui.plateLoader,
+                        fontFamily = DisplayFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp,
+                        color = WodColors.Ink
+                    )
+                    Text(
+                        text = String.format(ui.standardBarSide, Calculator.formatPlateWeight(plateBreakdown.barWeight), unit),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = WodColors.InkMuted
+                    )
+                }
+
+                Spacer(Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = ui.plateLoader,
-                            fontFamily = DisplayFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp,
-                            color = WodColors.Ink
-                        )
-                        Text(
-                            text = String.format(ui.standardBarSide, Calculator.formatPlateWeight(plateBreakdown.barWeight), unit),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = WodColors.InkMuted
-                        )
+                    val mensBar = if (unit == "lbs") "45 $unit" else "20 $unit"
+                    val womensBar = if (unit == "lbs") "35 $unit" else "15 $unit"
+                    listOf(false to mensBar, true to womensBar).forEach { (isWomens, label) ->
+                        val active = useWomensBar == isWomens
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (active) accent.soft else WodColors.Canvas,
+                            border = BorderStroke(1.dp, if (active) accent.border else WodColors.Line),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { useWomensBar = isWomens }
+                                .testTag(if (isWomens) "bar_weight_womens" else "bar_weight_mens")
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontFamily = MonoFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = if (active) accent.primary else WodColors.InkMuted,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                     }
-                    Spacer(Modifier.width(8.dp))
+
+                    Spacer(Modifier.weight(1f))
+
                     if (plateTargetText.isNotBlank()) {
                         IconButton(
                             onClick = { plateTargetText = "" },
@@ -423,6 +502,14 @@ fun OneRepMaxScreen(
                                 color = WodColors.InkDim
                             )
                         },
+                        suffix = {
+                            Text(
+                                text = unit,
+                                fontFamily = MonoFont,
+                                fontSize = 12.sp,
+                                color = WodColors.InkMuted
+                            )
+                        },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         textStyle = MaterialTheme.typography.bodyMedium.copy(
@@ -440,54 +527,23 @@ fun OneRepMaxScreen(
                         ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
-                            .width(108.dp)
+                            .width(126.dp)
                             .testTag("plate_target_input")
                     )
                 }
 
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val mensBar = if (unit == "lbs") "45 $unit" else "20 $unit"
-                    val womensBar = if (unit == "lbs") "35 $unit" else "15 $unit"
-                    listOf(false to mensBar, true to womensBar).forEach { (isWomens, label) ->
-                        val active = useWomensBar == isWomens
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (active) accent.soft else WodColors.Canvas,
-                            border = BorderStroke(1.dp, if (active) accent.border else WodColors.Line),
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable { useWomensBar = isWomens }
-                                .testTag(if (isWomens) "bar_weight_womens" else "bar_weight_mens")
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontFamily = MonoFont,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    color = if (active) accent.primary else WodColors.InkMuted
-                                )
-                            }
-                        }
-                    }
-                }
-
                 Spacer(Modifier.height(10.dp))
-                if (effectiveTarget > plateBreakdown.barWeight && plateBreakdown.perSide.isNotEmpty()) {
-                    // Live Olympic Barbell Sleeve Visualization
-                    BarbellPlateSleeveCanvas(
-                        plates = plateBreakdown.perSide,
-                        unit = unit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(68.dp)
-                    )
-                    Spacer(Modifier.height(10.dp))
+                val hasLoadedPlates = effectiveTarget > plateBreakdown.barWeight && plateBreakdown.perSide.isNotEmpty()
+                // Always-visible Olympic Barbell Sleeve Visualization (empty sleeve preview before target is entered)
+                BarbellPlateSleeveCanvas(
+                    plates = if (hasLoadedPlates) plateBreakdown.perSide else emptyList(),
+                    unit = unit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                )
+                Spacer(Modifier.height(8.dp))
+                if (hasLoadedPlates) {
                     plateBreakdown.perSide.chunked(3).forEachIndexed { rowIdx, plates ->
                         if (rowIdx > 0) Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -7,14 +7,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -104,14 +104,11 @@ internal fun StagePhaseBadge(
 @Composable
 internal fun StageTopControlsRow(
     isCameraModified: Boolean,
-    hasMuscles: Boolean,
-    showMuscleHeatmap: Boolean,
     speedLabel: String,
     isSlowTempo: Boolean,
     isPlaying: Boolean,
     ui: UiStrings,
     onResetView: () -> Unit,
-    onToggleHeatmap: () -> Unit,
     onCycleSpeed: () -> Unit,
     onTogglePlayback: () -> Unit,
     modifier: Modifier = Modifier
@@ -143,56 +140,6 @@ internal fun StageTopControlsRow(
                         tint = accent.primary,
                         modifier = Modifier.size(17.dp)
                     )
-                }
-            }
-        }
-
-        if (hasMuscles) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .clip(RoundedCornerShape(10.dp))
-                    .semantics {
-                        role = Role.Switch
-                        selected = showMuscleHeatmap
-                        contentDescription = ui.animMuscleHeatmap
-                    }
-                    .clickable(onClick = onToggleHeatmap)
-                    .testTag("anim_heatmap_toggle")
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (showMuscleHeatmap) Color(0x2EFF3B30) else WodColors.Panel.copy(alpha = 0.85f),
-                    border = BorderStroke(
-                        1.dp,
-                        if (showMuscleHeatmap) Color(0x99FF3B30) else WodColors.LineStrong
-                    )
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (showMuscleHeatmap) Color(MuscleHeatmapPalette.PRIMARY_SWATCH_ARGB)
-                                    else WodColors.InkDim
-                                )
-                        )
-                        Text(
-                            text = ui.animMuscleHeatmap,
-                            fontFamily = MonoFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            color = if (showMuscleHeatmap) WodColors.Ink else WodColors.InkMuted,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
                 }
             }
         }
@@ -252,12 +199,12 @@ internal fun StageTopControlsRow(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MuscleHeatmapLegend(
     targetMuscles: List<String>,
     heatmapEnabled: Boolean,
     ui: UiStrings,
+    onToggleHeatmap: () -> Unit,
     onSelectMuscle: (String) -> Unit
 ) {
     val normalized = remember(targetMuscles) {
@@ -268,13 +215,60 @@ internal fun MuscleHeatmapLegend(
     val primaryColor = Color(MuscleHeatmapPalette.PRIMARY_SWATCH_ARGB)
     val secondaryColor = Color(MuscleHeatmapPalette.SECONDARY_SWATCH_ARGB)
 
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
             .testTag("anim_muscle_legend")
     ) {
+        // Leading Muscles heatmap toggle chip (moved out of the 3D stage to avoid overhead overlap)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .clip(RoundedCornerShape(10.dp))
+                .semantics {
+                    role = Role.Switch
+                    selected = heatmapEnabled
+                    contentDescription = ui.animMuscleHeatmap
+                }
+                .clickable(onClick = onToggleHeatmap)
+                .testTag("anim_heatmap_toggle")
+        ) {
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = if (heatmapEnabled) Color(0x2EFF3B30) else WodColors.Canvas,
+                border = BorderStroke(
+                    1.dp,
+                    if (heatmapEnabled) Color(0x99FF3B30) else WodColors.LineStrong
+                )
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(if (heatmapEnabled) primaryColor else WodColors.InkDim)
+                    )
+                    Text(
+                        text = ui.animMuscleHeatmap,
+                        fontFamily = MonoFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        color = if (heatmapEnabled) WodColors.Ink else WodColors.InkMuted,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+        }
+
         normalized.forEachIndexed { idx, muscleKey ->
             val isPrimary = idx == 0
             val swatch = if (isPrimary) primaryColor else secondaryColor
@@ -305,12 +299,12 @@ internal fun MuscleHeatmapLegend(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(7.dp)
+                                .size(6.dp)
                                 .clip(CircleShape)
                                 .background(if (heatmapEnabled) swatch else WodColors.InkDim)
                         )
@@ -324,7 +318,7 @@ internal fun MuscleHeatmapLegend(
                             softWrap = false
                         )
                         Text(
-                            text = tierLabel,
+                            text = "· $tierLabel",
                             fontFamily = MonoFont,
                             fontWeight = FontWeight.Medium,
                             fontSize = 9.sp,

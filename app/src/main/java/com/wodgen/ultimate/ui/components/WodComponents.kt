@@ -3,6 +3,7 @@ package com.wodgen.ultimate.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,10 +35,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,7 +53,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -66,7 +74,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.wodgen.ultimate.ui.theme.DisplayFont
 import com.wodgen.ultimate.ui.theme.LocalModeAccent
+import com.wodgen.ultimate.ui.theme.MonoFont
 import com.wodgen.ultimate.ui.theme.WodColors
+import kotlin.math.roundToInt
 
 enum class WodButtonVariant { PRIMARY, SECONDARY, GHOST, DANGER }
 
@@ -325,6 +335,110 @@ fun <T> WodDropdown(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WodSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float>,
+    modifier: Modifier = Modifier,
+    steps: Int = 0
+) {
+    val accent = LocalModeAccent.current
+    Slider(
+        value = value,
+        onValueChange = onValueChange,
+        valueRange = valueRange,
+        steps = steps,
+        thumb = {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(20.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(accent.primary)
+                        .border(2.5.dp, WodColors.Canvas, CircleShape)
+                )
+            }
+        },
+        track = { sliderState ->
+            val rangeSpan = (sliderState.valueRange.endInclusive - sliderState.valueRange.start).coerceAtLeast(1e-6f)
+            val fraction = ((sliderState.value - sliderState.valueRange.start) / rangeSpan).coerceIn(0f, 1f)
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+            ) {
+                val radius = CornerRadius(size.height / 2f, size.height / 2f)
+                drawRoundRect(
+                    color = WodColors.PanelHover,
+                    topLeft = Offset.Zero,
+                    size = size,
+                    cornerRadius = radius
+                )
+                val activeWidth = (size.width * fraction).coerceAtLeast(0f)
+                if (activeWidth > 0f) {
+                    drawRoundRect(
+                        color = accent.primary,
+                        topLeft = Offset.Zero,
+                        size = Size(activeWidth, size.height),
+                        cornerRadius = radius
+                    )
+                }
+            }
+        },
+        modifier = modifier
+    )
+}
+
+@Composable
+fun ProportionalSliderTicks(
+    valueRange: ClosedFloatingPointRange<Float>,
+    ticks: List<Pair<Float, String>>,
+    modifier: Modifier = Modifier
+) {
+    val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(1e-6f)
+    Layout(
+        content = {
+            ticks.forEach { (_, label) ->
+                Text(
+                    text = label,
+                    fontFamily = MonoFont,
+                    fontSize = 10.sp,
+                    color = WodColors.InkDim,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+        },
+        modifier = modifier.fillMaxWidth()
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val placeables = measurables.map { it.measure(loose) }
+        val maxHeight = placeables.maxOfOrNull { it.height } ?: 0
+        val totalWidth = constraints.maxWidth
+        val thumbInsetPx = 9.dp.roundToPx()
+        val usableWidth = (totalWidth - thumbInsetPx * 2).coerceAtLeast(1)
+
+        layout(totalWidth, maxHeight) {
+            placeables.forEachIndexed { idx, placeable ->
+                val tickVal = ticks[idx].first
+                val frac = ((tickVal - valueRange.start) / span).coerceIn(0f, 1f)
+                val rawX = when {
+                    idx == 0 -> 0
+                    idx == placeables.lastIndex -> totalWidth - placeable.width
+                    else -> (thumbInsetPx + usableWidth * frac - placeable.width / 2f).roundToInt()
+                }
+                val clampedX = rawX.coerceIn(0, (totalWidth - placeable.width).coerceAtLeast(0))
+                placeable.placeRelative(clampedX, 0)
+            }
+        }
+    }
+}
+
 @Composable
 fun WodModal(
     open: Boolean,
@@ -344,12 +458,12 @@ fun WodModal(
             modifier = Modifier
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 32.dp),
+                .padding(horizontal = 16.dp, vertical = 20.dp),
             shape = RoundedCornerShape(22.dp),
             color = WodColors.Panel,
             border = BorderStroke(1.dp, WodColors.LineStrong)
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(modifier = Modifier.padding(18.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -381,14 +495,40 @@ fun WodModal(
                         )
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(12.dp))
                 if (scrollable) {
-                    Column(
+                    val scrollState = rememberScrollState()
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
-                        content = content
-                    )
+                            .weight(1f, fill = false)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(scrollState),
+                            content = {
+                                content()
+                                Spacer(Modifier.height(8.dp))
+                            }
+                        )
+                        if (scrollState.canScrollForward) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .height(28.dp)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            colors = listOf(
+                                                WodColors.Panel.copy(alpha = 0f),
+                                                WodColors.Panel.copy(alpha = 0.94f)
+                                            )
+                                        )
+                                    )
+                            )
+                        }
+                    }
                 } else {
                     content()
                 }
